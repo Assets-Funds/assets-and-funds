@@ -9,6 +9,8 @@
 >
 > Los datos secundarios (movimientos, retenciones, órdenes, plusvalías, Morningstar) son la fase 2. Aquí solo se anticipa si el mismo canal los cubre.
 >
+> **Stack decidido:** backend en **Python + FastAPI**, con **Pydantic v2** para los esquemas (validación, serialización y contrato OpenAPI) y la arquitectura Controlador-Repositorio-Servicio. El frontend es Next.js + TypeScript, con cliente y esquemas Zod **generados** desde la OpenAPI del backend (ver §8).
+>
 > Fecha de la investigación: diciembre de 2026. Las APIs no oficiales cambian sin aviso: todo lo marcado con ⚠️ debe validarse con una prueba técnica (*spike*) antes de implementarlo.
 
 ---
@@ -78,7 +80,7 @@ Se usa la misma API interna que consume la web o la app del proveedor, con las c
   - El 2FA (SMS, push o dispositivo) impide automatizar del todo. Lo habitual es renovar la sesión a mano cada X días y reutilizar los tokens de refresco mientras sean válidos.
 - **Cómo se descubre:** en el navegador propio, con sesión iniciada, se graba un HAR en DevTools y se identifican los endpoints de posiciones y saldos. **Nunca** se publican credenciales ni HAR en el repositorio.
 - **Proveedores:** MyInvestor, DEGIRO, Trade Republic (solo si hace falta tiempo real) y la banca online de BBVA, Santander y Abanca.
-- **Nota técnica:** buena parte de las librerías de la comunidad están en Python (`pytr`, `degiro-connector`). El backend es TypeScript, así que hay dos opciones: portar los flujos mínimos (login y 2 o 3 endpoints) o aislarlos en un *sidecar*. Se recomienda **portarlos**, porque la superficie que necesitamos es pequeña.
+- **Nota técnica:** buena parte de las librerías de la comunidad están en Python (`pytr`, `degiro-connector`, `ibflex`). Como el backend es Python, las que tienen licencia compatible se usan **directamente como dependencia** dentro del adaptador. Las respuestas siempre se validan con esquemas Pydantic propios antes de llegar al servicio.
 
 #### 2.3.1 Viabilidad de la API privada por proveedor
 
@@ -147,23 +149,23 @@ No integra BBVA, Santander, Abanca, Revolut, Tricount ni Cobee de forma nativa. 
 
 **Cómo aprovecharlo sin heredar la AGPL:**
 - **No copiar su código en A&F.** Si A&F se sirve por red, la AGPL obligaría a publicar A&F con la misma licencia.
-- **Usarlo como documentación de protocolos:** qué endpoints existen, cómo es el login y qué campos llegan. Después se implementa por separado en TypeScript.
+- **Usarlo como documentación de protocolos:** qué endpoints existen, cómo es el login y qué campos llegan. Después se implementa por separado en el backend. Que A&F también sea Python **no cambia nada**: sigue sin poder copiarse código.
 - **Alternativa:** ejecutarlo sin modificar como servicio aparte y leer sus datos. Tiene un servidor MCP de solo lectura; ⚠️ falta comprobar si expone también una API HTTP utilizable. Esto añade una dependencia pesada (Electron, Python 3.14) y no encaja en la fase multiusuario.
 
 #### Paquetes por proveedor
 
-| Proveedor | TypeScript / npm | Python | Licencia · actividad | Notas |
+| Proveedor | TypeScript / npm (referencia) | Python | Licencia · actividad | Notas |
 |---|---|---|---|---|
-| **Trading 212** | [`trading212-api`](https://github.com/bennycode/trading212-api) (bennycode) · `t212-sdk` | [`python-trading212`](https://pypi.org/project/python-trading212/) | MIT · dic. 2026 | Cliente de la API oficial con validación de respuestas. **Usable directamente.** También es trivial escribir un cliente propio desde la especificación OpenAPI oficial. |
+| **Trading 212** | [`trading212-api`](https://github.com/bennycode/trading212-api) (bennycode) · `t212-sdk` | [`python-trading212`](https://pypi.org/project/python-trading212/) | MIT · dic. 2026 | La API oficial es sencilla: cliente propio con `httpx` + modelos Pydantic generados desde su OpenAPI. `python-trading212` como alternativa. |
 | **Trade Republic** | [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk) (incompleto) | [**`pytr`**](https://github.com/pytr-org/pytr) (837 ⭐), `traderepublic-sync`, [`traderepublic-portfolio-downloader`](https://github.com/dhojayev/traderepublic-portfolio-downloader) (Go) | pytr: MIT · nov. 2026 | pytr es la referencia; con la vía recomendada (CSV + PSD2, §3.2) no hace falta. |
 | **Revolut** | — | [`revolut-py`](https://github.com/laur89/revolut-py) (cuenta personal, token de dispositivo); `revolut` (tducret, **archivado**) | Antiguo, sin garantías | Solo efectivo y transacciones, no inversiones. **No usar**: PSD2 cubre lo mismo de forma estable. `pyrevolut` es solo para Revolut Business. |
 | **MyInvestor** | — | [**`myinvestor-cli`**](https://github.com/jenarvaezg/myinvestor-cli): cliente y CLI **de solo lectura** (cartera, remuneración, planes de pensiones, aportaciones periódicas, `GET` genérico) | **Sin licencia** (todos los derechos reservados) · nov. 2026 | Referencia muy valiosa de endpoints de `newapp.myinvestor.es`, pero **no se puede copiar** su código: hay que reimplementarlo. También Finanze. |
 | **BBVA, Santander, Abanca** | — | `bbva2pandas` (parser de los PDF mensuales de BBVA) | — | Solo hay gemas Ruby antiguas ([`bankscrap`](https://github.com/bankscrap/bankscrap), `bankscrap-bbva`, [`javiercr/bbva`](https://github.com/javiercr/bbva)). Nada para fondos y valores. Confirma la vía PSD2 + importación. |
-| **Enable Banking** (agregador PSD2) | Sin SDK npm oficial; [muestras en JS](https://github.com/enablebanking/enablebanking-api-samples) | `enablebanking-api` (generado con Swagger), `enablebanking-cli` | Apache-2.0 | API REST sencilla (JWT firmado con la clave de la aplicación): se puede generar un cliente TypeScript propio desde su OpenAPI. |
+| **Enable Banking** (agregador PSD2) | Sin SDK npm oficial; [muestras en JS](https://github.com/enablebanking/enablebanking-api-samples) | `enablebanking-api` (generado con Swagger), `enablebanking-cli` | Apache-2.0 | API REST sencilla (JWT firmado con la clave de la aplicación): cliente propio con `httpx` + modelos Pydantic (o `enablebanking-api` si su licencia y mantenimiento lo permiten). |
 | **Indexa Capital** | — | — | — | No hay paquetes, pero la API oficial es REST simple con token: cliente propio de pocas líneas. Finanze la integra. |
-| **Interactive Brokers** | — | [**`ibflex`**](https://github.com/csingley/ibflex) (parser de Flex XML + cliente del Flex Web Service), `ibflex2`, `pyflexweb` | MIT · nov. 2026 | En TypeScript basta un cliente HTTP de 2 llamadas + un parser XML (`fast-xml-parser`). |
+| **Interactive Brokers** | — | [**`ibflex`**](https://github.com/csingley/ibflex) (parser de Flex XML + cliente del Flex Web Service), `ibflex2`, `pyflexweb` | MIT · nov. 2026 | **Dependencia directa** (Flex Web Service + parser). |
 | **Freedom24** | — | [`tradernet-sdk`](https://pypi.org/project/tradernet-sdk/) (claves pública y privada; WebSocket) | MIT | No consta que sea oficial. Ojo: también tiene métodos de compra; nuestro adaptador solo usaría los de lectura. |
-| **DEGIRO** | [**`degiro-api`**](https://github.com/icastillejogomez/degiro-api) (TypeScript, tipado) | [**`degiro-connector`**](https://github.com/chavithra/degiro-connector) (297 ⭐), `degiroapi`, `degiropy` | degiro-api: MIT · may. 2026 · degiro-connector: BSD-3 · nov. 2026 | Es el único proveedor con librería TypeScript madura. degiro-connector es la más mantenida. |
+| **DEGIRO** | [**`degiro-api`**](https://github.com/icastillejogomez/degiro-api) (TypeScript, tipado) | [**`degiro-connector`**](https://github.com/chavithra/degiro-connector) (297 ⭐), `degiroapi`, `degiropy` | degiro-api: MIT · may. 2026 · degiro-connector: BSD-3 · nov. 2026 | **degiro-connector** es la más mantenida: dependencia directa. |
 | **Mintos** | — | [`mintospy`](https://pypi.org/project/mintospy/) (navegador headless + reCAPTCHA + 2FA) · [`Mintos.API`](https://github.com/GetoXs/Mintos.API) (.NET) | — | Frágil (Cloudflare) y los términos de Mintos lo prohíben expresamente. Preferir el CSV. |
 | **Urbanitae, Wecity, SEGO, Crescenta** | — | Solo dentro de Finanze | AGPL | Sin paquetes independientes. Referencia de protocolo en Finanze e implementación propia. |
 | **Tricount** | — | [`tricount-api`](https://pypi.org/project/tricount-api/) (lectura y escritura), [`tricount-extractor`](https://github.com/wenceslas-sanchez/tricount-extractor) | extractor: GPL-3.0 · dic. 2026 | Usar como referencia; implementación propia de solo lectura. |
@@ -172,13 +174,18 @@ No integra BBVA, Santander, Abanca, Revolut, Tricount ni Cobee de forma nativa. 
 
 #### Conclusiones para la implementación
 
-1. **El ecosistema es casi todo Python.** En TypeScript solo hay librerías maduras para **Trading 212** y **DEGIRO**.
-2. **Las APIs oficiales no necesitan librería:** Trading 212, Indexa, IBKR Flex, Freedom24 y Enable Banking son REST sencillas. Se generan clientes TypeScript desde OpenAPI cuando existe, o se escriben a mano con validación Zod. Encaja con el stack del backend.
-3. **Para las APIs privadas, portar a TypeScript el flujo mínimo** (login, refresco y 2 o 3 endpoints de lectura) tomando como referencia:
-   - `pytr` (MIT) y `degiro-connector` (BSD-3): se puede reutilizar su lógica citando la licencia.
-   - `myinvestor-cli` (sin licencia), Finanze (AGPL) y `tricount-extractor` (GPL): **solo como documentación**; la implementación es propia y en sala limpia (*clean-room*).
-4. **Plan B, si portar sale caro:** un *sidecar* Python (p. ej. FastAPI) detrás del mismo contrato de adaptador, que use `pytr`, `degiro-connector` o `ibflex` directamente. Para el servicio es transparente, porque solo ve el adaptador.
-5. **Licencias:** antes de usar cualquier paquete como dependencia, comprobar que la licencia es compatible (MIT, BSD o Apache: sí; GPL o AGPL: no, si A&F no va a ser software libre).
+1. **El ecosistema es casi todo Python**, y por eso el backend se hace en **Python + FastAPI + Pydantic**.
+2. **Dependencias directas** (licencia compatible), envueltas en su adaptador:
+   - `degiro-connector` (BSD-3) para DEGIRO;
+   - `ibflex` (MIT) para IBKR Flex;
+   - `tradernet-sdk` (MIT) para Freedom24, usando solo métodos de lectura;
+   - `pytr` (MIT) para Trade Republic, solo si se activa la vía de tiempo real.
+   
+   Se fijan las versiones y su salida se mapea siempre a esquemas Pydantic propios: nunca se exponen sus tipos hacia el servicio.
+3. **Las APIs oficiales sin librería fiable** (Trading 212, Indexa, Enable Banking) se implementan con un cliente HTTP propio (`httpx`) y modelos Pydantic de respuesta. Si el proveedor publica OpenAPI, los modelos se pueden generar con `datamodel-code-generator`.
+4. **APIs privadas sin librería reutilizable** (MyInvestor, crowdfunding, Tricount): implementación propia con `httpx`. `myinvestor-cli` (sin licencia), Finanze (AGPL) y `tricount-extractor` (GPL) sirven **solo como documentación**; la implementación se escribe en sala limpia (*clean-room*).
+5. **Importación de ficheros:** `pandas` para CSV y XLSX; `pdfplumber` o `camelot` para tablas en PDF.
+6. **Licencias:** antes de añadir cualquier dependencia, comprobar que la licencia es compatible (MIT, BSD o Apache: sí; GPL o AGPL: no, si A&F no va a ser software libre).
 
 ### 2.6 Entrada manual (`manual`)
 Formulario para registrar una posición o un saldo a una fecha. Sirve para activos ilíquidos (Crescenta, préstamos participativos) o para corregir datos.
@@ -353,24 +360,45 @@ Hacen falta cuando el canal da cantidades pero no valor de mercado (importacione
 
 ## 8. Consecuencias para el diseño (entrada para las fases 3 y 4)
 
-1. **Un adaptador por proveedor y canal**, con un manifiesto de capacidades:
-   ```ts
-   type Channel = 'official-api' | 'psd2' | 'private-api' | 'file-import' | 'manual';
-   type Capability = 'cash' | 'cashInterest' | 'funds' | 'etfs' | 'stocks'
-                   | 'transactions' | 'orders' | 'documents';
-   interface ProviderAdapterManifest {
-     providerId: string;                 // 'trading212', 'myinvestor', …
-     channel: Channel;
-     capabilities: Capability[];
-     auth: 'apiKey' | 'oauthConsent' | 'sessionWith2FA' | 'none';
-     realtime: boolean;                  // si admite lectura bajo demanda
-     readOnly: true;                     // invariante de la v1
-   }
+1. **Un adaptador por proveedor y canal**, con un manifiesto de capacidades definido como esquema Pydantic:
+   ```python
+   from typing import Literal, Protocol
+   from pydantic import BaseModel, ConfigDict
+
+   Channel = Literal["official-api", "psd2", "private-api", "file-import", "manual"]
+   Capability = Literal["cash", "cash_interest", "funds", "etfs", "stocks",
+                        "transactions", "orders", "documents"]
+   AuthKind = Literal["api_key", "oauth_consent", "session_with_2fa", "none"]
+
+   class ProviderAdapterManifest(BaseModel):
+       model_config = ConfigDict(frozen=True)
+
+       provider_id: str                 # "trading212", "myinvestor", …
+       channel: Channel
+       capabilities: frozenset[Capability]
+       auth: AuthKind
+       realtime: bool                   # si admite lectura bajo demanda
+       read_only: Literal[True] = True  # invariante de la v1
+
+   class ProviderAdapter(Protocol):
+       manifest: ProviderAdapterManifest
+
+       async def get_cash(self, conn: "Connection") -> list["CashBalance"]: ...
+       async def get_positions(self, conn: "Connection") -> list["Position"]: ...
    ```
    Un mismo proveedor combina varios adaptadores (p. ej., MyInvestor = `psd2` para el efectivo + `private-api` para las inversiones), y el servicio **fusiona y deduplica** por cuenta o ISIN.
 2. **Modelo canónico mínimo** (lo concretará la fase 3): `Provider`, `Connection` (credenciales y estado del consentimiento), `Account` (efectivo, divisa, remuneración), `Instrument` (ISIN, tipo, clase de activo, riesgo), `Position` (cantidad, coste medio, precio, fecha del precio, valor) y `Snapshot` diario.
 3. **Estado de la conexión como dato de primera clase:** `ok`, `needs-reauth` (2FA o consentimiento caducado), `degraded` (usando importación de respaldo) o `error`. El panel de notificaciones del frontend lo mostrará.
-4. **Sincronización:** un trabajo diario crea el snapshot y la lectura bajo demanda refresca solo los canales `realtime`. La importación de ficheros alimenta el mismo modelo con su fecha de valor.
+4. **Sincronización:** un trabajo diario crea el snapshot (APScheduler o ARQ) y la lectura bajo demanda refresca solo los canales `realtime`. La importación de ficheros alimenta el mismo modelo con su fecha de valor.
+5. **Contrato con el frontend:**
+   - Los esquemas Pydantic de entrada y salida de cada endpoint (`response_model`) son la **única fuente de verdad**.
+   - FastAPI publica la OpenAPI a partir de ellos.
+   - El frontend (Next.js + TypeScript) genera desde esa especificación su cliente tipado y los esquemas **Zod** (p. ej. con `orval` o `@hey-api/openapi-ts`). Así los tipos no se desincronizan entre lenguajes.
+6. **Capas en FastAPI:**
+   - **Controladores:** `routers` (solo `GET` en la v1).
+   - **Servicios:** lógica de negocio (agregación, fusión de adaptadores, rentabilidades).
+   - **Repositorios:** persistencia con SQLAlchemy 2.0 (modelos ORM separados de los esquemas Pydantic).
+   - **Adaptadores:** un módulo por proveedor y canal.
 
 ---
 
