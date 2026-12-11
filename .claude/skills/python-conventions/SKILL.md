@@ -28,6 +28,7 @@ Ruff `ANN` checks that annotations exist; mypy checks that they are correct.
 
 - `routers/` (GET only, no logic) -> `services/` -> `repositories/` -> `adapters/<provider>/`. Pydantic `schemas` are separate from SQLAlchemy models.
 - Every route has `response_model`, a stable `operation_id` (the frontend client is generated from it) and a tag per screen. Docstring = OpenAPI description.
+- **The API is language-neutral:** it returns data, enum codes and error codes, never UI text; the frontend translates them (Spanish and English). Only generated documents are rendered in the requested locale (`es-ES` or `en-GB`).
 - **`backend/openapi.json` is the API contract.** It is exported from the FastAPI app (`app.openapi()`) by one script, committed, and regenerated in the **same commit** as any change to routes or response schemas. Never edit it by hand. Once the backend exists, a pre-commit hook regenerates it and fails if it differs.
 - Use `httpx.AsyncClient`, never `requests`; wrap sync libraries (e.g. `pytr`) with `asyncio.to_thread`.
 - SQLAlchemy 2.0 `select()` style, one session per request, queries only in repositories.

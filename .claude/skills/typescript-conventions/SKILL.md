@@ -23,7 +23,7 @@ Project rules:
 
 - The frontend consumes the backend only through the client **generated from `backend/openapi.json`** (orval or `@hey-api/openapi-ts`), the committed contract, never from a running server. Regenerate the client whenever that file changes. Never hand-write API types or fetchers that duplicate it.
 - v1 is read-only: no mutations, no `POST/PUT/PATCH/DELETE`.
-- Screens: Resumen, Cartera, Operaciones, Documentos, search, notifications, light/dark mode and **privacy mode** (amounts hidden). Any component that renders an amount goes through the shared amount component so privacy mode always applies.
+- Screens: Resumen, Cartera, Operaciones, Documentos, search, notifications, light/dark mode, **privacy mode** (amounts hidden) and a **language switch button** (Spanish / English). Any component that renders an amount goes through the shared amount component so privacy mode always applies.
 - Mock data lives behind the same client interface so it can be swapped for the real API.
 
 ## 2. Tooling (fixed)
@@ -38,6 +38,15 @@ Project rules:
 | Git hooks | pre-commit (see `.pre-commit-config.yaml`): format, lint and tests must pass |
 
 Design and accessibility decisions follow the `ux-design` skill.
+
+## Languages (i18n)
+
+- Two locales: **`es-ES` (default)** and **`en-GB`**. A button in the header switches between them; the choice persists (cookie) and sets `<html lang>`.
+- Use `next-intl` (App Router). **No hardcoded UI text**: every string lives in `messages/es.json` and `messages/en.json`, with the same keys; a missing key fails the tests.
+- Numbers, currencies, percentages and dates go through `Intl` with the active locale (`2.847.315,42 €` in Spanish, `€2,847,315.42` in English). Never format by hand.
+- Spanish copy follows `mock/readme.md` (Spain Spanish, *usted*); English copy is plain British English with the same tone.
+- Provider names, ISINs, tickers and data coming from providers (movement concepts, fund names) are **not translated**.
+- Generated documents use the language active when they are generated.
 
 ## Generated documents
 

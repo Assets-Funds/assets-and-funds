@@ -54,4 +54,6 @@ Después abra:
 
 Consulte [`mock/readme.md`](mock/readme.md) para las pautas de contenido (español de España, tratamiento de usted, formato `es-ES`), fundamentos visuales e iconografía.
 
+La interfaz es **bilingüe**: castellano (`es-ES`, por defecto) e inglés (`en-GB`), con un botón para cambiar de idioma. Las pautas de [`mock/readme.md`](mock/readme.md) rigen el castellano; el inglés sigue el mismo tono y los formatos de su locale.
+
 Todos los documentos que genere la aplicación (informes, radiografía de la cartera, exportaciones en PDF o HTML) siguen este mismo diseño unificado, inspirado en el mock: mismos *tokens* (`mock/tokens/`), componentes y pautas de contenido. Los documentos de terceros se guardan tal cual.
