@@ -7,6 +7,7 @@ En esta fase el repositorio contiene un **mock de frontend** (sistema de diseño
 ## Documentación
 
 - [Fase 1 — Fuentes de datos principales por proveedor](docs/fase-1-fuentes-de-datos-principales.md): canales de lectura (API oficial, PSD2, API privada, importación) para efectivo, fondos, ETF y acciones de cada banco, bróker y plataforma.
+- [Fase 2 — Datos secundarios](docs/fase-2-datos-secundarios.md): movimientos, órdenes, retenciones, ganancias y pérdidas, y resumen Morningstar.
 
 ## Estructura
 
