@@ -25,7 +25,6 @@
   - **Importación de ficheros (CSV, XLSX o PDF):** Trade Republic (CSV oficial de transacciones desde 2026, como respaldo de `pytr`), Revolut (inversión), Mintos, crowdfunding (Urbanitae, Wecity, SEGO), Crescenta y la vía de respaldo de todos los demás.
   - **Entrada manual:** último recurso para activos ilíquidos sin exportación.
 - **La remuneración del efectivo casi nunca se expone como dato.** Se modela como configuración de la cuenta (TIN o TAE vigente) y se **contrasta** con los abonos de intereses que aparecen en los movimientos.
-- **Criptomonedas (§4 bis):** casi ningún banco da API ni fichero (BBVA y Openbank las ofrecen, sin canal de lectura conocido), así que el canal es la **subida manual**. Los *exchanges* (Binance, Kraken, Coinbase, Bit2Me…) ofrecen API con claves de solo lectura, y se unifican con `ccxt`; las carteras propias se leen on-chain con direcciones o xpub.
 - **Valoración:** cuando el proveedor solo da participaciones o títulos, sin valor de mercado, hace falta una **fuente de precios** externa: VL de fondos por ISIN y cotizaciones de ETF y acciones (ver §6).
 
 ### Matriz de la primera fase
@@ -395,79 +394,6 @@ MyInvestor no tiene API pública ni SDK, y no consta que ningún agregador de co
 
 ---
 
-## 4 bis. Criptomonedas
-
-> Las criptomonedas son **transversales**: las ofrecen algunos bancos y brókers de la lista, pero la mayoría de los saldos estarán en *exchanges* o en carteras propias. Esta sección es una primera aproximación; las afirmaciones sobre bancos proceden de prensa especializada y de los documentos de cada entidad, y deben contrastarse con el registro de la CNMV o de ESMA.
-
-### 4 bis.1 Cripto en los bancos y plataformas del alcance
-
-| Proveedor | ¿Ofrece cripto? | Canal de lectura recomendado | Notas |
-|---|---|---|---|
-| **Trade Republic** | Sí (lista limitada de monedas, dentro de la misma app) | `pytr` (⚠️ no consta en su README que lea cripto: comprobar) + **CSV oficial** (incluye cripto) | Finanze lo integra con soporte de cripto. |
-| **Revolut** | Sí (Revolut Crypto y Revolut X) | **Extracto de cripto** (*Cripto → Más → Documentos → Extracto*, Excel o CSV, por activo; las operaciones de Revolut X salen en el mismo extracto) | Terceros indican que no hay API para cuentas personales; no he encontrado documentación de una API de Revolut X (⚠️ comprobar). PSD2 cubre solo el efectivo. |
-| **BBVA** | Sí: compraventa y custodia de BTC y ETH (licencia MiCA de marzo de 2025), solo personas físicas con residencia fiscal en España | **Subida manual** (⚠️ no consta extracto descargable ni API) | Comisiones publicadas: 0 % de custodia y 4 % en transferencias. Los criptoactivos no están cubiertos por el fondo de garantía de depósitos. |
-| **Santander / Openbank** | Openbank (grupo Santander) tiene licencia MiCA desde julio de 2025 y ofrece compra, venta y custodia de varias monedas | **Subida manual** (⚠️ sin canal conocido) | Banco Santander no aparece con nombre propio en el registro; el servicio es de Openbank, otro ASPSP y otra web. Openbank avisa de que no se pueden traer criptomonedas de otras entidades. |
-| **Abanca** | ⚠️ Una fuente la incluye entre los bancos con licencia MiCA, con alta en noviembre de 2026; no verificado | Subida manual | Comprobar en el registro de la CNMV. |
-| **Unicaja** | No consta (no aparece con nombre propio en el registro, según una fuente) | — | |
-| **DEGIRO** | Sí, desde 2025 y ya en España (≈20 monedas; fuente de terceros) y también ETP de cripto | `degiro-connector` (⚠️ comprobar si expone el saldo cripto) + CSV | Los ETP de cripto tienen ISIN y se leen como los demás ETF. |
-| **MyInvestor, ING, B100, Indexa, Freedom24, Trading 212, IBKR** | No consta en las fuentes consultadas (Finanze marca Trading 212 e IBKR sin cripto) | — | Los ETP de cripto que coticen en sus bolsas se tratan como ETF. |
-
-**PSD2 no da cripto.** Los criptoactivos no son una cuenta de pago, así que PSD2 solo expone el efectivo en euros de cada banco. No he encontrado ninguna fuente que lo confirme expresamente: es una inferencia a verificar en la prueba con el agregador.
-
-**Consecuencia:** para los bancos (BBVA, Openbank, Abanca) el único canal realista hoy es la **subida manual** de un extracto o la entrada manual del saldo, hasta que haya API o fichero exportable.
-
-### 4 bis.2 Exchanges y plataformas especializadas
-
-| Plataforma | API | Permiso de solo lectura | Librería (Python) | Notas |
-|---|---|---|---|---|
-| **Binance** | Sí (spot y futuros) | Clave con solo «lectura» | [`binance-connector`](https://github.com/binance/binance-connector-python) (MIT) | Finanze integra spot y futuros (histórico de transacciones en spot). |
-| **Kraken** | Sí | Permisos *Query Funds*, *Query Open Orders & Trades* y *Query Closed Orders & Trades* | `python-kraken-sdk` | Los permisos se eligen al crear la clave en *Ajustes → API*. |
-| **Coinbase** | Sí | Permiso *View* (⚠️ comprobar el nombre actual) | [`coinbase-advanced-py`](https://github.com/coinbase/coinbase-advanced-py) (Apache-2.0) | |
-| **Bit2Me** (exchange español) | Sí (claves en `account.bit2me.com/api-keys`) | Solo se recomienda activar *Wallets*, *Trading*, *Earn* y *Loans* sin retiradas (⚠️ no consta un permiso «solo saldo») | Ejemplos oficiales sin licencia ([`trading-spot-samples`](https://github.com/bit2me-devs/trading-spot-samples)); rotki la integra | Es el exchange con más usuarios en España. La clave solo se muestra una vez. |
-| **Bitpanda** | Sí (una guía de terceros indica claves de solo lectura) | ⚠️ por confirmar | — | Comprobar en la documentación oficial. |
-| **Crypto.com, Bitvavo, etc.** | Según el exchange | — | Cubiertos por `ccxt` | Fuera de la primera tanda. |
-
-**Todas las claves se crean con permisos de solo lectura, sin retiradas ni trading, y con restricción por IP si el exchange lo permite.** Una clave de lectura filtrada expone igualmente el saldo y el historial.
-
-### 4 bis.3 Carteras propias (*self-custody*) y on-chain
-
-| Caso | Canal | Notas |
-|---|---|---|
-| Bitcoin | Direcciones o **xpub** (clave pública extendida) → derivar direcciones y consultar el saldo en un explorador | Con la xpub no se pone en riesgo ningún fondo: es solo lectura. Servicios de pago como CoinStats aceptan xpub; la alternativa gratuita es derivarlas en el propio backend. |
-| Ethereum y compatibles (ERC-20, BSC, etc.) | **API multicadena de Etherscan v2** (una clave, parámetro `chainid`) | Finanze la usa para ERC-20 y BSC. |
-| Tron (TRC-20) | Explorador de Tron | Finanze lo soporta. |
-| DeFi y varias cadenas | **Zerion** (clave gratuita, la usa Finanze) | Para posiciones en protocolos, no solo saldos. |
-
-### 4 bis.4 Herramientas y librerías
-
-| Herramienta | Uso | Licencia · actividad | Encaje |
-|---|---|---|---|
-| [**`ccxt`**](https://github.com/ccxt/ccxt) | API unificada de más de 100 exchanges: `fetch_balance`, `fetch_my_trades`, `fetch_ticker` (Python, TypeScript y otros) | MIT · 45 000 ⭐ · activo (dic. 2026) | **Capa común recomendada** para los exchanges. Contiene métodos de escritura (`create_order`, `withdraw`): el adaptador solo debe exponer los `fetch_*` y **no debe tener acceso a claves con permisos de escritura**. |
-| [**rotki**](https://github.com/rotki/rotki) | Gestor local de cripto con exchanges (incluida Bit2Me), cadenas y fiscalidad | **AGPL-3.0** · activo | Solo como **referencia** (formatos de exportación y APIs); no se copia código. |
-| Finanze | Integra Binance, Bitcoin (xpub), Ethereum y ERC-20, Tron y BSC, Zerion y cripto de Trade Republic | AGPL-3.0 | Solo referencia. |
-| CryptoCompare, CoinGecko | Precios históricos y actuales | — | Fuente de precios (§6): las criptomonedas no tienen ISIN, se identifican por símbolo o identificador de CoinGecko. |
-| Koinly, Waltio, Blockpit, CoinTracking | Fiscalidad | De pago | Documentan los formatos de importación de cada exchange (útiles para escribir los parsers de ficheros). |
-
-### 4 bis.5 Impacto en el diseño
-
-1. **Modelo de datos:** `Instrument.type = "crypto"` con `symbol` y `coingecko_id` en lugar de ISIN; los **ETP de cripto sí tienen ISIN** y se tratan como ETF. En la Cartera, las criptomonedas van en **«Alternativos»**.
-2. **Nuevo canal `exchange-api`** (o subtipo de `official-api`): claves de solo lectura, que pueden revocarse. Es el canal más limpio de todo el documento: oficial, de solo lectura por permisos y sin custodiar contraseñas.
-3. **Nuevo canal `onchain`:** direcciones públicas y xpub; no requiere credenciales.
-4. **El respaldo manual universal** (§2.4) se aplica también a cripto: extractos de Revolut, CSV de Trade Republic, etc.
-5. **Custodia y fiscalidad:** conviene guardar en cada saldo **quién lo custodia y en qué jurisdicción** (`custodian`, `custody_country`). Los residentes en España con criptoactivos custodiados por terceros **en el extranjero** deben informar de ellos en el **modelo 721** si superan 50 000 € a 31 de diciembre; la autocustodia queda fuera, según la AEAT. Desde enero de 2026, la **DAC8** obliga a los proveedores a reportar a Hacienda. Las ganancias tributan en el IRPF. El cálculo de plusvalías cripto (método FIFO) queda para la fase 2.
-6. **Volatilidad y cotización:** el valor se recalcula con precios de mercado (24/7): el *snapshot* diario debe fijar una hora de corte (por ejemplo, 00:00 UTC).
-
-### 4 bis.6 Pruebas técnicas
-
-- [ ] Comprobar en el registro de la CNMV qué entidades de tu lista tienen licencia MiCA (Abanca, Unicaja, MyInvestor).
-- [ ] Identificar dónde tienes hoy cripto (Trade Republic, Revolut, BBVA, un exchange, cartera propia) para priorizar los canales.
-- [ ] Revolut: exportar el extracto de cripto y fijar el formato; comprobar si existe API de Revolut X.
-- [ ] Trade Republic: ver si `pytr` devuelve el saldo cripto o si hay que reconstruirlo desde el CSV.
-- [ ] BBVA y Openbank: comprobar si la app permite descargar el extracto de la posición cripto.
-- [ ] Exchanges que uses: crear clave de solo lectura y probar `ccxt` (`fetch_balance`, `fetch_my_trades`).
-
----
-
 ## 5. Remuneración del efectivo
 
 Ningún canal estudiado da el tipo de interés como dato estructurado. Se propone lo siguiente:
@@ -573,7 +499,6 @@ Por orden de prioridad para la v1:
 - [ ] **Trade Republic:** probar `pytr` con tu cuenta (login, 2FA, duración y renovación de la sesión, posiciones y efectivo); exportar el CSV de transacciones, fijar columnas y tipos, y validar la reconstrucción de posiciones frente a `pytr` y a la app; comprobar el efectivo por PSD2.
 - [ ] **Revolut:** descargar el extracto de trading (CSV/PDF) y el de cuentas remuneradas; definir el parser.
 - [ ] **BBVA, Santander y Abanca:** descargar la posición global y los extractos de valores y fondos; decidir el formato a parsear (XLSX mejor que PDF).
-- [ ] **Criptomonedas:** las pruebas de §4 bis.6.
 - [ ] **Precios:** elegir proveedor (EODHD frente a alternativas) y comprobar la cobertura de VL de los fondos que tengo por ISIN.
 
 ---
@@ -599,5 +524,4 @@ Por orden de prioridad para la v1:
 - Mintos (exportación CSV): <https://p2pdash.pages.dev/platforms/mintos>
 - Tricount (no oficial): <https://pypi.org/project/tricount-api/0.1.1/> · <https://github.com/wenceslas-sanchez/tricount-extractor>
 - Cobee / Pluxee: <https://www.pluxee.mx/helpcenter/consumidores-cobee/visualizar-compras-transacciones/>
-- Criptomonedas (§4 bis): BBVA, contrato y tarifas de criptoactivos <https://www.bbva.es/content/dam/public-web/bbvaes/documents/legal/criptoactivos/Contrato-cripto.pdf> · bancos con licencia MiCA <https://www.criptonoticias.com/regulacion/bancos-espana-mica-criptomonedas/> · <https://hokenfi.com/bancos-licencia-mica-espana-bbva-caixabank-cecabank-openbank-renta4-kutxabank/> · Revolut, extracto de cripto <https://help.revolut.com/en-AU/help/profile-and-plan/managing-my-account/cryptocurrency-statement> · Kraken, permisos de claves <https://docs.kraken.com/exchange/guides/rest/api-keys> · Bit2Me <https://github.com/bit2me-devs/trading-spot-samples> · <https://rotki.com/integrations/bit2me> · `ccxt` <https://github.com/ccxt/ccxt> · Etherscan multicadena <https://kb.etherscan.com/multichain-porfolio-tracker-api> · modelo 721 <https://www.ocu.org/inversiones/fiscalidad-y-derechos/impuestos/articulos/2026/03/criptomonedas-en-el-extranjero-hasta-el-31-de-marzo-para-presentar-el-modelo-721>
 - Librerías (§2.5): <https://github.com/finanze/finanze> · <https://github.com/jenarvaezg/myinvestor-cli> · <https://github.com/bennycode/trading212-api> · <https://github.com/icastillejogomez/degiro-api> · <https://github.com/chavithra/degiro-connector> · <https://github.com/csingley/ibflex> · <https://pypi.org/project/tradernet-sdk/> · <https://github.com/enablebanking/enablebanking-api-samples> · <https://pypi.org/project/enablebanking-api> · <https://pypi.org/project/mintospy> · <https://github.com/laur89/revolut-py> · <https://github.com/bankscrap/bankscrap>
