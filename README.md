@@ -26,6 +26,14 @@ mock/
 └── SKILL.md            # Uso como Agent Skill
 ```
 
+## Desarrollo
+
+Herramientas fijadas: Python con `uv`, Ruff y Pytest (FastAPI); frontend con Bun, shadcn/ui y Tailwind. Los hooks de `pre-commit` (YAML/JSON, secretos, lint, formato y tests) se instalan una vez:
+
+```bash
+pre-commit install
+```
+
 ## Ejecutar el mock
 
 Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.
