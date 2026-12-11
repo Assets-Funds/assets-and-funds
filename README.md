@@ -10,6 +10,7 @@ En esta fase el repositorio contiene un **mock de frontend** (sistema de diseño
 - [Fase 2 — Datos secundarios](docs/fase-2-datos-secundarios.md): movimientos, órdenes, retenciones, ganancias y pérdidas, y resumen Morningstar.
 - [Fase 3 — Arquitectura](docs/fase-3-arquitectura.md): diagramas de contexto, contenedores, componentes, modelo de datos, flujos, seguridad y despliegue.
 - [Fase 4 — Plan de backend](docs/fase-4-plan-backend.md): contrato de la API, CLI, hitos, tests y lo que hace falta de cada proveedor.
+- [Fase 5 — Plan de frontend](docs/fase-5-plan-frontend.md): pantallas, paso del mock a shadcn y Tailwind, capa de datos mock e hitos.
 
 ## Estructura
 
