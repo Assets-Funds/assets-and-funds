@@ -119,7 +119,68 @@ El usuario descarga un extracto (CSV, XLSX, PDF o Norma 43/AEB) y A&F lo procesa
 - **Contras:** no es en tiempo real; requiere acción manual o reenvío por correo, y cada proveedor tiene su formato. Los PDF necesitan extracción de texto o tablas.
 - **Uso:** canal principal para Revolut (inversión), Mintos y crowdfunding, y **respaldo universal** para cualquier proveedor cuyo canal automático falle.
 
-### 2.5 Entrada manual (`manual`)
+### 2.5 Librerías y paquetes existentes (TypeScript y Python)
+
+> Actividad: último *push* en GitHub consultado el 11/12/2026. Que haya actividad reciente **no garantiza** que la integración siga funcionando: hay que probarla en el *spike*.
+
+#### Proyecto de referencia: Finanze
+
+[**finanze/finanze**](https://github.com/finanze/finanze) es un gestor de patrimonio autoalojado (Python 3.14 + Electron) que ya integra la mayoría de los proveedores de A&F. También integra Enable Banking y GoCardless para bancos sin conector propio vía PSD2. Tiene licencia **AGPL-3.0** y su último *push* es del 11/12/2026.
+
+| Entidad | Cuentas | Fondos | Acciones y ETF | Transacciones |
+|---|---|---|---|---|
+| MyInvestor | ✅ | ✅ | ✅ | ✅ |
+| Trade Republic | ✅ | ✅ | ✅ | ✅ |
+| Trading 212 (beta) | ✅ | — | ✅ | ✅ |
+| Indexa Capital | ✅ | ✅ | — | ✅ |
+| DEGIRO | ✅ | ✅ | ✅ | ✅ |
+| Interactive Brokers | ✅ | ❌ | ✅ (acciones) | ✅ ⚠️ |
+| Freedom24 | ✅ | — | ✅ | ✅ |
+| ING | ✅ | ✅ | ✅ | ✅ |
+| Unicaja, Grupo Cajamar | ✅ | ❌ | ❌ | ❌ |
+| B100 | ✅ | — | — | Solo intereses |
+| Urbanitae, Wecity, SEGO | ✅ | — | — | ✅ |
+| Mintos | ✅ | — | Parcial | Parcial |
+| Crescenta | — | ✅ | — | ✅ |
+
+No integra BBVA, Santander, Abanca, Revolut, Tricount ni Cobee de forma nativa. Los bancos los cubre vía PSD2. Según su README, Trade Republic, ING e IBKR solo funcionan desde la app de escritorio, porque el login exige interacción del usuario, y Mintos necesita Selenium para el reCAPTCHA.
+
+**Cómo aprovecharlo sin heredar la AGPL:**
+- **No copiar su código en A&F.** Si A&F se sirve por red, la AGPL obligaría a publicar A&F con la misma licencia.
+- **Usarlo como documentación de protocolos:** qué endpoints existen, cómo es el login y qué campos llegan. Después se implementa por separado en TypeScript.
+- **Alternativa:** ejecutarlo sin modificar como servicio aparte y leer sus datos. Tiene un servidor MCP de solo lectura; ⚠️ falta comprobar si expone también una API HTTP utilizable. Esto añade una dependencia pesada (Electron, Python 3.14) y no encaja en la fase multiusuario.
+
+#### Paquetes por proveedor
+
+| Proveedor | TypeScript / npm | Python | Licencia · actividad | Notas |
+|---|---|---|---|---|
+| **Trading 212** | [`trading212-api`](https://github.com/bennycode/trading212-api) (bennycode) · `t212-sdk` | [`python-trading212`](https://pypi.org/project/python-trading212/) | MIT · dic. 2026 | Cliente de la API oficial con validación de respuestas. **Usable directamente.** También es trivial escribir un cliente propio desde la especificación OpenAPI oficial. |
+| **Trade Republic** | [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk) (incompleto) | [**`pytr`**](https://github.com/pytr-org/pytr) (837 ⭐), `traderepublic-sync`, [`traderepublic-portfolio-downloader`](https://github.com/dhojayev/traderepublic-portfolio-downloader) (Go) | pytr: MIT · nov. 2026 | pytr es la referencia; con la vía recomendada (CSV + PSD2, §3.2) no hace falta. |
+| **Revolut** | — | [`revolut-py`](https://github.com/laur89/revolut-py) (cuenta personal, token de dispositivo); `revolut` (tducret, **archivado**) | Antiguo, sin garantías | Solo efectivo y transacciones, no inversiones. **No usar**: PSD2 cubre lo mismo de forma estable. `pyrevolut` es solo para Revolut Business. |
+| **MyInvestor** | — | [**`myinvestor-cli`**](https://github.com/jenarvaezg/myinvestor-cli): cliente y CLI **de solo lectura** (cartera, remuneración, planes de pensiones, aportaciones periódicas, `GET` genérico) | **Sin licencia** (todos los derechos reservados) · nov. 2026 | Referencia muy valiosa de endpoints de `newapp.myinvestor.es`, pero **no se puede copiar** su código: hay que reimplementarlo. También Finanze. |
+| **BBVA, Santander, Abanca** | — | `bbva2pandas` (parser de los PDF mensuales de BBVA) | — | Solo hay gemas Ruby antiguas ([`bankscrap`](https://github.com/bankscrap/bankscrap), `bankscrap-bbva`, [`javiercr/bbva`](https://github.com/javiercr/bbva)). Nada para fondos y valores. Confirma la vía PSD2 + importación. |
+| **Enable Banking** (agregador PSD2) | Sin SDK npm oficial; [muestras en JS](https://github.com/enablebanking/enablebanking-api-samples) | `enablebanking-api` (generado con Swagger), `enablebanking-cli` | Apache-2.0 | API REST sencilla (JWT firmado con la clave de la aplicación): se puede generar un cliente TypeScript propio desde su OpenAPI. |
+| **Indexa Capital** | — | — | — | No hay paquetes, pero la API oficial es REST simple con token: cliente propio de pocas líneas. Finanze la integra. |
+| **Interactive Brokers** | — | [**`ibflex`**](https://github.com/csingley/ibflex) (parser de Flex XML + cliente del Flex Web Service), `ibflex2`, `pyflexweb` | MIT · nov. 2026 | En TypeScript basta un cliente HTTP de 2 llamadas + un parser XML (`fast-xml-parser`). |
+| **Freedom24** | — | [`tradernet-sdk`](https://pypi.org/project/tradernet-sdk/) (claves pública y privada; WebSocket) | MIT | No consta que sea oficial. Ojo: también tiene métodos de compra; nuestro adaptador solo usaría los de lectura. |
+| **DEGIRO** | [**`degiro-api`**](https://github.com/icastillejogomez/degiro-api) (TypeScript, tipado) | [**`degiro-connector`**](https://github.com/chavithra/degiro-connector) (297 ⭐), `degiroapi`, `degiropy` | degiro-api: MIT · may. 2026 · degiro-connector: BSD-3 · nov. 2026 | Es el único proveedor con librería TypeScript madura. degiro-connector es la más mantenida. |
+| **Mintos** | — | [`mintospy`](https://pypi.org/project/mintospy/) (navegador headless + reCAPTCHA + 2FA) · [`Mintos.API`](https://github.com/GetoXs/Mintos.API) (.NET) | — | Frágil (Cloudflare) y los términos de Mintos lo prohíben expresamente. Preferir el CSV. |
+| **Urbanitae, Wecity, SEGO, Crescenta** | — | Solo dentro de Finanze | AGPL | Sin paquetes independientes. Referencia de protocolo en Finanze e implementación propia. |
+| **Tricount** | — | [`tricount-api`](https://pypi.org/project/tricount-api/) (lectura y escritura), [`tricount-extractor`](https://github.com/wenceslas-sanchez/tricount-extractor) | extractor: GPL-3.0 · dic. 2026 | Usar como referencia; implementación propia de solo lectura. |
+| **Cobee** | — | — | — | Nada publicado. |
+| **Unicaja, Cajamar, ING, B100** | — | Solo dentro de Finanze | AGPL | Efectivo por PSD2; las inversiones de ING, vía la referencia de Finanze. |
+
+#### Conclusiones para la implementación
+
+1. **El ecosistema es casi todo Python.** En TypeScript solo hay librerías maduras para **Trading 212** y **DEGIRO**.
+2. **Las APIs oficiales no necesitan librería:** Trading 212, Indexa, IBKR Flex, Freedom24 y Enable Banking son REST sencillas. Se generan clientes TypeScript desde OpenAPI cuando existe, o se escriben a mano con validación Zod. Encaja con el stack del backend.
+3. **Para las APIs privadas, portar a TypeScript el flujo mínimo** (login, refresco y 2 o 3 endpoints de lectura) tomando como referencia:
+   - `pytr` (MIT) y `degiro-connector` (BSD-3): se puede reutilizar su lógica citando la licencia.
+   - `myinvestor-cli` (sin licencia), Finanze (AGPL) y `tricount-extractor` (GPL): **solo como documentación**; la implementación es propia y en sala limpia (*clean-room*).
+4. **Plan B, si portar sale caro:** un *sidecar* Python (p. ej. FastAPI) detrás del mismo contrato de adaptador, que use `pytr`, `degiro-connector` o `ibflex` directamente. Para el servicio es transparente, porque solo ve el adaptador.
+5. **Licencias:** antes de usar cualquier paquete como dependencia, comprobar que la licencia es compatible (MIT, BSD o Apache: sí; GPL o AGPL: no, si A&F no va a ser software libre).
+
+### 2.6 Entrada manual (`manual`)
 Formulario para registrar una posición o un saldo a una fecha. Sirve para activos ilíquidos (Crescenta, préstamos participativos) o para corregir datos.
 
 ---
@@ -319,7 +380,7 @@ Por orden de prioridad para la v1:
 
 - [ ] **Enable Banking:** alta en modo restringido; vincular BBVA, Santander, Abanca, MyInvestor y Revolut (y comprobar Trade Republic). Anotar qué cuentas y sub-cuentas aparecen y la duración real del consentimiento.
 - [ ] **Trading 212:** clave con ámbitos de solo lectura; leer efectivo, posiciones y metadatos de instrumentos.
-- [ ] **MyInvestor:** HAR de la web con sesión propia; documentar endpoints de cartera, auth y refresco, y cómo descargar el X-Ray.
+- [ ] **MyInvestor:** HAR de la web con sesión propia, contrastado con `myinvestor-cli` y Finanze (§2.5) como referencia; documentar endpoints de cartera, auth y refresco, y cómo descargar el X-Ray.
 - [ ] **Trade Republic:** exportar el CSV de transacciones desde la app, fijar columnas y tipos, y validar la reconstrucción de posiciones frente al valor de la app; comprobar el efectivo por PSD2.
 - [ ] **Revolut:** descargar el extracto de trading (CSV/PDF) y el de cuentas remuneradas; definir el parser.
 - [ ] **BBVA, Santander y Abanca:** descargar la posición global y los extractos de valores y fondos; decidir el formato a parsear (XLSX mejor que PDF).
@@ -347,3 +408,4 @@ Por orden de prioridad para la v1:
 - Mintos (exportación CSV): <https://p2pdash.pages.dev/platforms/mintos>
 - Tricount (no oficial): <https://pypi.org/project/tricount-api/0.1.1/> · <https://github.com/wenceslas-sanchez/tricount-extractor>
 - Cobee / Pluxee: <https://www.pluxee.mx/helpcenter/consumidores-cobee/visualizar-compras-transacciones/>
+- Librerías (§2.5): <https://github.com/finanze/finanze> · <https://github.com/jenarvaezg/myinvestor-cli> · <https://github.com/bennycode/trading212-api> · <https://github.com/icastillejogomez/degiro-api> · <https://github.com/chavithra/degiro-connector> · <https://github.com/csingley/ibflex> · <https://pypi.org/project/tradernet-sdk/> · <https://github.com/enablebanking/enablebanking-api-samples> · <https://pypi.org/project/enablebanking-api> · <https://pypi.org/project/mintospy> · <https://github.com/laur89/revolut-py> · <https://github.com/bankscrap/bankscrap>
