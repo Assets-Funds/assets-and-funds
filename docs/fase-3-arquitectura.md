@@ -1,7 +1,7 @@
 # Fase 3 — Arquitectura
 
 > **Alcance:** diagramas y decisiones de arquitectura de Assets & Funds (A&F) para la v1 (uso personal, solo lectura hacia los proveedores), con los puntos de extensión hacia el multiusuario. Parte de la [fase 1](fase-1-fuentes-de-datos-principales.md) (canales y adaptadores) y la [fase 2](fase-2-datos-secundarios.md) (datos secundarios, Radiografía A&F y criptomonedas).
-> **Fecha:** diciembre de 2026. Los diagramas están en Mermaid y se ven directamente en GitHub.
+> **Fecha:** diciembre de 2026. Los diagramas están en **draw.io**: la fuente editable es [`diagrams/fase-3-arquitectura.drawio`](diagrams/fase-3-arquitectura.drawio) (una página por diagrama) y cada página se exporta a SVG en `docs/diagrams/` para verla en el documento. Al cambiar un diagrama, se edita el `.drawio` y se vuelve a exportar su SVG en el mismo commit. Los colores y la tipografía siguen los *tokens* del mock.
 
 ---
 
@@ -26,40 +26,7 @@
 
 Quién usa A&F y con qué sistemas externos habla.
 
-```mermaid
-flowchart LR
-    user(["Usuario<br/>(titular de las cuentas)"])
-    af["Assets & Funds<br/>(A&F)"]
-
-    subgraph banks["Bancos y neobancos"]
-        bbva["BBVA · Santander · Abanca<br/>Revolut · MyInvestor · TR (efectivo)"]
-    end
-    subgraph brokers["Brókers y plataformas"]
-        t212["Trading 212<br/>(API oficial)"]
-        tr["Trade Republic<br/>(pytr)"]
-        mi["MyInvestor<br/>(API privada)"]
-    end
-    subgraph crypto["Cripto"]
-        ex["Exchanges<br/>(ccxt, claves de lectura)"]
-        chain["Cadenas<br/>(Etherscan, xpub)"]
-    end
-    subgraph ref["Datos de referencia"]
-        prices["Precios y VL<br/>(EODHD)"]
-        fx["Tipos de cambio<br/>(BCE)"]
-        comp["Composición de fondos<br/>(EODHD, gestoras)"]
-        cg["Precios cripto<br/>(CoinGecko)"]
-    end
-    agg["Agregador PSD2<br/>(Enable Banking)"]
-    files[/"Ficheros exportados<br/>(CSV · XLSX · PDF)"/]
-
-    user -- "consulta (navegador)" --> af
-    user -- "descarga y sube" --> files
-    files --> af
-    af -- "AIS (solo lectura)" --> agg --> banks
-    af -- "solo lectura" --> brokers
-    af -- "solo lectura" --> crypto
-    af -- "solo lectura" --> ref
-```
+![Diagrama de contexto](diagrams/fase-3-01-contexto.svg)
 
 ---
 
@@ -67,89 +34,13 @@ flowchart LR
 
 Las piezas que se despliegan y cómo se comunican. En la v1 todo corre en la máquina del usuario (o un servidor propio) con Docker Compose.
 
-```mermaid
-flowchart TB
-    browser["Navegador"]
-
-    subgraph fe["Frontend · Next.js (Bun)"]
-        ui["Pantallas<br/>Resumen · Cartera · Operaciones · Documentos<br/>búsqueda · notificaciones · tema · privacidad · idioma"]
-        client["Cliente generado<br/>(desde openapi.json) + Zod"]
-        mock["Datos mock<br/>(misma interfaz)"]
-        ui --> client
-        client -.->|"v1 sin backend"| mock
-    end
-
-    subgraph be["Backend · FastAPI (uv)"]
-        api["API REST (solo GET)"]
-        sched["Planificador<br/>(APScheduler)"]
-        cli["CLI de administración<br/>(importar, conectar, refrescar)"]
-        core["Servicios · repositorios · adaptadores"]
-        api --> core
-        sched --> core
-        cli --> core
-    end
-
-    db[("PostgreSQL")]
-    files[("Almacén de ficheros<br/>subidas y documentos")]
-    secrets[("Secretos cifrados<br/>llavero del sistema o KMS")]
-    otel["Colector OpenTelemetry<br/>(opcional)"]
-    ext["Servicios externos<br/>(§2)"]
-
-    browser --> ui
-    client -- "HTTPS · JSON" --> api
-    core --> db
-    core --> files
-    core --> secrets
-    core -- "solo lectura" --> ext
-    be -.->|"OTLP"| otel
-```
+![Diagrama de contenedores](diagrams/fase-3-02-contenedores.svg)
 
 ---
 
 ## 4. Componentes del backend
 
-```mermaid
-flowchart LR
-    subgraph routers["Routers (solo GET)"]
-        r1["/summary · /portfolio<br/>/positions · /accounts"]
-        r2["/movements · /orders<br/>/withholdings · /realized-gains"]
-        r3["/documents · /xray<br/>/connections · /search"]
-    end
-
-    subgraph services["Servicios"]
-        sync["sync<br/>(snapshot y refresco)"]
-        merge["merge<br/>(fusión y deduplicación)"]
-        recon["reconciliation<br/>(órdenes ↔ movimientos,<br/>traspasos, pendientes)"]
-        gains["gains<br/>(FIFO)"]
-        xray["xray<br/>(Radiografía A&F)"]
-        val["valuation<br/>(precios y divisas)"]
-        imp["import<br/>(ficheros)"]
-        docs["documents<br/>(plantilla única)"]
-    end
-
-    subgraph repos["Repositorios (SQLAlchemy)"]
-        repo["providers · connections · accounts<br/>instruments · positions · snapshots<br/>movements · orders · gains · documents"]
-    end
-
-    subgraph adapters["Adaptadores (solo lectura)"]
-        reg["Registro de adaptadores<br/>(manifiestos)"]
-        a1["official-api<br/>(Trading 212)"]
-        a2["psd2<br/>(Enable Banking)"]
-        a3["private-api<br/>(pytr, MyInvestor)"]
-        a4["exchange-api<br/>(ccxt)"]
-        a5["onchain<br/>(Etherscan, xpub)"]
-        a6["file-import<br/>(un parser por formato)"]
-        a7["referencia<br/>(precios, BCE, composición)"]
-    end
-
-    routers --> services
-    sync --> reg
-    imp --> a6
-    val --> a7
-    xray --> a7
-    reg --> a1 & a2 & a3 & a4 & a5
-    services --> repos
-```
+![Componentes del backend](diagrams/fase-3-03-componentes.svg)
 
 **Reglas de dependencia**
 - Los routers no contienen lógica: validan parámetros y llaman a un servicio.
@@ -163,48 +54,7 @@ flowchart LR
 
 Entidades principales y sus relaciones (los campos completos están en la fase 1, §8, y en la fase 2, §2 y §7.2).
 
-```mermaid
-erDiagram
-    PROVIDER ||--o{ CONNECTION : "tiene"
-    CONNECTION ||--o{ ACCOUNT : "da acceso a"
-    CONNECTION ||--o{ SYNC_RUN : "registra"
-    ACCOUNT ||--o{ POSITION : "contiene"
-    ACCOUNT ||--o{ CASH_MOVEMENT : "registra"
-    ACCOUNT ||--o{ ORDER : "registra"
-    INSTRUMENT ||--o{ POSITION : "es"
-    INSTRUMENT ||--o{ ORDER : "sobre"
-    INSTRUMENT ||--o{ PRICE : "cotiza"
-    INSTRUMENT ||--o{ INSTRUMENT_BREAKDOWN : "se compone de"
-    ORDER ||--o| CASH_MOVEMENT : "liquida"
-    ORDER ||--o{ TAX_WITHHOLDING : "soporta"
-    CASH_MOVEMENT ||--o{ TAX_WITHHOLDING : "soporta"
-    ORDER ||--o{ REALIZED_GAIN : "realiza"
-    SNAPSHOT ||--o{ POSITION : "fija"
-    SNAPSHOT ||--o| PORTFOLIO_XRAY : "resume"
-    PROVIDER ||--o{ DOCUMENT : "emite"
-    IMPORT_FILE ||--o{ CASH_MOVEMENT : "aporta"
-
-    CONNECTION {
-        string channel
-        string status
-        datetime consent_expires_at
-        string secret_ref
-    }
-    POSITION {
-        decimal quantity
-        decimal avg_cost
-        decimal value_eur
-        string source
-    }
-    CASH_MOVEMENT {
-        date booking_date
-        decimal amount
-        string currency
-        string kind
-        string status
-        string external_id
-    }
-```
+![Modelo de datos canónico](diagrams/fase-3-04-modelo-datos.svg)
 
 **Invariantes**
 - Todo dato lleva `source` (proveedor y canal) y, si viene de un fichero, la referencia a `IMPORT_FILE`.
@@ -217,92 +67,19 @@ erDiagram
 
 ### 6.1 *Snapshot* diario
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant S as Planificador
-    participant Sy as Servicio sync
-    participant R as Registro de adaptadores
-    participant A as Adaptador (por conexión)
-    participant P as Proveedor
-    participant V as Servicios valuation y xray
-    participant DB as PostgreSQL
-
-    S->>Sy: ejecutar (00:00 UTC)
-    Sy->>DB: conexiones activas
-    loop cada conexión
-        Sy->>R: adaptadores para la conexión
-        R-->>Sy: lista según manifiesto
-        Sy->>A: get_cash / get_positions / movimientos
-        A->>P: GET (solo lectura, con timeout y reintentos)
-        alt respuesta válida
-            P-->>A: datos del proveedor
-            A-->>Sy: modelos canónicos
-            Sy->>DB: fusionar y deduplicar (estado ok)
-        else consentimiento o 2FA caducados
-            A-->>Sy: ReauthRequired
-            Sy->>DB: estado needs-reauth (aviso)
-        else formato inesperado o caída
-            A-->>Sy: ParseError / ProviderUnavailable
-            Sy->>DB: estado degraded o error (ofrece subida manual)
-        end
-    end
-    Sy->>V: valorar en EUR y calcular radiografía
-    V->>DB: guardar SNAPSHOT y PORTFOLIO_XRAY
-```
+![Secuencia del snapshot diario](diagrams/fase-3-05-snapshot-diario.svg)
 
 ### 6.2 Importación manual de un fichero
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant C as CLI de administración
-    participant I as Servicio import
-    participant F as Parser (proveedor y formato)
-    participant M as Servicios merge y reconciliation
-    participant DB as PostgreSQL
-
-    U->>C: importar fichero (proveedor, ruta)
-    C->>I: fichero
-    I->>DB: ¿hash ya importado?
-    alt ya importado
-        I-->>C: sin cambios (idempotente)
-    else nuevo o solapado
-        I->>F: parsear
-        F-->>I: modelos canónicos + periodo cubierto
-        I->>M: fusionar con lo existente
-        M->>DB: insertar solo lo nuevo (clave natural)
-        I-->>C: resumen (nuevos, duplicados, avisos)
-    end
-```
+![Secuencia de importación de un fichero](diagrams/fase-3-06-importacion-fichero.svg)
 
 ### 6.3 Estado de una conexión
 
-```mermaid
-stateDiagram-v2
-    [*] --> ok: alta y primera lectura correcta
-    ok --> needs_reauth: consentimiento PSD2 o sesión caducados
-    ok --> degraded: formato cambiado o canal caído (se usa fichero)
-    ok --> error: fallo persistente
-    needs_reauth --> ok: el usuario renueva el consentimiento o la sesión
-    degraded --> ok: el canal vuelve a responder
-    degraded --> error: sin datos durante varios días
-    error --> ok: corrección y lectura correcta
-```
+![Estados de una conexión](diagrams/fase-3-07-estado-conexion.svg)
 
 ### 6.4 Contrato entre backend y frontend
 
-```mermaid
-flowchart LR
-    pyd["Esquemas Pydantic<br/>(response_model)"] --> fa["FastAPI<br/>app.openapi()"]
-    fa --> spec[["backend/openapi.json<br/>(versionado)"]]
-    spec --> gen["orval o @hey-api/openapi-ts"]
-    gen --> tsc["Cliente TypeScript + Zod"]
-    tsc --> ui["Pantallas Next.js"]
-    tsc -.-> mock["Mock con la misma interfaz"]
-    spec -.->|"pre-commit: regenerar y comparar"| fa
-```
+![Contrato entre backend y frontend](diagrams/fase-3-08-contrato-api.svg)
 
 ---
 
@@ -318,19 +95,7 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 
 ## 8. Seguridad
 
-```mermaid
-flowchart LR
-    subgraph trust["Zona de confianza (backend)"]
-        core["Servicios y adaptadores"]
-        vault[("Secretos cifrados")]
-    end
-    ext["Proveedores"]
-    fe["Frontend"]
-
-    fe -- "HTTPS · sesión del usuario" --> core
-    core -- "lee el secreto en memoria<br/>y lo descarta" --> vault
-    core -- "solo lectura · timeout · reintentos" --> ext
-```
+![Seguridad](diagrams/fase-3-09-seguridad.svg)
 
 - **Secretos:** cifrados en reposo (llavero del sistema en local, KMS en servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
@@ -342,22 +107,7 @@ flowchart LR
 
 ## 9. Despliegue (v1)
 
-```mermaid
-flowchart TB
-    subgraph host["Máquina del usuario o servidor propio"]
-        subgraph compose["Docker Compose"]
-            web["frontend<br/>(Next.js, Bun)"]
-            api["backend<br/>(FastAPI + planificador)"]
-            pg[("postgres")]
-            col["otel-collector<br/>(opcional)"]
-        end
-        vol[("Volúmenes:<br/>datos, ficheros, documentos")]
-    end
-    web --> api --> pg
-    api -.-> col
-    pg --- vol
-    api --- vol
-```
+![Despliegue de la v1](diagrams/fase-3-10-despliegue.svg)
 
 - Un único `docker compose up` levanta todo; las migraciones de Alembic se aplican al arrancar el backend.
 - Copias de seguridad: volcado diario de PostgreSQL y de los volúmenes de ficheros, cifradas.
