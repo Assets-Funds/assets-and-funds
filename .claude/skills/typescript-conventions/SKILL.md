@@ -21,7 +21,7 @@ Follow the `ponytail` skill (level `full`) on every task:
 
 Project rules:
 
-- The frontend consumes the backend only through the client **generated from its OpenAPI** (orval or `@hey-api/openapi-ts`). Never hand-write API types or fetchers that duplicate it.
+- The frontend consumes the backend only through the client **generated from `backend/openapi.json`** (orval or `@hey-api/openapi-ts`), the committed contract, never from a running server. Regenerate the client whenever that file changes. Never hand-write API types or fetchers that duplicate it.
 - v1 is read-only: no mutations, no `POST/PUT/PATCH/DELETE`.
 - Screens: Resumen, Cartera, Operaciones, Documentos, search, notifications, light/dark mode and **privacy mode** (amounts hidden). Any component that renders an amount goes through the shared amount component so privacy mode always applies.
 - Mock data lives behind the same client interface so it can be swapped for the real API.

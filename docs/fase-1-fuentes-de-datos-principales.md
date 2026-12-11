@@ -479,8 +479,8 @@ Hacen falta cuando el canal da cantidades pero no valor de mercado (importacione
 5. **Sincronización:** un trabajo diario crea el snapshot (APScheduler o ARQ) y la lectura bajo demanda refresca solo los canales `realtime`. La importación de ficheros alimenta el mismo modelo con su fecha de valor.
 6. **Contrato con el frontend:**
    - Los esquemas Pydantic de entrada y salida de cada endpoint (`response_model`) son la **única fuente de verdad**.
-   - FastAPI publica la OpenAPI a partir de ellos.
-   - El frontend (Next.js + TypeScript) genera desde esa especificación su cliente tipado y los esquemas **Zod** (p. ej. con `orval` o `@hey-api/openapi-ts`). Así los tipos no se desincronizan entre lenguajes.
+   - FastAPI genera la OpenAPI a partir de ellos, y se exporta a **`backend/openapi.json`**, que se versiona en el repositorio como **contrato** del backend. Se regenera en el mismo commit que cualquier cambio de rutas o esquemas, nunca se edita a mano, y un hook de pre-commit comprobará que está al día.
+   - El frontend (Next.js + TypeScript) genera desde ese fichero (no desde un servidor en marcha) su cliente tipado y los esquemas **Zod** (p. ej. con `orval` o `@hey-api/openapi-ts`). Así los tipos no se desincronizan entre lenguajes.
 7. **Capas en FastAPI:**
    - **Controladores:** `routers` (solo `GET` en la v1).
    - **Servicios:** lógica de negocio (agregación, fusión de adaptadores, rentabilidades).
