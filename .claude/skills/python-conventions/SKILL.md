@@ -1,6 +1,6 @@
 ---
 name: python-conventions
-description: Conventions for writing or editing Python in Assets & Funds (FastAPI, Pydantic, SQLAlchemy). Use on any Python task - full type hints on every signature, Google-style docstrings on public methods, ponytail minimalism, and smart commits. Triggers on writing, fixing, refactoring or reviewing .py files, or committing them.
+description: Conventions for writing or editing Python in Assets & Funds (FastAPI, Pydantic, SQLAlchemy). Use on any Python task - full type hints on every signature, Google-style docstrings on public methods, ponytail minimalism, money/date rules, adapter security, error model, contract tests, uv/Ruff/Pytest/pre-commit, and smart commits.
 ---
 
 # Python conventions (Assets & Funds)
@@ -9,32 +9,35 @@ Apply to every Python change in this repo. Docs and chat are in Spanish; code, i
 
 ## 1. Minimalism (ponytail)
 
-Follow the `ponytail` skill (level `full`) on every task:
+Follow the `ponytail` skill (level `full`): smallest complete change; reuse helpers, then stdlib, then an installed dependency; no abstraction, option or "for later" code nobody asked for; fix bugs at the root after grepping callers; new non-trivial logic ships with one small test; shortcuts get `# shortcut: <limit>, <when to upgrade>`. Never cut validation at trust boundaries, error handling that prevents data loss, or security. End the reply with what you skipped or did not check, and any risk.
 
-- Do the smallest complete change: reuse existing helpers, then the standard library, then an installed dependency. Never add a dependency for a few lines.
-- No abstraction, option, wrapper or "for later" code nobody asked for. Name what you skipped in one line.
-- Fix bugs at the root, in shared code, after grepping every caller.
-- New non-trivial logic (branch, loop, parser, money, security) ships with one small `pytest` test or an `assert` self-check.
-- A shortcut with a known limit gets `# shortcut: <limit>, <when to upgrade>`.
-- Never cut: validation at trust boundaries (Pydantic models on all inputs), error handling that prevents data loss, security.
-- End the reply with one or two lines: what you skipped or did not check, and any risk.
+## 2. Tooling (fixed)
 
-Project rules that override convenience:
+| Need | Tool |
+|---|---|
+| Web framework | FastAPI (+ Pydantic v2, SQLAlchemy 2.0, Alembic) |
+| Dependencies and venv | `uv` (`uv add`, `uv sync`, `uv run`); lockfile committed; licence checked before adding (MIT/BSD/Apache ok; GPL/AGPL/no licence = docs only) |
+| Lint + format | Ruff (`ruff check`, `ruff format`); enable rules `E,F,I,UP,B,S,ANN,D` with Google docstring convention |
+| Tests | Pytest (`uv run pytest`); no network in unit tests |
+| Git hooks | pre-commit (see `.pre-commit-config.yaml`) |
 
-- **Read-only v1:** controllers expose only `GET`. Adapters expose only read methods (allowlist, never blocklist).
-- Layers: router (controller) -> service -> repository -> adapter. Pydantic v2 response models are the single source of truth for the OpenAPI schema.
+Typing is enforced by Ruff `ANN` rules (no mypy in the toolchain).
 
-## 2. Typing
+## 3. Layout and FastAPI
 
-- Annotate **every** function and method signature: all parameters and the return type (`-> None` included), public or private, sync or async. Include `self`-less annotations for `*args: Any` / `**kwargs: Any` only when unavoidable.
-- Use modern syntax: `list[str]`, `dict[str, int]`, `X | None`, `from __future__ import annotations` only if needed. No `typing.List`/`Optional`.
-- No bare `Any` unless justified in a one-line comment. Prefer `Protocol`, `TypedDict`, `Literal`, `Decimal` for money (never `float`).
-- Module-level variables and class attributes that are not obvious get annotations.
-- Code must pass `mypy --strict` (or `pyright` strict) once configured; do not silence with `# type: ignore` without a reason.
+- `routers/` (GET only, no logic) -> `services/` -> `repositories/` -> `adapters/<provider>/`. Pydantic `schemas` are separate from SQLAlchemy models.
+- Every route has `response_model`, a stable `operation_id` (the frontend client is generated from it) and a tag per screen. Docstring = OpenAPI description.
+- Use `httpx.AsyncClient`, never `requests`; wrap sync libraries (e.g. `pytr`) with `asyncio.to_thread`.
+- SQLAlchemy 2.0 `select()` style, one session per request, queries only in repositories.
 
-## 3. Docstrings (Google style)
+## 4. Typing
 
-Required on every **public** function, method and class (no leading underscore). Private helpers: only a one-line comment if the why is not obvious.
+- Annotate **every** parameter and return type (`-> None` too), public or private, sync or async.
+- Modern syntax: `list[str]`, `X | None`. No `typing.List`/`Optional`. No bare `Any` without a one-line reason. Prefer `Protocol`, `TypedDict`, `Literal`.
+
+## 5. Docstrings (Google style)
+
+Required on every **public** function, method and class; private helpers only a one-line comment if the why is not obvious.
 
 ```python
 def convert(amount: Decimal, currency: str, rate_date: date) -> Decimal:
@@ -53,21 +56,31 @@ def convert(amount: Decimal, currency: str, rate_date: date) -> Decimal:
     """
 ```
 
-- First line: imperative summary, one sentence, ends with a period.
-- Sections in this order: `Args:`, `Returns:`, `Yields:`, `Raises:`. Omit empty ones. Do not repeat types (they are in the signature).
-- Routers: the docstring becomes the OpenAPI description, so write it for API consumers.
+Imperative one-line summary ending in a period; sections in order `Args`, `Returns`, `Yields`, `Raises`; do not repeat types.
 
-## 4. Smart commits
+## 6. Money and dates
 
-Before every commit:
+- Money is `Decimal`, never `float`. Always travels with its currency (`Money(amount, currency)`). Round once, at the edge, with `ROUND_HALF_EVEN`.
+- Datetimes are timezone-aware and stored in UTC. The daily snapshot uses one fixed cut-off hour (00:00 UTC).
 
-1. Run `pre-commit run --files <staged>` if `.pre-commit-config.yaml` exists; fix failures first.
-2. Update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it.
+## 7. Adapter security and resilience
 
-Format: `<type>(<domain>): <description>`
+- Secrets only from environment or a secrets manager; wrap them in `SecretStr`. Never in logs, exceptions, `repr` or fixtures.
+- Adapters expose read methods only, through a single **allowlist**; no write request can be built.
+- Every external call has a timeout and retries with backoff.
+- Do not log personal data or amounts.
 
-- Types (only these): `feat`, `chore`, `test`, `style`, `misc`, `fix`, `hotfix`, `docs`.
-- Domain: the area or module in parentheses (`feat(adapters):`, `fix(trade-republic):`).
-- Description: English, imperative mood, lowercase, no trailing period.
-- Atomic: one logical change per commit, committed at each milestone, not one big commit at the end.
-- **Never** add attribution to Claude or any AI/agent (no `Co-Authored-By`, no "Generated with"), in commits, PRs, issues or comments. Commits carry only the user's git identity.
+## 8. Errors and data lineage
+
+- Own exception hierarchy (`ReauthRequired`, `ProviderUnavailable`, `ParseError`) mapped to connection states `ok`, `needs-reauth`, `degraded`, `error`. Never `except Exception: pass`.
+- Every datum carries its `source` (provider + channel). Manual uploads are idempotent and deduplicated by natural key.
+
+## 9. Contract tests
+
+Each adapter has recorded, anonymised fixtures and a test that fails when the provider format changes (the connection then becomes `degraded`). Unit tests never hit the network.
+
+## 10. Smart commits
+
+Before every commit: `pre-commit run` on staged files and fix failures; update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if needed.
+
+Format `<type>(<domain>): <description>`: types only `feat`, `chore`, `test`, `style`, `misc`, `fix`, `hotfix`, `docs`; description in English, imperative, lowercase, no trailing period. One logical change per commit, committed at each milestone. **Never** add attribution to Claude or any AI/agent (no `Co-Authored-By`, no "Generated with") in commits, PRs, issues or comments.

@@ -1,6 +1,6 @@
 ---
 name: typescript-conventions
-description: Conventions for writing or editing TypeScript/React/Next.js in Assets & Funds (frontend with mocked data, generated API client). Use on any .ts/.tsx task - strict typing, TSDoc on exported APIs, ponytail minimalism, efficient React/Next.js, and smart commits.
+description: Conventions for writing or editing TypeScript/React/Next.js in Assets & Funds (frontend with mocked data, generated API client). Use on any .ts/.tsx task - Bun, shadcn/ui + Tailwind, strict typing, TSDoc on exported APIs, ponytail minimalism, efficient React/Next.js, pre-commit and smart commits.
 ---
 
 # TypeScript conventions (Assets & Funds)
@@ -14,7 +14,7 @@ Follow the `ponytail` skill (level `full`) on every task:
 - Smallest complete change: reuse existing components and helpers, then the platform/standard library, then an installed dependency. Never add a dependency for a few lines.
 - No abstraction, option, wrapper or "for later" code nobody asked for. Name what you skipped in one line.
 - Fix bugs at the root, in shared code, after grepping every caller.
-- New non-trivial logic (branch, loop, parser, money) ships with one small test (Vitest) or an assertion.
+- New non-trivial logic (branch, loop, parser, money) ships with one small test (Vitest, run with `bun run test`) or an assertion.
 - A shortcut with a known limit gets `// shortcut: <limit>, <when to upgrade>`.
 - Never cut: validation at trust boundaries, accessibility, error handling that prevents data loss.
 - End the reply with one or two lines: what you skipped or did not check, and any risk.
@@ -26,7 +26,20 @@ Project rules:
 - Screens: Resumen, Cartera, Operaciones, Documentos, search, notifications, light/dark mode and **privacy mode** (amounts hidden). Any component that renders an amount goes through the shared amount component so privacy mode always applies.
 - Mock data lives behind the same client interface so it can be swapped for the real API.
 
-## 2. Typing
+## 2. Tooling (fixed)
+
+| Need | Tool |
+|---|---|
+| Runtime, package manager, scripts | **Bun** (`bun install`, `bun run`, `bun add`); `bun.lock` committed. No npm/yarn/pnpm |
+| Framework | Next.js + React + TypeScript |
+| UI | **shadcn/ui** components (add with `bunx shadcn@latest add <component>`); build screens by composing them, no custom widget when shadcn has one |
+| Styling | **Tailwind CSS**, included in shadcn (CSS variables for light/dark themes). No other CSS framework, no ad-hoc CSS files beyond the global theme |
+| Format / lint / tests | scripts in `package.json`: `format:check`, `lint`, `test` (run with `bun run`) |
+| Git hooks | pre-commit (see `.pre-commit-config.yaml`): format, lint and tests must pass |
+
+Design and accessibility decisions follow the `ux-design` skill.
+
+## 3. Typing
 
 - `strict: true`, plus `noUncheckedIndexedAccess`. No `any`: use `unknown` and narrow. No `as` casts or `!` without a one-line reason; prefer type guards and `satisfies`.
 - Annotate **return types of exported functions** and all parameters; let inference handle locals.
@@ -35,7 +48,7 @@ Project rules:
 - Prefer `type` for unions and shapes, `interface` only for extendable object contracts. Derive types from schemas (`z.infer`) instead of duplicating them.
 - Validate external data (API, files, `localStorage`) with Zod at the boundary.
 
-## 3. Documentation (TSDoc)
+## 4. Documentation (TSDoc)
 
 Required on every **exported** function, hook, component and type. Internal helpers: a one-line comment only if the why is not obvious.
 
@@ -52,7 +65,7 @@ export function formatAmount(amount: number, currency: string): string { ... }
 
 Do not repeat types in TSDoc (they are in the signature).
 
-## 4. Efficient React / Next.js
+## 5. Efficient React / Next.js
 
 - Server Components by default; add `"use client"` only for interactivity, and push it to the smallest leaf.
 - Fetch on the server, in parallel (`Promise.all`); avoid waterfalls and client-side fetch-in-effect.
@@ -60,11 +73,11 @@ Do not repeat types in TSDoc (they are in the signature).
 - Stable `key`s, lists virtualised only when long. Import what you use (no barrel re-exports that defeat tree-shaking); `next/dynamic` for heavy charts.
 - Use `next/image` and `next/font`; no layout shift; respect `prefers-reduced-motion` and colour contrast in both themes.
 
-## 5. Smart commits
+## 6. Smart commits
 
 Before every commit:
 
-1. Run lint, type-check and tests (`pre-commit run --files <staged>` if `.pre-commit-config.yaml` exists); fix failures first.
+1. Run `pre-commit run` on staged files (format, lint, tests) and `bunx tsc --noEmit`; fix failures first.
 2. Update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it.
 
 Format: `<type>(<domain>): <description>`
