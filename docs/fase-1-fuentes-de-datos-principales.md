@@ -34,7 +34,7 @@
 | **Trading 212** | ✅ API | n/a¹ | ✅ API | ✅ API | API pública oficial (clave + secreto) | 🟢 Bajo |
 | **Trade Republic** | ✅ PSD2 ⚠️ | n/a¹ | 📄 CSV oficial | 📄 CSV oficial | PSD2 (efectivo) + CSV oficial de transacciones (posiciones) + precios de mercado; API privada opcional | 🟡 Medio |
 | **Revolut** | ✅ PSD2 | ⚠️ fondos monetarios² | 📄 Extracto | 📄 Extracto | PSD2 (efectivo) + importación de extractos (inversión) | 🟡 Medio |
-| **MyInvestor** | ✅ PSD2 (Redsys) | ✅ API privada ⚠️ | ✅ API privada ⚠️ | ✅ API privada ⚠️ | PSD2 + API privada de la web; importación como respaldo | 🟠 Medio-alto |
+| **MyInvestor** | ✅ PSD2 (Redsys) | ✅ API privada | ✅ API privada | ✅ API privada | PSD2 (efectivo) + API privada de la web (inversiones, con referencia en `myinvestor-cli`); PDF/Excel como respaldo | 🟠 Medio |
 | **BBVA** | ✅ PSD2 | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
 | **Santander** | ✅ PSD2 | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
 | **Abanca** | ✅ PSD2 ⚠️ | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
@@ -97,7 +97,7 @@ Técnicamente es posible en casi todos los casos, pero no conviene en todos. Tre
 | Trading 212, Indexa, IBKR, Freedom24 | Sí (tienen web) | Media | **No**: ya tienen API oficial |
 | Trade Republic | Sí (librerías de la comunidad) | Alta: 2FA, AWS-WAF desde 2025, una sola sesión activa | Solo si se necesita tiempo real; si no, PSD2 + CSV oficial (§3.2) |
 | Revolut | En principio (web app) | Alta: el login se aprueba desde la app móvil; probablemente la web no muestre toda la cartera de inversión | Poco; mejor PSD2 + extracto |
-| MyInvestor | Sí (web) | Media: OTP por SMS en dispositivos nuevos | **Sí** para fondos, ETF y acciones: es la vía más directa |
+| MyInvestor | Sí (web, ya observada por la comunidad) | Media: SMS o aprobación en la app en dispositivos nuevos; WAF (Imperva); re-login diario que obliga a guardar la contraseña | **Sí** para fondos, ETF y acciones: es la vía más directa y la mejor documentada (§3.4) |
 | BBVA, Santander, Abanca | Sí (web) | Alta: WAF fuerte, SCA frecuente, dispositivo de confianza | Solo para inversiones y si la importación de extractos se queda corta; el efectivo, siempre por PSD2 |
 | Unicaja, Cajamar, ING, B100 | Sí (web) | Media-alta, igual que los bancos | Igual que los bancos |
 | DEGIRO | Sí (`degiro-connector`) | Media: TOTP, automatizable si se guarda la semilla | Sí, razonable |
@@ -159,7 +159,7 @@ No integra BBVA, Santander, Abanca, Revolut, Tricount ni Cobee de forma nativa. 
 | **Trading 212** | [`trading212-api`](https://github.com/bennycode/trading212-api) (bennycode) · `t212-sdk` | [`python-trading212`](https://pypi.org/project/python-trading212/) | MIT · dic. 2026 | La API oficial es sencilla: cliente propio con `httpx` + modelos Pydantic generados desde su OpenAPI. `python-trading212` como alternativa. |
 | **Trade Republic** | [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk) (incompleto) | [**`pytr`**](https://github.com/pytr-org/pytr) (837 ⭐), `traderepublic-sync`, [`traderepublic-portfolio-downloader`](https://github.com/dhojayev/traderepublic-portfolio-downloader) (Go) | pytr: MIT · nov. 2026 | pytr es la referencia; con la vía recomendada (CSV + PSD2, §3.2) no hace falta. |
 | **Revolut** | — | [`revolut-py`](https://github.com/laur89/revolut-py) (cuenta personal, token de dispositivo); `revolut` (tducret, **archivado**) | Antiguo, sin garantías | Solo efectivo y transacciones, no inversiones. **No usar**: PSD2 cubre lo mismo de forma estable. `pyrevolut` es solo para Revolut Business. |
-| **MyInvestor** | — | [**`myinvestor-cli`**](https://github.com/jenarvaezg/myinvestor-cli): cliente y CLI **de solo lectura** (cartera, remuneración, planes de pensiones, aportaciones periódicas, `GET` genérico) | **Sin licencia** (todos los derechos reservados) · nov. 2026 | Referencia muy valiosa de endpoints de `newapp.myinvestor.es`, pero **no se puede copiar** su código: hay que reimplementarlo. También Finanze. |
+| **MyInvestor** | — | [**`myinvestor-cli`**](https://github.com/jenarvaezg/myinvestor-cli): cliente y CLI **de solo lectura** (cartera, remuneración, planes de pensiones, aportaciones periódicas, `GET` genérico) | **Sin licencia** (todos los derechos reservados) · nov. 2026 | Cubre posición, órdenes, plusvalías, movimientos, X-Ray y más (ver §3.4). **No se puede copiar** su código: hay que reimplementarlo (o pedir al autor una licencia MIT). También Finanze. |
 | **BBVA, Santander, Abanca** | — | `bbva2pandas` (parser de los PDF mensuales de BBVA) | — | Solo hay gemas Ruby antiguas ([`bankscrap`](https://github.com/bankscrap/bankscrap), `bankscrap-bbva`, [`javiercr/bbva`](https://github.com/javiercr/bbva)). Nada para fondos y valores. Confirma la vía PSD2 + importación. |
 | **Enable Banking** (agregador PSD2) | Sin SDK npm oficial; [muestras en JS](https://github.com/enablebanking/enablebanking-api-samples) | `enablebanking-api` (generado con Swagger), `enablebanking-cli` | Apache-2.0 | API REST sencilla (JWT firmado con la clave de la aplicación): cliente propio con `httpx` + modelos Pydantic (o `enablebanking-api` si su licencia y mantenimiento lo permiten). |
 | **Indexa Capital** | — | — | — | No hay paquetes, pero la API oficial es REST simple con token: cliente propio de pocas líneas. Finanze la integra. |
@@ -253,18 +253,56 @@ Trade Republic **no tiene API pública de inversión**, pero desde 2026 hay dos 
 | Secundarios (anticipo) | Movimientos de efectivo por PSD2; operaciones de inversión por extracto CSV. |
 | Riesgos | Medio: el formato del CSV puede cambiar; la inversión no es en tiempo real (se compensa revalorizando con precios de mercado, §6). |
 
-### 3.4 MyInvestor — 🟠 PSD2 + API privada
+### 3.4 MyInvestor — 🟠 PSD2 + API privada (bien documentada por la comunidad)
+
+MyInvestor no tiene API pública ni SDK, y no consta que ningún agregador de consumo (Fintonic, Finary, Cobee) sincronice su cartera de fondos. Las vías, de más a menos recomendable:
+
+| # | Vía | Qué da | Automatización | Estabilidad | Recomendación |
+|---|---|---|---|---|---|
+| **A** | **PSD2 vía Redsys** (MyInvestor Banco, antes Andbank España; publica su normativa y un sandbox) | Saldo y movimientos de las cuentas de efectivo | Automática, con consentimiento renovable | 🟢 Alta | ✅ **Efectivo** (⚠️ confirmar en la lista de Enable Banking) |
+| **B** | **API privada de la web** (`newapp.myinvestor.es`) | Posición completa: efectivo, fondos, ETF, acciones, planes de pensiones, carteras del *roboadvisor*, aportaciones periódicas, órdenes, plusvalías, movimientos con saldo, remuneración y VL históricos | Desatendida tras un primer login (ver abajo) | 🟠 Media: no documentada, detrás de un WAF (Imperva) | ✅ **Inversiones** |
+| **C** | **Documentos en PDF y Excel** de la propia web o app: informe fiscal anual, extracto de cuenta (PDF + Excel de movimientos), posición de valores | Informes y cierres; el fiscal trae rendimientos, ganancias y retenciones | Manual, o por la vía B (`documents`, que descarga los PDF) | 🟢 Alta | ✅ **Respaldo y fase 2** |
+| **D** | Agregadores de consumo (Fintonic, Finary) | — | — | — | ❌ No consta soporte para MyInvestor; solo si aparece en su lista de entidades |
+| **E** | Entrada manual | Saldos y posiciones a una fecha | Manual | 🟢 | Último recurso |
+
+**Vía B en detalle — [`myinvestor-cli`](https://github.com/jenarvaezg/myinvestor-cli).** Cliente Python **de solo lectura** (ninguna compra, venta, traspaso ni movimiento), mantenido activamente (nov. 2026) y apoyado en la web `newapp.myinvestor.es` v3.134.0. Es la referencia más completa que hay de cualquier proveedor del documento:
+
+- **Cubre todo lo que necesita A&F**, incluidos los datos secundarios:
+  - posición y efectivo (con fecha valor de cada producto);
+  - cuentas, con TAE y retenciones (`holds`);
+  - fondos, ETF y acciones (participaciones, coste, VL, valor, rentabilidad y peso) y planes de pensiones;
+  - órdenes, lotes (FIFO) y plusvalías realizadas;
+  - traspasos de fondos;
+  - movimientos con saldo y fecha, e intereses, dividendos, retenciones y comisiones;
+  - histórico de VL de cualquier fondo del catálogo;
+  - carteras del *roboadvisor*, comparadas con la composición objetivo;
+  - una foto diaria (`snapshot`) con deltas.
+- **Morningstar:** el catálogo de fondos y planes trae categoría Morningstar y estrellas, y el comando `xray` descarga la **radiografía en PDF** que genera la web (X-Ray de Morningstar) por cuenta, por plan o por fondo. Eso cubre el requisito de «Documentos».
+- **Autenticación (Keycloak):** usuario + contraseña, sin reCAPTCHA desde un dispositivo ya conocido (comprobado el 3/11/2026). El access token dura 15 min y el refresh token 30 min, así que una tarea diaria **siempre** tiene que volver a entrar sola: el CLI lo hace guardando la contraseña (`--remember`). Un dispositivo nuevo puede pedir **código SMS** o **aprobación en la app**, y la lectura de más de unos 90 días de movimientos exige firma (segundo factor).
+- **Protección del WAF:** va detrás de Imperva, así que usa las mismas cabeceras que la web, reintenta con *backoff* solo las lecturas (`GET`), y un bloqueo de IP (típico de datacenters) se trata como error reintentable.
+- **Limitaciones conocidas:**
+  - las transferencias recibidas de otros bancos no traen ordenante;
+  - la cartera del *roboadvisor* se ha visto solo vacía;
+  - el coste fiscal tras traspasos de planes se reconstruye con solo un año de histórico.
+- **Licencia: ninguna.** Sin fichero de licencia, el código es de su autor y no se puede copiar ni incluir como dependencia. Se usa como **documentación de la API observada** (endpoints, cabeceras, flujos de login y firma, formato de `operationRef`) y se **reimplementa** en A&F. La alternativa es pedir al autor que añada una licencia permisiva (MIT), tras lo cual se podría usar como dependencia.
+
+**Finanze** (AGPL) también integra MyInvestor (cuentas, tarjetas, fondos, acciones y ETF, depósitos, carteras, créditos y aportaciones periódicas), pero como el CLI es más completo y está mejor documentado, solo sirve de contraste.
+
+**Combinación recomendada para la v1:**
+
+1. **Efectivo y movimientos de cuentas:** PSD2 (A), diario y sin custodiar contraseña. Si MyInvestor no aparece en Enable Banking, el efectivo se lee también por la vía B (`position`, `accounts`, `movements`).
+2. **Inversiones, órdenes y plusvalías:** API privada (B), con un adaptador propio de solo `GET`, reimplementado a partir del CLI y la observación de tu propia sesión. Una ejecución diaria bastaría para el *snapshot*.
+3. **Documentos:** el X-Ray de Morningstar y el informe fiscal por la vía B (descarga PDF) o a mano desde *Mi Perfil → Documentación y extractos → Informes fiscales*.
+4. **Si la API privada se rompe:** los PDF y Excel de la vía C, más precios por ISIN, mantienen el histórico con un día de retraso.
 
 | Aspecto | Detalle |
 |---|---|
-| Canal efectivo | **PSD2 vía Redsys** (MyInvestor Banco, antes Andbank España). Publica su normativa PSD2 con sandbox de Redsys. Lectura a través del agregador. |
-| Efectivo | Saldo de la cuenta corriente remunerada. |
-| Remuneración | TAE de la cuenta configurada (cambia con campañas) + contraste con la liquidación de intereses. |
-| Fondos, ETF y acciones | **API privada** que consume la web `app.myinvestor.es` (JSON tras login). ⚠️ Spike: capturar HAR de la sesión propia e identificar los endpoints de cartera de fondos, carteras indexadas (*roboadvisor*), planes de pensiones, cuenta de valores (ETF y acciones), saldos y VL. |
-| Autenticación | Usuario (DNI) + contraseña + OTP por SMS en dispositivos nuevos. Hay que confirmar si el token de refresco permite sesiones de varios días. |
-| Morningstar | La web ofrece el **X-Ray de Morningstar** de la cartera de fondos. Se capturará como documento PDF (fase 2): por descarga autenticada o subida manual. |
-| Respaldo | Extractos de posición e informe fiscal en PDF. |
-| Riesgos | Medio-alto: API no documentada; posible bloqueo antibots; OTP. |
+| Efectivo | PSD2 (A) o `position`/`accounts` (B). |
+| Remuneración | `interest` (B) da el tipo, la TAE y la última liquidación; si no, configuración + contraste con la liquidación de intereses. |
+| Fondos, ETF y acciones | `holdings` (B), con `--fiscal` para el coste tras traspasos. |
+| Autenticación | DNI + contraseña, y SMS o aprobación en la app en dispositivos nuevos. **A&F tendría que guardar la contraseña** para el re-login diario: es el mayor coste de seguridad de esta vía (cifrada en reposo, nunca en el repositorio). ⚠️ Comprobar si basta un dispositivo registrado con el refresh token. |
+| Secundarios (anticipo) | Todo disponible: movimientos, retenciones, órdenes, traspasos y plusvalías. |
+| Riesgos | Medios: API no documentada (puede cambiar con cada versión de la web), WAF, términos de uso y custodia de la contraseña. |
 
 ### 3.5 BBVA — 🟠 PSD2 + importación o API privada
 
@@ -408,7 +446,7 @@ Por orden de prioridad para la v1:
 
 - [ ] **Enable Banking:** alta en modo restringido; vincular BBVA, Santander, Abanca, MyInvestor y Revolut (y comprobar Trade Republic). Anotar qué cuentas y sub-cuentas aparecen y la duración real del consentimiento.
 - [ ] **Trading 212:** clave con ámbitos de solo lectura; leer efectivo, posiciones y metadatos de instrumentos.
-- [ ] **MyInvestor:** HAR de la web con sesión propia, contrastado con `myinvestor-cli` y Finanze (§2.5) como referencia; documentar endpoints de cartera, auth y refresco, y cómo descargar el X-Ray.
+- [ ] **MyInvestor:** ejecutar `myinvestor-cli` (solo para observar, con tu propia cuenta) y contrastar con un HAR de tu sesión; documentar endpoints, auth (Keycloak), firma y re-login; comprobar si el refresh token permite evitar guardar la contraseña; confirmar si MyInvestor aparece en Enable Banking; descargar el X-Ray y el informe fiscal.
 - [ ] **Trade Republic:** exportar el CSV de transacciones desde la app, fijar columnas y tipos, y validar la reconstrucción de posiciones frente al valor de la app; comprobar el efectivo por PSD2.
 - [ ] **Revolut:** descargar el extracto de trading (CSV/PDF) y el de cuentas remuneradas; definir el parser.
 - [ ] **BBVA, Santander y Abanca:** descargar la posición global y los extractos de valores y fondos; decidir el formato a parsear (XLSX mejor que PDF).
@@ -425,6 +463,7 @@ Por orden de prioridad para la v1:
 - Trade Republic (no oficial): <https://github.com/pytr-org/pytr> · <https://pypi.org/project/traderepublic-sync/> · <https://npmjs.com/package/trade-republic-sdk>
 - Revolut Open Banking: <https://developer.revolut.com/docs/open-banking/open-banking-api> · comunidad Emma sobre acciones de Revolut: <https://community.emma-app.com/t/revolut-stocks-integration/5971>
 - MyInvestor PSD2: <https://myinvestor.es/legal/normativa-psd2> · X-Ray Morningstar: <https://myinvestor.es/inversion/>
+- MyInvestor, cliente no oficial de solo lectura: <https://github.com/jenarvaezg/myinvestor-cli> · documentos e informes fiscales (guía de terceros): <https://www.allinvestview.com/es/impuestos-myinvestor/> · compatibilidad con Fintonic (blog): <https://finantres.com/?p=419600>
 - Redsys PSD2 Hub: <https://redsys.es/en/psd2.html> · nodos: <https://market.apis-i.redsys.es/psd2/xs2a/nodos/grupocajamar>
 - Enable Banking, particularidades de España: <https://enablebanking.com/docs/markets/es/> · panorama de proveedores: <https://enablebanking.com/blog/the-open-banking-provider-landscape-in-europe-what-to-know-before-you-choose>
 - Comparativas de agregadores: <https://www.openbankingtracker.com/gocardless> · <https://www.openbankingtracker.com/api-aggregators/tink> · <https://dev.to/johnfrandsen/the-cheapest-open-banking-apis-for-small-businesses-and-indie-builders-in-2026-5cab>
