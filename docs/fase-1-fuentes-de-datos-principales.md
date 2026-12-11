@@ -186,7 +186,7 @@ No integra BBVA, Santander, Abanca, Revolut, Tricount ni Cobee de forma nativa. 
    - `ibflex` (MIT) para IBKR Flex;
    - `tradernet-sdk` (MIT) para Freedom24, usando solo métodos de lectura;
    - `pytr` (MIT) para las posiciones de Trade Republic.
-   
+
    Se fijan las versiones y su salida se mapea siempre a esquemas Pydantic propios: nunca se exponen sus tipos hacia el servicio.
 3. **Las APIs oficiales sin librería fiable** (Trading 212, Indexa, Enable Banking) se implementan con un cliente HTTP propio (`httpx`) y modelos Pydantic de respuesta. Si el proveedor publica OpenAPI, los modelos se pueden generar con `datamodel-code-generator`.
 4. **APIs privadas sin librería reutilizable** (MyInvestor, crowdfunding, Tricount): implementación propia con `httpx`. `myinvestor-cli` (sin licencia), Finanze (AGPL) y `tricount-extractor` (GPL) sirven **solo como documentación**; la implementación se escribe en sala limpia (*clean-room*).
@@ -503,20 +503,32 @@ Hacen falta cuando el canal da cantidades pero no valor de mercado (importacione
    from pydantic import BaseModel, ConfigDict
 
    Channel = Literal["official-api", "psd2", "private-api", "file-import", "manual"]
-   Capability = Literal["cash", "cash_interest", "funds", "etfs", "stocks",
-                        "transactions", "orders", "documents"]
+   Capability = Literal[
+       "cash",
+       "cash_interest",
+       "funds",
+       "etfs",
+       "stocks",
+       "transactions",
+       "orders",
+       "documents",
+   ]
    AuthKind = Literal["api_key", "oauth_consent", "session_with_2fa", "none"]
+
 
    class ProviderAdapterManifest(BaseModel):
        model_config = ConfigDict(frozen=True)
 
-       provider_id: str                 # "trading212", "myinvestor", …
+       provider_id: str  # "trading212", "myinvestor", …
        channel: Channel
        capabilities: frozenset[Capability]
        auth: AuthKind
-       realtime: bool                   # si admite lectura bajo demanda
-       file_formats: frozenset[str] = frozenset()  # respaldo manual: {"csv", "xlsx", "pdf"}
+       realtime: bool  # si admite lectura bajo demanda
+       file_formats: frozenset[str] = (
+           frozenset()
+       )  # respaldo manual: {"csv", "xlsx", "pdf"}
        read_only: Literal[True] = True  # invariante de la v1
+
 
    class ProviderAdapter(Protocol):
        manifest: ProviderAdapterManifest
