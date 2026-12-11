@@ -39,6 +39,10 @@ Project rules:
 
 Design and accessibility decisions follow the `ux-design` skill.
 
+## Generated documents
+
+Every document A&F generates (portfolio X-ray, reports, summaries, PDF/HTML exports) follows **one unified design inspired by the current frontend mock**: the same tokens (`mock/tokens/*.css`: colours, type, spacing, borders, shadows), the same visual components and the content rules in `mock/readme.md` (Spain Spanish, formal *usted*, `es-ES` formats). See the `gestion-activos-design` skill in `mock/SKILL.md`. Build them from one shared HTML/CSS base template, honour privacy mode, and never restyle third-party documents (Morningstar X-Ray, bank statements, tax reports).
+
 ## 3. Typing
 
 - `strict: true`, plus `noUncheckedIndexedAccess`. No `any`: use `unknown` and narrow. No `as` casts or `!` without a one-line reason; prefer type guards and `satisfies`.

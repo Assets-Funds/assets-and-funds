@@ -147,6 +147,8 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 
 **Decisión propuesta:** la pantalla Documentos guarda el X-Ray de MyInvestor como documento, y la **Radiografía A&F** (§7.2) es la vista global de toda la cartera. Los datos de `mstarpy` quedan fuera salvo que se resuelva su licencia.
 
+**Diseño unificado de los documentos generados:** todo documento que genere A&F (la Radiografía A&F, informes, resúmenes y exportaciones en PDF o HTML) sigue un **diseño único inspirado en el mock actual del frontend**: mismos *tokens* (`mock/tokens/*.css`: colores, tipografía, espaciado, bordes y sombras), mismos componentes visuales y mismas pautas de contenido de [`mock/readme.md`](../mock/readme.md) (español de España, tratamiento de usted, formatos `es-ES`). Se respeta el modo privacidad (importes ocultos) cuando el documento se genera con él activo. Los documentos de terceros (X-Ray de Morningstar, extractos e informes fiscales de las entidades) se guardan tal cual, sin rediseñar.
+
 ### 7.2 Radiografía A&F: un modelo global tipo X-Ray
 
 **¿Se puede?** Sí, en gran parte. El X-Ray de Morningstar es, en esencia, **una media ponderada** de la composición de cada fondo y valor según su peso en la cartera. A&F ya tiene los pesos (posiciones de todos los proveedores, valoradas en euros). Lo que falta es la **composición de cada instrumento**, que se obtiene de fuentes externas. Lo que **no** se puede replicar son los datos propietarios de Morningstar (estrellas, *Medalist Rating*, categorías Morningstar y su *style box* exacto), ni usar su marca: por eso se llama **Radiografía A&F**.
@@ -296,7 +298,8 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 5. **Estado por dato:** cada bloque (movimientos, órdenes, ganancias…) se muestra con su canal y su frescura, y permite **subida manual** cuando falta.
 6. **Criptomonedas:** nuevos canales `exchange-api` y `onchain` (§8.5) y capacidad `crypto` en el manifiesto del adaptador.
 7. **Radiografía A&F:** servicio `xray` con taxonomía única, cobertura explícita y resultado guardado por *snapshot* (§7.2); necesita un adaptador de composición (EODHD y ficheros de gestoras), separado de los adaptadores de proveedores.
-8. **Endpoints `GET`** previstos: `/movements`, `/orders`, `/withholdings`, `/realized-gains`, `/documents`, `/xray`, todos con filtros por proveedor, cuenta, instrumento y fechas, y paginación.
+8. **Documentos generados:** una sola plantilla base (HTML y CSS con los *tokens* del mock) para todos los documentos de A&F, en pantalla y en PDF (§7).
+9. **Endpoints `GET`** previstos: `/movements`, `/orders`, `/withholdings`, `/realized-gains`, `/documents`, `/xray`, todos con filtros por proveedor, cuenta, instrumento y fechas, y paginación.
 
 ---
 
