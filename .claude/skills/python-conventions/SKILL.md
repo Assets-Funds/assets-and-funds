@@ -68,18 +68,41 @@ Imperative one-line summary ending in a period; sections in order `Args`, `Retur
 - Secrets only from environment or a secrets manager; wrap them in `SecretStr`. Never in logs, exceptions, `repr` or fixtures.
 - Adapters expose read methods only, through a single **allowlist**; no write request can be built.
 - Every external call has a timeout and retries with backoff.
-- Do not log personal data or amounts.
 
-## 8. Errors and data lineage
+## 8. Logging (structured, OpenTelemetry)
+
+- Stack: stdlib `logging` + `structlog`, exported with the OpenTelemetry SDK (`opentelemetry-sdk`, OTLP exporter, both Apache-2.0). Each record is structured (JSON attributes) and carries `trace_id`/`span_id`; the console shows the line format below.
+- Never `print`. One logger per module (`structlog.get_logger()`).
+- Console line, fields separated by ` | `:
+
+```
+{time} | {date} | {relative_file_path} | {method_or_function} | {log_level} | {log_message} | {latency}
+12:03 | 2026-12-06 | backend.api.src.assets_and_funds.revolut.client.py | cost(arg1, arg2: float, arg3) -> dict[str, object]: | INFO | Revolut data has been successfully loaded | 12.34 ms
+```
+
+| Field | Rule |
+|---|---|
+| `time`, `date` | `HH:MM` and `YYYY-MM-DD`, UTC |
+| `relative_file_path` | path from the repo root with dots instead of slashes, keeping the `.py` extension |
+| `method_or_function` | the signature as declared (names, annotations, return type, trailing `:`), **never argument values** |
+| `log_level` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `log_message` | English, one sentence, no secrets, no personal data, no amounts |
+| `latency` | milliseconds with 2 decimals (`12.34 ms`) of the call being logged; `-` when not measured |
+
+- The same fields are OTel attributes (`code.filepath`, `code.function`, `log.level`, `duration_ms`) so the line and the exported record never diverge. Build the line in one formatter, not at call sites.
+- Measure latency with one shared decorator or context manager (`time.perf_counter`), not ad hoc timing in each function.
+- Log at adapter and service boundaries (load, parse, persist, error); do not log inside tight loops.
+
+## 9. Errors and data lineage
 
 - Own exception hierarchy (`ReauthRequired`, `ProviderUnavailable`, `ParseError`) mapped to connection states `ok`, `needs-reauth`, `degraded`, `error`. Never `except Exception: pass`.
 - Every datum carries its `source` (provider + channel). Manual uploads are idempotent and deduplicated by natural key.
 
-## 9. Contract tests
+## 10. Contract tests
 
 Each adapter has recorded, anonymised fixtures and a test that fails when the provider format changes (the connection then becomes `degraded`). Unit tests never hit the network.
 
-## 10. Smart commits
+## 11. Smart commits
 
 Before every commit: `pre-commit run` on staged files and fix failures; update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if needed.
 
