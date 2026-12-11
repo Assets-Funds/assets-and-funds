@@ -251,6 +251,22 @@ Formulario para registrar una posición o un saldo a una fecha. Sirve para activ
 | Pendiente ⚠️ | CSV real para fijar columnas y tipos; Trade Republic en la lista de ASPSP del agregador; duración real de la sesión de `pytr` y si se puede renovar sin 2FA. |
 | Riesgos | Medios-altos en la vía 1 (cuenta, términos, fragilidad); bajos en las vías 2 y 3, que mantienen el servicio si la 1 falla. |
 
+#### Descubrimiento y compartición de rutas de la API privada de TR
+
+No existe documentación oficial: la API es un WebSocket privado (`wss://api.traderepublic.com`) más unos pocos endpoints REST de login y sesión (`/api/v1/auth/web/login`, `/api/v1/auth/web/session`). Las «rutas» son **tipos de suscripción** (`{"type": "portfolio"}`, etc.). Dónde están documentadas por la comunidad:
+
+| Recurso | Qué aporta | Licencia |
+|---|---|---|
+| [`pytr`](https://github.com/pytr-org/pytr) (`pytr/api.py`) | Es la **referencia de facto**: lista todos los tipos de suscripción y el flujo de login | MIT |
+| [`cdamken/tr-api`](https://github.com/cdamken/tr-api) (`docs/websocket-topics.md`) | Documento de *topics* del WebSocket (incluye `timelineTransactions` y `timelineActivityLog`); aprendido de `pytr` | ⚠️ sin determinar |
+| [`Nils-Fischer/trade-republic-sdk`](https://github.com/Nils-Fischer/trade-republic-sdk), [`openinstruments-xyz/handelsrepublik`](https://github.com/openinstruments-xyz/handelsrepublik) | Clientes alternativos (basados en tráfico observado de la web) | MIT / ⚠️ por comprobar |
+
+**Suscripciones de solo lectura que interesan a A&F** (todas en `pytr/api.py`): `portfolio`, `compactPortfolioByType`, `cash`, `availableCash`, `accountPairs`, `orders`, `savingsPlans`, `timeline` / `timelineDetail`, `timelineTransactions`, `timelineActivityLog`, `instrument`, `ticker`, `performance`, `aggregateHistory`, `portfolioAggregateHistory`, `stockDetails`, `watchlist`.
+
+**Suscripciones que el adaptador debe bloquear** (escriben o modifican): `simpleCreateOrder`, `cancelOrder`, `createSavingsPlan`, `changeSavingsPlan`, `cancelSavingsPlan`, `createPriceAlarm`, `cancelPriceAlarm`, `addToWatchlist`, `removeFromWatchlist`, `subscribeNews`, `unsubscribeNews`, y los endpoints REST de `payout`. Como v1 es de solo lectura, el adaptador usa una **lista blanca** de tipos de suscripción, no una lista negra.
+
+**Cómo descubrir rutas nuevas o cambiadas:** (1) abrir la web de TR con las herramientas de desarrollo del navegador y filtrar *WS* para ver los mensajes `sub` y su `type`; (2) seguir el *changelog* y los *issues* de `pytr`, que suele arreglar los cambios en días; (3) tests de contrato en A&F que fallen y marquen la conexión como `degraded` cuando cambie el formato. Compartir rutas con la comunidad se hace vía *issues* y PR a `pytr` (que es MIT) en lugar de mantener un fork propio.
+
 ### 3.3 Revolut — 🟡 PSD2 + importación
 
 | Aspecto | Detalle |
