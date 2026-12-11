@@ -19,8 +19,8 @@
 - **Para el efectivo de los bancos** (BBVA, Santander, Abanca, MyInvestor, Revolut, Unicaja, Cajamar, ING, B100…), la vía recomendada es **PSD2 a través de un agregador**. **Enable Banking** ofrece un modo de producción restringido **gratuito para cuentas propias del desarrollador**, que encaja con la v1 (solo mi usuario).
 - **Para las inversiones** hay cuatro situaciones:
   - **API oficial con clave personal:** Trading 212, Interactive Brokers (Flex), Indexa Capital y Freedom24. Es la mejor opción: estable y con permitido explícito.
-  - **API privada de la web o app (no oficial):** Trade Republic, MyInvestor, DEGIRO y la banca online de BBVA, Santander y Abanca. Funciona, pero es frágil, exige 2FA y puede infringir los términos de uso.
-  - **Importación de ficheros (CSV, XLSX o PDF):** Revolut (inversión), Mintos, crowdfunding (Urbanitae, Wecity, SEGO), Crescenta y la vía de respaldo de todos los demás.
+  - **API privada de la web o app (no oficial):** MyInvestor, DEGIRO y la banca online de BBVA, Santander y Abanca. Funciona, pero es frágil, exige 2FA y puede infringir los términos de uso.
+  - **Importación de ficheros (CSV, XLSX o PDF):** Trade Republic (CSV oficial de transacciones desde 2026), Revolut (inversión), Mintos, crowdfunding (Urbanitae, Wecity, SEGO), Crescenta y la vía de respaldo de todos los demás.
   - **Entrada manual:** último recurso para activos ilíquidos sin exportación.
 - **La remuneración del efectivo casi nunca se expone como dato.** Se modela como configuración de la cuenta (TIN o TAE vigente) y se **contrasta** con los abonos de intereses que aparecen en los movimientos.
 - **Valoración:** cuando el proveedor solo da participaciones o títulos, sin valor de mercado, hace falta una **fuente de precios** externa: VL de fondos por ISIN y cotizaciones de ETF y acciones (ver §6).
@@ -30,7 +30,7 @@
 | Proveedor | Efectivo | Fondos | ETF | Acciones | Canal recomendado | Riesgo |
 |---|---|---|---|---|---|---|
 | **Trading 212** | ✅ API | n/a¹ | ✅ API | ✅ API | API pública oficial (clave + secreto) | 🟢 Bajo |
-| **Trade Republic** | ✅ PSD2 ⚠️ / API privada | n/a¹ | ✅ API privada | ✅ API privada | WebSocket privado + importación PDF/CSV de respaldo | 🔴 Alto |
+| **Trade Republic** | ✅ PSD2 ⚠️ | n/a¹ | 📄 CSV oficial | 📄 CSV oficial | PSD2 (efectivo) + CSV oficial de transacciones (posiciones) + precios de mercado; API privada opcional | 🟡 Medio |
 | **Revolut** | ✅ PSD2 | ⚠️ fondos monetarios² | 📄 Extracto | 📄 Extracto | PSD2 (efectivo) + importación de extractos (inversión) | 🟡 Medio |
 | **MyInvestor** | ✅ PSD2 (Redsys) | ✅ API privada ⚠️ | ✅ API privada ⚠️ | ✅ API privada ⚠️ | PSD2 + API privada de la web; importación como respaldo | 🟠 Medio-alto |
 | **BBVA** | ✅ PSD2 | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
@@ -77,7 +77,7 @@ Se usa la misma API interna que consume la web o la app del proveedor, con las c
   - Obliga a **custodiar credenciales o tokens de sesión** del usuario.
   - El 2FA (SMS, push o dispositivo) impide automatizar del todo. Lo habitual es renovar la sesión a mano cada X días y reutilizar los tokens de refresco mientras sean válidos.
 - **Cómo se descubre:** en el navegador propio, con sesión iniciada, se graba un HAR en DevTools y se identifican los endpoints de posiciones y saldos. **Nunca** se publican credenciales ni HAR en el repositorio.
-- **Proveedores:** Trade Republic, MyInvestor, DEGIRO, y la banca online de BBVA, Santander y Abanca.
+- **Proveedores:** MyInvestor, DEGIRO, Trade Republic (solo si hace falta tiempo real) y la banca online de BBVA, Santander y Abanca.
 - **Nota técnica:** buena parte de las librerías de la comunidad están en Python (`pytr`, `degiro-connector`). El backend es TypeScript, así que hay dos opciones: portar los flujos mínimos (login y 2 o 3 endpoints) o aislarlos en un *sidecar*. Se recomienda **portarlos**, porque la superficie que necesitamos es pequeña.
 
 ### 2.4 Importación de ficheros (`file-import`)
@@ -107,19 +107,38 @@ Formulario para registrar una posición o un saldo a una fecha. Sirve para activ
 | Secundarios (anticipo) | Historial de órdenes, dividendos, transacciones (ingresos y retiradas) e intereses; exportación CSV vía API. |
 | Riesgos | API en `v0`: puede cambiar. Límites estrictos: hay que cachear y no sondear en bucle. |
 
-### 3.2 Trade Republic — 🔴 API privada (WebSocket)
+### 3.2 Trade Republic — 🟡 PSD2 + CSV oficial (API privada solo opcional)
+
+Trade Republic **no tiene API pública de inversión**, pero desde 2026 hay dos vías más sencillas y estables que la API privada por WebSocket. Las opciones, de más sencilla a más compleja:
+
+| # | Vía | Qué da | Automatización | Estabilidad | Recomendación |
+|---|---|---|---|---|---|
+| **A** | **CSV oficial «Exportar transacciones»** (abril de 2026) | Todas las transacciones de la cuenta de valores y de efectivo (compras, ventas, planes de inversión, dividendos, intereses, tarjeta, cripto) desde el inicio | Manual: se descarga desde la app móvil y se sube a A&F | 🟢 Alta: formato oficial pensado para herramientas de seguimiento | ✅ **Canal principal para las posiciones** |
+| **B** | **PSD2 (AIS)**: Trade Republic Bank GmbH publica su *TPP API Guide* para terceros regulados | Saldo y movimientos de la cuenta de efectivo (IBAN) | Automática y diaria, con consentimiento renovable | 🟢 Alta: API regulada | ✅ **Canal principal para el efectivo** (⚠️ confirmar que Enable Banking lo cubre) |
+| **C** | Precios de mercado por ISIN (§6) | Valor diario de las posiciones reconstruidas con A | Automática | 🟢 | ✅ Complemento de A |
+| **D** | Agregador de terceros con sincronización acordada con TR (Parqet, que rehízo su Autosync con Trade Republic en 2026; Finary; Outbank) | Cartera completa | Automática | 🟡 Depende de un tercero | ❌ Solo si alguno expone una API o exportación propia; no se ha encontrado |
+| **E** | API privada por WebSocket ([`pytr`](https://github.com/pytr-org/pytr), [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk)) | Todo, en tiempo real | Semiautomática: hay que repetir el 2FA cuando caduca la sesión | 🔴 Baja: protección AWS-WAF desde finales de 2025 y nombres de eventos cambiantes | ⏸️ Opcional, solo si hace falta tiempo real |
+
+**Combinación recomendada (A + B + C):**
+
+1. **Efectivo (diario y automático):** PSD2 a través del agregador. Da saldo y movimientos de la cuenta de efectivo sin custodiar credenciales.
+2. **Posiciones (manual, semanal o mensual):** el usuario exporta el CSV desde la app (*Perfil → Extractos → Exportar transacciones*, periodo «desde el principio» la primera vez) y lo sube a A&F. El adaptador **reproduce las transacciones** (compras, ventas, planes de inversión, *splits*, regalos de acciones) para obtener ISIN, participaciones y coste medio por posición.
+3. **Valor diario:** participaciones × precio de cierre por ISIN (EODHD u otra fuente, §6). Así se tiene histórico diario aunque el CSV se suba con menos frecuencia.
+4. **Control:** comparar el total reconstruido con el valor que muestra la app y avisar si la diferencia supera un umbral, por ejemplo por un evento corporativo no reconocido.
+
+**Ventajas frente a la API privada:** no se guardan teléfono ni PIN, no hay riesgo de bloqueo ni de cerrar la sesión del móvil, el formato es oficial y la misma importación cubre la fase 2 (movimientos, órdenes, dividendos, intereses y plusvalías).
+
+**Inconvenientes:** las posiciones no son en tiempo real (entre exportaciones solo cambia su valor, no la cantidad), el CSV solo se genera desde la app móvil y la reconstrucción debe tratar bien los eventos corporativos.
 
 | Aspecto | Detalle |
 |---|---|
-| Canal principal | API privada por **WebSocket** (`wss://api.traderepublic.com`), la misma que usa la web app. Referencia de la comunidad: [`pytr`](https://github.com/pytr-org/pytr) (Python) y [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk) (npm, incompleto). |
-| Autenticación | Teléfono + PIN + código 2FA (push en la app o SMS). Sesión web por cookies con caducidad corta; el login web puede requerir un token antibots (WAF). ⚠️ **Exige intervención del usuario cada vez que caduca la sesión.** |
-| Efectivo | Suscripción `cash` / `availableCash`. Además, **Trade Republic Bank GmbH es un banco con IBAN**, así que la cuenta de efectivo puede leerse **por PSD2** con un agregador ⚠️ (comprobar en la lista de Enable Banking, sección Alemania/España). PSD2 sería la vía estable para el efectivo. |
-| Remuneración | Interés variable ligado al BCE: configuración de la cuenta + contraste con los abonos mensuales de intereses. |
-| ETF y acciones | Suscripción de cartera (`compactPortfolio` o equivalente): ISIN, participaciones y precio medio. El precio actual sale de la suscripción `ticker` por ISIN y mercado (LSX). Planes de inversión: `savingsPlans`. |
-| Fondos | n/a (los fondos monetarios o bonos se tratan como renta fija/ETF). |
-| Secundarios (anticipo) | `timeline` (transacciones y eventos), detalle de órdenes y documentos PDF (extractos, informes fiscales). |
-| Respaldo | Importación del **extracto de cuenta y de valores** en PDF desde la app. |
-| Riesgos | Alto: los nombres de eventos cambian (hay informes de roturas en 2026). Términos de uso. Una sola sesión activa (iniciar sesión en A&F puede cerrar la del móvil). |
+| Efectivo | PSD2 (vía B). Respaldo: el saldo acumulado del CSV. |
+| Remuneración | Interés variable ligado al BCE: configuración de la cuenta + contraste con los abonos mensuales de intereses (en PSD2 y en el CSV). |
+| ETF y acciones | Reconstruidos desde el CSV (vía A) y valorados con precios de mercado (vía C). |
+| Fondos | n/a (los fondos monetarios o bonos se tratan como renta fija o ETF). |
+| Secundarios (anticipo) | Todo en el CSV: transacciones, dividendos (con divisa original, importe y tipo de cambio), intereses y tarjeta. |
+| Pendiente ⚠️ | Obtener un CSV real para fijar columnas y tipos de transacción; confirmar Trade Republic en la lista de ASPSP de Enable Banking. |
+| Riesgos | Bajos con A + B. La vía E, si se activa, mantiene los riesgos altos: términos de uso, 2FA y una sola sesión activa. |
 
 ### 3.3 Revolut — 🟡 PSD2 + importación
 
@@ -268,7 +287,7 @@ Por orden de prioridad para la v1:
 - [ ] **Enable Banking:** alta en modo restringido; vincular BBVA, Santander, Abanca, MyInvestor y Revolut (y comprobar Trade Republic). Anotar qué cuentas y sub-cuentas aparecen y la duración real del consentimiento.
 - [ ] **Trading 212:** clave con ámbitos de solo lectura; leer efectivo, posiciones y metadatos de instrumentos.
 - [ ] **MyInvestor:** HAR de la web con sesión propia; documentar endpoints de cartera, auth y refresco, y cómo descargar el X-Ray.
-- [ ] **Trade Republic:** login web con 2FA desde TypeScript; suscripciones de cartera, efectivo y precio; duración de la sesión.
+- [ ] **Trade Republic:** exportar el CSV de transacciones desde la app, fijar columnas y tipos, y validar la reconstrucción de posiciones frente al valor de la app; comprobar el efectivo por PSD2.
 - [ ] **Revolut:** descargar el extracto de trading (CSV/PDF) y el de cuentas remuneradas; definir el parser.
 - [ ] **BBVA, Santander y Abanca:** descargar la posición global y los extractos de valores y fondos; decidir el formato a parsear (XLSX mejor que PDF).
 - [ ] **Precios:** elegir proveedor (EODHD frente a alternativas) y comprobar la cobertura de VL de los fondos que tengo por ISIN.
@@ -278,6 +297,9 @@ Por orden de prioridad para la v1:
 ## 10. Fuentes
 
 - Trading 212 Public API: <https://docs.trading212.com/> · <https://docs.trading212.com/api/positions.md> · <https://docs.trading212.com/api/account-data.md>
+- Trade Republic, exportación CSV oficial: <https://x.com/traderepublic/status/2054197402664394967> · <https://acutic.io/blog/trade-republic-csv-export> · <https://forum.portfolio-performance.info/t/import-trade-republic-csv-transaktionsexport/39126>
+- Trade Republic PSD2 (TPP API Guide): <https://assets.traderepublic.com/assets/files/TPP_API_Guide_v2.pdf> · <https://openbankingtracker.com/provider/trade-republic>
+- Parqet Autosync con Trade Republic: <https://www.parqet.com/en/blog/trade-republic-neuer-autosync>
 - Trade Republic (no oficial): <https://github.com/pytr-org/pytr> · <https://pypi.org/project/traderepublic-sync/> · <https://npmjs.com/package/trade-republic-sdk>
 - Revolut Open Banking: <https://developer.revolut.com/docs/open-banking/open-banking-api> · comunidad Emma sobre acciones de Revolut: <https://community.emma-app.com/t/revolut-stocks-integration/5971>
 - MyInvestor PSD2: <https://myinvestor.es/legal/normativa-psd2> · X-Ray Morningstar: <https://myinvestor.es/inversion/>
