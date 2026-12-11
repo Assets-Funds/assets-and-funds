@@ -19,6 +19,7 @@
 | 8 | **Secretos cifrados** (tokens de sesión y de consentimiento, claves de API) y nunca contraseñas cuando el proveedor lo permite | Fase 1, §7. |
 | 9 | **Observabilidad con OpenTelemetry** en el backend (logs estructurados, trazas); el frontend no la necesita por ahora | Skill `python-conventions`, §8. |
 | 10 | **Documentos generados** desde una única plantilla HTML y CSS con los *tokens* del mock, en castellano o inglés | Fase 2, §7. |
+| 11 | **La v1 corre primero en local** (máquina del usuario) y **después en un servidor propio** accesible solo por VPN, con el mismo `docker compose` | Empezar sin exponer nada a la red; el paso a servidor no cambia el código, solo la configuración (§9). |
 
 ---
 
@@ -32,7 +33,7 @@ Quién usa A&F y con qué sistemas externos habla.
 
 ## 3. Contenedores
 
-Las piezas que se despliegan y cómo se comunican. En la v1 todo corre en la máquina del usuario (o un servidor propio) con Docker Compose.
+Las piezas que se despliegan y cómo se comunican. En la v1 todo corre primero en la máquina del usuario y después en un servidor propio, siempre con Docker Compose.
 
 ![Diagrama de contenedores](diagrams/fase-3-02-contenedores.svg)
 
@@ -87,7 +88,7 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 
 El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **estado del propio A&F** (no de los proveedores): subir un fichero, dar de alta una conexión, renovar un consentimiento PSD2 o forzar un refresco.
 
-- **Decisión propuesta para la v1:** la API web queda **estrictamente en `GET`**. Esas operaciones van por una **CLI de administración** (`uv run` + comando) que llama a los mismos servicios. Para un único usuario es suficiente y no abre superficie de escritura en la API.
+- **Decisión para la v1 (confirmada):** la API web queda **estrictamente en `GET`**. Esas operaciones van por una **CLI de administración** (`uv run` + comando) que llama a los mismos servicios. Para un único usuario es suficiente y no abre superficie de escritura en la API.
 - **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y un **callback `GET`** recoge el código; sigue siendo una lectura desde el punto de vista HTTP.
 - **Después de la v1:** cuando la interfaz deba permitir subir ficheros o conectar cuentas, se añaden endpoints de escritura **solo sobre el estado de A&F**, con autenticación. La invariante de solo lectura **hacia los proveedores** no cambia nunca.
 
@@ -99,7 +100,7 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 
 - **Secretos:** cifrados en reposo (llavero del sistema en local, KMS en servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
-- **Acceso:** en la v1 A&F escucha solo en `localhost` o detrás de una VPN o proxy con autenticación. El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
+- **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.
 
@@ -111,6 +112,8 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 
 - Un único `docker compose up` levanta todo; las migraciones de Alembic se aplican al arrancar el backend.
 - Copias de seguridad: volcado diario de PostgreSQL y de los volúmenes de ficheros, cifradas.
+- **Etapa 1, local:** puertos publicados solo en `127.0.0.1`; secretos en el llavero del sistema.
+- **Etapa 2, servidor propio:** el mismo `docker-compose.yml` con un fichero de configuración del entorno; acceso solo por VPN, secretos en un gestor o KMS y copias fuera del servidor. Para pasar de una etapa a otra basta con volcar la base de datos y restaurarla en el servidor.
 
 ---
 
@@ -161,6 +164,6 @@ assets-and-funds/
 
 ## 12. Preguntas abiertas
 
-- [ ] Confirmar la decisión de §7 (CLI en la v1 frente a endpoints de escritura propios).
-- [ ] Confirmar PostgreSQL frente a SQLite para la v1 (SQLite simplifica, pero sin `NUMERIC` exacto nativo).
-- [ ] Dónde se ejecuta la v1: solo local o servidor propio accesible por VPN.
+- [x] CLI en la v1 para las escrituras propias (§7): **confirmado**.
+- [x] PostgreSQL frente a SQLite: **PostgreSQL** (decisión 3).
+- [x] Dónde se ejecuta la v1: **primero en local, después en servidor propio por VPN** (decisión 11, §9).
