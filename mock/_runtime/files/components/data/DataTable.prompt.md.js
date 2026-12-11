@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Tabla de posiciones y movimientos con regla fuerte en cabecera y filetes finos.\n\n```jsx\n<DataTable columns={cols} rows={rows} rowKey=\"isin\" />\n```\n\nAlinea cifras a la derecha.\n"; })(document.currentScript);

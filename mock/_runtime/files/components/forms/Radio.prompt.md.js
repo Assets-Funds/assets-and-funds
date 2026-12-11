@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Opción exclusiva; el único elemento circular del sistema.\n\n```jsx\n<Radio name=\"perfil\" value=\"moderado\" checked={p===\"moderado\"} onChange={setP} label=\"Moderado\" />\n```\n"; })(document.currentScript);

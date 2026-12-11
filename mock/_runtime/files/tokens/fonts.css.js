@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');\n"; })(document.currentScript);

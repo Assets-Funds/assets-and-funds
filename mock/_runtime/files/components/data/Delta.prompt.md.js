@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Variación con signo, color y flecha; formato es-ES.\n\n```jsx\n<Delta value={2.41} />\n```\n\nUsa el signo menos tipográfico (−).\n"; })(document.currentScript);

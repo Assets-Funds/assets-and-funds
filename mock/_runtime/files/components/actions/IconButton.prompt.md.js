@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Botón cuadrado solo con icono para barras de herramientas; `label` obligatorio por accesibilidad.\n\n```jsx\n<IconButton icon=\"Bell\" label=\"Notificaciones\" badge />\n```\n\n`badge` muestra un punto de aviso.\n"; })(document.currentScript);

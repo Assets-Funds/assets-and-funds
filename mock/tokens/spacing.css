@@ -1,0 +1,32 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  --radius-none: 0;
+  --radius-round: 999px; /* solo radios y avatares */
+  --hairline: 1px;
+  --rule: 1px;
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px oklch(0.148 0.004 228.8 / 5%);
+  --shadow-pop: 0 16px 40px -12px oklch(0.148 0.004 228.8 / 22%), 0 2px 6px oklch(0.148 0.004 228.8 / 6%);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+
+  --container-max: 1200px;
+  --sidebar-width: 248px;
+  --control-h-sm: 32px;
+  --control-h-md: 40px;
+  --control-h-lg: 48px;
+}

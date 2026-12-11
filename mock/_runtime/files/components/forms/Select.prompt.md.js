@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Selector nativo con estilo del sistema.\n\n```jsx\n<Select label=\"Fondo\" options={[\"Renta Fija Europa\",\"Global Equilibrado\"]} />\n```\n"; })(document.currentScript);

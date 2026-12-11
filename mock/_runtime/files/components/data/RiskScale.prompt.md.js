@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Indicador sintético de riesgo (SRI 1–7) de los documentos KID.\n\n```jsx\n<RiskScale level={4} />\n```\n"; })(document.currentScript);

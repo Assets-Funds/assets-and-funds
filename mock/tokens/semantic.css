@@ -1,0 +1,15 @@
+/* Alias semánticos. Se resuelven en :root, por eso .dark debe aplicarse en <html>. */
+:root, .dark {
+  --surface-page: var(--background);
+  --surface-card: var(--card);
+  --surface-sunken: var(--muted);
+  --surface-inverse: var(--primary-deep);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--muted-foreground);
+  --text-inverse: var(--primary-deep-foreground);
+  --text-link: var(--link);
+  --border-default: var(--border);
+  --rule-strong: var(--border-strong);
+  --gain: var(--positive);
+  --loss: var(--negative);
+}

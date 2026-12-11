@@ -1,0 +1,34 @@
+<!-- @dsCard group="Components" viewport="700x420" name="Datos" subtitle="Stat · Delta · DataTable · RiskScale" -->
+<!doctype html><html lang="es"><head><script src="../../_runtime/open-from-disk.js" data-key="ee202f41-2aab-47e5-8c65-f44964fcb535" data-libraries="react react-dom babel"></script><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="../../ds-loader.js"></script>
+<style>body{padding:24px}*{box-sizing:border-box}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.lab{font-family:var(--font-mono);font-size:11px;color:var(--muted-foreground);width:90px}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const NS = window.DS;
+const { Stat, Delta, DataTable, RiskScale, Badge } = NS;
+function App() {
+  const rows = [
+    { n: 'Global Equilibrado', isin: 'ES0110407097', v: '1.024.310,55 €', d: 4.12, w: '36,0 %' },
+    { n: 'Renta Fija Europa', isin: 'LU1681043599', v: '742.880,10 €', d: -0.38, w: '26,1 %' },
+    { n: 'Acciones Calidad', isin: 'IE00B4L5Y983', v: '512.004,00 €', d: 9.71, w: '18,0 %' },
+  ];
+  return <div style={{display:'flex',flexDirection:'column',gap:24}}>
+    <div style={{display:'grid',gridTemplateColumns:'1.4fr 1fr 1fr',gap:24}}>
+      <Stat label="Patrimonio total" value="2.847.315 €" delta={6.84} caption="en el año" />
+      <Stat label="Liquidez" value="96.200 €" caption="3,4 % de la cartera" />
+      <div style={{display:'flex',flexDirection:'column',gap:8}}><span style={{fontSize:11,letterSpacing:'0.14em',textTransform:'uppercase',color:'var(--muted-foreground)',fontWeight:500}}>Riesgo</span><RiskScale level={4} size="sm" /></div>
+    </div>
+    <DataTable rowKey="isin" onRowClick={() => {}} columns={[
+      { key: 'n', label: 'Posición', render: (v, r) => <div><div style={{fontWeight:500}}>{v}</div><div style={{fontFamily:'var(--font-mono)',fontSize:11,color:'var(--muted-foreground)'}}>{r.isin}</div></div> },
+      { key: 'w', label: 'Peso', align: 'right' },
+      { key: 'v', label: 'Valor', align: 'right' },
+      { key: 'd', label: 'Rent. año', align: 'right', render: (v) => <Delta value={v} /> },
+    ]} rows={rows} />
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script></body></html>

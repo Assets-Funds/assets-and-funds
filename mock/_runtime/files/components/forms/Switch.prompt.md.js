@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Interruptor rectangular para ajustes que se aplican al instante.\n\n```jsx\n<Switch checked={on} onChange={setOn} label=\"Avisos por correo\" />\n```\n"; })(document.currentScript);

@@ -1,0 +1,41 @@
+# Finances & Assets (F&A) - Gestión de Activos Financieros
+
+Aplicación para la gestión de activos y patrimonio: web pública institucional y área privada de clientes.
+
+En esta fase el repositorio contiene un **mock de frontend** (sistema de diseño + prototipos navegables) en [`mock/`](mock/). Todos los datos, nombres y cifras son ficticios.
+
+## Estructura
+
+```
+mock/
+├── styles.css          # Punto de entrada de estilos (solo @import de tokens/)
+├── tokens/             # Colores, tipografía, espaciado, base
+├── components/         # Primitivas React (Button, Input, Card, DataTable, RiskScale…)
+├── guidelines/         # Tarjetas de fundamentos (color, tipo, espaciado, marca)
+├── ui_kits/
+│   ├── plataforma/     # Área de cliente: login, resumen, cartera, operar
+│   └── sitio/          # Web pública (inicio)
+├── ds-loader.js        # Compila components/ en el navegador
+├── _runtime/           # Shim para abrir las páginas directamente desde disco (file://)
+├── readme.md           # Guía del sistema de diseño (tono, color, tipografía, iconos)
+└── SKILL.md            # Uso como Agent Skill
+```
+
+## Ejecutar el mock
+
+Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.
+
+```bash
+cd mock && python3 -m http.server 8000
+```
+
+Después abra:
+
+- Área de cliente: <http://localhost:8000/ui_kits/plataforma/>
+- Web pública: <http://localhost:8000/ui_kits/sitio/>
+
+> Abrir los `.html` con doble clic también funciona gracias a `_runtime/`, pero usa copias de los ficheros del momento de la exportación: tras editar código, use siempre el servidor local.
+
+## Guía de diseño
+
+Consulte [`mock/readme.md`](mock/readme.md) para las pautas de contenido (español de España, tratamiento de usted, formato `es-ES`), fundamentos visuales e iconografía.

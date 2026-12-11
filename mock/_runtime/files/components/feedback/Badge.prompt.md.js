@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Etiqueta de estado en versalitas.\n\n```jsx\n<Badge tone=\"positive\">Liquidada</Badge>\n```\n"; })(document.currentScript);

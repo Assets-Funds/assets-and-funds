@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Contenedor con filete de 1 px, cabecera serif opcional y pie.\n\n```jsx\n<Card eyebrow=\"Cartera\" title=\"Distribución\">…</Card>\n```\n\n`inverse` usa el marino profundo para destacar un bloque.\n"; })(document.currentScript);

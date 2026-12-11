@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Casilla cuadrada para aceptaciones y filtros.\n\n```jsx\n<Checkbox checked={ok} onChange={setOk} label=\"He leído el documento KID\" />\n```\n"; })(document.currentScript);

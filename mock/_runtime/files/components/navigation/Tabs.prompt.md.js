@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Pestañas subrayadas para secciones o segmentadas para periodos.\n\n```jsx\n<Tabs variant=\"segmented\" items={[\"1M\",\"3M\",\"1A\"]} value={p} onChange={setP} />\n```\n"; })(document.currentScript);

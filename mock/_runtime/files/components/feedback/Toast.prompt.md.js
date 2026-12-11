@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Notificación oscura y breve; el consumidor la posiciona (abajo a la derecha).\n\n```jsx\n<Toast tone=\"positive\" title=\"Orden enviada\" description=\"Se liquidará en D+2.\" />\n```\n"; })(document.currentScript);

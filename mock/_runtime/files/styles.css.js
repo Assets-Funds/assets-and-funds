@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "@import url('tokens/fonts.css');\n@import url('tokens/colors.css');\n@import url('tokens/semantic.css');\n@import url('tokens/typography.css');\n@import url('tokens/spacing.css');\n@import url('tokens/base.css');\n"; })(document.currentScript);

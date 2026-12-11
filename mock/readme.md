@@ -1,0 +1,54 @@
+# Sistema de diseño · Gestión de activos
+
+Sistema de diseño para una firma de gestión de activos y patrimonios: web pública institucional y área privada de clientes. Objetivo: **sobriedad, elegancia y confianza** — moderno en estructura, clásico en tipografía.
+
+## Fuentes
+- Paleta de partida aportada por el cliente (variables CSS estilo shadcn, `--radius: 0`, modo claro y oscuro). Se conserva íntegra en `tokens/colors.css` y se amplía con tonos financieros.
+- No se aportó logotipo, código, Figma ni fotografía. **«Gestora» es un nombre provisional** que se escribe en Newsreader donde iría la marca.
+
+## Índice
+- `styles.css` — punto de entrada (solo `@import`).
+- `tokens/` — `fonts.css`, `colors.css`, `semantic.css`, `typography.css`, `spacing.css`, `base.css`.
+- `guidelines/` — tarjetas de fundamentos (color, tipo, espaciado, marca).
+- `components/` — primitivas React:
+  - `core/` Icon · `actions/` Button, IconButton · `forms/` Input, Select, Checkbox, Radio, Switch
+  - `surfaces/` Card, Dialog, Tooltip · `feedback/` Badge, Toast · `navigation/` Tabs
+  - `data/` Stat, Delta, DataTable, RiskScale
+- `ui_kits/plataforma/` — área de cliente (login, resumen, cartera, operar).
+- `ui_kits/sitio/` — web pública (inicio).
+- `ds-loader.js` — carga `_ds_bundle.js` o, si aún no existe, compila `components/` en el navegador (para kits y tarjetas).
+- `SKILL.md` — uso como Agent Skill.
+
+### Adiciones intencionadas
+Componentes específicos del sector, fuera del set estándar: **Icon** (envoltorio Lucide), **Stat** (KPI), **Delta** (variación con signo), **DataTable** (posiciones/movimientos), **RiskScale** (indicador SRI 1–7 de los KID europeos).
+
+## CONTENT FUNDAMENTALS
+- **Idioma:** español de España. Formato es-ES: `2.847.315,42 €`, `+6,84 %` (espacio antes de %), fechas `8 de diciembre de 2026` o `08 dic 2026`.
+- **Tratamiento:** de **usted** («Acceda a su cuenta», «Revise los datos»). La firma habla en **nosotros**.
+- **Tono:** sereno, preciso, sin superlativos ni urgencia. Nada de «¡», «increíble», «maximiza». Se prefiere «con criterio», «disciplina», «transparencia».
+- **Mayúsculas:** tipo frase en títulos y botones («Nueva operación», no «Nueva Operación»). Versalitas espaciadas solo en overlines y badges.
+- **Cifras:** siempre con signo en variaciones (+ / − tipográfico), dos decimales en importes de cliente, sin decimales en cifras redondas de marketing.
+- **Avisos legales** visibles y en tono neutro: «Rentabilidades pasadas no garantizan rentabilidades futuras.»
+- **Emoji:** nunca. **Citas** en serif itálica con comillas latinas «».
+- Ejemplos: «Preservar y hacer crecer su patrimonio, con criterio.» · «Las órdenes recibidas antes de las 14:00 se tramitan con el valor liquidativo del día.»
+
+## VISUAL FOUNDATIONS
+- **Color:** blanco puro + tinta fría casi negra (`--foreground`). Un único acento: azul institucional `--primary` para acciones y datos. `--primary-deep` (marino) para bloques de autoridad: login, cita de enfoque, pie, tarjeta inversa. Verde `--positive` / rojo `--negative` solo en cifras; `--destructive` solo en acciones irreversibles. Gráficos: escala monocromática azul `--chart-1…5`.
+- **Tipografía:** *Newsreader* (serif, toque clásico) para titulares, cifras principales y citas; *IBM Plex Sans* para UI y texto; *IBM Plex Mono* para ISIN y referencias. Numerales tabulares en todo dato. Titulares con tracking negativo ligero; overlines 11 px, 0,14 em, mayúsculas.
+- **Radio:** 0 en todo (botones, campos, tarjetas, diálogos, interruptores). Única excepción: radio buttons y puntos de aviso.
+- **Bordes y reglas:** filete 1 px `--border` para contenedores; **regla fuerte** 1 px `--border-strong` (tinta) bajo cabeceras de tabla, sobre bandas de KPIs y listados editoriales — un recurso de prensa financiera clásica.
+- **Tarjetas:** fondo blanco, filete 1 px, sin sombra, cabecera con overline + título serif 22 px, pie separado por filete. Variante hundida (`--muted`) e inversa (marino).
+- **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
+- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones.
+- **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
+- **Layout:** contenedor 1200 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 248 px y cabecera pegajosa 72 px.
+- **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.
+- **Pulsado / foco:** foco con borde tinta + halo `--ring-soft` 3 px. Sin efecto de encogido.
+- **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes.
+- **Transparencia/desenfoque:** solo el velo `--overlay` de los diálogos. Sin blur.
+- **Modo oscuro:** `class="dark"` en `<html>` (los alias semánticos se resuelven en :root).
+
+## ICONOGRAPHY
+- **Lucide** vía CDN (`lucide@0.469.0` UMD), trazo 1,5, monocromo `currentColor`, tamaños 16 / 18 / 20 px. Componente `Icon name="ArrowUpRight"` (PascalCase).
+- Sustitución: no se aportó set propio; Lucide se eligió por su trazo fino y neutro. **Reemplazar si la marca tiene iconos propios.**
+- Flechas `ArrowUpRight/ArrowDownRight` para variaciones; `Lock` para acceso seguro. Sin emoji, sin iconos rellenos, sin unicode decorativo.

@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Indicador clave: overline, cifra serif grande y variación.\n\n```jsx\n<Stat label=\"Patrimonio total\" value=\"2.847.315,42 €\" delta={6.84} caption=\"en el año\" />\n```\n"; })(document.currentScript);

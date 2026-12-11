@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === 'ee202f41-2aab-47e5-8c65-f44964fcb535') s.fileData = "Ayuda breve al pasar el ratón, en tinta oscura.\n\n```jsx\n<Tooltip content=\"Valor liquidativo a cierre\"><Icon name=\"Info\" /></Tooltip>\n```\n"; })(document.currentScript);
