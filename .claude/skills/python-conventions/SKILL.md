@@ -18,10 +18,11 @@ Follow the `ponytail` skill (level `full`): smallest complete change; reuse help
 | Web framework | FastAPI (+ Pydantic v2, SQLAlchemy 2.0, Alembic) |
 | Dependencies and venv | `uv` (`uv add`, `uv sync`, `uv run`); lockfile committed; licence checked before adding (MIT/BSD/Apache ok; GPL/AGPL/no licence = docs only) |
 | Lint + format | Ruff (`ruff check`, `ruff format`); enable rules `E,F,I,UP,B,S,ANN,D` with Google docstring convention |
+| Type check | mypy in `strict` mode (`uv run mypy`), with the Pydantic plugin; no `# type: ignore` without a reason |
 | Tests | Pytest (`uv run pytest`); no network in unit tests |
 | Git hooks | pre-commit (see `.pre-commit-config.yaml`) |
 
-Typing is enforced by Ruff `ANN` rules (no mypy in the toolchain).
+Ruff `ANN` checks that annotations exist; mypy checks that they are correct.
 
 ## 3. Layout and FastAPI
 
