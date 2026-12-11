@@ -80,6 +80,39 @@ Se usa la misma API interna que consume la web o la app del proveedor, con las c
 - **Proveedores:** MyInvestor, DEGIRO, Trade Republic (solo si hace falta tiempo real) y la banca online de BBVA, Santander y Abanca.
 - **Nota técnica:** buena parte de las librerías de la comunidad están en Python (`pytr`, `degiro-connector`). El backend es TypeScript, así que hay dos opciones: portar los flujos mínimos (login y 2 o 3 endpoints) o aislarlos en un *sidecar*. Se recomienda **portarlos**, porque la superficie que necesitamos es pequeña.
 
+#### 2.3.1 Viabilidad de la API privada por proveedor
+
+Técnicamente es posible en casi todos los casos, pero no conviene en todos. Tres factores deciden la dificultad:
+
+1. **Cliente web o solo app.** Con web, los endpoints se descubren con DevTools en la sesión propia. Si solo hay app móvil, hay que interceptar su tráfico, lo que suele chocar con el *certificate pinning* y la atestación de la app (Play Integrity, App Attest). Es mucho más costoso.
+2. **Autenticación.** Influyen el 2FA o SCA y su frecuencia, la vinculación al dispositivo y los captchas o WAF. Esto determina si la lectura puede ser desatendida o exige intervenir cada pocos días.
+3. **Riesgo contractual y regulatorio.** Casi todos los términos de uso lo prohíben. Para uso personal, el riesgo es el bloqueo de la cuenta. Para un tercero que accede con las credenciales del usuario, el RTS de SCA de PSD2 lo veta si el banco ya ofrece una interfaz dedicada. Por eso no es una opción para la fase multiusuario.
+
+> Evaluación por criterio técnico, sin pruebas por proveedor: cada caso requiere su *spike*.
+
+| Proveedor | ¿Es viable? | Dificultad | ¿Conviene? |
+|---|---|---|---|
+| Trading 212, Indexa, IBKR, Freedom24 | Sí (tienen web) | Media | **No**: ya tienen API oficial |
+| Trade Republic | Sí (librerías de la comunidad) | Alta: 2FA, AWS-WAF desde 2025, una sola sesión activa | Solo si se necesita tiempo real; si no, PSD2 + CSV oficial (§3.2) |
+| Revolut | En principio (web app) | Alta: el login se aprueba desde la app móvil; probablemente la web no muestre toda la cartera de inversión | Poco; mejor PSD2 + extracto |
+| MyInvestor | Sí (web) | Media: OTP por SMS en dispositivos nuevos | **Sí** para fondos, ETF y acciones: es la vía más directa |
+| BBVA, Santander, Abanca | Sí (web) | Alta: WAF fuerte, SCA frecuente, dispositivo de confianza | Solo para inversiones y si la importación de extractos se queda corta; el efectivo, siempre por PSD2 |
+| Unicaja, Cajamar, ING, B100 | Sí (web) | Media-alta, igual que los bancos | Igual que los bancos |
+| DEGIRO | Sí (`degiro-connector`) | Media: TOTP, automatizable si se guarda la semilla | Sí, razonable |
+| Mintos | Sí (web) | Media: captcha y 2FA en el login | Opcional; aporta lo que el CSV no exporta (impagos y pérdidas) |
+| Urbanitae, Wecity, SEGO | Probablemente: sus paneles web cargan datos en JSON | Baja-media | **Sí**: es la única vía automática |
+| Crescenta | Sí (portal web) | Baja | No merece la pena: su valoración es trimestral |
+| Tricount | Sí (ya está hecha por ingeniería inversa) | Baja | Sí, limitando el adaptador a lectura |
+| Cobee (Pluxee) | Solo app → interceptar el tráfico del móvil | Alta | No, salvo que sea imprescindible |
+
+**Criterio adoptado:** usar API privada solo donde aporta algo que no dan las vías oficiales:
+- MyInvestor, para las inversiones;
+- DEGIRO;
+- el crowdfunding (Urbanitae, Wecity, SEGO);
+- opcionalmente Mintos y Tricount.
+
+El efectivo de los bancos va siempre por PSD2. En la fase multiusuario, las APIs privadas se desactivan por defecto: o quedan fuera, o se ofrecen como opción que cada usuario activa bajo su responsabilidad, tras una revisión legal.
+
 ### 2.4 Importación de ficheros (`file-import`)
 El usuario descarga un extracto (CSV, XLSX, PDF o Norma 43/AEB) y A&F lo procesa.
 - **Pros:** siempre disponible, sin riesgo de bloqueo ni credenciales que custodiar; los informes de cartera y fiscales traen posiciones y precio medio.
