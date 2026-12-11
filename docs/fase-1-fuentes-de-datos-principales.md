@@ -279,6 +279,16 @@ No existe documentación oficial: la API es un WebSocket privado (`wss://api.tra
 | Secundarios (anticipo) | Movimientos de efectivo por PSD2; operaciones de inversión por extracto CSV. |
 | Riesgos | Medio: el formato del CSV puede cambiar; la inversión no es en tiempo real (se compensa revalorizando con precios de mercado, §6). |
 
+**Open Banking API de Revolut ([documentación](https://developer.revolut.com/docs/api/open-banking))**
+
+- **Qué es:** una API estilo Open Banking del Reino Unido (v3.1.0) con cuentas, saldos, transacciones, beneficiarios, domiciliaciones y órdenes permanentes, además de pagos (que la v1 no usaría).
+- **Para quién:** solo terceros regulados (*regulated third party provider*). En producción exige un **certificado de transporte OBIE o eIDAS** de una autoridad regulada, que solo se obtiene con licencia: **un particular no puede usarla directamente**.
+- **Sandbox:** accesible para probar el formato, pero no devuelve datos reales.
+- **Alcance:** solo efectivo, igual que PSD2; no cubre inversiones ni cripto.
+- ⚠️ **Cobertura del EEE sin confirmar:** los ejemplos de la documentación son cuentas del Reino Unido en libras.
+- **Decisión:** no se integra directamente. Se llega a esa misma API a través del agregador con licencia (Enable Banking), que usa su propio certificado. Su documentación sirve de referencia del modelo de datos.
+- **Revolut Business API:** existe aparte, con clave propia, pero es para cuentas de empresa y no aplica a cuentas personales (⚠️ no verificado).
+
 ### 3.4 MyInvestor — 🟠 PSD2 + API privada (bien documentada por la comunidad)
 
 MyInvestor no tiene API pública ni SDK, y no consta que ningún agregador de consumo (Fintonic, Finary, Cobee) sincronice su cartera de fondos. Las vías, de más a menos recomendable:
