@@ -1,4 +1,4 @@
-# Finances & Assets (F&A) - Gestión de Activos Financieros
+# Assets & Funds (A&F) - Gestión de Activos Financieros
 
 Aplicación para la gestión de activos y patrimonio: web pública institucional y área privada de clientes.
 
