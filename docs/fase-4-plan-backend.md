@@ -1,0 +1,228 @@
+# Fase 4 — Plan de backend
+
+> **Alcance:** plan de implementación del backend de la v1 (uso personal, solo lectura hacia los proveedores). Aplica las decisiones de la [fase 3](fase-3-arquitectura.md) a los canales de la [fase 1](fase-1-fuentes-de-datos-principales.md) y los datos de la [fase 2](fase-2-datos-secundarios.md). Es un plan: todavía no hay código. El plan del frontend, que puede avanzar en paralelo, es la [fase 5](fase-5-plan-frontend.md).
+> **Fecha:** diciembre de 2026. Lo marcado con ⚠️ es una hipótesis que hay que comprobar antes de depender de ella.
+
+---
+
+## 1. Resumen
+
+- **Primero el contrato.** El hito 1 publica `backend/openapi.json` completo con respuestas vacías. Mientras tanto, el frontend hace sus hitos 0 a 2, que no necesitan datos; después genera sus tipos desde ese fichero.
+- **Después, una rebanada vertical** con Trading 212: del proveedor a la pantalla Resumen. Es el canal oficial y de menor riesgo, y valida todas las capas antes de repetirlas.
+- **La importación de ficheros va antes que las API privadas**, porque es el respaldo del que dependen todos los proveedores cuando su canal falla.
+- **Los datos derivados** (ganancias, retenciones, radiografía) van al final: necesitan el historial de órdenes y la composición de los fondos.
+- **La mayoría de los hitos necesita algo suyo** (una clave, un consentimiento o un fichero real). La lista está en §8.
+
+```text
+H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
+              │                                              │                          └─► H9 radiografía ────┤
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor
+```
+
+---
+
+## 2. Dependencias elegidas
+
+Se añaden en el hito que las usa, no todas al principio. ⚠️ Licencias y versiones se confirman al añadirlas (`uv add`).
+
+| Necesidad | Elección | Motivo |
+|---|---|---|
+| API y esquemas | FastAPI, Pydantic v2, `pydantic-settings`, Uvicorn | Ya decidido. |
+| Base de datos | SQLAlchemy 2.0 asíncrono, Alembic, **`asyncpg`** | `asyncpg` es Apache-2.0; `psycopg` es LGPL y queda fuera de la regla de licencias. |
+| HTTP | `httpx` | En los tests se simula con `httpx.MockTransport`, sin otra dependencia. |
+| Planificador | APScheduler 3.x | La 4 no era estable la última vez que se consultó ⚠️. |
+| CLI | Typer | Reutiliza las anotaciones de tipo. |
+| Ficheros | `csv` (estándar), `openpyxl` para XLSX, `pdfplumber` solo si un banco no da otra cosa | Sustituye a `pandas`, propuesto en la fase 1: para leer filas no hace falta, y convierte importes a `float` si no se vigila. |
+| Cifrado de secretos | `cryptography` | Ver §5. |
+| Telemetría | `structlog` y OpenTelemetry SDK | Ya decidido. |
+| PDF | WeasyPrint | Parte del mismo HTML y CSS que la pantalla. Necesita librerías del sistema en la imagen Docker. |
+| Trade Republic | `pytr` con versión fijada | MIT; se aísla dentro de su adaptador. |
+
+**Python:** se fija en H0 la versión más reciente para la que todas las dependencias publiquen binarios. ⚠️ La máquina tiene 3.15; no se ha comprobado que `asyncpg`, WeasyPrint y `pytr` la admitan.
+
+---
+
+## 3. Contrato de la API (v1)
+
+Todo es `GET`. Reglas comunes:
+
+- **Importes:** `{"amount": "1234.56", "currency": "EUR"}`, con el decimal como **cadena** para no perder precisión en JavaScript. Los porcentajes son fracciones decimales (`"0.0325"`), también como cadena.
+- **Fechas:** ISO 8601 en UTC. Cada bloque lleva `as_of`.
+- **Procedencia:** cada dato lleva `source` (`provider` y `channel`).
+- **Idioma:** la API devuelve códigos, nunca textos de interfaz. El frontend los traduce.
+- **Listados:** filtros comunes `provider`, `account`, `from`, `to`, `q` (texto), `sort`, `page` y `page_size`; la respuesta es `{"items": [...], "page": 1, "page_size": 50, "total": 123}`. Con un solo usuario, paginar por número de página es suficiente y permite enlazar una página concreta.
+- **Errores:** `application/problem+json` con un `code` estable (`not-found`, `invalid-filter`…).
+- **Datos parciales:** si un proveedor falla, la respuesta sigue siendo `200` con el último dato bueno, su `as_of` y las conexiones afectadas en `warnings`. Un proveedor caído nunca vacía la pantalla.
+
+| Endpoint | Pantalla | Devuelve |
+|---|---|---|
+| `GET /summary` | Resumen | Patrimonio neto, plusvalía latente, variación en el año, efectivo, reparto por clase de activo y por proveedor, `warnings` |
+| `GET /net-worth/history` | Resumen | Serie del patrimonio entre `from` y `to`, con su variación; los días sin *snapshot* no aparecen |
+| `GET /positions` | Cartera, búsqueda | Posiciones: instrumento, cantidad, coste medio, precio y su fecha, valor, plusvalía latente, peso, riesgo; además, número y subtotal por clase de activo y total del filtro |
+| `GET /accounts` | Resumen, Cartera | Cuentas de efectivo con saldo y remuneración (configurada y efectiva) |
+| `GET /movements` | Operaciones, Resumen, búsqueda | `CashMovement` con filtros |
+| `GET /orders` | Operaciones, búsqueda | `Order` con filtros, incluidas las que están en curso |
+| `GET /withholdings` | Operaciones | `TaxWithholding` y totales por año |
+| `GET /realized-gains` | Operaciones | `RealizedGain` y totales por año, con la marca `incomplete` |
+| `GET /xray` | Radiografía | `PortfolioXRay` con su cobertura |
+| `GET /xray/report` | Radiografía | El informe en PDF generado por A&F; admite `locale` y `privacy` |
+| `GET /documents` | Documentos, búsqueda | Lista de documentos de terceros; la pantalla pide solo los X-Ray de Morningstar |
+| `GET /documents/{id}/file` | Documentos | El fichero original, sin modificar |
+| `GET /connections` | Notificaciones, Resumen | Estado, última lectura, caducidad del consentimiento y formatos de fichero aceptados |
+| `GET /notifications` | Notificaciones | Avisos **calculados** a partir del estado (reautenticar, dato antiguo, descuadre) |
+| `GET /callbacks/psd2` | — | Retorno del consentimiento bancario (§5) |
+| `GET /health` | — | Estado del proceso y de la base de datos |
+
+Los campos exactos que necesita cada pantalla están en la [fase 5, §6](fase-5-plan-frontend.md#6-capa-de-datos). No hay endpoint de búsqueda: el buscador usa el filtro `q` de los listados.
+
+**Consecuencia de la API de solo lectura:** A&F no puede guardar desde la web qué notificaciones se han leído. En la v1 el navegador recuerda la fecha de la última visita. Por eso el `created_at` de cada aviso es el momento en que **cambió el estado**, no el de la consulta: si no, todos parecerían siempre nuevos.
+
+---
+
+## 4. CLI de administración
+
+Un comando, `aaf`, que llama a los mismos servicios que la API. Con Docker se ejecuta como `docker compose exec backend aaf …`.
+
+| Comando | Qué hace |
+|---|---|
+| `aaf connections add \| list \| reauth \| disable` | Alta, estado, renovación (2FA o consentimiento) y desactivación. Las credenciales se piden sin eco, nunca como argumento, para que no queden en el historial de la terminal. |
+| `aaf sync [--connection ID]` | Lectura bajo demanda, respetando los límites de cada proveedor |
+| `aaf import RUTA --connection ID` | Importa un fichero y enseña altas, duplicados y errores. Con `--dry-run` no guarda nada. |
+| `aaf accounts set-rate` | Tipo de interés, límite remunerado y fecha de inicio. La fase 1, §5, lo situaba en la interfaz; en la v1 va aquí. |
+| `aaf positions set` | Entrada manual de una posición o un saldo |
+| `aaf instruments classify` | Corrige a mano la clasificación de un instrumento (fase 2, §7.2) |
+| `aaf openapi export` | Regenera `backend/openapi.json` |
+
+**Ficheros dentro de Docker:** el contenedor no ve el disco del usuario. Se monta `data/inbox/` en solo lectura, y `aaf import` lee de ahí. `data/` va en `.gitignore`.
+
+---
+
+## 5. Puntos delicados
+
+1. **Secretos en Docker.** La fase 3 (§8) los sitúa en el llavero del sistema, pero un contenedor **no puede leer el llavero de macOS**. Se concreta así: los secretos se guardan cifrados en PostgreSQL y solo la **clave maestra** vive fuera, en el llavero en local y en el gestor de secretos en el servidor. Se entrega al contenedor al arrancar como *secret* de Compose. El código es el mismo en las dos etapas. Perder la clave maestra obliga a reconectar las cuentas, pero no pierde datos.
+2. **El portátil estará apagado a las 00:00 UTC.** Al arrancar, si falta el *snapshot* del día, se hace en ese momento y se guarda la hora real en `captured_at`. Los días perdidos quedan como hueco: no se inventan.
+3. **Dos sincronizaciones a la vez** (planificador y CLI): un *advisory lock* de PostgreSQL por conexión. La segunda avisa y termina.
+4. **Un solo proceso de Uvicorn**, porque el planificador vive dentro. Con varios, el *snapshot* se ejecutaría varias veces.
+5. **API sin autenticación en `localhost`.** Cualquier web abierta en el navegador puede intentar llamarla. Solo la llama el servidor de Next.js, así que CORS queda **desactivado** (ningún origen web puede leer las respuestas) y se añade una lista de `Host` permitidos (`TrustedHostMiddleware`). El puerto se publica en `127.0.0.1` solo por el callback de PSD2.
+6. **El callback de PSD2 cambia estado aunque sea `GET`.** Solo acepta un `state` aleatorio, de un solo uso y con caducidad, creado antes por la CLI. ⚠️ Falta comprobar si Enable Banking admite una URL de retorno en `http://localhost`.
+7. **Límites de los proveedores.** PSD2 permite 4 consultas al día por cuenta sin el usuario presente, y Trading 212 limita por endpoint. El límite se declara en el adaptador y se aplica también a `aaf sync`.
+8. **Contraseñas.** MyInvestor parece exigir guardar la contraseña para entrar cada día (fase 1, §3.4). Es la credencial más sensible: su conexión se activa aparte y se puede borrar con `aaf connections disable`.
+
+---
+
+## 6. Hitos
+
+Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit atómico con sus tests. Un hito está terminado cuando se cumple su criterio y pasa `pre-commit`.
+
+### H0 — Base del proyecto (S)
+- **Hace:** `backend/` con `uv`, Ruff, mypy estricto y Pytest; `GET /health`; configuración; formato de log con OpenTelemetry; `Dockerfile` y `docker-compose.yml` con puertos solo en `127.0.0.1`.
+- **Ojo:** los hooks de Python nunca se han ejecutado, porque no había código. En concreto, el de mypy se lanza desde la raíz y puede no encontrar la configuración de `backend/pyproject.toml`.
+- **Commits:** `chore(backend): scaffold project with uv, ruff, mypy and pytest` · `feat(telemetry): add structured log line format` · `chore(docker): add compose file for backend and postgres`
+- **Terminado cuando:** `docker compose up` responde en `/health` y un error de tipos puesto a propósito hace fallar el commit.
+
+### H1 — Contrato de la API (M)
+- **Hace:** todos los esquemas Pydantic de §3, los routers con respuestas vacías válidas, `aaf openapi export` y el hook que comprueba que `openapi.json` está al día. Revisión conjunta con la fase 5 antes de darlo por bueno.
+- **Commits:** `feat(schemas): add money, source and pagination models` · `feat(api): add read-only routes for every screen` · `chore(openapi): export contract and check it in pre-commit`
+- **Terminado cuando:** el frontend genera su cliente desde el fichero, y un test comprueba que no hay rutas distintas de `GET`.
+
+### H2 — Persistencia y secretos (M)
+- **Hace:** modelos ORM y primera migración (`Provider`, `Connection`, `Account`, `Instrument`, `Position`, `Snapshot`, `SyncRun`, `ImportFile`), repositorios, cifrado de secretos, errores propios y base de la CLI. Las tablas de datos secundarios llegan con el hito que las llena.
+- **Commits:** `feat(models): add core tables and initial migration` · `feat(secrets): encrypt credentials at rest` · `feat(cli): add connection commands`
+- **Terminado cuando:** los importes van y vuelven de PostgreSQL sin perder decimales y ningún secreto aparece en `repr`, logs ni excepciones (con test).
+
+### H3 — Trading 212, de extremo a extremo (L)
+- **Hace:** registro de adaptadores con su manifiesto, adaptador de Trading 212 (efectivo, posiciones, metadatos), tipos de cambio del BCE, servicios `sync`, `merge` y `valuation`, *snapshot* diario con recuperación al arrancar, y datos reales en `/summary`, `/net-worth/history`, `/positions`, `/accounts` y `/connections`.
+- **Commits:** `feat(adapters): add registry and read allowlist` · `feat(trading212): read cash and positions` · `feat(reference): load ecb exchange rates` · `feat(sync): create daily snapshot with catch-up` · `feat(api): serve summary and positions from snapshots`
+- **Terminado cuando:** el total coincide con el de la app de Trading 212 al mismo instante, con un margen que se fija al medirlo, y cortar la red deja el último dato bueno con su aviso.
+
+### H4 — Ficheros, entrada manual y precios (L)
+- **Hace:** servicio `import` (detección de formato, validación, deduplicación, referencia al fichero), CSV de Trade Republic, extracto de Revolut, posición global de BBVA, Santander y Abanca según los ficheros disponibles, entrada manual, y precios y valores liquidativos por ISIN.
+- **Commits:** `feat(import): add idempotent file pipeline` · `feat(reference): load daily prices by isin` · un `feat(<provider>): parse …` por formato · `feat(cli): add manual position entry`
+- **Terminado cuando:** importar dos veces el mismo fichero no cambia nada, un fichero con una columna inesperada se rechaza entero con un error claro, y las posiciones reconstruidas coinciden con la app.
+
+### H5 — PSD2 con Enable Banking (L)
+- **Hace:** consentimiento desde la CLI y callback; saldos y movimientos de BBVA, Santander, Abanca, MyInvestor, Revolut y Trade Republic ⚠️ (según cobertura); normalización por banco; sustitución de pendientes por contabilizados; avisos de caducidad; `/movements` y `/notifications`.
+- **Commits:** `feat(psd2): add consent flow` · `feat(psd2): read balances and transactions` · `feat(movements): normalize and deduplicate bank movements` · `feat(notifications): derive alerts from connection state`
+- **Terminado cuando:** al menos dos bancos reales cuadran con su app y un consentimiento caducado pasa la conexión a `needs-reauth` sin perder datos.
+
+### H6 — Trade Republic con `pytr` (M)
+- **Hace:** adaptador con lista blanca de suscripciones, 2FA desde la CLI, posiciones y línea de tiempo, y paso a `degraded` con el CSV de H4 cuando falla.
+- **Commits:** `feat(traderepublic): read portfolio through pytr` · `feat(traderepublic): fall back to csv when degraded`
+- **Terminado cuando:** un test demuestra que ninguna suscripción de escritura se puede construir y, sin sesión válida, la cartera sigue visible desde el CSV.
+
+### H7 — MyInvestor por API privada (L)
+- **Hace:** implementación propia (sin copiar `myinvestor-cli`, que no tiene licencia) de posiciones, órdenes, plusvalías, remuneración y descarga del X-Ray y del informe fiscal.
+- **Commits:** `feat(myinvestor): add session login` · `feat(myinvestor): read positions and orders` · `feat(myinvestor): download documents`
+- **Terminado cuando:** las posiciones coinciden con la web y el efectivo no se cuenta dos veces con PSD2.
+
+### H8 — Órdenes, retenciones y ganancias (L)
+- **Hace:** órdenes de Trading 212 y Trade Republic, servicio `reconciliation`, clasificador de movimientos, TAE efectiva, retenciones y servicio `gains` (FIFO).
+- **Commits:** `feat(orders): load provider orders` · `feat(reconciliation): link orders and cash movements` · `feat(withholdings): extract withheld taxes` · `feat(gains): compute fifo realized gains`
+- **Terminado cuando:** el FIFO propio reproduce las plusvalías de MyInvestor en un caso real anonimizado, o la diferencia queda explicada, y un historial incompleto se marca `incomplete`. La regla de los dos meses solo se avisa, no se aplica (fase 2, §6.2).
+
+### H9 — Radiografía A&F, nivel 1 (M)
+- **Hace:** composición de fondos y acciones, taxonomía única, corrección manual y `/xray` con reparto por activo, región, sector, divisa, entidad, costes y concentración. El nivel 2 (valores compartidos y solapamiento) queda para la v2.
+- **Commits:** `feat(reference): load instrument breakdowns` · `feat(xray): compute weighted exposures with coverage`
+- **Terminado cuando:** cada dimensión suma exactamente 1 incluyendo «Sin clasificar», y la cobertura se ha medido con la cartera real.
+
+### H10 — Documentos (M)
+- **Hace:** almacén de documentos de terceros sin modificar, plantilla única HTML y CSS con los *tokens* del mock, informe de la radiografía en PDF (es/en y modo privacidad), `/documents` y `/xray/report`.
+- **Commits:** `feat(documents): store third-party files` · `feat(documents): render x-ray report from shared template`
+- **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
+
+### H11 — Copias y servidor propio (M)
+- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor y acceso por VPN.
+- **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
+- **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
+
+**Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
+
+---
+
+## 7. Tests
+
+| Tipo | Qué cubre | Cómo |
+|---|---|---|
+| Unitarios | Dinero, FIFO, fusión, conciliación, radiografía | Sin red ni base de datos |
+| De contrato | Cada adaptador frente a respuestas grabadas y anonimizadas | `httpx.MockTransport` o ficheros; si el formato cambia, falla |
+| De repositorio | Consultas, migraciones, idempotencia | PostgreSQL real del `docker compose`, en una base aparte |
+| De API | Esquemas, filtros, errores, solo `GET` | Cliente de pruebas de FastAPI |
+| De cuadre | Totales frente a la app del proveedor | Manual, con datos reales, al cerrar cada hito de proveedor |
+
+**Anonimizar las respuestas grabadas** es un requisito de seguridad: se sustituyen nombres, IBAN, números de cuenta e importes antes de guardarlas. Gitleaks detecta claves, pero **no** datos personales, así que cada fixture se revisa a mano.
+
+---
+
+## 8. Qué hace falta de usted
+
+| Antes de | Necesario | Si no llega |
+|---|---|---|
+| H3 | Clave de Trading 212 solo con ámbitos de lectura | Se avanza con la documentación, sin poder cerrar el hito |
+| H4 | CSV de Trade Republic, extracto de Revolut y posición global de cada banco con inversiones | Ese proveedor queda en entrada manual |
+| H4 | Elegir proveedor de precios (EODHD es de pago) | Las posiciones importadas se quedan con el valor del fichero |
+| H5 | Alta en Enable Banking y consentimiento en cada banco | El efectivo se importa por fichero |
+| H6 | Aceptar el riesgo de usar `pytr` (fase 1, §3.2) y hacer el 2FA | Solo CSV |
+| H7 | Aceptar que se guarde la contraseña de MyInvestor cifrada | Solo PSD2 y ficheros |
+| H9 | Plan de EODHD con *Fundamentals*, tras medir su cobertura | Clasificación manual de los fondos principales |
+
+Las claves y contraseñas las introduce usted en la CLI. No deben pegarse en el chat ni en un fichero del repositorio.
+
+---
+
+## 9. Riesgos
+
+| Riesgo | Efecto | Respuesta |
+|---|---|---|
+| Una API privada cambia o bloquea la cuenta | Se pierde un canal, o el acceso a la cuenta | Respaldo por fichero (H4) antes de activarla; desactivable por conexión |
+| Enable Banking no cubre un banco | Falta su efectivo | Importación del extracto; medirlo al empezar H5 |
+| Posición contada dos veces al combinar canales | Patrimonio inflado | Fusión por cuenta e ISIN, con test por cada proveedor que use dos canales |
+| Historial de órdenes incompleto | Ganancias erróneas | Marca `incomplete`; no se presenta como cierre |
+| El contrato cambia durante el desarrollo | Retrabajo en el frontend | Revisión conjunta en H1 y regeneración en el mismo commit |
+
+---
+
+## 10. Preguntas abiertas
+
+- [ ] Proveedor de precios y composición: ¿se contrata EODHD? Bloquea parte de H4 y H9.
+- [ ] MyInvestor: ¿se acepta guardar la contraseña cifrada, o se queda en PSD2 y ficheros?
+- [ ] Criptomonedas: este plan las deja para después de la v1. ¿Es correcto?
