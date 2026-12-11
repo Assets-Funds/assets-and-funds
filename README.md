@@ -4,9 +4,14 @@ Aplicación para la gestión de activos y patrimonio: web pública institucional
 
 En esta fase el repositorio contiene un **mock de frontend** (sistema de diseño + prototipos navegables) en [`mock/`](mock/). Todos los datos, nombres y cifras son ficticios.
 
+## Documentación
+
+- [Fase 1 — Fuentes de datos principales por proveedor](docs/fase-1-fuentes-de-datos-principales.md): canales de lectura (API oficial, PSD2, API privada, importación) para efectivo, fondos, ETF y acciones de cada banco, bróker y plataforma.
+
 ## Estructura
 
 ```
+docs/                   # Investigación y diseño (fases del plan)
 mock/
 ├── styles.css          # Punto de entrada de estilos (solo @import de tokens/)
 ├── tokens/             # Colores, tipografía, espaciado, base

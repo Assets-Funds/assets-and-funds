@@ -1,0 +1,294 @@
+# Fase 1 — Fuentes de datos principales por proveedor
+
+> **Objetivo de la fase:** identificar, para cada banco, neobanco, bróker y plataforma, **cómo obtener en modo lectura** los datos principales de A&F:
+>
+> 1. Efectivo o saldo disponible (y su remuneración, si existe)
+> 2. Posiciones en fondos de inversión
+> 3. Posiciones en ETF
+> 4. Posiciones en acciones
+>
+> Los datos secundarios (movimientos, retenciones, órdenes, plusvalías, Morningstar) son la fase 2. Aquí solo se anticipa si el mismo canal los cubre.
+>
+> Fecha de la investigación: diciembre de 2026. Las APIs no oficiales cambian sin aviso: todo lo marcado con ⚠️ debe validarse con una prueba técnica (*spike*) antes de implementarlo.
+
+---
+
+## 1. Resumen ejecutivo
+
+- **No existe un canal único.** PSD2 (*open banking*) solo obliga a abrir **cuentas de pago**: da saldo y movimientos de cuentas y tarjetas, pero **nunca fondos, ETF ni acciones**. Las inversiones hay que leerlas proveedor a proveedor.
+- **Para el efectivo de los bancos** (BBVA, Santander, Abanca, MyInvestor, Revolut, Unicaja, Cajamar, ING, B100…), la vía recomendada es **PSD2 a través de un agregador**. **Enable Banking** ofrece un modo de producción restringido **gratuito para cuentas propias del desarrollador**, que encaja con la v1 (solo mi usuario).
+- **Para las inversiones** hay cuatro situaciones:
+  - **API oficial con clave personal:** Trading 212, Interactive Brokers (Flex), Indexa Capital y Freedom24. Es la mejor opción: estable y con permitido explícito.
+  - **API privada de la web o app (no oficial):** Trade Republic, MyInvestor, DEGIRO y la banca online de BBVA, Santander y Abanca. Funciona, pero es frágil, exige 2FA y puede infringir los términos de uso.
+  - **Importación de ficheros (CSV, XLSX o PDF):** Revolut (inversión), Mintos, crowdfunding (Urbanitae, Wecity, SEGO), Crescenta y la vía de respaldo de todos los demás.
+  - **Entrada manual:** último recurso para activos ilíquidos sin exportación.
+- **La remuneración del efectivo casi nunca se expone como dato.** Se modela como configuración de la cuenta (TIN o TAE vigente) y se **contrasta** con los abonos de intereses que aparecen en los movimientos.
+- **Valoración:** cuando el proveedor solo da participaciones o títulos, sin valor de mercado, hace falta una **fuente de precios** externa: VL de fondos por ISIN y cotizaciones de ETF y acciones (ver §6).
+
+### Matriz de la primera fase
+
+| Proveedor | Efectivo | Fondos | ETF | Acciones | Canal recomendado | Riesgo |
+|---|---|---|---|---|---|---|
+| **Trading 212** | ✅ API | n/a¹ | ✅ API | ✅ API | API pública oficial (clave + secreto) | 🟢 Bajo |
+| **Trade Republic** | ✅ PSD2 ⚠️ / API privada | n/a¹ | ✅ API privada | ✅ API privada | WebSocket privado + importación PDF/CSV de respaldo | 🔴 Alto |
+| **Revolut** | ✅ PSD2 | ⚠️ fondos monetarios² | 📄 Extracto | 📄 Extracto | PSD2 (efectivo) + importación de extractos (inversión) | 🟡 Medio |
+| **MyInvestor** | ✅ PSD2 (Redsys) | ✅ API privada ⚠️ | ✅ API privada ⚠️ | ✅ API privada ⚠️ | PSD2 + API privada de la web; importación como respaldo | 🟠 Medio-alto |
+| **BBVA** | ✅ PSD2 | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
+| **Santander** | ✅ PSD2 | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
+| **Abanca** | ✅ PSD2 ⚠️ | 🌐/📄 | 🌐/📄 | 🌐/📄 | PSD2 + importación (o API privada de la banca online) | 🟠 Medio-alto |
+
+Leyenda: ✅ disponible · 🌐 solo por API privada de la web · 📄 solo por exportación de ficheros · ⚠️ pendiente de validar · n/a el proveedor no ofrece el producto.
+¹ Trading 212 y Trade Republic no comercializan fondos de inversión tradicionales en España (Trade Republic sí ofrece algunos fondos monetarios y bonos; se modelan como ETF o renta fija).
+² Las «cuentas remuneradas flexibles» de Revolut invierten en fondos monetarios; hay que comprobar si PSD2 las expone como cuenta o si solo aparecen en el extracto.
+
+---
+
+## 2. Taxonomía de canales de acceso
+
+Cada adaptador del backend implementará uno o varios de estos canales. Se ordenan de mayor a menor preferencia.
+
+### 2.1 API oficial con credencial personal (`official-api`)
+El proveedor publica una API documentada y el usuario genera una clave o token desde su cuenta.
+- **Pros:** estable, documentada y permitida por los términos; normalmente admite claves de solo lectura.
+- **Contras:** pocos proveedores la ofrecen; límites de peticiones estrictos (p. ej., Trading 212: 1 petición/s en posiciones).
+- **Proveedores:** Trading 212, Interactive Brokers (Flex Web Service), Indexa Capital, Freedom24 (Tradernet).
+
+### 2.2 PSD2 / Open Banking AIS (`psd2`)
+API regulada de información de cuentas (AIS). En España casi todos los bancos la exponen a través del **hub de Redsys**, que usa el estándar Berlin Group NextGenPSD2.
+- **Datos:** cuentas, saldos (`closingBooked`, `interimAvailable`…), movimientos y tarjetas. **Sin inversiones.**
+- **Acceso directo:** exige ser TPP registrado (licencia AISP del Banco de España o pasaporte UE) y certificados eIDAS (QWAC/QSealC). No es viable para una persona física.
+- **Acceso a través de agregador (recomendado):**
+
+| Agregador | Encaje para A&F | Notas |
+|---|---|---|
+| **Enable Banking** | ✅ **Recomendado para la v1** | AISP regulado por la FIN-FSA finlandesa. Modo de producción restringido **gratuito** solo para cuentas que vincula el propio desarrollador. Cobertura amplia de España vía Redsys. Para multiusuario hace falta contrato de pago. |
+| GoCardless Bank Account Data (antes Nordigen) | ❌ | Las altas nuevas se cerraron en 2025 según varias fuentes. No contar con él. |
+| Tink (Visa) | 🟡 Multiusuario | Sin plan gratuito en producción; cobertura española limitada (~30 bancos según trackers). |
+| Salt Edge, Kontomatik, Yapily | 🟡 Multiusuario | De pago; valorar al escalar. Salt Edge también ofrece categorización de movimientos. |
+
+- **Consentimiento y SCA:** el usuario autoriza en la web de su banco. Desde julio de 2023 el consentimiento dura hasta **180 días** sin repetir la SCA, pero algunos bancos lo siguen limitando a 90. Los bancos de Redsys solo admiten **una sesión activa por usuario y TPP**. Sin el usuario presente, el límite es de **4 consultas al día por cuenta**, lo que basta para un histórico diario.
+
+### 2.3 API privada (no oficial) de la web o app (`private-api`)
+Se usa la misma API interna que consume la web o la app del proveedor, con las credenciales del usuario y su 2FA.
+- **Pros:** acceso completo (posiciones, órdenes, documentos), casi siempre en JSON.
+- **Contras:**
+  - Sin documentación; puede romperse con cada versión de la app.
+  - Puede infringir los términos de uso y provocar el bloqueo de la cuenta.
+  - Obliga a **custodiar credenciales o tokens de sesión** del usuario.
+  - El 2FA (SMS, push o dispositivo) impide automatizar del todo. Lo habitual es renovar la sesión a mano cada X días y reutilizar los tokens de refresco mientras sean válidos.
+- **Cómo se descubre:** en el navegador propio, con sesión iniciada, se graba un HAR en DevTools y se identifican los endpoints de posiciones y saldos. **Nunca** se publican credenciales ni HAR en el repositorio.
+- **Proveedores:** Trade Republic, MyInvestor, DEGIRO, y la banca online de BBVA, Santander y Abanca.
+- **Nota técnica:** buena parte de las librerías de la comunidad están en Python (`pytr`, `degiro-connector`). El backend es TypeScript, así que hay dos opciones: portar los flujos mínimos (login y 2 o 3 endpoints) o aislarlos en un *sidecar*. Se recomienda **portarlos**, porque la superficie que necesitamos es pequeña.
+
+### 2.4 Importación de ficheros (`file-import`)
+El usuario descarga un extracto (CSV, XLSX, PDF o Norma 43/AEB) y A&F lo procesa.
+- **Pros:** siempre disponible, sin riesgo de bloqueo ni credenciales que custodiar; los informes de cartera y fiscales traen posiciones y precio medio.
+- **Contras:** no es en tiempo real; requiere acción manual o reenvío por correo, y cada proveedor tiene su formato. Los PDF necesitan extracción de texto o tablas.
+- **Uso:** canal principal para Revolut (inversión), Mintos y crowdfunding, y **respaldo universal** para cualquier proveedor cuyo canal automático falle.
+
+### 2.5 Entrada manual (`manual`)
+Formulario para registrar una posición o un saldo a una fecha. Sirve para activos ilíquidos (Crescenta, préstamos participativos) o para corregir datos.
+
+---
+
+## 3. Fichas de la primera fase
+
+### 3.1 Trading 212 — 🟢 API oficial
+
+| Aspecto | Detalle |
+|---|---|
+| Canal | API pública oficial (`v0`, todavía en beta) — <https://docs.trading212.com> |
+| Autenticación | Clave de API generada en *Ajustes → API* (más un secreto en las versiones recientes), con **permisos por ámbito**: se activan solo `account`, `portfolio` e `history`, nunca `orders:execute`. Admite restringir por IP. Entornos `live` y `demo` separados. |
+| Cuentas compatibles | Invest y Stocks ISA. **No** CFD. |
+| Efectivo | Endpoint de efectivo de la cuenta (libre, invertido, resultado, total; límite de 1 petición cada 2 s). |
+| Remuneración | El tipo de interés del efectivo no se expone como dato. Se configura en la cuenta y se contrasta con los abonos de intereses del historial. |
+| ETF y acciones | Endpoint de posiciones abiertas: ticker, cantidad, precio medio, precio actual y P/L (1 petición/s). El ISIN y el tipo de instrumento salen del endpoint de metadatos de instrumentos. |
+| Fondos | n/a |
+| Secundarios (anticipo) | Historial de órdenes, dividendos, transacciones (ingresos y retiradas) e intereses; exportación CSV vía API. |
+| Riesgos | API en `v0`: puede cambiar. Límites estrictos: hay que cachear y no sondear en bucle. |
+
+### 3.2 Trade Republic — 🔴 API privada (WebSocket)
+
+| Aspecto | Detalle |
+|---|---|
+| Canal principal | API privada por **WebSocket** (`wss://api.traderepublic.com`), la misma que usa la web app. Referencia de la comunidad: [`pytr`](https://github.com/pytr-org/pytr) (Python) y [`trade-republic-sdk`](https://npmjs.com/package/trade-republic-sdk) (npm, incompleto). |
+| Autenticación | Teléfono + PIN + código 2FA (push en la app o SMS). Sesión web por cookies con caducidad corta; el login web puede requerir un token antibots (WAF). ⚠️ **Exige intervención del usuario cada vez que caduca la sesión.** |
+| Efectivo | Suscripción `cash` / `availableCash`. Además, **Trade Republic Bank GmbH es un banco con IBAN**, así que la cuenta de efectivo puede leerse **por PSD2** con un agregador ⚠️ (comprobar en la lista de Enable Banking, sección Alemania/España). PSD2 sería la vía estable para el efectivo. |
+| Remuneración | Interés variable ligado al BCE: configuración de la cuenta + contraste con los abonos mensuales de intereses. |
+| ETF y acciones | Suscripción de cartera (`compactPortfolio` o equivalente): ISIN, participaciones y precio medio. El precio actual sale de la suscripción `ticker` por ISIN y mercado (LSX). Planes de inversión: `savingsPlans`. |
+| Fondos | n/a (los fondos monetarios o bonos se tratan como renta fija/ETF). |
+| Secundarios (anticipo) | `timeline` (transacciones y eventos), detalle de órdenes y documentos PDF (extractos, informes fiscales). |
+| Respaldo | Importación del **extracto de cuenta y de valores** en PDF desde la app. |
+| Riesgos | Alto: los nombres de eventos cambian (hay informes de roturas en 2026). Términos de uso. Una sola sesión activa (iniciar sesión en A&F puede cerrar la del móvil). |
+
+### 3.3 Revolut — 🟡 PSD2 + importación
+
+| Aspecto | Detalle |
+|---|---|
+| Canal efectivo | **PSD2** (Revolut Bank UAB, sucursal en España con IBAN ES) a través del agregador. La Open Banking API propia de Revolut solo está disponible para socios regulados, así que se usa el agregador. |
+| Efectivo | Saldos por divisa (cada *pocket* de divisa aparece como cuenta o sub-cuenta). ⚠️ Validar si las «huchas» y las cuentas remuneradas aparecen en PSD2. |
+| Remuneración | Las cuentas remuneradas flexibles son participaciones en **fondos monetarios**: se modelan como posición en fondo (participaciones × VL) si el extracto lo permite, o como efectivo remunerado con su TAE configurada. |
+| ETF y acciones | **No hay API.** Revolut no expone las inversiones por PSD2 ni por su API. Vía: **extracto de trading** (CSV o PDF de cuenta de valores, informe de P/L) descargado desde la app. |
+| Fondos | Igual que la remuneración: fondos monetarios vía extracto. |
+| Secundarios (anticipo) | Movimientos de efectivo por PSD2; operaciones de inversión por extracto CSV. |
+| Riesgos | Medio: el formato del CSV puede cambiar; la inversión no es en tiempo real (se compensa revalorizando con precios de mercado, §6). |
+
+### 3.4 MyInvestor — 🟠 PSD2 + API privada
+
+| Aspecto | Detalle |
+|---|---|
+| Canal efectivo | **PSD2 vía Redsys** (MyInvestor Banco, antes Andbank España). Publica su normativa PSD2 con sandbox de Redsys. Lectura a través del agregador. |
+| Efectivo | Saldo de la cuenta corriente remunerada. |
+| Remuneración | TAE de la cuenta configurada (cambia con campañas) + contraste con la liquidación de intereses. |
+| Fondos, ETF y acciones | **API privada** que consume la web `app.myinvestor.es` (JSON tras login). ⚠️ Spike: capturar HAR de la sesión propia e identificar los endpoints de cartera de fondos, carteras indexadas (*roboadvisor*), planes de pensiones, cuenta de valores (ETF y acciones), saldos y VL. |
+| Autenticación | Usuario (DNI) + contraseña + OTP por SMS en dispositivos nuevos. Hay que confirmar si el token de refresco permite sesiones de varios días. |
+| Morningstar | La web ofrece el **X-Ray de Morningstar** de la cartera de fondos. Se capturará como documento PDF (fase 2): por descarga autenticada o subida manual. |
+| Respaldo | Extractos de posición e informe fiscal en PDF. |
+| Riesgos | Medio-alto: API no documentada; posible bloqueo antibots; OTP. |
+
+### 3.5 BBVA — 🟠 PSD2 + importación o API privada
+
+| Aspecto | Detalle |
+|---|---|
+| Canal efectivo | **PSD2** a través del agregador (BBVA está entre los principales ASPSP españoles listados por Enable Banking). |
+| Efectivo | Cuentas a la vista y tarjetas. |
+| Remuneración | Normalmente 0 %; si hay cuenta remunerada, configuración. |
+| Fondos, ETF y acciones | Fuera de PSD2. Opciones, por orden: **(a)** importar el extracto o la posición global de valores y fondos (PDF/XLSX descargable desde la banca online) o el informe fiscal anual; **(b)** API privada de la banca online (`bbva.es`), ⚠️ con login y SCA, muy protegida y con alto riesgo de bloqueo. Se recomienda **(a)** para la v1. |
+| Secundarios (anticipo) | Movimientos por PSD2. Operaciones de valores y fondos por extracto. |
+
+### 3.6 Santander — 🟠 PSD2 + importación o API privada
+
+| Aspecto | Detalle |
+|---|---|
+| Canal efectivo | **PSD2** a través del agregador. |
+| Efectivo | Cuentas (incluida la *Cuenta Online*) y tarjetas. |
+| Fondos, ETF y acciones | Fuera de PSD2. Igual que BBVA: **importar** la posición global, el extracto de valores o fondos y el informe fiscal; la API privada de la banca online queda como opción futura ⚠️. |
+| Nota | Si las inversiones se gestionan desde *Openbank* (grupo Santander), es otro ASPSP y otra web: tratarlo como proveedor propio si llega a usarse. |
+
+### 3.7 Abanca — 🟠 PSD2 + importación o API privada
+
+| Aspecto | Detalle |
+|---|---|
+| Canal efectivo | **PSD2** ⚠️: no aparece en la lista de nodos públicos de Redsys consultada. Confirmar en la lista del agregador (aparece en otros agregadores basados en Enable Banking, como Bilance). |
+| Fondos, ETF y acciones | Fuera de PSD2. **Importación** de extractos o informe fiscal; API privada ⚠️ como opción futura. |
+
+---
+
+## 4. Fichas de la segunda fase (resumen)
+
+| Proveedor | Tipo | Efectivo | Inversiones | Canal recomendado | Riesgo |
+|---|---|---|---|---|---|
+| **Unicaja** | Banco | PSD2 (Redsys) | Fondos y valores: importación | PSD2 + importación | 🟡 |
+| **Cajamar** | Banco | PSD2 (Redsys, nodo «Grupo Cajamar») | Importación | PSD2 + importación | 🟡 |
+| **ING** | Banco | PSD2 (agregador) | Fondos Naranja y bróker: importación | PSD2 + importación | 🟡 |
+| **B100** | Neobanco (Sabadell) | PSD2 (nodo Sabadell) | n/a o importación | PSD2 | 🟢 |
+| **Freedom24** | Bróker | API oficial Tradernet | API oficial Tradernet (cartera, posiciones, saldos, P/L) | API oficial: claves pública y privada, firma HMAC-SHA256. Freedom24 ofrece además un servidor MCP oficial. | 🟢 |
+| **Indexa Capital** | Roboadvisor | API oficial | API oficial REST v1.6 (`api.indexacapital.com`, JWT en la cabecera `X-AUTH-TOKEN`): cuentas, cartera, rentabilidad | API oficial | 🟢 |
+| **Interactive Brokers** | Bróker | Flex Web Service | Flex Query «Open Positions» + «Cash Report» | **Flex Web Service** (token de 6 h a 1 año + ID de consulta; flujo `SendRequest` → `GetStatement`, XML/CSV). No requiere la pasarela de la Client Portal API. Datos del cierre del día anterior: suficiente para el histórico diario. | 🟢 |
+| **DEGIRO** | Bróker | API privada | API privada (`degiro-connector`, Python): `Portfolio`, `TotalPortfolio`, informe de efectivo | API privada (login + TOTP) + respaldo CSV (`Portfolio.csv`, `Account.csv`) | 🟠 |
+| **Mintos** | P2P / bonos | Exportación | CSV del extracto de cuenta (no exporta impagos ni pérdidas) + snapshot manual del valor | Importación + manual | 🟡 |
+| **Urbanitae** | Crowdfunding inmobiliario | — | Sin API conocida: panel web o PDF | Importación o manual; API privada ⚠️ futura | 🟡 |
+| **Wecity** | Crowdfunding inmobiliario | — | Igual que Urbanitae | Importación o manual | 🟡 |
+| **SEGO** (Finance, Factoring, Venture) | Crowdlending | — | Sin API conocida; exportación desde el panel ⚠️ | Importación o manual | 🟡 |
+| **Crescenta** | Capital privado | — | Valoración trimestral (NAV) por informe | Manual o importación PDF | 🟢 (baja frecuencia) |
+
+### Servicios de gastos compartidos y beneficios
+
+| Servicio | Datos útiles | Canal | Notas |
+|---|---|---|---|
+| **Tricount** (bunq) | Saldos que debo o me deben y gastos compartidos | API privada (backend de bunq, por ingeniería inversa: [`tricount-api`](https://pypi.org/project/tricount-api/), [`tricount-extractor`](https://github.com/wenceslas-sanchez/tricount-extractor)) o exportación a Excel desde la app | Las librerías también permiten escribir: el adaptador debe usar **solo lectura**. Los saldos se modelan como cuentas por cobrar o pagar, no como efectivo. |
+| **Cobee** (Pluxee) | Saldo de la tarjeta de beneficios y transacciones | Sin API ni exportación conocidas; solo la pestaña «Transacciones» de la app | Entrada manual o API privada ⚠️ futura. Prioridad baja. |
+
+---
+
+## 5. Remuneración del efectivo
+
+Ningún canal estudiado da el tipo de interés como dato estructurado. Se propone lo siguiente:
+
+1. **Configuración por cuenta:** `interestRate` (TIN/TAE), `rateType` (fijo o variable), `validFrom` y `cap` (saldo máximo remunerado). Se edita desde la interfaz.
+2. **Contraste:** el clasificador de movimientos (fase 2) detecta los abonos de intereses y calcula la **TAE efectiva** de cada periodo para avisar si difiere de la configurada.
+3. **Fondos monetarios** (Revolut, Trade Republic, MyInvestor): se tratan como **posición en fondo**, no como efectivo remunerado, si el proveedor da participaciones y VL.
+
+---
+
+## 6. Fuentes de precios y referencia de instrumentos
+
+Hacen falta cuando el canal da cantidades pero no valor de mercado (importaciones, Trade Republic, entrada manual) y para el histórico diario.
+
+| Necesidad | Opciones | Notas |
+|---|---|---|
+| Identificar un ISIN (ticker, mercado, tipo) | **OpenFIGI** (gratuita, con clave) | Normaliza los ISIN que dan los proveedores. |
+| Cotización de ETF y acciones | EODHD, Twelve Data, Financial Modeling Prep (de pago, con plan gratuito limitado); Yahoo Finance (no oficial) | Basta con el cierre diario; el tiempo real solo en la vista activa. |
+| VL de fondos | EODHD (tiene fondos UCITS por ISIN), FT Markets, la web de la gestora; Morningstar (sin API pública gratuita) | El VL de los fondos se publica con 1 o 2 días de retraso: el histórico debe guardar la **fecha del VL**, no solo la del snapshot. |
+| Riesgo (escala SRI 1-7) y categoría | KID/PRIIPs del fondo o ETF; ficha de MyInvestor | Necesario para la columna «Riesgo» de la Cartera. Se carga como dato de referencia del instrumento. |
+| Divisas | API del BCE (tipos de referencia diarios, gratuita) | Conversión a EUR del patrimonio neto. |
+
+---
+
+## 7. Implicaciones legales y de seguridad
+
+- **Uso personal (v1):** leer las cuentas propias mediante un AISP regulado (Enable Banking) y APIs oficiales con clave propia no plantea problemas. Las APIs privadas son una **zona gris contractual**: decisión consciente del titular, documentada en el adaptador, con posibilidad de desactivarlo.
+- **Multiusuario (después):** dar servicio AIS a terceros es actividad regulada por PSD2. Hay dos vías: **(a)** registro como AISP en el Banco de España, o **(b)** operar bajo la licencia de un agregador mediante contrato (modelo agente o *licence-as-a-service*). Lo realista es **(b)**. Las APIs privadas con credenciales de terceros **no deben ofrecerse a otros usuarios** sin revisión legal; para ellos, la vía es importación más APIs oficiales.
+- **Custodia de secretos:**
+  - Claves de API, tokens de refresco y sesiones cifrados en reposo (cifrado de sobre con KMS o, en local, el llavero del sistema).
+  - Nunca en el repositorio, en `.env` versionados ni en registros.
+  - Se guardan **tokens de sesión, no contraseñas**, siempre que el proveedor lo permita.
+- **Solo lectura por diseño:** cuando el proveedor permite ámbitos, se piden solo los de lectura. En las APIs privadas, el adaptador **solo implementa métodos `GET` o suscripciones de lectura**: los métodos de escritura no existen en el código.
+- **Límites de peticiones y PSD2:** respetar los límites (T212: 1 petición/s; PSD2: 4 consultas al día por cuenta sin el usuario presente). Usar caché y sincronizaciones programadas.
+
+---
+
+## 8. Consecuencias para el diseño (entrada para las fases 3 y 4)
+
+1. **Un adaptador por proveedor y canal**, con un manifiesto de capacidades:
+   ```ts
+   type Channel = 'official-api' | 'psd2' | 'private-api' | 'file-import' | 'manual';
+   type Capability = 'cash' | 'cashInterest' | 'funds' | 'etfs' | 'stocks'
+                   | 'transactions' | 'orders' | 'documents';
+   interface ProviderAdapterManifest {
+     providerId: string;                 // 'trading212', 'myinvestor', …
+     channel: Channel;
+     capabilities: Capability[];
+     auth: 'apiKey' | 'oauthConsent' | 'sessionWith2FA' | 'none';
+     realtime: boolean;                  // si admite lectura bajo demanda
+     readOnly: true;                     // invariante de la v1
+   }
+   ```
+   Un mismo proveedor combina varios adaptadores (p. ej., MyInvestor = `psd2` para el efectivo + `private-api` para las inversiones), y el servicio **fusiona y deduplica** por cuenta o ISIN.
+2. **Modelo canónico mínimo** (lo concretará la fase 3): `Provider`, `Connection` (credenciales y estado del consentimiento), `Account` (efectivo, divisa, remuneración), `Instrument` (ISIN, tipo, clase de activo, riesgo), `Position` (cantidad, coste medio, precio, fecha del precio, valor) y `Snapshot` diario.
+3. **Estado de la conexión como dato de primera clase:** `ok`, `needs-reauth` (2FA o consentimiento caducado), `degraded` (usando importación de respaldo) o `error`. El panel de notificaciones del frontend lo mostrará.
+4. **Sincronización:** un trabajo diario crea el snapshot y la lectura bajo demanda refresca solo los canales `realtime`. La importación de ficheros alimenta el mismo modelo con su fecha de valor.
+
+---
+
+## 9. Pruebas técnicas pendientes (*spikes*)
+
+Por orden de prioridad para la v1:
+
+- [ ] **Enable Banking:** alta en modo restringido; vincular BBVA, Santander, Abanca, MyInvestor y Revolut (y comprobar Trade Republic). Anotar qué cuentas y sub-cuentas aparecen y la duración real del consentimiento.
+- [ ] **Trading 212:** clave con ámbitos de solo lectura; leer efectivo, posiciones y metadatos de instrumentos.
+- [ ] **MyInvestor:** HAR de la web con sesión propia; documentar endpoints de cartera, auth y refresco, y cómo descargar el X-Ray.
+- [ ] **Trade Republic:** login web con 2FA desde TypeScript; suscripciones de cartera, efectivo y precio; duración de la sesión.
+- [ ] **Revolut:** descargar el extracto de trading (CSV/PDF) y el de cuentas remuneradas; definir el parser.
+- [ ] **BBVA, Santander y Abanca:** descargar la posición global y los extractos de valores y fondos; decidir el formato a parsear (XLSX mejor que PDF).
+- [ ] **Precios:** elegir proveedor (EODHD frente a alternativas) y comprobar la cobertura de VL de los fondos que tengo por ISIN.
+
+---
+
+## 10. Fuentes
+
+- Trading 212 Public API: <https://docs.trading212.com/> · <https://docs.trading212.com/api/positions.md> · <https://docs.trading212.com/api/account-data.md>
+- Trade Republic (no oficial): <https://github.com/pytr-org/pytr> · <https://pypi.org/project/traderepublic-sync/> · <https://npmjs.com/package/trade-republic-sdk>
+- Revolut Open Banking: <https://developer.revolut.com/docs/open-banking/open-banking-api> · comunidad Emma sobre acciones de Revolut: <https://community.emma-app.com/t/revolut-stocks-integration/5971>
+- MyInvestor PSD2: <https://myinvestor.es/legal/normativa-psd2> · X-Ray Morningstar: <https://myinvestor.es/inversion/>
+- Redsys PSD2 Hub: <https://redsys.es/en/psd2.html> · nodos: <https://market.apis-i.redsys.es/psd2/xs2a/nodos/grupocajamar>
+- Enable Banking, particularidades de España: <https://enablebanking.com/docs/markets/es/> · panorama de proveedores: <https://enablebanking.com/blog/the-open-banking-provider-landscape-in-europe-what-to-know-before-you-choose>
+- Comparativas de agregadores: <https://www.openbankingtracker.com/gocardless> · <https://www.openbankingtracker.com/api-aggregators/tink> · <https://dev.to/johnfrandsen/the-cheapest-open-banking-apis-for-small-businesses-and-indie-builders-in-2026-5cab>
+- Cobertura de Bilance (Enable Banking) en España: <https://www.bilanceapp.com/banks/spain>
+- Interactive Brokers Flex Web Service: <https://www.interactivebrokers.com/campus/ibkr-api-page/flex-web-service> · <https://www.interactivebrokers.com/docs/web-api/flex-web-service/client-portal-configuration/enable-and-create-access-token>
+- Indexa Capital API v1.6: <https://indexacapital.com/es/esp/api-rest-v1>
+- Freedom24 / Tradernet: <https://www.financemagnates.com/forex/freedom24-brings-ai-access-to-tradernet-as-thinkmarkets-ctrader-adopt-mcp/> · <https://mcpservers.org/servers/verbart/tradernet-mcp-server>
+- DEGIRO (no oficial): <https://pypi.org/project/degiro-connector>
+- Mintos (exportación CSV): <https://p2pdash.pages.dev/platforms/mintos>
+- Tricount (no oficial): <https://pypi.org/project/tricount-api/0.1.1/> · <https://github.com/wenceslas-sanchez/tricount-extractor>
+- Cobee / Pluxee: <https://www.pluxee.mx/helpcenter/consumidores-cobee/visualizar-compras-transacciones/>
