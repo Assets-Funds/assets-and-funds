@@ -11,7 +11,7 @@
 - **Órdenes y operaciones de inversión:** dependen del proveedor. Trading 212 las da por API oficial, Trade Republic por `pytr` (línea de tiempo) y MyInvestor por su API privada. Para BBVA, Santander y Abanca solo hay ficheros.
 - **Retenciones:** casi nunca son un dato propio. Aparecen como **líneas dentro del movimiento o del evento** (dividendo bruto, retención, neto), o solo en el **informe fiscal anual**. Hay que extraerlas y modelarlas aparte.
 - **Ganancias y pérdidas:** solo MyInvestor las da ya calculadas. Para el resto las **calcula A&F** con el método FIFO a partir de las órdenes, y se contrastan con el informe fiscal cuando exista.
-- **Morningstar:** no hay API gratuita oficial. La vía realista es el **PDF X-Ray de MyInvestor** (documento) y, como complemento, datos públicos (categoría, estrellas) de fuentes no oficiales con riesgo legal.
+- **Morningstar:** no hay API gratuita oficial. El **PDF X-Ray de MyInvestor** se guarda como documento, y A&F calcula su propia **Radiografía A&F** (§7.2) de toda la cartera: distribución de activos, regiones, sectores, divisas, costes y, en la v2, intersección de valores y solapamiento entre fondos. Lo único que no se puede replicar son los datos propietarios de Morningstar (estrellas, categorías).
 - **Criptomonedas (§8):** casi ningún banco da API ni fichero (BBVA y Openbank las ofrecen, sin canal de lectura conocido), así que el canal es la **subida manual**. Los *exchanges* ofrecen API con claves de solo lectura, unificadas con `ccxt`; las carteras propias se leen on-chain.
 - **Principio:** el dato secundario sigue las mismas reglas que el principal (canal, `source`, idempotencia, subida manual como respaldo universal).
 
@@ -134,16 +134,83 @@ Qué son aquí: impuestos retenidos en origen o por la entidad sobre dividendos,
 
 ## 7. Resumen Morningstar
 
-El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Morningstar». Opciones:
+El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Morningstar».
+
+### 7.1 Opciones para obtener el resumen de Morningstar
 
 | Opción | Qué da | Legal y coste | Encaje |
 |---|---|---|---|
 | **X-Ray PDF de MyInvestor** (`myinvestor-cli xray`) | La radiografía de Morningstar que genera la propia web, por cuenta, plan o fondo | La descarga el propio cliente; uso personal | 🟢 **Recomendada.** Se guarda como `Document` (`morningstar-xray`) con fecha. |
 | **Datos públicos de Morningstar** (categoría, estrellas, holdings) con [`mstarpy`](https://github.com/Mael-J/mstarpy) | Datos de fondos y acciones | No oficial, no afiliada; las condiciones de uso no están claras; desde la v10 necesita sesión con Selenium y Chrome | 🟠 Solo como complemento y con riesgo legal. |
 | **`morningstar_data` (oficial)** | Datos de Morningstar con licencia | Requiere contrato con Morningstar | 🔴 Fuera de la v1. |
-| **Cálculo propio** (distribución por tipo de activo, región, divisa) | Una radiografía básica de la cartera a partir de las posiciones | Sin dependencia externa | 🟡 Útil como sustituto parcial, sin valor «Morningstar». |
+| **Cálculo propio** (§7.2) | Una radiografía de **toda** la cartera, de todos los proveedores | Depende de la fuente de composición elegida | 🟢 **Recomendada** como vista global. |
 
-**Decisión propuesta:** en la v1, la pantalla Documentos muestra el X-Ray de MyInvestor (cuando exista) y el cálculo propio como resumen para el resto. Los datos de `mstarpy` quedan fuera salvo que se resuelva su licencia.
+**Decisión propuesta:** la pantalla Documentos guarda el X-Ray de MyInvestor como documento, y la **Radiografía A&F** (§7.2) es la vista global de toda la cartera. Los datos de `mstarpy` quedan fuera salvo que se resuelva su licencia.
+
+### 7.2 Radiografía A&F: un modelo global tipo X-Ray
+
+**¿Se puede?** Sí, en gran parte. El X-Ray de Morningstar es, en esencia, **una media ponderada** de la composición de cada fondo y valor según su peso en la cartera. A&F ya tiene los pesos (posiciones de todos los proveedores, valoradas en euros). Lo que falta es la **composición de cada instrumento**, que se obtiene de fuentes externas. Lo que **no** se puede replicar son los datos propietarios de Morningstar (estrellas, *Medalist Rating*, categorías Morningstar y su *style box* exacto), ni usar su marca: por eso se llama **Radiografía A&F**.
+
+#### Qué muestra (equivalente al X-Ray)
+
+| Vista | Qué calcula | Dato que necesita | Fase |
+|---|---|---|---|
+| **Distribución de activos** | Renta variable, renta fija, liquidez, cripto, inmobiliario y otros (largo, corto y neto) | Reparto por tipo de activo de cada fondo; el resto se clasifica por tipo de instrumento | v1 |
+| **Regiones y países** | Exposición geográfica de la renta variable | Reparto por región de cada fondo; país del emisor para acciones | v1 |
+| **Sectores** | 11 sectores agrupados en cíclico, sensible y defensivo | Reparto sectorial de cada fondo; sector de cada acción | v1 |
+| **Divisa** | Exposición real por divisa del subyacente, no por divisa de cotización (y si el fondo está cubierto) | Divisa de los subyacentes o reparto por país; indicador de cobertura | v1 |
+| **Proveedor y custodio** | Concentración por entidad y por país de custodia | Ya disponible | v1 |
+| **Costes** | TER medio ponderado y coste anual estimado en euros (más comisiones de la plataforma) | TER (ongoing charges) de cada fondo o ETF | v1 |
+| **Concentración** | Peso de las 10 mayores posiciones e índice de Herfindahl | Ya disponible | v1 |
+| **Intersección de valores** (*stock intersection*) | Exposición real a cada acción, sumando la directa y la que llega a través de fondos | **Posiciones completas** (*holdings*) de cada fondo o ETF | v2 |
+| **Solapamiento entre fondos** | Porcentaje común entre cada par de fondos (suma de los mínimos de los pesos compartidos) | *Holdings* de ambos fondos | v2 |
+| **Estilo** (tamaño × valor/crecimiento) | Aproximación propia: tamaño por capitalización; valor o crecimiento por ratios (PER, P/VC, crecimiento) | Capitalización y ratios de cada acción, o el estilo declarado por el fondo | v2 ⚠️ |
+| **Renta fija** | Duración media, calidad crediticia, vencimientos | Datos del *factsheet* del fondo | v2 |
+| **Riesgo y rentabilidad** | Volatilidad, máxima caída, Sharpe, correlaciones; rentabilidad ponderada por tiempo y por dinero (TIR) | Histórico de valores liquidativos y precios (fase 1, §6) y flujos de efectivo (§3) | v2 |
+
+#### Cómo se calcula
+
+1. **Pesos:** peso de cada posición = valor en euros / patrimonio total, en la fecha del *snapshot*.
+2. **Nivel 1, por agregados del fondo:** para cada dimensión, `exposición(bucket) = Σ peso(posición) × reparto(posición, bucket)`. Es lo que hace Morningstar con la renta fija (usa el dato del fondo, no el de cada bono).
+3. **Nivel 2, transparencia (*look-through*):** si se tienen los *holdings* de un fondo, se «explota» en sus subyacentes (peso de la posición × peso del subyacente), se suman por ISIN con las acciones directas y se obtiene la intersección de valores y el solapamiento.
+4. **Taxonomía única:** sectores, regiones, países (ISO 3166) y tipos de activo de cada fuente se **mapean a un único catálogo** propio. Una tabla de equivalencias por fuente evita mezclar clasificaciones.
+5. **Cobertura explícita:** lo que no tenga composición va al bucket **«Sin clasificar»** y la vista muestra el **porcentaje de la cartera cubierto**. Nunca se reparte en silencio.
+6. **Fecha de la composición:** los repartos y *holdings* se publican con retraso (mensual o trimestral en fondos; diario en muchos ETF). Cada dato guarda su `as_of` y la vista avisa si es antiguo.
+7. **Corrección manual:** el usuario puede fijar a mano la clasificación de un instrumento (por ejemplo, un fondo monetario o un préstamo de Mintos); la corrección gana a la fuente.
+
+#### Fuentes de composición
+
+| Fuente | Qué da | Coste y licencia | Encaje |
+|---|---|---|---|
+| **EODHD Fundamentals** (v1.1) | Para ETF y fondos: `Asset_Allocation`, `Sector_Weights`, `World_Regions`, TER y principales posiciones; sector y país de cada acción | De pago (paquete *Fundamentals* o superior); ya propuesto como fuente de precios en la fase 1, §6 | 🟢 **Principal para el nivel 1.** ⚠️ Comprobar la cobertura de los ISIN europeos de tu cartera. |
+| **EODHD ETF Holdings** (beta) | *Holdings* completos de ETF | Solo ETF de EE. UU. (a partir de los informes N-PORT de la SEC); los europeos devuelven error | 🔴 No sirve para ETF UCITS. |
+| **Ficheros de las gestoras** (iShares, Vanguard, Amundi, Xtrackers…) | *Holdings* completos, a menudo diarios, en CSV o Excel desde la ficha del producto | Gratis; uso personal ⚠️ (cada gestora tiene sus condiciones) | 🟢 **Principal para el nivel 2** de los ETF. ⚠️ Disponibilidad por fondo sin verificar. Un parser por gestora. |
+| ***Factsheet* y KID** del fondo (PDF) | Reparto por activo, región, sector, TER, duración y calidad crediticia | Gratis | 🟡 Para fondos de inversión sin otra fuente; se sube o se descarga y se parsea. |
+| **Financial Modeling Prep** | Pesos sectoriales y por país de ETF y fondos | De pago | 🟡 Alternativa a EODHD. |
+| **`mstarpy`** | Composición y datos públicos de Morningstar | No oficial; condiciones de uso poco claras; necesita Selenium | 🟠 Fuera de la v1 (igual que en §7.1). |
+| **LSEG Lipper, Intrinio** | *Holdings* diarios globales | Comerciales; Intrinio prohíbe redistribuir datos en bruto con la licencia base | 🔴 Solo para la fase multiusuario, si se justifica. |
+| **Proveedor** (MyInvestor) | Categoría Morningstar y estrellas del catálogo; el X-Ray en PDF | Uso personal | 🟡 Se muestran como dato del proveedor, sin recalcularlos. |
+
+**Instrumentos que no son fondos:** las **acciones** se clasifican por su propio sector y país (EODHD u OpenFIGI); el **efectivo** y los fondos monetarios, como liquidez; las **criptomonedas**, como cripto (§8); el **crowdfunding y los préstamos** (Urbanitae, Mintos…), como inmobiliario u otros, por configuración del proveedor.
+
+#### Modelo de datos (Pydantic)
+
+| Modelo | Campos clave |
+|---|---|
+| `InstrumentBreakdown` | `instrument`, `dimension` (`asset-class`, `region`, `country`, `sector`, `currency`), `bucket`, `weight`, `as_of`, `source` |
+| `FundHolding` | `fund`, `underlying` (ISIN o nombre), `weight`, `as_of`, `source` |
+| `InstrumentProfile` | `instrument`, `ter`, `hedged`, `duration`, `credit_quality`, `style` (opcional), `as_of`, `source` |
+| `PortfolioXRay` | `as_of`, `total_value`, `coverage` por dimensión, `exposures` (dimensión → bucket → peso), `top_holdings`, `overlap` (opcional), `costs`, `risk` (opcional) |
+
+**Servicio:** `xray` calcula `PortfolioXRay` a partir del *snapshot* y lo guarda (es caro de recalcular y permite ver la evolución). Endpoint `GET /xray?as_of=&scope=` (toda la cartera, un proveedor o una cuenta).
+
+#### Limitaciones y riesgos
+
+- **No es Morningstar:** sin estrellas, categorías ni *style box* oficiales; el estilo propio es una aproximación y debe decirlo.
+- **Cobertura:** el resultado vale lo que la cobertura de datos. Con fondos de inversión españoles poco conocidos, puede quedar una parte «Sin clasificar».
+- **Licencias de datos:** EODHD y los ficheros de las gestoras sirven para uso personal; la fase multiusuario requiere revisar la licencia de redistribución.
+- **Derivados y posiciones cortas:** ETF sintéticos y fondos con derivados exponen distinto de lo que poseen; se usa el reparto neto que declara el fondo.
+- **Fondos de fondos:** el *look-through* solo baja un nivel en la v2.
 
 ---
 
@@ -228,7 +295,8 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 4. **Clasificador de movimientos:** reglas por banco para intereses, dividendos, comisiones y retenciones. Alimenta también la **TAE efectiva** de la remuneración (§5 de la fase 1).
 5. **Estado por dato:** cada bloque (movimientos, órdenes, ganancias…) se muestra con su canal y su frescura, y permite **subida manual** cuando falta.
 6. **Criptomonedas:** nuevos canales `exchange-api` y `onchain` (§8.5) y capacidad `crypto` en el manifiesto del adaptador.
-7. **Endpoints `GET`** previstos: `/movements`, `/orders`, `/withholdings`, `/realized-gains`, `/documents`, todos con filtros por proveedor, cuenta, instrumento y fechas, y paginación.
+7. **Radiografía A&F:** servicio `xray` con taxonomía única, cobertura explícita y resultado guardado por *snapshot* (§7.2); necesita un adaptador de composición (EODHD y ficheros de gestoras), separado de los adaptadores de proveedores.
+8. **Endpoints `GET`** previstos: `/movements`, `/orders`, `/withholdings`, `/realized-gains`, `/documents`, `/xray`, todos con filtros por proveedor, cuenta, instrumento y fechas, y paginación.
 
 ---
 
@@ -243,6 +311,7 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 - [ ] **Regla de los dos meses y eventos corporativos:** verificar la normativa y decidir el alcance de la v1.
 - [ ] **Criptomonedas:** las pruebas de §8.6.
 - [ ] **Morningstar:** comprobar la descarga del X-Ray y valorar la licencia de `mstarpy`.
+- [ ] **Radiografía A&F:** comprobar qué ISIN de tu cartera cubre EODHD Fundamentals (reparto por activo, región y sector, TER) y qué gestoras de tus ETF publican *holdings* descargables; calcular el nivel 1 con un *snapshot* real y medir la cobertura.
 
 ---
 
@@ -255,3 +324,4 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 - Fiscalidad (FIFO, retención del 19 %, base del ahorro): CNMV, guías de fiscalidad de acciones y de fondos 2026 <https://internet.cnmv.es/DocPortal/Publicaciones/Guias/GuiaFiscalidadAcciones2026.pdf> · <https://internet.cnmv.es/DocPortal/Publicaciones/Guias/GuiaFiscalidadFondosInversion2026.pdf> · OCU <https://www.ocu.org/inversiones/fiscalidad-y-derechos/impuestos/articulos/2026/02/peaje-fiscal-de-sus-inversiones-y-ahorros>
 - MyInvestor (`myinvestor-cli`, X-Ray y documentos): ver la sección 3.4 de la fase 1.
 - Criptomonedas (§8): BBVA, contrato y tarifas de criptoactivos <https://www.bbva.es/content/dam/public-web/bbvaes/documents/legal/criptoactivos/Contrato-cripto.pdf> · bancos con licencia MiCA <https://www.criptonoticias.com/regulacion/bancos-espana-mica-criptomonedas/> · <https://hokenfi.com/bancos-licencia-mica-espana-bbva-caixabank-cecabank-openbank-renta4-kutxabank/> · Revolut, extracto de cripto <https://help.revolut.com/en-AU/help/profile-and-plan/managing-my-account/cryptocurrency-statement> · Kraken, permisos de claves <https://docs.kraken.com/exchange/guides/rest/api-keys> · Bit2Me <https://github.com/bit2me-devs/trading-spot-samples> · <https://rotki.com/integrations/bit2me> · `ccxt` <https://github.com/ccxt/ccxt> · Etherscan multicadena <https://kb.etherscan.com/multichain-porfolio-tracker-api> · modelo 721 <https://www.ocu.org/inversiones/fiscalidad-y-derechos/impuestos/articulos/2026/03/criptomonedas-en-el-extranjero-hasta-el-31-de-marzo-para-presentar-el-modelo-721>
+- Radiografía A&F (§7.2): X-Ray de Morningstar, vistas y metodología <https://www.morningstar.co.uk/uk/news/131918/reading-the-x-ray-tool.aspx> · <https://www.morningstar.com/help-center/portfolio/xray> · *style box* <https://advisor.morningstar.com/Enterprise/VTC/MorningstarEquityStyleBoxMethodology.pdf> · EODHD, glosario de fundamentales de ETF <https://eodhd.com/financial-academy/financial-faq/fundamentals-glossary-etf> · EODHD ETF Holdings <https://eodhd.com/financial-apis/etf-holdings-api> · Financial Modeling Prep, datos de ETF y fondos <https://site.financialmodelingprep.com/datasets/etf-mutual-funds> · LSEG Lipper <https://www.lseg.com/en/data-catalogue/funds/lipper-fund-data/etf-daily-holdings> · Intrinio <https://intrinio.com/products/etf-holdings>
