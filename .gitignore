@@ -6,3 +6,11 @@ node_modules/
 *.log
 .idea/
 .vscode/
+
+# backend / tooling
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+data/
