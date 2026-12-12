@@ -76,3 +76,6 @@ class Problem(BaseModel):
     status: int
     code: Literal["not-found", "invalid-filter", "invalid-state", "internal-error"]
     detail: str | None = None
+
+
+ZERO_EUR = Money(amount=Decimal(0), currency="EUR")

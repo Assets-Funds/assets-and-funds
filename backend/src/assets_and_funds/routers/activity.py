@@ -1,0 +1,46 @@
+"""Operaciones screen."""
+
+from fastapi import APIRouter
+
+from assets_and_funds.errors import PROBLEM_RESPONSES
+from assets_and_funds.queries import ListQuery, MovementQuery, OrderQuery
+from assets_and_funds.schemas.activity import (
+    GainYearTotal,
+    MovementPage,
+    OrderPage,
+    RealizedGainPage,
+    WithholdingPage,
+    WithholdingYearTotal,
+)
+
+router = APIRouter(tags=["activity"], responses=PROBLEM_RESPONSES)
+
+
+@router.get("/movements", operation_id="get_movements")
+async def get_movements(filters: MovementQuery) -> MovementPage:
+    """Cash movements of the accounts."""
+    return MovementPage(items=[], page=filters.page, page_size=filters.page_size, total=0)
+
+
+@router.get("/orders", operation_id="get_orders")
+async def get_orders(filters: OrderQuery) -> OrderPage:
+    """Orders, including those still in progress."""
+    return OrderPage(items=[], page=filters.page, page_size=filters.page_size, total=0)
+
+
+@router.get("/withholdings", operation_id="get_withholdings")
+async def get_withholdings(filters: ListQuery) -> WithholdingPage:
+    """Tax withholdings, with gross and withheld totals per year."""
+    totals: list[WithholdingYearTotal] = []
+    return WithholdingPage(
+        items=[], page=filters.page, page_size=filters.page_size, total=0, totals_by_year=totals
+    )
+
+
+@router.get("/realized-gains", operation_id="get_realized_gains")
+async def get_realized_gains(filters: ListQuery) -> RealizedGainPage:
+    """Realized gains, with totals per year. ``incomplete`` marks missing purchase history."""
+    totals: list[GainYearTotal] = []
+    return RealizedGainPage(
+        items=[], page=filters.page, page_size=filters.page_size, total=0, totals_by_year=totals
+    )
