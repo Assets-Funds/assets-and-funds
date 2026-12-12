@@ -30,6 +30,12 @@ repos:
         language: system
         types: [python]
         files: ^backend/
+      - id: openapi-up-to-date
+        name: openapi.json is up to date
+        entry: uv run --project backend aaf openapi export --check
+        language: system
+        files: ^backend/(src/.*\.py|openapi\.json)$
+        pass_filenames: false
       # shortcut: runs only staged test files, not tests of changed sources; upgrade to pytest-testmon if that misses regressions
       - id: pytest-staged
         name: pytest (staged test files)

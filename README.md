@@ -50,6 +50,8 @@ curl http://127.0.0.1:8000/health   # AAF_PORT=8100 docker compose up … si el 
 
 Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.
 
+El contrato de la API es `backend/openapi.json`. Tras cambiar rutas o esquemas se regenera con `cd backend && uv run aaf openapi export`; un hook de `pre-commit` falla si está desactualizado.
+
 ## Ejecutar el mock
 
 Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.
