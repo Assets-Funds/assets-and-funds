@@ -147,3 +147,13 @@ class SyncRun(Base):
     finished_at: Mapped[datetime | None]
     status: Mapped[str] = mapped_column(String(20))
     error_code: Mapped[str | None]
+
+
+class FxRate(Base):
+    """ECB reference rate: units of ``currency`` per 1 EUR on ``day``."""
+
+    __tablename__ = "fx_rate"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    rate: Mapped[Decimal]

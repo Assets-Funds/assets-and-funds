@@ -30,7 +30,7 @@ async def test_reads_json_with_get_only() -> None:
 
 def test_the_client_has_no_write_method() -> None:
     methods = {m for m in dir(ReadOnlyClient) if not m.startswith("_")}
-    assert methods == {"get", "aclose"}
+    assert methods == {"get", "get_text", "aclose"}
 
 
 async def test_unlisted_path_is_refused_before_any_request() -> None:

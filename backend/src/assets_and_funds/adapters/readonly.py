@@ -59,6 +59,20 @@ class ReadOnlyClient:
             ReauthRequired: On ``401`` or ``403``.
             ProviderUnavailable: On any other failure, after the retries.
         """
+        return (await self._fetch(path, params)).json()
+
+    async def get_text(self, path: str, **params: str) -> str:
+        """Read ``path`` and return its body as text (CSV and the like). Same errors as ``get``."""
+        return (await self._fetch(path, params)).text
+
+    async def _fetch(self, path: str, params: dict[str, str]) -> httpx.Response:
+        """Send the GET with the allowlist, rate limit and retries.
+
+        Raises:
+            PathNotAllowedError: If ``path`` is not on the allowlist.
+            ReauthRequired: On ``401`` or ``403``.
+            ProviderUnavailable: On any other failure, after the retries.
+        """
         if path not in self._allowed:
             raise PathNotAllowedError(path)
         for attempt in range(self._retries + 1):
@@ -71,7 +85,7 @@ class ReadOnlyClient:
                 if response.status_code in (401, 403):
                     raise ReauthRequired(f"{path} refused the credentials")
                 if response.status_code == httpx.codes.OK:
-                    return response.json()
+                    return response
                 if (
                     response.status_code != httpx.codes.TOO_MANY_REQUESTS
                     and response.status_code < 500

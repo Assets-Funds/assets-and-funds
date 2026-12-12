@@ -26,3 +26,7 @@ class SecretsError(AafError):
 
 class ConnectionNotFoundError(AafError):
     """No connection has the given id."""
+
+
+class RateNotFoundError(AafError):
+    """No exchange rate is known for the currency."""
