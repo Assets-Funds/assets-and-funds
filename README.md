@@ -16,6 +16,8 @@ En esta fase el repositorio contiene un **mock de frontend** (sistema de diseño
 
 ```
 docs/                   # Investigación y diseño (fases del plan)
+backend/                # API de solo lectura (FastAPI, uv); ver docs/fase-4-plan-backend.md
+docker-compose.yml      # Backend y PostgreSQL, puertos solo en 127.0.0.1
 mock/
 ├── styles.css          # Punto de entrada de estilos (solo @import de tokens/)
 ├── tokens/             # Colores, tipografía, espaciado, base
@@ -37,6 +39,16 @@ Herramientas fijadas: Python con `uv`, Ruff y Pytest (FastAPI); frontend con Bun
 ```bash
 pre-commit install
 ```
+
+## Ejecutar el backend
+
+```bash
+mkdir -p secrets && openssl rand -hex 24 > secrets/db_password   # solo la primera vez
+docker compose up --build
+curl http://127.0.0.1:8000/health   # AAF_PORT=8100 docker compose up … si el 8000 está ocupado
+```
+
+Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.
 
 ## Ejecutar el mock
 
