@@ -1,0 +1,75 @@
+"""Read one connection and store the result, without losing the last good data on failure."""
+
+from collections.abc import Callable
+from datetime import datetime
+from typing import Literal
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from assets_and_funds.adapters.registry import Registry
+from assets_and_funds.exceptions import (
+    ParseError,
+    ProviderUnavailable,
+    ReauthRequired,
+    SecretsError,
+)
+from assets_and_funds.models import Connection, SyncRun
+from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.telemetry import logged
+from assets_and_funds.vault import SecretBox
+
+Outcome = Literal["ok", "skipped", "locked", "failed"]
+
+
+async def _try_lock(session: AsyncSession, connection_id: str) -> bool:
+    """Take a PostgreSQL advisory lock for this transaction, one per connection."""
+    got = await session.scalar(select(func.pg_try_advisory_xact_lock(func.hashtext(connection_id))))
+    return bool(got)
+
+
+@logged("Connection read finished")
+async def sync_connection(
+    engine: AsyncEngine,
+    registry: Registry,
+    box: Callable[[], SecretBox],
+    connection_id: str,
+    now: datetime,
+) -> Outcome:
+    """Read cash and positions of a connection.
+
+    A second run on the same connection returns ``locked`` instead of waiting. A failure sets the
+    connection state and keeps the stored data untouched.
+    """
+    async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
+        if not await _try_lock(session, connection_id):
+            return "locked"
+        connection = await session.get(Connection, connection_id)
+        if connection is None or not connection.enabled:
+            return "skipped"
+        adapter = registry.get(connection.provider_id, connection.channel)
+        run = SyncRun(connection_id=connection_id, started_at=now, status="running")
+        session.add(run)
+        try:
+            credentials = box().open(connection.secret) if connection.secret else {}
+            cash = await adapter.get_cash(credentials)
+            positions = await adapter.get_positions(credentials)
+        except (ReauthRequired, ProviderUnavailable, ParseError, SecretsError) as exc:
+            status, reason = _FAILURES[type(exc)]
+            connection.status, connection.reason = status, reason
+            run.status, run.error_code, run.finished_at = "failed", reason, now
+            return "failed"
+        repo = PortfolioRepository(session)
+        await repo.save_cash(connection_id, cash)
+        await repo.save_positions(connection_id, connection.channel, positions)
+        connection.status, connection.reason, connection.last_success_at = "ok", None, now
+        run.status, run.finished_at = "ok", now
+        return "ok"
+
+
+_FAILURES = {
+    ReauthRequired: ("needs-reauth", "credentials-refused"),
+    ProviderUnavailable: ("error", "provider-unavailable"),
+    ParseError: ("degraded", "format-changed"),
+    SecretsError: ("needs-reauth", "secret-unreadable"),
+}

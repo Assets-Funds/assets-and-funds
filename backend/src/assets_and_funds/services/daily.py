@@ -1,0 +1,70 @@
+"""The daily job: refresh rates, read every connection, take the snapshot."""
+
+from collections.abc import Awaitable, Callable
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from assets_and_funds.adapters.readonly import ReadOnlyClient
+from assets_and_funds.adapters.registry import Registry
+from assets_and_funds.exceptions import AafError
+from assets_and_funds.models import Connection
+from assets_and_funds.reference import ecb
+from assets_and_funds.repositories.fx import FxRepository
+from assets_and_funds.services.snapshot import ensure_snapshot
+from assets_and_funds.services.sync import Outcome, sync_connection
+from assets_and_funds.telemetry import get_logger
+from assets_and_funds.vault import SecretBox
+
+RateLoader = Callable[[date], Awaitable[list[tuple[date, str, Decimal]]]]
+
+
+async def load_ecb_rates(since: date) -> list[tuple[date, str, Decimal]]:
+    """Download the ECB rates from ``since`` on."""
+    api = ReadOnlyClient(ecb.BASE_URL, ecb.LIMITS)
+    try:
+        return await ecb.fetch_rates(api, since)
+    finally:
+        await api.aclose()
+
+
+async def refresh_rates(engine: AsyncEngine, load: RateLoader, now: datetime) -> None:
+    """Fetch the days missing since the last stored rate; a failure only logs."""
+    async with AsyncSession(engine) as session, session.begin():
+        repo = FxRepository(session)
+        latest = await repo.latest_day()
+        try:
+            rows = await load(
+                latest + timedelta(days=1) if latest else now.date() - timedelta(days=30)
+            )
+        except AafError as exc:
+            get_logger().warning(f"Rates not refreshed: {type(exc).__name__}")
+            return
+        await repo.upsert(rows)
+
+
+async def run_daily(  # noqa: PLR0913
+    engine: AsyncEngine,
+    registry: Registry,
+    box: Callable[[], SecretBox],
+    now: datetime,
+    load_rates: RateLoader = load_ecb_rates,
+    only: str | None = None,
+) -> dict[str, Outcome]:
+    """Run the whole daily cycle and return each connection's outcome.
+
+    At startup the same function is the catch-up: if the machine was off at 00:00 UTC the
+    snapshot is taken now, with the real time in ``captured_at``.
+    """
+    await refresh_rates(engine, load_rates, now)
+    async with AsyncSession(engine) as session:
+        query = select(Connection.id).where(Connection.enabled)
+        if only:
+            query = query.where(Connection.id == only)
+        ids = list(await session.scalars(query))
+    outcomes = {cid: await sync_connection(engine, registry, box, cid, now) for cid in ids}
+    async with AsyncSession(engine) as session, session.begin():
+        await ensure_snapshot(session, now)
+    return outcomes
