@@ -66,6 +66,18 @@ Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.
 
 El contrato de la API es `backend/openapi.json`. Tras cambiar rutas o esquemas se regenera con `cd backend && uv run aaf openapi export`; un hook de `pre-commit` falla si está desactualizado.
 
+### Datos reales: Trading 212
+
+Crea en la app de Trading 212 una clave de API solo con los permisos `account`, `portfolio` y `metadata` (nunca de órdenes) y regístrala; se pide con entrada oculta:
+
+```bash
+cd backend && uv run aaf connections add trading212 --channel official-api
+```
+
+Al arrancar, y cada día a las 00:00 UTC, el backend descarga los tipos de cambio del BCE, lee cada conexión y guarda la foto diaria (`snapshot`). Si el portátil estaba apagado a las 00:00, la foto se toma al arrancar con su hora real; los días sin foto no se inventan. Si una lectura falla, se conservan los últimos datos buenos y `/summary` añade un aviso (`warnings`).
+
+`change_ytd` es la variación del patrimonio desde el último snapshot del año anterior, **aportaciones incluidas**; no es rentabilidad.
+
 ## Ejecutar el mock
 
 Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.

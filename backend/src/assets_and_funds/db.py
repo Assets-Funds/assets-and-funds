@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 
+from fastapi import Request
 from sqlalchemy import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -29,4 +30,10 @@ def make_engine(settings: Settings | None = None) -> AsyncEngine:
 async def session_scope(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     """Yield one session that commits on success and rolls back on error."""
     async with async_sessionmaker(engine, expire_on_commit=False)() as session, session.begin():
+        yield session
+
+
+async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency: one transaction per request, on the app's engine."""
+    async for session in session_scope(request.app.state.engine):
         yield session

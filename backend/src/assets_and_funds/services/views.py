@@ -1,0 +1,272 @@
+"""Build the API responses from the valuation and the snapshots."""
+
+from collections import defaultdict
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import cast
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from assets_and_funds.adapters.registry import Registry
+from assets_and_funds.errors import ApiError
+from assets_and_funds.models import Snapshot
+from assets_and_funds.queries import HistoryFilters, ListFilters, PositionFilters
+from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.schemas.common import AssetClass, Channel, Gain, Money, Source
+from assets_and_funds.schemas.connections import Connection, ConnectionList
+from assets_and_funds.schemas.portfolio import (
+    Account,
+    AccountList,
+    AllocationItem,
+    ClassSubtotal,
+    Instrument,
+    InterestRate,
+    NetWorthHistory,
+    NetWorthPoint,
+    Position,
+    PositionPage,
+    ProviderShare,
+    Summary,
+)
+from assets_and_funds.services.valuation import Valuation, ValuedPosition, cents, valuate
+
+EUR = "EUR"
+
+
+def eur(amount: Decimal) -> Money:
+    """Wrap an EUR amount."""
+    return Money(amount=cents(amount), currency=EUR)
+
+
+def _weight(part: Decimal, whole: Decimal) -> Decimal:
+    return (part / whole).quantize(Decimal("0.0001")) if whole else Decimal(0)
+
+
+def _gain(value: Decimal, cost: Decimal) -> Gain:
+    pct = (value - cost) / cost if cost else None
+    return Gain(amount=eur(value - cost), percent=pct.quantize(Decimal("0.0001")) if pct else pct)
+
+
+async def change_ytd(session: AsyncSession, total: Decimal, today: date) -> Gain:
+    """Net worth now minus the last snapshot of the previous year (else the first of this year).
+
+    This is the change in net worth, contributions included, not investment performance
+    (shortcut: a time-weighted return needs the movements, which arrive in a later phase).
+    """
+    base = await session.scalar(
+        select(Snapshot)
+        .where(Snapshot.day <= date(today.year - 1, 12, 31))
+        .order_by(Snapshot.day.desc())
+        .limit(1)
+    ) or await session.scalar(
+        select(Snapshot)
+        .where(Snapshot.day >= date(today.year, 1, 1))
+        .order_by(Snapshot.day)
+        .limit(1)
+    )
+    return (
+        _gain(total, base.total_value_eur) if base else Gain(amount=eur(Decimal(0)), percent=None)
+    )
+
+
+async def summary(session: AsyncSession, now: datetime | None = None) -> Summary:
+    """Net worth, gains and breakdowns from the stored positions and accounts."""
+    now = now or datetime.now(UTC)
+    v = await valuate(session, now)
+    total = v.total_eur
+    by_class: dict[str, Decimal] = defaultdict(Decimal)
+    by_provider: dict[str, Decimal] = defaultdict(Decimal)
+    for p in v.positions:
+        by_class[p.instrument.asset_class] += p.value_eur
+        by_provider[p.connection.provider_id] += p.value_eur
+    for a in v.accounts:
+        by_class["cash"] += a.balance_eur
+        by_provider[a.connection.provider_id] += a.balance_eur
+    value = sum((p.value_eur for p in v.positions), Decimal(0))
+    cost = sum((p.cost_eur for p in v.positions), Decimal(0))
+    return Summary(
+        as_of=now,
+        total_value=eur(total),
+        cash_total=eur(v.cash_eur),
+        cash_weight=_weight(v.cash_eur, total),
+        unrealized_gain=_gain(value, cost),
+        change_ytd=await change_ytd(session, total, now.date()),
+        allocation=[
+            AllocationItem(asset_class=cast(AssetClass, k), value=eur(x), weight=_weight(x, total))
+            for k, x in sorted(by_class.items(), key=lambda kv: -kv[1])
+        ],
+        by_provider=[
+            ProviderShare(provider_id=k, value=eur(x), weight=_weight(x, total))
+            for k, x in sorted(by_provider.items(), key=lambda kv: -kv[1])
+        ],
+        warnings=v.warnings,
+    )
+
+
+async def history(
+    session: AsyncSession, f: HistoryFilters, now: datetime | None = None
+) -> NetWorthHistory:
+    """The snapshot series. A day without snapshot is absent, never filled in."""
+    query = select(Snapshot).order_by(Snapshot.day)
+    if f.from_:
+        query = query.where(Snapshot.day >= f.from_)
+    if f.to:
+        query = query.where(Snapshot.day <= f.to)
+    points: list[tuple[date, Decimal]] = []
+    for s in await session.scalars(query):
+        if f.provider:  # shortcut: the per-provider split lives in the payload, cash included
+            by_provider = cast(dict[str, str], s.payload.get("by_provider", {}))
+            points.append((s.day, Decimal(by_provider.get(f.provider, "0"))))
+        else:
+            points.append((s.day, s.total_value_eur))
+    v = await valuate(session, now)
+    change = _gain(points[-1][1], points[0][1]) if len(points) > 1 else None
+    return NetWorthHistory(
+        points=[NetWorthPoint(date=d, value=eur(x)) for d, x in points],
+        change=change,
+        warnings=v.warnings,
+    )
+
+
+def _position(p: ValuedPosition, total: Decimal) -> Position:
+    pos, ins, con = p.position, p.instrument, p.connection
+    return Position(
+        instrument=Instrument(
+            isin=ins.isin,
+            symbol=ins.symbol,
+            name=ins.name,
+            kind=ins.kind,
+            asset_class=ins.asset_class,
+            sri=None,
+            currency=ins.currency,
+        ),  # fmt: skip
+        provider_id=con.provider_id,
+        account_id=con.id,
+        quantity=pos.quantity,
+        average_cost=Money(amount=pos.average_cost, currency=pos.currency),
+        price=Money(amount=pos.price, currency=pos.currency),
+        price_date=pos.price_date,
+        value=Money(amount=cents(p.value), currency=pos.currency),
+        value_eur=eur(p.value_eur),
+        weight=_weight(p.value_eur, total),
+        unrealized_gain=_gain(p.value_eur, p.cost_eur),
+        as_of=pos.as_of,
+        source=Source(provider=con.provider_id, channel=cast(Channel, pos.source_channel)),
+    )
+
+
+_POSITION_SORTS = {
+    "value": lambda p: p.value_eur,
+    "name": lambda p: p.instrument.name.lower(),
+    "gain": lambda p: p.value_eur - p.cost_eur,
+}
+
+
+def _matches(p: ValuedPosition, f: PositionFilters) -> bool:
+    text = " ".join(
+        filter(None, (p.instrument.name, p.instrument.isin, p.instrument.symbol))
+    ).lower()
+    return (
+        (not f.provider or p.connection.provider_id == f.provider)
+        and (not f.account or p.connection.id == f.account)
+        and (not f.asset_class or p.instrument.asset_class == f.asset_class)
+        and (not f.q or f.q.lower() in text)
+    )
+
+
+async def positions(session: AsyncSession, f: PositionFilters) -> PositionPage:
+    """Positions with value and weight over the whole portfolio, subtotals over the filter."""
+    v: Valuation = await valuate(session)
+    sort = f.sort or "-value"
+    key = _POSITION_SORTS.get(sort.lstrip("-"))
+    if key is None:
+        raise ApiError(400, "invalid-filter", "Unknown sort field", detail=sort)
+    chosen = sorted(
+        (p for p in v.positions if _matches(p, f)), key=key, reverse=sort.startswith("-")
+    )
+    subtotals: dict[str, list[Decimal]] = defaultdict(list)
+    for p in chosen:
+        subtotals[p.instrument.asset_class].append(p.value_eur)
+    start = (f.page - 1) * f.page_size
+    return PositionPage(
+        items=[_position(p, v.total_eur) for p in chosen[start : start + f.page_size]],
+        page=f.page,
+        page_size=f.page_size,
+        total=len(chosen),
+        total_value=eur(sum((p.value_eur for p in chosen), Decimal(0))),
+        subtotals=[
+            ClassSubtotal(
+                asset_class=cast(AssetClass, k), count=len(x), value_eur=eur(sum(x, Decimal(0)))
+            )
+            for k, x in sorted(subtotals.items(), key=lambda kv: -sum(kv[1]))
+        ],
+    )
+
+
+async def accounts(session: AsyncSession, f: ListFilters) -> AccountList:
+    """Cash accounts with their balance in the account currency and in EUR."""
+    v = await valuate(session)
+    rows = [
+        a for a in v.accounts
+        if (not f.provider or a.connection.provider_id == f.provider)
+        and (not f.account or a.account.id == f.account)
+    ]  # fmt: skip
+    start = (f.page - 1) * f.page_size
+    return AccountList(
+        items=[
+            Account(
+                id=a.account.id,
+                provider_id=a.connection.provider_id,
+                name=a.account.name,
+                iban_masked=a.account.iban_masked,
+                balance=Money(amount=a.account.balance, currency=a.account.currency),
+                balance_eur=eur(a.balance_eur),
+                interest_rate=InterestRate(
+                    configured=a.account.interest_configured, effective=a.account.interest_effective
+                ),
+                as_of=a.account.balance_as_of,
+                source=Source(
+                    provider=a.connection.provider_id, channel=cast(Channel, a.connection.channel)
+                ),
+            )
+            for a in rows[start : start + f.page_size]
+        ],
+        page=f.page,
+        page_size=f.page_size,
+        total=len(rows),
+    )
+
+
+async def connections(session: AsyncSession, registry: Registry, f: ListFilters) -> ConnectionList:
+    """Every connection with its state; accepted file formats come from the adapter manifest."""
+    rows = [
+        c
+        for c in await ConnectionRepository(session).list()
+        if not f.provider or c.provider_id == f.provider
+    ]
+    start = (f.page - 1) * f.page_size
+    items: list[Connection] = []
+    for c in rows[start : start + f.page_size]:
+        manifest = next(
+            (
+                m
+                for m in registry.manifests()
+                if (m.provider_id, m.channel) == (c.provider_id, c.channel)
+            ),
+            None,
+        )
+        items.append(
+            Connection(
+                id=c.id,
+                provider_id=c.provider_id,
+                provider_name=manifest.provider_name if manifest else c.provider_id,
+                channel=cast(Channel, c.channel),
+                status=c.status,
+                reason=c.reason,
+                last_success_at=c.last_success_at,
+                consent_expires_at=c.consent_expires_at,
+                file_formats=list(manifest.file_formats) if manifest else [],
+            )
+        )
+    return ConnectionList(items=items, page=f.page, page_size=f.page_size, total=len(rows))
