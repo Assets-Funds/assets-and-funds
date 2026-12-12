@@ -122,3 +122,10 @@ def test_manifest_cannot_declare_write_access() -> None:
             provider_id="x", provider_name="X", channel="manual", capabilities=frozenset(),
             auth="none", realtime=False, read_only=False,
         )  # fmt: skip
+
+
+def test_default_registry_has_trading212() -> None:
+    from assets_and_funds.adapters.registry import default_registry
+
+    adapter = default_registry().get("trading212", "official-api")
+    assert adapter.manifest.credential_fields == ("api_key", "api_secret")

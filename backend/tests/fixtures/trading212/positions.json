@@ -1,0 +1,32 @@
+[
+  {
+    "averagePricePaid": 98.4,
+    "createdAt": "2025-03-14T09:30:00Z",
+    "currentPrice": 112.25,
+    "instrument": {"currency": "USD", "isin": "US0000000001", "name": "Example Corp", "ticker": "EXMPL_US_EQ"},
+    "quantity": 10.5,
+    "quantityAvailableForTrading": 10.5,
+    "quantityInPies": 0,
+    "walletImpact": {"currency": "EUR", "currentValue": 1100.0, "fxImpact": -12.3, "totalCost": 980.0, "unrealizedProfitLoss": 120.0}
+  },
+  {
+    "averagePricePaid": 71.123456,
+    "createdAt": "2024-11-02T10:00:00Z",
+    "currentPrice": 78.9,
+    "instrument": {"currency": "EUR", "isin": "IE0000000002", "name": "Example World UCITS ETF", "ticker": "EXWRd_EQ"},
+    "quantity": 0.123456,
+    "quantityAvailableForTrading": 0.123456,
+    "quantityInPies": 0,
+    "walletImpact": {"currency": "EUR", "currentValue": 9.74, "fxImpact": null, "totalCost": 8.78, "unrealizedProfitLoss": 0.96}
+  },
+  {
+    "averagePricePaid": 5.0,
+    "createdAt": "2025-01-05T10:00:00Z",
+    "currentPrice": 4.5,
+    "instrument": {"currency": "EUR", "isin": "ES0000000003", "name": "Example Warrant", "ticker": "EXWR_EQ"},
+    "quantity": 100,
+    "quantityAvailableForTrading": 100,
+    "quantityInPies": 0,
+    "walletImpact": {"currency": "EUR", "currentValue": 450.0, "fxImpact": null, "totalCost": 500.0, "unrealizedProfitLoss": -50.0}
+  }
+]

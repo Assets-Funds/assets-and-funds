@@ -32,3 +32,12 @@ class Registry:
     def manifests(self) -> list[ProviderAdapterManifest]:
         """Return every manifest, in registration order."""
         return [a.manifest for a in self._adapters.values()]
+
+
+def default_registry() -> Registry:
+    """Return the registry with every adapter that exists."""
+    from assets_and_funds.adapters.trading212 import Trading212Adapter
+
+    registry = Registry()
+    registry.register(Trading212Adapter())
+    return registry

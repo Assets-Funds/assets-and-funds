@@ -10,6 +10,7 @@ import typer
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from assets_and_funds.adapters.registry import default_registry
 from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import AafError
@@ -94,7 +95,21 @@ def add(
         raise typer.BadParameter(f"unknown channel {channel!r}", param_hint="--channel")
 
     async def action(repo: ConnectionRepository) -> str:
-        connection = await repo.add(provider_id, name or provider_id, channel, _seal(fields))
+        known = next(
+            (
+                m
+                for m in default_registry().manifests()
+                if (m.provider_id, m.channel) == (provider_id, channel)
+            ),
+            None,
+        )
+        asked = fields or (list(known.credential_fields) if known else [])
+        connection = await repo.add(
+            provider_id,
+            name or (known.provider_name if known else provider_id),
+            channel,
+            _seal(asked),
+        )
         return connection.id
 
     typer.echo(_run(action))

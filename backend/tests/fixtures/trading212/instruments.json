@@ -1,0 +1,5 @@
+[
+  {"addedOn": "2020-01-01T00:00:00Z", "currencyCode": "USD", "extendedHours": true, "isin": "US0000000001", "maxOpenQuantity": 1000, "name": "Example Corp", "shortName": "EXMPL", "ticker": "EXMPL_US_EQ", "type": "STOCK", "workingScheduleId": 1},
+  {"addedOn": "2020-01-01T00:00:00Z", "currencyCode": "EUR", "extendedHours": false, "isin": "IE0000000002", "maxOpenQuantity": 1000, "name": "Example World UCITS ETF", "shortName": "EXWR", "ticker": "EXWRd_EQ", "type": "ETF", "workingScheduleId": 2},
+  {"addedOn": "2020-01-01T00:00:00Z", "currencyCode": "EUR", "extendedHours": false, "isin": "ES0000000003", "maxOpenQuantity": 1000, "name": "Example Warrant", "shortName": "EXW", "ticker": "EXWR_EQ", "type": "WARRANT", "workingScheduleId": 2}
+]

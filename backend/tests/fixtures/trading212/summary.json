@@ -1,0 +1,12 @@
+{
+  "cash": {"availableToTrade": 1250.5, "inPies": 100.0, "reservedForOrders": 0.0},
+  "currency": "EUR",
+  "id": 1234567,
+  "investments": {
+    "currentValue": 8649.5,
+    "realizedProfitLoss": 120.1,
+    "totalCost": 7900.0,
+    "unrealizedProfitLoss": 749.5
+  },
+  "totalValue": 10000.0
+}
