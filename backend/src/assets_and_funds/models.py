@@ -1,0 +1,149 @@
+"""ORM tables. Money is NUMERIC with its currency beside it; datetimes are UTC (fase 3, §5)."""
+
+import uuid
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    LargeBinary,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+DECIMAL = Numeric(30, 10)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _uuid() -> str:
+    return str(uuid.uuid4())
+
+
+class Base(DeclarativeBase):
+    """Declarative base."""
+
+    type_annotation_map = {datetime: DateTime(timezone=True), Decimal: DECIMAL}  # noqa: RUF012
+
+
+class Provider(Base):
+    """A bank, broker or platform."""
+
+    __tablename__ = "provider"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str]
+
+
+class Connection(Base):
+    """One channel of one provider. ``secret`` holds the encrypted credentials."""
+
+    __tablename__ = "connection"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    provider_id: Mapped[str] = mapped_column(ForeignKey("provider.id"))
+    channel: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default="ok")
+    reason: Mapped[str | None]
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_success_at: Mapped[datetime | None]
+    consent_expires_at: Mapped[datetime | None]
+    secret: Mapped[bytes | None] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class Account(Base):
+    """A cash account of a connection."""
+
+    __tablename__ = "account"
+    __table_args__ = (UniqueConstraint("connection_id", "external_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    external_id: Mapped[str]
+    name: Mapped[str]
+    iban_masked: Mapped[str | None]
+    currency: Mapped[str] = mapped_column(String(3))
+    balance: Mapped[Decimal]
+    balance_as_of: Mapped[datetime]
+    interest_configured: Mapped[Decimal | None]
+    interest_effective: Mapped[Decimal | None]
+
+
+class Instrument(Base):
+    """A financial instrument, shared by every provider that holds it."""
+
+    __tablename__ = "instrument"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    isin: Mapped[str | None] = mapped_column(String(12), unique=True)
+    symbol: Mapped[str | None]
+    name: Mapped[str]
+    kind: Mapped[str] = mapped_column(String(10))
+    asset_class: Mapped[str] = mapped_column(String(20))
+    sri: Mapped[int | None]
+    currency: Mapped[str] = mapped_column(String(3))
+
+
+class ImportFile(Base):
+    """A file imported by hand. The hash makes importing it twice a no-op."""
+
+    __tablename__ = "import_file"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    filename: Mapped[str]
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    imported_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class Position(Base):
+    """A holding of an instrument in a connection. ``source_*`` is its provenance."""
+
+    __tablename__ = "position"
+    __table_args__ = (UniqueConstraint("connection_id", "instrument_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    instrument_id: Mapped[str] = mapped_column(ForeignKey("instrument.id"))
+    quantity: Mapped[Decimal]
+    average_cost: Mapped[Decimal]
+    price: Mapped[Decimal]
+    currency: Mapped[str] = mapped_column(String(3))
+    price_date: Mapped[datetime]
+    as_of: Mapped[datetime]
+    source_channel: Mapped[str] = mapped_column(String(20))
+    import_file_id: Mapped[str | None] = mapped_column(ForeignKey("import_file.id"))
+
+
+class Snapshot(Base):
+    """The immutable daily photo. ``captured_at`` is the real time, which may be late."""
+
+    __tablename__ = "snapshot"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    day: Mapped[date] = mapped_column(Date, unique=True)
+    captured_at: Mapped[datetime] = mapped_column(default=_now)
+    total_value_eur: Mapped[Decimal]
+    payload: Mapped[dict[str, object]] = mapped_column(JSON)
+
+
+class SyncRun(Base):
+    """One read of a connection, with its outcome."""
+
+    __tablename__ = "sync_run"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    started_at: Mapped[datetime] = mapped_column(default=_now)
+    finished_at: Mapped[datetime | None]
+    status: Mapped[str] = mapped_column(String(20))
+    error_code: Mapped[str | None]

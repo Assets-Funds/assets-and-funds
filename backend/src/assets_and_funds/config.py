@@ -1,6 +1,7 @@
 """Application settings, read from ``AAF_*`` environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -11,6 +12,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AAF_")
 
     log_level: str = "INFO"
+    database_url: str = "postgresql+asyncpg://aaf@localhost:5432/aaf"
+    # The password is a Compose secret, never part of the URL or the environment.
+    db_password_file: Path | None = None
+    # Fernet key: a Compose secret file in Docker, or ``AAF_MASTER_KEY`` for the CLI.
+    master_key_file: Path | None = None
+    master_key: str | None = None
     # Only the Next.js server calls the API, so the Host header is a closed list.
     allowed_hosts: list[str] = ["localhost", "127.0.0.1", "backend"]
 

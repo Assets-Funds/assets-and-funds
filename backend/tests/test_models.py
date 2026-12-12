@@ -1,0 +1,69 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from assets_and_funds.db import make_engine
+from assets_and_funds.models import Connection, Instrument, Position, Provider, Snapshot
+
+pytestmark = pytest.mark.usefixtures("database")
+
+NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+
+
+async def test_decimals_and_utc_survive_a_round_trip() -> None:
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        # No relationships are mapped, so the insert order is ours to give.
+        session.add(Provider(id="t212", name="Trading 212"))
+        await session.flush()
+        session.add(Connection(id="c1", provider_id="t212", channel="official-api"))
+        session.add(
+            Instrument(id="i1", isin="IE00B4L5Y983", name="ETF", kind="etf",
+                       asset_class="equity", currency="EUR")
+        )  # fmt: skip
+        await session.flush()
+        session.add(
+            Position(
+                connection_id="c1",
+                instrument_id="i1",
+                quantity=Decimal("0.1234567891"),
+                average_cost=Decimal("12345678.1234567891"),
+                price=Decimal("0.1"),
+                currency="EUR",
+                price_date=NOW,
+                as_of=NOW,
+                source_channel="official-api",
+            )  # fmt: skip
+        )
+        session.add(
+            Snapshot(day=date(2026, 12, 1), total_value_eur=Decimal("1024310.55"), payload={})
+        )
+    async with AsyncSession(engine) as session:
+        position = (await session.execute(select(Position))).scalar_one()
+        snapshot = (await session.execute(select(Snapshot))).scalar_one()
+    assert position.quantity == Decimal("0.1234567891")
+    assert position.average_cost == Decimal("12345678.1234567891")
+    assert position.price_date == NOW
+    assert snapshot.total_value_eur == Decimal("1024310.55")
+    await engine.dispose()
+
+
+async def test_one_snapshot_per_day() -> None:
+    engine = make_engine()
+    with pytest.raises(IntegrityError):
+        async with AsyncSession(engine) as session, session.begin():
+            for _ in range(2):
+                session.add(Snapshot(day=date(2026, 12, 1), total_value_eur=Decimal(1), payload={}))
+    await engine.dispose()
+
+
+def test_migrations_match_the_models() -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    command.check(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")))

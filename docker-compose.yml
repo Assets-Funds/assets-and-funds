@@ -7,6 +7,13 @@ services:
       - "127.0.0.1:${AAF_PORT:-8000}:8000"
     environment:
       AAF_LOG_LEVEL: INFO
+      AAF_DATABASE_URL: postgresql+asyncpg://aaf@db:5432/aaf
+      AAF_DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
       interval: 10s

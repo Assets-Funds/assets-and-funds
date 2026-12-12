@@ -2092,7 +2092,7 @@
           "system"
         ],
         "summary": "Get Health",
-        "description": "Report that the process is running.",
+        "description": "Report that the process runs and whether PostgreSQL answers.",
         "operationId": "get_health",
         "responses": {
           "200": {
@@ -2821,14 +2821,23 @@
             "type": "string",
             "const": "ok",
             "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Database"
           }
         },
         "type": "object",
         "required": [
-          "status"
+          "status",
+          "database"
         ],
         "title": "Health",
-        "description": "Process state. The database check arrives with the persistence milestone."
+        "description": "Process state and whether the database answers."
       },
       "Instrument": {
         "properties": {

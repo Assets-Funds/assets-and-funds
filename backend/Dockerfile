@@ -8,9 +8,12 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH="/app/backend/.venv/bin:$PATH"
 
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src
 RUN uv sync --frozen --no-dev && useradd --system --no-create-home aaf
 
 USER aaf
 # One process only: the scheduler will live inside it (fase 4, §5.4).
-CMD ["uvicorn", "assets_and_funds.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Migrations run on every start (fase 3, §9).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn assets_and_funds.main:app --host 0.0.0.0 --port 8000"]
