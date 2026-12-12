@@ -1,5 +1,5 @@
 # Local stage: every port is published on 127.0.0.1 only.
-# First run: mkdir -p secrets && openssl rand -hex 24 > secrets/db_password
+# First run: see "Ejecutar el backend" in the README.
 services:
   backend:
     build: ./backend
@@ -9,8 +9,10 @@ services:
       AAF_LOG_LEVEL: INFO
       AAF_DATABASE_URL: postgresql+asyncpg://aaf@db:5432/aaf
       AAF_DB_PASSWORD_FILE: /run/secrets/db_password
+      AAF_MASTER_KEY_FILE: /run/secrets/master_key
     secrets:
       - db_password
+      - master_key
     depends_on:
       db:
         condition: service_healthy
@@ -40,6 +42,9 @@ services:
 secrets:
   db_password:
     file: ./secrets/db_password
+  # Only the master key stays outside PostgreSQL: keychain locally, secrets manager on the server.
+  master_key:
+    environment: AAF_MASTER_KEY
 
 volumes:
   pgdata:

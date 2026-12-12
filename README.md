@@ -45,7 +45,21 @@ pre-commit install
 ```bash
 mkdir -p secrets && openssl rand -hex 24 > secrets/db_password   # solo la primera vez
 docker compose up --build
-curl http://127.0.0.1:8000/health   # AAF_PORT=8100 docker compose up … si el 8000 está ocupado
+```
+
+La clave maestra que cifra las credenciales vive en el llavero de macOS, no en el repositorio ni en la base de datos. Se crea una vez y se pasa a Compose al arrancar:
+
+```bash
+security add-generic-password -a aaf -s aaf-master-key -w "$(cd backend && uv run aaf secrets generate-key)"
+AAF_MASTER_KEY="$(security find-generic-password -a aaf -s aaf-master-key -w)" docker compose up --build
+curl http://127.0.0.1:8000/health   # AAF_PORT=8100 … si el 8000 está ocupado
+```
+
+Las conexiones se gestionan con la CLI (las credenciales se piden sin eco):
+
+```bash
+docker compose exec backend aaf connections add trading212 --channel official-api --field api_key
+docker compose exec backend aaf connections list
 ```
 
 Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.

@@ -1,18 +1,33 @@
 """``aaf``: administration CLI. It calls the same services as the API (fase 4, §4)."""
 
+import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, get_args
 
 import typer
+from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from assets_and_funds.config import get_settings
+from assets_and_funds.db import make_engine
+from assets_and_funds.exceptions import AafError
 from assets_and_funds.main import app as api
+from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.schemas.common import Channel
+from assets_and_funds.vault import generate_key, load_box
 
 app = typer.Typer(no_args_is_help=True, help="Assets & Funds administration.")
 openapi_app = typer.Typer(no_args_is_help=True, help="The API contract.")
+connections_app = typer.Typer(no_args_is_help=True, help="Provider connections.")
+secrets_app = typer.Typer(no_args_is_help=True, help="The master key.")
 app.add_typer(openapi_app, name="openapi")
+app.add_typer(connections_app, name="connections")
+app.add_typer(secrets_app, name="secrets")
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
+Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
 
 
 def render_contract() -> str:
@@ -22,9 +37,7 @@ def render_contract() -> str:
 
 @openapi_app.command("export")
 def export(
-    check: Annotated[
-        bool, typer.Option(help="Fail instead of writing if the file is stale.")
-    ] = False,
+    check: Annotated[bool, typer.Option(help="Fail instead of writing if stale.")] = False,
     output: Annotated[Path, typer.Option(help="Where the contract is written.")] = CONTRACT,
 ) -> None:
     """Write ``backend/openapi.json``, the contract the frontend generates its client from."""
@@ -35,3 +48,91 @@ def export(
     if not output.exists() or output.read_text(encoding="utf-8") != text:
         typer.echo("openapi.json is stale: run `uv run aaf openapi export`.", err=True)
         raise typer.Exit(1)
+
+
+@secrets_app.command("generate-key")
+def generate_master_key() -> None:
+    """Print a new master key. Store it in the keychain, not in a file in the repository."""
+    typer.echo(generate_key())
+
+
+def _run[T](action: Callable[[ConnectionRepository], Awaitable[T]]) -> T:
+    """Run ``action`` in one transaction; report expected failures without a traceback."""
+
+    async def go() -> T:
+        engine = make_engine()
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
+                return await action(ConnectionRepository(session))
+        finally:
+            await engine.dispose()
+
+    try:
+        return asyncio.run(go())
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+
+
+def _seal(fields: list[str]) -> bytes | None:
+    """Ask for each credential without echo, so none reaches the shell history, and encrypt."""
+    if not fields:
+        return None
+    asked = {name: SecretStr(typer.prompt(name, hide_input=True)) for name in fields}
+    return load_box(get_settings()).seal(asked)
+
+
+@connections_app.command("add")
+def add(
+    provider_id: str,
+    channel: Annotated[str, typer.Option(help=f"One of {', '.join(get_args(Channel))}.")],
+    fields: Fields = [],  # noqa: B006 - Typer reads the default, it is never mutated
+    name: Annotated[str | None, typer.Option(help="Display name; defaults to the id.")] = None,
+) -> None:
+    """Create a connection and store its credentials encrypted."""
+    if channel not in get_args(Channel):
+        raise typer.BadParameter(f"unknown channel {channel!r}", param_hint="--channel")
+
+    async def action(repo: ConnectionRepository) -> str:
+        connection = await repo.add(provider_id, name or provider_id, channel, _seal(fields))
+        return connection.id
+
+    typer.echo(_run(action))
+
+
+@connections_app.command("list")
+def list_connections() -> None:
+    """Show every connection. Credentials are never shown."""
+
+    async def action(repo: ConnectionRepository) -> list[str]:
+        return [
+            f"{c.id}  {c.provider_id:<14} {c.channel:<12} {c.status:<13} "
+            f"{'enabled' if c.enabled else 'disabled'}"
+            for c in await repo.list()
+        ]
+
+    for line in _run(action):
+        typer.echo(line)
+
+
+@connections_app.command("reauth")
+def reauth(connection_id: str, fields: Fields = []) -> None:  # noqa: B006
+    """Replace the credentials after a 2FA or consent renewal and clear the failure state."""
+
+    async def action(repo: ConnectionRepository) -> None:
+        connection = await repo.get(connection_id)
+        connection.secret = _seal(fields)
+        connection.status, connection.reason, connection.enabled = "ok", None, True
+
+    _run(action)
+
+
+@connections_app.command("disable")
+def disable(connection_id: str) -> None:
+    """Stop reading a connection and delete its stored credentials."""
+
+    async def action(repo: ConnectionRepository) -> None:
+        connection = await repo.get(connection_id)
+        connection.enabled, connection.secret = False, None
+
+    _run(action)
