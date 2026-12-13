@@ -5,7 +5,9 @@ import { Delta } from "@/components/finance/delta";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
+import { attempt } from "@/lib/api/errors";
 import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
@@ -31,12 +33,23 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     await getTranslations("assetClass"),
     (await getLocale()) as Locale,
     await getPrivacy(),
-    getApiClient(),
+    await getApiClient(),
   ];
-  const [summary, connections] = await Promise.all([
-    api.getSummary(),
-    api.getConnections(),
-  ]);
+  const result = await attempt(
+    Promise.all([api.getSummary(), api.getConnections()]),
+  );
+  if (!result.ok) {
+    return (
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
+      >
+        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <ApiErrorState error={result.error} />
+      </main>
+    );
+  }
+  const [summary, connections] = result.data;
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );

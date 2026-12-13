@@ -124,5 +124,18 @@
       "error": "Error de conexión (último dato válido: {date})"
     },
     "statusOk": "Conectada"
+  },
+  "apiError": {
+    "title": "No se han podido cargar los datos",
+    "network": "El servidor de datos no responde.",
+    "invalidResponse": "El servidor ha respondido con datos que no se esperaban.",
+    "retry": "Vuelva a intentarlo en unos minutos.",
+    "unavailable": "Notificaciones no disponibles",
+    "problem": {
+      "not-found": "No se ha encontrado lo que busca.",
+      "invalid-filter": "Los filtros indicados no son válidos.",
+      "invalid-state": "Los datos no están en un estado válido.",
+      "internal-error": "El servidor ha tenido un error interno."
+    }
   }
 }

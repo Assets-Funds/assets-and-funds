@@ -1,5 +1,8 @@
+import { BellOff } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Button } from "@/components/ui/button";
 import { getApiClient } from "@/lib/api/client";
+import { attempt } from "@/lib/api/errors";
 import { formatDateTime, type Locale } from "@/lib/format";
 import {
   NotificationsPanel,
@@ -20,12 +23,27 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
   const [t, locale, api] = [
     await getTranslations("notifications"),
     (await getLocale()) as Locale,
-    getApiClient(),
+    await getApiClient(),
   ];
-  const [list, connections] = await Promise.all([
-    api.getNotifications(),
-    api.getConnections(),
-  ]);
+  const result = await attempt(
+    Promise.all([api.getNotifications(), api.getConnections()]),
+  );
+  if (!result.ok) {
+    // the header must survive a failing backend: a disabled bell that says why
+    const label = (await getTranslations("apiError"))("unavailable");
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        disabled
+        aria-label={label}
+        title={label}
+      >
+        <BellOff aria-hidden />
+      </Button>
+    );
+  }
+  const [list, connections] = result.data;
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );

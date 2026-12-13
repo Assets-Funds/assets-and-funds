@@ -124,5 +124,18 @@
       "error": "Connection error (last valid data: {date})"
     },
     "statusOk": "Connected"
+  },
+  "apiError": {
+    "title": "The data could not be loaded",
+    "network": "The data server is not responding.",
+    "invalidResponse": "The server answered with data that was not expected.",
+    "retry": "Please try again in a few minutes.",
+    "unavailable": "Notifications unavailable",
+    "problem": {
+      "not-found": "What you asked for was not found.",
+      "invalid-filter": "The filters are not valid.",
+      "invalid-state": "The data is not in a valid state.",
+      "internal-error": "The server had an internal error."
+    }
   }
 }

@@ -7,6 +7,8 @@ import type {
   PositionPage,
   Summary,
 } from "./generated";
+import { cookies } from "next/headers";
+import { ApiError } from "./errors";
 import { createHttpClient } from "./http";
 import { mockClient } from "@/lib/mocks/client";
 
@@ -23,13 +25,28 @@ export type ApiClient = {
   ): Promise<PositionPage>;
 };
 
+const down = (): Promise<never> =>
+  Promise.reject(new ApiError({ kind: "network" }));
+/** Mock `down` scenario: every call fails like an unreachable backend. */
+const downClient: ApiClient = {
+  getSummary: down,
+  getNotifications: down,
+  getConnections: down,
+  getAccounts: down,
+  getPositions: down,
+};
+
 /**
  * Returns the client for `API_MODE` (server-side env): `mock` (default) or `http`.
- * `http` talks to `API_BASE_URL` (default `http://localhost:8000`).
+ * `http` talks to `API_BASE_URL` (default `http://localhost:8000`). Only in `mock` mode,
+ * the cookie `scenario=down` makes every call fail, to see the error states.
  */
-export function getApiClient(): ApiClient {
+export async function getApiClient(): Promise<ApiClient> {
   const mode = process.env.API_MODE ?? "mock";
-  if (mode === "mock") return mockClient;
+  if (mode === "mock")
+    return (await cookies()).get("scenario")?.value === "down"
+      ? downClient
+      : mockClient;
   if (mode === "http")
     return createHttpClient(
       process.env.API_BASE_URL ?? "http://localhost:8000",

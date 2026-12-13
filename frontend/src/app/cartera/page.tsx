@@ -17,7 +17,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Connection, Source } from "@/lib/api/generated";
+import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
+import { attempt } from "@/lib/api/errors";
 import { getPrivacy } from "@/lib/preferences";
 import {
   formatDateTime,
@@ -89,7 +91,7 @@ function SortHead({
         ? "descending"
         : "none";
   // first click: the natural direction (text ascending, figures descending)
-  const natural = field === "name" || field === "provider_id" ? field : desc;
+  const natural = field === "name" ? field : desc;
   const next =
     active === "none" ? natural : query.orden === field ? desc : field;
   return (
@@ -117,19 +119,33 @@ export default async function CarteraPage({
     await getTranslations("portfolio"),
     await getTranslations("assetClass"),
     (await getLocale()) as Locale,
-    getApiClient(),
+    await getApiClient(),
   ];
   const common = { provider: query.entidad, q: query.q };
-  const [positions, tabCounts, accounts, connections] = await Promise.all([
-    api.getPositions({
-      ...common,
-      asset_class: query.clase,
-      sort: query.orden,
-    }),
-    api.getPositions(common), // without the class, so every tab shows its count
-    api.getAccounts(common),
-    api.getConnections(),
-  ]);
+  const result = await attempt(
+    Promise.all([
+      api.getPositions({
+        ...common,
+        asset_class: query.clase,
+        sort: query.orden,
+      }),
+      api.getPositions(common), // without the class, so every tab shows its count
+      api.getAccounts(common),
+      api.getConnections(),
+    ]),
+  );
+  if (!result.ok) {
+    return (
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-6"
+      >
+        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <ApiErrorState error={result.error} />
+      </main>
+    );
+  }
+  const [positions, tabCounts, accounts, connections] = result.data;
   const filtered = Boolean(query.clase || query.entidad || query.q);
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
@@ -150,7 +166,7 @@ export default async function CarteraPage({
         {query.clase && (
           <input type="hidden" name="clase" value={query.clase} />
         )}
-        {query.orden !== "-value_eur" && (
+        {query.orden !== "-value" && (
           <input type="hidden" name="orden" value={query.orden} />
         )}
         <label className="flex flex-col gap-1 text-sm">
@@ -234,12 +250,7 @@ export default async function CarteraPage({
                   query={query}
                   t={t}
                 />
-                <SortHead
-                  field="provider_id"
-                  label={t("cols.provider")}
-                  query={query}
-                  t={t}
-                />
+                <TableHead scope="col">{t("cols.provider")}</TableHead>
                 <TableHead scope="col" className="text-right">
                   {t("cols.quantity")}
                 </TableHead>
@@ -247,21 +258,17 @@ export default async function CarteraPage({
                   {t("cols.price")}
                 </TableHead>
                 <SortHead
-                  field="value_eur"
+                  field="value"
                   label={t("cols.value")}
                   query={query}
                   t={t}
                   className="text-right"
                 />
+                <TableHead scope="col" className="text-right">
+                  {t("cols.weight")}
+                </TableHead>
                 <SortHead
-                  field="weight"
-                  label={t("cols.weight")}
-                  query={query}
-                  t={t}
-                  className="text-right"
-                />
-                <SortHead
-                  field="unrealized_gain"
+                  field="gain"
                   label={t("cols.gain")}
                   query={query}
                   t={t}
