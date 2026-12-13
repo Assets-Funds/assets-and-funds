@@ -94,8 +94,8 @@ Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna 
 Entrada manual (inmuebles, cuentas sin acceso, un valor puntual), en una conexión de canal `manual`:
 
 ```bash
-docker compose exec backend aaf positions set --connection <id> --name "Piso compartido" --symbol PISO --asset-class real-estate --quantity 1 --price 52000
-docker compose exec backend aaf accounts set --connection <id> --account efectivo --name "Efectivo" --balance 250
+docker compose exec backend aaf positions set --connection <id> --symbol PISO --asset-class real-estate "Piso compartido" 1 52000
+docker compose exec backend aaf accounts set --connection <id> efectivo "Efectivo" 250
 ```
 
 ## Ejecutar el mock
