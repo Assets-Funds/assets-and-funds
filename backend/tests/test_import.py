@@ -132,6 +132,7 @@ async def test_manual_entry_validates_like_a_file_and_keeps_the_rest() -> None:
             NOW,
         )  # fmt: skip
         assert await count(session, Account) == 1
+        assert (await ConnectionRepository(session).get(c.id)).last_success_at == NOW
     await engine.dispose()
 
 
