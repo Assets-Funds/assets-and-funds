@@ -18,7 +18,8 @@
       "asOf": "Data as of",
       "account": "Account",
       "balance": "Balance",
-      "rate": "Interest"
+      "rate": "Interest",
+      "kind": "Type"
     },
     "noIsin": "No ISIN",
     "noSri": "No SRI",
@@ -45,7 +46,9 @@
       "allProviders": "All providers",
       "search": "Search by name or ISIN",
       "submit": "Filter",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "kind": "Type",
+      "allKinds": "All types"
     },
     "tabs": {
       "label": "Asset class",
@@ -53,7 +56,18 @@
     },
     "sortBy": "Sort by {column}",
     "noCash": "No cash accounts to show.",
-    "opensNewTab": "opens in a new tab"
+    "opensNewTab": "opens in a new tab",
+    "kind": {
+      "stock": "Stocks",
+      "etf": "ETFs",
+      "fund": "Investment funds",
+      "other": "Other"
+    },
+    "weight": {
+      "inClass": "of {class}",
+      "inKind": "of {kind}",
+      "portfolio": "of portfolio"
+    }
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation."

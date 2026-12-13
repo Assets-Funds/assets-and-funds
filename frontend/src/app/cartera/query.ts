@@ -2,12 +2,14 @@ import { z } from "zod";
 import { zPositionPage } from "@/lib/api/generated/zod.gen";
 
 const assetClass = zPositionPage.shape.subtotals.element.shape.asset_class;
+const kind = zPositionPage.shape.items.element.shape.instrument.shape.kind;
 
 /** Sortable position columns (backend `sort` values); the first is the default. */
 export const POSITION_SORTS = ["-value", "name", "-gain"] as const; // the fields `/positions` accepts
 
 const schema = z.object({
   clase: assetClass.optional().catch(undefined),
+  tipo: kind.optional().catch(undefined),
   entidad: z
     .string()
     .regex(/^[a-z0-9-]+$/)
@@ -20,6 +22,8 @@ const schema = z.object({
 /** Portfolio filters as they live in the URL. */
 export type CarteraQuery = {
   clase?: z.infer<typeof assetClass>;
+  /** Instrument kind; the backend has no such filter, so the page applies it. */
+  tipo?: z.infer<typeof kind>;
   entidad?: string;
   q?: string;
   orden: string;
@@ -37,6 +41,7 @@ export function parseCarteraQuery(
     Array.isArray(v) ? v[0] : v;
   const p = schema.parse({
     clase: first(raw.clase),
+    tipo: first(raw.tipo),
     entidad: first(raw.entidad),
     q: first(raw.q) || undefined,
     orden: first(raw.orden),
@@ -56,6 +61,7 @@ export function carteraHref(
   const next = { ...query, ...changes };
   const params = new URLSearchParams();
   if (next.clase) params.set("clase", next.clase);
+  if (next.tipo) params.set("tipo", next.tipo);
   if (next.entidad) params.set("entidad", next.entidad);
   if (next.q) params.set("q", next.q);
   if (next.orden !== POSITION_SORTS[0]) params.set("orden", next.orden);

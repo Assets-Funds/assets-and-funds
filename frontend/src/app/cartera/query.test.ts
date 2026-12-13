@@ -29,4 +29,12 @@ describe("cartera query", () => {
       "/cartera?entidad=trading-212",
     );
   });
+
+  it("keeps a valid kind and drops an unknown one", () => {
+    expect(parseCarteraQuery({ tipo: "etf" }).tipo).toBe("etf");
+    expect(parseCarteraQuery({ tipo: "bond" }).tipo).toBeUndefined();
+    expect(carteraHref(parseCarteraQuery({ tipo: "fund" }))).toBe(
+      "/cartera?tipo=fund",
+    );
+  });
 });

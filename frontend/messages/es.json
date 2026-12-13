@@ -18,7 +18,8 @@
       "asOf": "Dato de",
       "account": "Cuenta",
       "balance": "Saldo",
-      "rate": "Interés"
+      "rate": "Interés",
+      "kind": "Tipo"
     },
     "noIsin": "Sin ISIN",
     "noSri": "Sin SRI",
@@ -45,7 +46,9 @@
       "allProviders": "Todas las entidades",
       "search": "Buscar por nombre o ISIN",
       "submit": "Filtrar",
-      "clear": "Quitar filtros"
+      "clear": "Quitar filtros",
+      "kind": "Tipo",
+      "allKinds": "Todos los tipos"
     },
     "tabs": {
       "label": "Clase de activo",
@@ -53,7 +56,18 @@
     },
     "sortBy": "Ordenar por {column}",
     "noCash": "No hay cuentas de efectivo que mostrar.",
-    "opensNewTab": "se abre en una pestaña nueva"
+    "opensNewTab": "se abre en una pestaña nueva",
+    "kind": {
+      "stock": "Acciones",
+      "etf": "ETFs",
+      "fund": "Fondos de inversión",
+      "other": "Otros"
+    },
+    "weight": {
+      "inClass": "de {class}",
+      "inKind": "de {kind}",
+      "portfolio": "de la cartera"
+    }
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada."

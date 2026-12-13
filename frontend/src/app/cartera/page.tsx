@@ -20,6 +20,7 @@ import type { Connection, Source } from "@/lib/api/generated";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { sumDecimals } from "@/lib/decimal";
 import { getPrivacy } from "@/lib/preferences";
 import {
   formatDateTime,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/format";
 
 import { carteraHref, parseCarteraQuery, type CarteraQuery } from "./query";
+import { computeWeights, positionKey } from "./weights";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -130,6 +132,7 @@ export default async function CarteraPage({
         sort: query.orden,
       }),
       api.getPositions(common), // without the class, so every tab shows its count
+      api.getPositions(), // the whole portfolio, so weights do not change with filters
       api.getAccounts(common),
       api.getConnections(),
     ]),
@@ -145,8 +148,27 @@ export default async function CarteraPage({
       </main>
     );
   }
-  const [positions, tabCounts, accounts, connections] = result.data;
-  const filtered = Boolean(query.clase || query.entidad || query.q);
+  const [fetched, tabCounts, everything, accounts, connections] = result.data;
+  const weights = computeWeights(everything.items);
+  const kinds = ["stock", "etf", "fund", "other"] as const;
+  // shortcut: the kind filter is applied to the fetched page (the backend has no such filter); upgrade when /positions gets `kind`
+  const positions = query.tipo
+    ? {
+        ...fetched,
+        items: fetched.items.filter((p) => p.instrument.kind === query.tipo),
+        total_value: {
+          currency: "EUR" as const,
+          amount: sumDecimals(
+            fetched.items
+              .filter((p) => p.instrument.kind === query.tipo)
+              .map((p) => p.value_eur.amount),
+          ),
+        },
+      }
+    : fetched;
+  const filtered = Boolean(
+    query.clase || query.tipo || query.entidad || query.q,
+  );
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
@@ -180,6 +202,21 @@ export default async function CarteraPage({
             {[...names].map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("filters.kind")}
+          <select
+            name="tipo"
+            defaultValue={query.tipo ?? ""}
+            className="border-input bg-background h-8 border px-2 text-sm"
+          >
+            <option value="">{t("filters.allKinds")}</option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {t(`kind.${k}`)}
               </option>
             ))}
           </select>
@@ -250,6 +287,7 @@ export default async function CarteraPage({
                   query={query}
                   t={t}
                 />
+                <TableHead scope="col">{t("cols.kind")}</TableHead>
                 <TableHead scope="col">{t("cols.provider")}</TableHead>
                 <TableHead scope="col" className="text-right">
                   {t("cols.quantity")}
@@ -280,7 +318,7 @@ export default async function CarteraPage({
             <TableBody>
               {positions.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8}>{t("empty")}</TableCell>
+                  <TableCell colSpan={9}>{t("empty")}</TableCell>
                 </TableRow>
               )}
               {positions.items.map((p) => (
@@ -305,6 +343,7 @@ export default async function CarteraPage({
                         .join(" · ")}
                     </span>
                   </TableHead>
+                  <TableCell>{t(`kind.${p.instrument.kind}`)}</TableCell>
                   <TableCell>
                     <ProviderMark
                       providerId={p.provider_id}
@@ -324,8 +363,38 @@ export default async function CarteraPage({
                       hidden={hidden}
                     />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatPercent(p.weight, locale)}
+                  <TableCell className="text-right whitespace-normal tabular-nums">
+                    {(() => {
+                      const w = weights.get(positionKey(p));
+                      return w ? (
+                        <>
+                          <span>
+                            {formatPercent(w.inClass, locale)}{" "}
+                            <span className="text-muted-foreground">
+                              {t("weight.inClass", {
+                                class: ta(
+                                  p.instrument.asset_class,
+                                ).toLocaleLowerCase(locale),
+                              })}
+                            </span>
+                          </span>
+                          <span className="block">
+                            {formatPercent(w.inKind, locale)}{" "}
+                            <span className="text-muted-foreground">
+                              {t("weight.inKind", {
+                                kind: t(
+                                  `kind.${p.instrument.kind}`,
+                                ).toLocaleLowerCase(locale),
+                              })}
+                            </span>
+                          </span>
+                          <span className="text-muted-foreground block">
+                            {formatPercent(w.portfolio, locale)}{" "}
+                            {t("weight.portfolio")}
+                          </span>
+                        </>
+                      ) : null;
+                    })()}
                   </TableCell>
                   <TableCell className="text-right">
                     <Delta
