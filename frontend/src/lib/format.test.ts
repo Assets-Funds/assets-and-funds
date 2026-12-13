@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { formatDateTime, formatMoney, formatPercent } from "./format";
+
+const nbsp = " ";
+
+describe("format", () => {
+  it("groups four-digit amounts in Spanish and keeps precision", () => {
+    expect(formatMoney("1234.50", "EUR", "es-ES")).toBe(`1.234,50${nbsp}€`);
+    expect(formatMoney("1024310.55", "EUR", "es-ES")).toBe(
+      `1.024.310,55${nbsp}€`,
+    );
+  });
+  it("formats English amounts", () => {
+    expect(formatMoney("2847315.42", "EUR", "en-GB")).toBe("€2,847,315.42");
+  });
+  it("uses the typographic minus", () => {
+    expect(formatPercent("-0.0684", "es-ES")).toBe(`−6,84${nbsp}%`);
+    expect(formatMoney("-5.00", "EUR", "en-GB")).toBe("−€5.00");
+  });
+  it("shows instants in Madrid time", () => {
+    expect(formatDateTime("2026-12-12T20:15:00Z", "en-GB")).toContain("21:15");
+  });
+});
