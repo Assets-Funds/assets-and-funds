@@ -70,7 +70,8 @@
     "privacy": "Modo privacidad",
     "language": "Cambiar el idioma a inglés",
     "theme": "Cambiar entre tema claro y oscuro",
-    "overview": "Resumen"
+    "overview": "Resumen",
+    "operations": "Operaciones"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -136,6 +137,103 @@
       "invalid-filter": "Los filtros indicados no son válidos.",
       "invalid-state": "Los datos no están en un estado válido.",
       "internal-error": "El servidor ha tenido un error interno."
+    }
+  },
+  "operations": {
+    "title": "Operaciones",
+    "count": "{count, plural, =0 {Sin resultados} one {# resultado} other {# resultados}}",
+    "views": {
+      "ordenes": "Órdenes",
+      "movimientos": "Movimientos",
+      "retenciones": "Retenciones",
+      "ganancias": "Ganancias realizadas"
+    },
+    "tabs": {
+      "label": "Tipo de operación"
+    },
+    "cols": {
+      "date": "Fecha",
+      "concept": "Concepto",
+      "provider": "Entidad",
+      "amount": "Importe",
+      "instrument": "Instrumento",
+      "type": "Tipo",
+      "status": "Estado",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "fees": "Comisiones",
+      "net": "Importe neto",
+      "country": "País",
+      "rate": "Tipo",
+      "gross": "Bruto",
+      "withheld": "Retenido",
+      "method": "Método",
+      "gain": "Ganancia"
+    },
+    "noIsin": "Sin ISIN",
+    "incomplete": "Incompleta",
+    "sortBy": "Ordenar por {column}",
+    "yearTotals": "Totales por año",
+    "backToStart": "Volver a la primera página.",
+    "movementStatus": {
+      "pending": "Pendiente"
+    },
+    "pendingNote": "Los movimientos pendientes son retenciones y operaciones que su banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.",
+    "inProgressNote": "Una orden en curso aún no se ha ejecutado o liquidado por completo: su precio y su importe pueden cambiar.",
+    "incompleteNote": "Una ganancia incompleta indica que el historial de órdenes no llega hasta la compra, por lo que su coste puede faltar y el resultado no es fiable.",
+    "orderStatus": {
+      "completed": "Completada",
+      "in-progress": "En curso",
+      "cancelled": "Cancelada"
+    },
+    "side": {
+      "buy": "Compra",
+      "sell": "Venta",
+      "transfer-in": "Traspaso de entrada",
+      "transfer-out": "Traspaso de salida"
+    },
+    "orderKind": {
+      "market": "A mercado",
+      "limit": "Limitada",
+      "savings-plan": "Plan de ahorro",
+      "fund-switch": "Cambio de fondo"
+    },
+    "withholdingKind": {
+      "dividend": "Dividendo",
+      "interest": "Intereses",
+      "capital-gain": "Ganancia patrimonial",
+      "other": "Otra"
+    },
+    "gainMethod": {
+      "provider": "Según la entidad",
+      "computed-fifo": "Calculada (FIFO)"
+    },
+    "filters": {
+      "provider": "Entidad",
+      "allProviders": "Todas las entidades",
+      "from": "Desde",
+      "to": "Hasta",
+      "status": "Estado",
+      "allStatuses": "Todos los estados",
+      "search": {
+        "ordenes": "Buscar por instrumento o ISIN",
+        "movimientos": "Buscar por concepto"
+      },
+      "submit": "Filtrar",
+      "clear": "Quitar filtros"
+    },
+    "pagination": {
+      "label": "Paginación",
+      "previous": "← Anterior",
+      "next": "Siguiente →",
+      "status": "Página {page} de {pages} ({total} en total)"
+    },
+    "emptyFiltered": "No hay resultados con estos filtros.",
+    "empty": {
+      "ordenes": "Todavía no hay órdenes. Aparecerán aquí cuando una entidad conectada las aporte.",
+      "movimientos": "Todavía no hay movimientos de efectivo.",
+      "retenciones": "Todavía no hay retenciones registradas. Aparecerán aquí cuando una entidad conectada las aporte.",
+      "ganancias": "Todavía no hay ganancias realizadas. Se calculan a partir de las órdenes de venta."
     }
   }
 }

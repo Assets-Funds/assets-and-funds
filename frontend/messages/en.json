@@ -70,7 +70,8 @@
     "privacy": "Privacy mode",
     "language": "Switch language to Spanish",
     "theme": "Switch between light and dark theme",
-    "overview": "Overview"
+    "overview": "Overview",
+    "operations": "Operations"
   },
   "notifications": {
     "button": "Notifications",
@@ -136,6 +137,103 @@
       "invalid-filter": "The filters are not valid.",
       "invalid-state": "The data is not in a valid state.",
       "internal-error": "The server had an internal error."
+    }
+  },
+  "operations": {
+    "title": "Operations",
+    "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "views": {
+      "ordenes": "Orders",
+      "movimientos": "Movements",
+      "retenciones": "Withholdings",
+      "ganancias": "Realised gains"
+    },
+    "tabs": {
+      "label": "Type of operation"
+    },
+    "cols": {
+      "date": "Date",
+      "concept": "Description",
+      "provider": "Provider",
+      "amount": "Amount",
+      "instrument": "Instrument",
+      "type": "Type",
+      "status": "Status",
+      "quantity": "Quantity",
+      "price": "Price",
+      "fees": "Fees",
+      "net": "Net amount",
+      "country": "Country",
+      "rate": "Rate",
+      "gross": "Gross",
+      "withheld": "Withheld",
+      "method": "Method",
+      "gain": "Gain"
+    },
+    "noIsin": "No ISIN",
+    "incomplete": "Incomplete",
+    "sortBy": "Sort by {column}",
+    "yearTotals": "Totals per year",
+    "backToStart": "Back to the first page.",
+    "movementStatus": {
+      "pending": "Pending"
+    },
+    "pendingNote": "Pending movements are holds and operations your bank has not booked yet. Their amount or date may change, or they may disappear.",
+    "inProgressNote": "An order in progress has not been fully executed or settled yet: its price and amount may change.",
+    "incompleteNote": "An incomplete gain means the order history does not reach back to the purchase, so its cost may be missing and the result is not reliable.",
+    "orderStatus": {
+      "completed": "Completed",
+      "in-progress": "In progress",
+      "cancelled": "Cancelled"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "transfer-in": "Transfer in",
+      "transfer-out": "Transfer out"
+    },
+    "orderKind": {
+      "market": "Market",
+      "limit": "Limit",
+      "savings-plan": "Savings plan",
+      "fund-switch": "Fund switch"
+    },
+    "withholdingKind": {
+      "dividend": "Dividend",
+      "interest": "Interest",
+      "capital-gain": "Capital gain",
+      "other": "Other"
+    },
+    "gainMethod": {
+      "provider": "As reported by the provider",
+      "computed-fifo": "Calculated (FIFO)"
+    },
+    "filters": {
+      "provider": "Provider",
+      "allProviders": "All providers",
+      "from": "From",
+      "to": "To",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "search": {
+        "ordenes": "Search by instrument or ISIN",
+        "movimientos": "Search by description"
+      },
+      "submit": "Filter",
+      "clear": "Clear filters"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "← Previous",
+      "next": "Next →",
+      "status": "Page {page} of {pages} ({total} in total)"
+    },
+    "emptyFiltered": "No results with these filters.",
+    "empty": {
+      "ordenes": "There are no orders yet. They will appear here once a connected provider supplies them.",
+      "movimientos": "There are no cash movements yet.",
+      "retenciones": "There are no withholdings yet. They will appear here once a connected provider supplies them.",
+      "ganancias": "There are no realised gains yet. They are calculated from sell orders."
     }
   }
 }

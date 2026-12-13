@@ -10,6 +10,7 @@ export async function Sidebar(): Promise<React.JSX.Element> {
       <nav aria-label={t("navigation")} className="flex flex-col gap-1">
         <NavLink href="/">{t("overview")}</NavLink>
         <NavLink href="/cartera">{t("portfolio")}</NavLink>
+        <NavLink href="/operaciones">{t("operations")}</NavLink>
       </nav>
     </aside>
   );

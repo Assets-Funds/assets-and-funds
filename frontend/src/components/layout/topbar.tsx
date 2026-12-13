@@ -19,6 +19,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
       <nav aria-label={t("navigation")} className="flex gap-1 lg:hidden">
         <NavLink href="/">{t("overview")}</NavLink>
         <NavLink href="/cartera">{t("portfolio")}</NavLink>
+        <NavLink href="/operaciones">{t("operations")}</NavLink>
       </nav>
       <div className="ml-auto flex items-center gap-1">
         <NotificationsButton />
