@@ -1,0 +1,168 @@
+{
+  "items": [
+    {
+      "id": "t212-cash",
+      "provider_id": "trading-212",
+      "name": "Efectivo Trading 212",
+      "iban_masked": null,
+      "balance": {
+        "amount": "1250.40",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "1250.40",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": null,
+        "effective": null
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "trading-212",
+        "channel": "official-api"
+      }
+    },
+    {
+      "id": "tr-cash",
+      "provider_id": "trade-republic",
+      "name": "Cuenta de efectivo",
+      "iban_masked": null,
+      "balance": {
+        "amount": "3400.00",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "3400.00",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": "0.0200",
+        "effective": "0.0200"
+      },
+      "as_of": "2026-11-20T06:00:00Z",
+      "source": {
+        "provider": "trade-republic",
+        "channel": "private-api"
+      }
+    },
+    {
+      "id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "name": "Cuenta Remunerada",
+      "iban_masked": "ES•• •••• •••• •• ••••••4821",
+      "balance": {
+        "amount": "18250.75",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "18250.75",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": "0.0275",
+        "effective": "0.0262"
+      },
+      "as_of": "2026-12-12T20:15:00Z",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "rev-usd",
+      "provider_id": "revolut",
+      "name": "Cuenta en dólares",
+      "iban_masked": null,
+      "balance": {
+        "amount": "500.00",
+        "currency": "USD"
+      },
+      "balance_eur": {
+        "amount": "460.00",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": null,
+        "effective": null
+      },
+      "as_of": "2026-12-01T10:00:00Z",
+      "source": {
+        "provider": "revolut",
+        "channel": "file-import"
+      }
+    },
+    {
+      "id": "bbva-corriente",
+      "provider_id": "bbva",
+      "name": "Cuenta corriente",
+      "iban_masked": "ES•• •••• •••• •• ••••••7730",
+      "balance": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": null,
+        "effective": null
+      },
+      "as_of": "2026-12-05T08:00:00Z",
+      "source": {
+        "provider": "bbva",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "san-corriente",
+      "provider_id": "santander",
+      "name": "Cuenta nómina",
+      "iban_masked": "ES•• •••• •••• •• ••••••1096",
+      "balance": {
+        "amount": "7420.18",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "7420.18",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": null,
+        "effective": null
+      },
+      "as_of": "2026-12-12T07:40:00Z",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "aba-ahorro",
+      "provider_id": "abanca",
+      "name": "Cuenta ahorro",
+      "iban_masked": "ES•• •••• •••• •• ••••••5502",
+      "balance": {
+        "amount": "2310.60",
+        "currency": "EUR"
+      },
+      "balance_eur": {
+        "amount": "2310.60",
+        "currency": "EUR"
+      },
+      "interest_rate": {
+        "configured": "0.0150",
+        "effective": "0.0150"
+      },
+      "as_of": "2026-12-12T20:15:00Z",
+      "source": {
+        "provider": "abanca",
+        "channel": "psd2"
+      }
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 7
+}

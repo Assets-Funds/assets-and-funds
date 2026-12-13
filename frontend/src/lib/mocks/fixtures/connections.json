@@ -1,0 +1,95 @@
+{
+  "items": [
+    {
+      "id": "trading-212-official-api",
+      "provider_id": "trading-212",
+      "provider_name": "Trading 212",
+      "channel": "official-api",
+      "status": "ok",
+      "reason": null,
+      "last_success_at": "2026-12-13T06:00:00Z",
+      "consent_expires_at": null,
+      "file_formats": []
+    },
+    {
+      "id": "trade-republic-private-api",
+      "provider_id": "trade-republic",
+      "provider_name": "Trade Republic",
+      "channel": "private-api",
+      "status": "needs-reauth",
+      "reason": "session-expired",
+      "last_success_at": "2026-11-20T06:00:00Z",
+      "consent_expires_at": null,
+      "file_formats": []
+    },
+    {
+      "id": "myinvestor-psd2",
+      "provider_id": "myinvestor",
+      "provider_name": "MyInvestor",
+      "channel": "psd2",
+      "status": "ok",
+      "reason": null,
+      "last_success_at": "2026-12-12T20:15:00Z",
+      "consent_expires_at": "2027-02-20T00:00:00Z",
+      "file_formats": []
+    },
+    {
+      "id": "myinvestor-private-api",
+      "provider_id": "myinvestor",
+      "provider_name": "MyInvestor",
+      "channel": "private-api",
+      "status": "ok",
+      "reason": null,
+      "last_success_at": "2026-12-13T06:00:00Z",
+      "consent_expires_at": null,
+      "file_formats": ["morningstar-xray"]
+    },
+    {
+      "id": "revolut-file-import",
+      "provider_id": "revolut",
+      "provider_name": "Revolut",
+      "channel": "file-import",
+      "status": "degraded",
+      "reason": "file-outdated",
+      "last_success_at": "2026-12-01T10:00:00Z",
+      "consent_expires_at": null,
+      "file_formats": ["csv"]
+    },
+    {
+      "id": "bbva-psd2",
+      "provider_id": "bbva",
+      "provider_name": "BBVA",
+      "channel": "psd2",
+      "status": "error",
+      "reason": "provider-unreachable",
+      "last_success_at": "2026-12-05T08:00:00Z",
+      "consent_expires_at": "2027-03-01T00:00:00Z",
+      "file_formats": []
+    },
+    {
+      "id": "santander-psd2",
+      "provider_id": "santander",
+      "provider_name": "Santander",
+      "channel": "psd2",
+      "status": "ok",
+      "reason": null,
+      "last_success_at": "2026-12-12T07:40:00Z",
+      "consent_expires_at": "2027-01-30T00:00:00Z",
+      "file_formats": []
+    },
+    {
+      "id": "abanca-psd2",
+      "provider_id": "abanca",
+      "provider_name": "Abanca",
+      "channel": "psd2",
+      "status": "ok",
+      "reason": null,
+      "last_success_at": "2026-12-12T20:15:00Z",
+      "consent_expires_at": "2026-12-20T00:00:00Z",
+      "file_formats": []
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 8
+}

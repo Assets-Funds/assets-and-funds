@@ -1,0 +1,353 @@
+{
+  "items": [
+    {
+      "instrument": {
+        "isin": "US0378331005",
+        "symbol": "AAPL",
+        "name": "Apple Inc.",
+        "kind": "stock",
+        "asset_class": "equity",
+        "sri": null,
+        "currency": "USD"
+      },
+      "provider_id": "trading-212",
+      "account_id": "t212-main",
+      "quantity": "12.5",
+      "average_cost": {
+        "amount": "180.00",
+        "currency": "USD"
+      },
+      "price": {
+        "amount": "232.40",
+        "currency": "USD"
+      },
+      "price_date": "2026-12-12T21:00:00Z",
+      "value": {
+        "amount": "2905.00",
+        "currency": "USD"
+      },
+      "value_eur": {
+        "amount": "2672.60",
+        "currency": "EUR"
+      },
+      "weight": "0.0024",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "602.60",
+          "currency": "EUR"
+        },
+        "percent": "0.2911"
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "trading-212",
+        "channel": "official-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": "IE00BK5BQT80",
+        "symbol": "VWRA",
+        "name": "Vanguard FTSE All-World UCITS ETF USD Acc",
+        "kind": "etf",
+        "asset_class": "equity",
+        "sri": 4,
+        "currency": "EUR"
+      },
+      "provider_id": "trading-212",
+      "account_id": "t212-main",
+      "quantity": "85",
+      "average_cost": {
+        "amount": "104.10",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "118.42",
+        "currency": "EUR"
+      },
+      "price_date": "2026-12-12T21:00:00Z",
+      "value": {
+        "amount": "10065.70",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "10065.70",
+        "currency": "EUR"
+      },
+      "weight": "0.0091",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "1217.20",
+          "currency": "EUR"
+        },
+        "percent": "0.1376"
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "trading-212",
+        "channel": "official-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": null,
+        "symbol": "CFI.MC",
+        "name": "Compañía Ficticia Ibérica S.A.",
+        "kind": "stock",
+        "asset_class": "equity",
+        "sri": null,
+        "currency": "EUR"
+      },
+      "provider_id": "trading-212",
+      "account_id": "t212-main",
+      "quantity": "100",
+      "average_cost": {
+        "amount": "15.20",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "15.20",
+        "currency": "EUR"
+      },
+      "price_date": "2026-12-12T21:00:00Z",
+      "value": {
+        "amount": "1520.00",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "1520.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0014",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "0.00",
+          "currency": "EUR"
+        },
+        "percent": "0.0000"
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "trading-212",
+        "channel": "official-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": "IE00B4L5Y983",
+        "symbol": "IWDA",
+        "name": "iShares Core MSCI World UCITS ETF USD (Acc)",
+        "kind": "etf",
+        "asset_class": "equity",
+        "sri": 4,
+        "currency": "EUR"
+      },
+      "provider_id": "trade-republic",
+      "account_id": "tr-main",
+      "quantity": "140",
+      "average_cost": {
+        "amount": "85.00",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "98.15",
+        "currency": "EUR"
+      },
+      "price_date": "2026-11-19T21:00:00Z",
+      "value": {
+        "amount": "13741.00",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "13741.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0124",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "1841.00",
+          "currency": "EUR"
+        },
+        "percent": "0.1547"
+      },
+      "as_of": "2026-11-20T06:00:00Z",
+      "source": {
+        "provider": "trade-republic",
+        "channel": "private-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": "LU0000000017",
+        "symbol": null,
+        "name": "Fondo Ficticio de Inversión Global Multiactivo Sostenible, Clase Cartera Institucional, Acumulación, Divisa EUR",
+        "kind": "fund",
+        "asset_class": "mixed",
+        "sri": 3,
+        "currency": "EUR"
+      },
+      "provider_id": "myinvestor",
+      "account_id": "mi-fondos",
+      "quantity": "8412.33",
+      "average_cost": {
+        "amount": "98.50",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "121.76",
+        "currency": "EUR"
+      },
+      "price_date": "2026-12-11T00:00:00Z",
+      "value": {
+        "amount": "1024285.30",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "1024285.30",
+        "currency": "EUR"
+      },
+      "weight": "0.9223",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "195670.79",
+          "currency": "EUR"
+        },
+        "percent": "0.2361"
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "private-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": "LU0000000025",
+        "symbol": null,
+        "name": "Fondo Monetario Ficticio Euro Liquidez",
+        "kind": "fund",
+        "asset_class": "money-market",
+        "sri": 1,
+        "currency": "EUR"
+      },
+      "provider_id": "myinvestor",
+      "account_id": "mi-fondos",
+      "quantity": "5000.5",
+      "average_cost": {
+        "amount": "10.00",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "10.21",
+        "currency": "EUR"
+      },
+      "price_date": "2026-12-11T00:00:00Z",
+      "value": {
+        "amount": "51055.11",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "51055.11",
+        "currency": "EUR"
+      },
+      "weight": "0.0460",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "1050.11",
+          "currency": "EUR"
+        },
+        "percent": "0.0210"
+      },
+      "as_of": "2026-12-13T06:00:00Z",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "private-api"
+      }
+    },
+    {
+      "instrument": {
+        "isin": "IE00B4WXJJ64",
+        "symbol": "EUNH",
+        "name": "iShares Core € Govt Bond UCITS ETF EUR (Dist)",
+        "kind": "etf",
+        "asset_class": "fixed-income",
+        "sri": 2,
+        "currency": "EUR"
+      },
+      "provider_id": "revolut",
+      "account_id": "rev-main",
+      "quantity": "60",
+      "average_cost": {
+        "amount": "124.30",
+        "currency": "EUR"
+      },
+      "price": {
+        "amount": "119.80",
+        "currency": "EUR"
+      },
+      "price_date": "2026-12-01T10:00:00Z",
+      "value": {
+        "amount": "7188.00",
+        "currency": "EUR"
+      },
+      "value_eur": {
+        "amount": "7188.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0065",
+      "unrealized_gain": {
+        "amount": {
+          "amount": "-270.00",
+          "currency": "EUR"
+        },
+        "percent": "-0.0362"
+      },
+      "as_of": "2026-12-01T10:00:00Z",
+      "source": {
+        "provider": "revolut",
+        "channel": "file-import"
+      }
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 7,
+  "total_value": {
+    "amount": "1110527.71",
+    "currency": "EUR"
+  },
+  "subtotals": [
+    {
+      "asset_class": "equity",
+      "count": 4,
+      "value_eur": {
+        "amount": "27999.30",
+        "currency": "EUR"
+      }
+    },
+    {
+      "asset_class": "mixed",
+      "count": 1,
+      "value_eur": {
+        "amount": "1024285.30",
+        "currency": "EUR"
+      }
+    },
+    {
+      "asset_class": "money-market",
+      "count": 1,
+      "value_eur": {
+        "amount": "51055.11",
+        "currency": "EUR"
+      }
+    },
+    {
+      "asset_class": "fixed-income",
+      "count": 1,
+      "value_eur": {
+        "amount": "7188.00",
+        "currency": "EUR"
+      }
+    }
+  ]
+}
