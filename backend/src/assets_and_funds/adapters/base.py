@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, SecretStr
 
@@ -59,6 +59,33 @@ class PositionRead:
     price: Decimal
     price_date: datetime
     as_of: datetime
+
+
+@dataclass(frozen=True)
+class MovementRead:
+    """A cash movement as the bank reports it. ``amount`` is negative for money going out."""
+
+    external_account_id: str
+    key: str
+    booking_date: date
+    value_date: date | None
+    amount: Decimal
+    currency: str
+    concept: str
+    counterparty: str | None
+    kind: Literal["transfer", "card", "interest", "dividend", "fee", "tax", "other"]
+    status: Literal["booked", "pending"]
+
+
+@runtime_checkable
+class MovementSource(Protocol):
+    """An adapter that can also list cash movements."""
+
+    async def get_movements(
+        self, credentials: Mapping[str, SecretStr], since: date
+    ) -> list[MovementRead]:
+        """Read the movements booked since ``since`` and every pending one."""
+        ...
 
 
 class ProviderAdapter(Protocol):

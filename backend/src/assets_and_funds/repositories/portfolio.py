@@ -1,10 +1,13 @@
 """Persistence of accounts, instruments and positions."""
 
-from sqlalchemy import delete, select
+from datetime import date
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from assets_and_funds.adapters.base import CashBalance, PositionRead
-from assets_and_funds.models import Account, Connection, Instrument, Position
+from assets_and_funds.adapters.base import CashBalance, MovementRead, PositionRead
+from assets_and_funds.models import Account, Connection, Instrument, Movement, Position
 
 
 class PortfolioRepository:
@@ -27,6 +30,52 @@ class PortfolioRepository:
                 self._session.add(account)
             account.name, account.iban_masked, account.currency = b.name, b.iban_masked, b.currency
             account.balance, account.balance_as_of = b.balance, b.as_of
+
+    async def latest_booking(self, connection_id: str) -> date | None:
+        """Return the date of the newest booked movement of a connection."""
+        return await self._session.scalar(
+            select(func.max(Movement.booking_date))
+            .join(Account, Account.id == Movement.account_id)
+            .where(Account.connection_id == connection_id, Movement.status == "booked")
+        )
+
+    async def save_movements(self, connection_id: str, reads: list[MovementRead]) -> None:
+        """Store booked movements idempotently and replace every pending one of the accounts.
+
+        Pending movements have no stable identity: the bank drops them when they are booked
+        (as a new booked one), so keeping the old ones would count the same money twice.
+        """
+        ids = {
+            a.external_id: a.id
+            for a in await self._session.scalars(
+                select(Account).where(Account.connection_id == connection_id)
+            )
+        }
+        await self._session.execute(
+            delete(Movement).where(
+                Movement.account_id.in_(ids.values()), Movement.status == "pending"
+            )
+        )
+        rows = [
+            {
+                "account_id": ids[r.external_account_id], "key": r.key,
+                "booking_date": r.booking_date, "value_date": r.value_date, "amount": r.amount,
+                "currency": r.currency, "concept": r.concept, "counterparty": r.counterparty,
+                "kind": r.kind, "status": r.status,
+            }
+            for r in reads
+            if r.external_account_id in ids
+        ]  # fmt: skip
+        if rows:
+            stmt = insert(Movement).values(rows)
+            await self._session.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=["account_id", "key"],
+                    set_={
+                        c: getattr(stmt.excluded, c) for c in ("value_date", "concept", "status")
+                    },
+                )
+            )
 
     async def save_positions(
         self,

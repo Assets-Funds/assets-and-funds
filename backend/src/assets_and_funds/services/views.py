@@ -3,18 +3,21 @@
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import cast
+from typing import Literal, cast
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.errors import ApiError
 from assets_and_funds.imports.formats import FORMATS
 from assets_and_funds.imports.service import FILE_CHANNELS
-from assets_and_funds.models import Snapshot
-from assets_and_funds.queries import HistoryFilters, ListFilters, PositionFilters
+from assets_and_funds.models import Account as AccountRow
+from assets_and_funds.models import Connection as ConnectionRow
+from assets_and_funds.models import Movement, Snapshot
+from assets_and_funds.queries import HistoryFilters, ListFilters, MovementFilters, PositionFilters
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.schemas.activity import CashMovement, MovementPage
 from assets_and_funds.schemas.common import AssetClass, Channel, Gain, Money, Source
 from assets_and_funds.schemas.connections import Connection, ConnectionList
 from assets_and_funds.schemas.portfolio import (
@@ -237,6 +240,65 @@ async def accounts(session: AsyncSession, f: ListFilters) -> AccountList:
         page=f.page,
         page_size=f.page_size,
         total=len(rows),
+    )
+
+
+_MOVEMENT_SORTS = {"booking_date": Movement.booking_date, "amount": Movement.amount}
+_Kind = Literal["transfer", "card", "interest", "dividend", "fee", "tax", "other"]
+
+
+async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
+    """Cash movements, newest first, with their pending ones."""
+    sort = f.sort or "-booking_date"
+    column = _MOVEMENT_SORTS.get(sort.lstrip("-"))
+    if column is None:
+        raise ApiError(400, "invalid-filter", "Unknown sort field", detail=sort)
+    query = (
+        select(Movement, AccountRow, ConnectionRow)
+        .join(AccountRow, AccountRow.id == Movement.account_id)
+        .join(ConnectionRow, ConnectionRow.id == AccountRow.connection_id)
+        .where(ConnectionRow.enabled)
+    )
+    if f.provider:
+        query = query.where(ConnectionRow.provider_id == f.provider)
+    if f.account:
+        query = query.where(AccountRow.id == f.account)
+    if f.from_:
+        query = query.where(Movement.booking_date >= f.from_)
+    if f.to:
+        query = query.where(Movement.booking_date <= f.to)
+    if f.kind:
+        query = query.where(Movement.kind == f.kind)
+    if f.q:
+        like = f"%{f.q}%"
+        query = query.where(Movement.concept.ilike(like) | Movement.counterparty.ilike(like))
+    total = await session.scalar(select(func.count()).select_from(query.subquery()))
+    order = column.desc() if sort.startswith("-") else column.asc()
+    rows = await session.execute(
+        query.order_by(order, Movement.id).offset((f.page - 1) * f.page_size).limit(f.page_size)
+    )
+    return MovementPage(
+        items=[
+            CashMovement(
+                id=m.id,
+                account_id=a.id,
+                provider_id=c.provider_id,
+                booking_date=m.booking_date,
+                value_date=m.value_date,
+                amount=Money(amount=m.amount, currency=m.currency),
+                balance_after=None,
+                concept=m.concept,
+                counterparty=m.counterparty,
+                category=None,
+                kind=cast(_Kind, m.kind),
+                status=cast(Literal["booked", "pending"], m.status),
+                source=Source(provider=c.provider_id, channel=cast(Channel, c.channel)),
+            )
+            for m, a, c in rows
+        ],
+        page=f.page,
+        page_size=f.page_size,
+        total=total or 0,
     )
 
 

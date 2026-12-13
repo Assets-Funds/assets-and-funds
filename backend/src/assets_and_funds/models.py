@@ -93,6 +93,25 @@ class Instrument(Base):
     currency: Mapped[str] = mapped_column(String(3))
 
 
+class Movement(Base):
+    """A cash movement. ``key`` makes a re-read idempotent; pending ones are replaced each read."""
+
+    __tablename__ = "movement"
+    __table_args__ = (UniqueConstraint("account_id", "key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    account_id: Mapped[str] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    key: Mapped[str]
+    booking_date: Mapped[date] = mapped_column(Date)
+    value_date: Mapped[date | None] = mapped_column(Date)
+    amount: Mapped[Decimal]
+    currency: Mapped[str] = mapped_column(String(3))
+    concept: Mapped[str]
+    counterparty: Mapped[str | None]
+    kind: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10))
+
+
 class PriceSource(Base):
     """Which Yahoo symbol prices an ISIN: the search cannot pick the right listing by itself."""
 

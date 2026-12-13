@@ -1,12 +1,15 @@
 """Read one connection and store the result, without losing the last good data on failure."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from assets_and_funds.adapters.base import CashBalance, MovementRead, MovementSource
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.exceptions import (
     ParseError,
@@ -29,9 +32,10 @@ async def _try_lock(session: AsyncSession, connection_id: str) -> bool:
     return bool(got)
 
 
-# Banks allow about 4 reads a day per account when the user is not present.
+# Banks allow about 4 reads a day per account when the user is not present, and each sync makes
+# two (balances and transactions): twice a day at most.
 # shortcut: only a success counts, so failed retries are not limited; upgrade if a bank bans.
-PSD2_MIN_GAP = timedelta(hours=6)
+PSD2_MIN_GAP = timedelta(hours=12)
 
 
 @logged("Connection read finished")
@@ -66,6 +70,13 @@ async def sync_connection(
             credentials = box().open(connection.secret) if connection.secret else {}
             cash = await adapter.get_cash(credentials)
             positions = await adapter.get_positions(credentials)
+            movements: list[MovementRead] = []
+            if isinstance(adapter, MovementSource):
+                since = await PortfolioRepository(session).latest_booking(connection_id)
+                movements = await adapter.get_movements(
+                    credentials,
+                    since - timedelta(days=7) if since else now.date() - timedelta(days=90),
+                )
         except (ReauthRequired, ProviderUnavailable, ParseError, SecretsError) as exc:
             status, reason = _FAILURES[type(exc)]
             # Our own messages carry the path and status code, never credentials or payloads.
@@ -74,11 +85,21 @@ async def sync_connection(
             run.status, run.error_code, run.finished_at = "failed", reason, now
             return "failed"
         repo = PortfolioRepository(session)
-        await repo.save_cash(connection_id, cash)
+        await repo.save_cash(connection_id, _available(cash, movements))
+        await repo.save_movements(connection_id, movements)
         await repo.save_positions(connection_id, connection.channel, positions)
         connection.status, connection.reason, connection.last_success_at = "ok", None, now
         run.status, run.finished_at = "ok", now
         return "ok"
+
+
+def _available(cash: list[CashBalance], movements: list[MovementRead]) -> list[CashBalance]:
+    """Booked balance plus pending movements: what the bank's own app shows as available."""
+    held: dict[str, Decimal] = {}
+    for m in movements:
+        if m.status == "pending":
+            held[m.external_account_id] = held.get(m.external_account_id, Decimal(0)) + m.amount
+    return [replace(c, balance=c.balance + held.get(c.external_id, Decimal(0))) for c in cash]
 
 
 _FAILURES = {

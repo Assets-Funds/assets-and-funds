@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from assets_and_funds.errors import PROBLEM_RESPONSES
 from assets_and_funds.queries import ListQuery, MovementQuery, OrderQuery
+from assets_and_funds.routers.summary import Session
 from assets_and_funds.schemas.activity import (
     GainYearTotal,
     MovementPage,
@@ -12,14 +13,15 @@ from assets_and_funds.schemas.activity import (
     WithholdingPage,
     WithholdingYearTotal,
 )
+from assets_and_funds.services import views
 
 router = APIRouter(tags=["activity"], responses=PROBLEM_RESPONSES)
 
 
 @router.get("/movements", operation_id="get_movements")
-async def get_movements(filters: MovementQuery) -> MovementPage:
+async def get_movements(filters: MovementQuery, session: Session) -> MovementPage:
     """Cash movements of the accounts."""
-    return MovementPage(items=[], page=filters.page, page_size=filters.page_size, total=0)
+    return await views.movements(session, filters)
 
 
 @router.get("/orders", operation_id="get_orders")

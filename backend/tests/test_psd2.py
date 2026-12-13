@@ -2,6 +2,7 @@ import base64
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import httpx
 import pytest
@@ -91,9 +92,30 @@ async def test_link_clamps_the_consent_to_the_bank_maximum() -> None:
     await client.aclose()
 
 
+def _tx(
+    ref: str | None, amount: str, sign: str, status: str, day: str, text: str
+) -> dict[str, Any]:
+    return {
+        "entry_reference": ref, "transaction_amount": {"currency": "EUR", "amount": amount},
+        "credit_debit_indicator": sign, "status": status, "booking_date": day,
+        "remittance_information": [text],
+    }  # fmt: skip
+
+
 def _accounts(request: httpx.Request) -> httpx.Response:
-    assert request.url.path == "/accounts/u1/balances"
     assert request.headers["authorization"].startswith("Bearer ")
+    if request.url.path.endswith("/transactions"):
+        assert request.url.params["strategy"] == "longest"
+        if request.url.params.get("continuation_key") == "k2":
+            return httpx.Response(200, json={"transactions": [
+                _tx(None, "5.00", "DBIT", "PDNG", "2026-12-12", "Coffee"),
+                _tx(None, "5.00", "DBIT", "PDNG", "2026-12-12", "Coffee"),
+                _tx("x", "1.00", "DBIT", "CNCL", "2026-12-12", "Cancelled"),
+            ]})  # fmt: skip
+        return httpx.Response(200, json={"continuation_key": "k2", "transactions": [
+            _tx("e1", "100.00", "CRDT", "BOOK", "2026-12-10", "Salary"),
+        ]})  # fmt: skip
+    assert request.url.path == "/accounts/u1/balances"
     return httpx.Response(
         200,
         json={
@@ -124,6 +146,42 @@ async def test_balance_is_the_booked_one() -> None:
     assert await adapter.get_positions(_credentials()) == []
 
 
+async def test_movements_follow_pages_sign_the_amounts_and_keep_identical_pendings() -> None:
+    adapter = psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(_accounts))
+    moves = await adapter.get_movements(_credentials(), NOW.date())
+    assert [(m.status, m.amount) for m in moves] == [
+        ("booked", Decimal("100.00")), ("pending", Decimal("-5.00")), ("pending", Decimal("-5.00")),
+    ]  # fmt: skip
+    assert moves[0].key == "e1"
+    assert moves[1].key != moves[2].key  # two identical coffees are two movements, none lost
+
+
+@pytest.mark.usefixtures("database")
+async def test_available_balance_subtracts_pending_and_rereads_replace_them() -> None:
+    from sqlalchemy import select
+
+    from assets_and_funds.models import Movement
+
+    engine = make_engine()
+    registry = Registry()
+    registry.register(psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(_accounts)))
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add(
+            "bbva", "BBVA", "psd2", BOX.seal(_credentials())
+        )
+        cid = c.id
+    for h in (0, 13):  # the second read must not duplicate anything
+        await sync_connection(engine, registry, lambda: BOX, cid, NOW + timedelta(hours=h))
+    async with AsyncSession(engine) as session:
+        rows = (await session.scalars(select(Movement))).all()
+        assert sorted(m.status for m in rows) == ["booked", "pending", "pending"]
+        from assets_and_funds.models import Account
+
+        [account] = (await session.scalars(select(Account))).all()
+        assert account.balance == Decimal("843.94")  # booked 853.94 minus 2 pending coffees
+    await engine.dispose()
+
+
 @pytest.mark.usefixtures("database")
 async def test_banks_are_not_read_more_than_four_times_a_day() -> None:
     engine = make_engine()
@@ -136,7 +194,7 @@ async def test_banks_are_not_read_more_than_four_times_a_day() -> None:
         cid = c.id
     outcomes = [
         await sync_connection(engine, registry, lambda: BOX, cid, NOW + timedelta(hours=h))
-        for h in (0, 1, 7)
+        for h in (0, 1, 13)
     ]
     assert outcomes == ["ok", "skipped", "ok"]
     await engine.dispose()
