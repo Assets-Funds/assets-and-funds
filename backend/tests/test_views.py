@@ -66,6 +66,10 @@ def check(client: TestClient) -> None:
     )  # fmt: skip
     assert client.get("/positions?sort=bogus").status_code == 400
     assert client.get("/accounts").json()["items"][0]["balance_eur"]["amount"] == "100.00"
+    account = client.get("/accounts").json()["items"][0]
+    assert account["balance"]["amount"] == "100.00"  # cents, not the 10 stored decimals
+    assert client.get("/accounts?q=zzz").json()["total"] == 0
+    assert client.get("/accounts?q=fake").json()["total"] == 1  # matches the provider too
     c = client.get("/connections").json()["items"][0]
     assert (c["provider_name"], c["status"]) == ("Fake", "ok")
     h = client.get("/net-worth/history?from=2026-01-01").json()

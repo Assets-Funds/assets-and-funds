@@ -217,6 +217,7 @@ async def accounts(session: AsyncSession, f: ListFilters) -> AccountList:
         a for a in v.accounts
         if (not f.provider or a.connection.provider_id == f.provider)
         and (not f.account or a.account.id == f.account)
+        and (not f.q or f.q.lower() in f"{a.account.name} {a.connection.provider_id}".lower())
     ]  # fmt: skip
     start = (f.page - 1) * f.page_size
     return AccountList(
@@ -226,7 +227,7 @@ async def accounts(session: AsyncSession, f: ListFilters) -> AccountList:
                 provider_id=a.connection.provider_id,
                 name=a.account.name,
                 iban_masked=a.account.iban_masked,
-                balance=Money(amount=a.account.balance, currency=a.account.currency),
+                balance=Money(amount=cents(a.account.balance), currency=a.account.currency),
                 balance_eur=eur(a.balance_eur),
                 interest_rate=InterestRate(
                     configured=a.account.interest_configured, effective=a.account.interest_effective
@@ -286,7 +287,7 @@ async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
                 provider_id=c.provider_id,
                 booking_date=m.booking_date,
                 value_date=m.value_date,
-                amount=Money(amount=m.amount, currency=m.currency),
+                amount=Money(amount=cents(m.amount), currency=m.currency),
                 balance_after=None,
                 concept=m.concept,
                 counterparty=m.counterparty,
