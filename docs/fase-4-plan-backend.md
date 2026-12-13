@@ -134,6 +134,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Hace:** registro de adaptadores con su manifiesto, adaptador de Trading 212 (efectivo, posiciones, metadatos), tipos de cambio del BCE, servicios `sync`, `merge` y `valuation`, *snapshot* diario con recuperación al arrancar, y datos reales en `/summary`, `/net-worth/history`, `/positions`, `/accounts` y `/connections`.
 - **Commits:** `feat(adapters): add registry and read allowlist` · `feat(trading212): read cash and positions` · `feat(reference): load ecb exchange rates` · `feat(sync): create daily snapshot with catch-up` · `feat(api): serve summary and positions from snapshots`
 - **Terminado cuando:** el total coincide con el de la app de Trading 212 al mismo instante, con un margen que se fija al medirlo, y cortar la red deja el último dato bueno con su aviso.
+- **Medido (2026-12-13):** el total del backend, 3.631,43 €, coincide con el de la app de Trading 212 según la comprobación manual del usuario; no se midió un margen numérico (una posición en USD, con tipo del BCE del día). Cortar la red a Trading 212 y al BCE mantuvo el total y añadió el aviso `error`; al restaurarla volvió a `ok`.
 
 ### H4 — Ficheros, entrada manual y precios (L)
 - **Hace:** servicio `import` (detección de formato, validación, deduplicación, referencia al fichero), CSV de Trade Republic, extracto de Revolut, posición global de BBVA, Santander y Abanca según los ficheros disponibles, entrada manual, y precios y valores liquidativos por ISIN.
