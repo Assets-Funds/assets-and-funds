@@ -1,8 +1,11 @@
 import { AlertTriangle } from "lucide-react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -21,6 +24,8 @@ import {
   formatPercent,
   type Locale,
 } from "@/lib/format";
+
+import { carteraHref, parseCarteraQuery, type CarteraQuery } from "./query";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -62,17 +67,68 @@ function SourceCell({
   );
 }
 
-export default async function CarteraPage(): Promise<React.JSX.Element> {
-  const [t, locale, api] = [
+function SortHead({
+  field,
+  label,
+  query,
+  t,
+  className,
+}: {
+  field: string;
+  label: string;
+  query: CarteraQuery;
+  t: T;
+  className?: string;
+}): React.JSX.Element {
+  const desc = `-${field}`;
+  const active =
+    query.orden === field
+      ? "ascending"
+      : query.orden === desc
+        ? "descending"
+        : "none";
+  // first click: the natural direction (text ascending, figures descending)
+  const natural = field === "name" || field === "provider_id" ? field : desc;
+  const next =
+    active === "none" ? natural : query.orden === field ? desc : field;
+  return (
+    <TableHead scope="col" aria-sort={active} className={className}>
+      <Link
+        href={carteraHref(query, { orden: next })}
+        aria-label={t("sortBy", { column: label })}
+        className="text-foreground no-underline hover:underline"
+      >
+        {label}
+        {active === "ascending" ? " ↑" : active === "descending" ? " ↓" : ""}
+      </Link>
+    </TableHead>
+  );
+}
+
+export default async function CarteraPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<React.JSX.Element> {
+  const query = parseCarteraQuery(await searchParams);
+  const [t, ta, locale, api] = [
     await getTranslations("portfolio"),
+    await getTranslations("assetClass"),
     (await getLocale()) as Locale,
     getApiClient(),
   ];
-  const [positions, accounts, connections] = await Promise.all([
-    api.getPositions(),
-    api.getAccounts(),
+  const common = { provider: query.entidad, q: query.q };
+  const [positions, tabCounts, accounts, connections] = await Promise.all([
+    api.getPositions({
+      ...common,
+      asset_class: query.clase,
+      sort: query.orden,
+    }),
+    api.getPositions(common), // without the class, so every tab shows its count
+    api.getAccounts(common),
     api.getConnections(),
   ]);
+  const filtered = Boolean(query.clase || query.entidad || query.q);
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
@@ -83,6 +139,73 @@ export default async function CarteraPage(): Promise<React.JSX.Element> {
       className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-6"
     >
       <h1 className="font-serif text-4xl">{t("title")}</h1>
+
+      <form
+        method="get"
+        action="/cartera"
+        className="flex flex-wrap items-end gap-3"
+      >
+        {query.clase && (
+          <input type="hidden" name="clase" value={query.clase} />
+        )}
+        {query.orden !== "-value_eur" && (
+          <input type="hidden" name="orden" value={query.orden} />
+        )}
+        <label className="flex flex-col gap-1 text-sm">
+          {t("filters.provider")}
+          <select
+            name="entidad"
+            defaultValue={query.entidad ?? ""}
+            className="border-input bg-background h-8 border px-2 text-sm"
+          >
+            <option value="">{t("filters.allProviders")}</option>
+            {[...names].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("filters.search")}
+          <Input
+            type="search"
+            name="q"
+            defaultValue={query.q ?? ""}
+            maxLength={100}
+            className="w-64"
+          />
+        </label>
+        <Button type="submit">{t("filters.submit")}</Button>
+        {filtered && (
+          <Link href="/cartera" className="self-center text-sm">
+            {t("filters.clear")}
+          </Link>
+        )}
+      </form>
+
+      <nav
+        aria-label={t("tabs.label")}
+        className="flex flex-wrap gap-1 border-b"
+      >
+        {[
+          { key: undefined, label: t("tabs.all"), count: tabCounts.total },
+          ...tabCounts.subtotals.map((x) => ({
+            key: x.asset_class,
+            label: ta(x.asset_class),
+            count: x.count,
+          })),
+        ].map((tab) => (
+          <Link
+            key={tab.key ?? "all"}
+            href={carteraHref(query, { clase: tab.key })}
+            aria-current={query.clase === tab.key ? "page" : undefined}
+            className="text-foreground hover:bg-muted aria-[current=page]:border-primary -mb-px border-b-2 border-transparent px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
+          >
+            {tab.label} ({tab.count})
+          </Link>
+        ))}
+      </nav>
 
       <Card>
         <CardHeader>
@@ -99,27 +222,54 @@ export default async function CarteraPage(): Promise<React.JSX.Element> {
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{t("cols.instrument")}</TableHead>
-                <TableHead scope="col">{t("cols.provider")}</TableHead>
+                <SortHead
+                  field="name"
+                  label={t("cols.instrument")}
+                  query={query}
+                  t={t}
+                />
+                <SortHead
+                  field="provider_id"
+                  label={t("cols.provider")}
+                  query={query}
+                  t={t}
+                />
                 <TableHead scope="col" className="text-right">
                   {t("cols.quantity")}
                 </TableHead>
                 <TableHead scope="col" className="text-right">
                   {t("cols.price")}
                 </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.value")}
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.weight")}
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.gain")}
-                </TableHead>
+                <SortHead
+                  field="value_eur"
+                  label={t("cols.value")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
+                <SortHead
+                  field="weight"
+                  label={t("cols.weight")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
+                <SortHead
+                  field="unrealized_gain"
+                  label={t("cols.gain")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
                 <TableHead scope="col">{t("cols.asOf")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
+              {positions.items.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8}>{t("empty")}</TableCell>
+                </TableRow>
+              )}
               {positions.items.map((p) => (
                 <TableRow
                   key={`${p.account_id}-${p.instrument.isin ?? p.instrument.symbol}`}
@@ -197,6 +347,11 @@ export default async function CarteraPage(): Promise<React.JSX.Element> {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {accounts.items.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5}>{t("noCash")}</TableCell>
+                </TableRow>
+              )}
               {accounts.items.map((a) => (
                 <TableRow key={a.id}>
                   <TableHead

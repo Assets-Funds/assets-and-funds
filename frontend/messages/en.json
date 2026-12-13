@@ -1,5 +1,8 @@
 {
-  "nav": { "skip": "Skip to content", "portfolio": "Portfolio" },
+  "nav": {
+    "skip": "Skip to content",
+    "portfolio": "Portfolio"
+  },
   "portfolio": {
     "title": "Portfolio",
     "positions": "Positions",
@@ -38,6 +41,28 @@
     },
     "stale": "Stale data",
     "psd2Warning": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation.",
-    "empty": "No positions to show."
+    "empty": "No positions to show.",
+    "filters": {
+      "provider": "Provider",
+      "allProviders": "All providers",
+      "search": "Search by name or ISIN",
+      "submit": "Filter",
+      "clear": "Clear filters"
+    },
+    "tabs": {
+      "label": "Asset class",
+      "all": "All"
+    },
+    "sortBy": "Sort by {column}",
+    "noCash": "No cash accounts to show."
+  },
+  "assetClass": {
+    "cash": "Cash",
+    "equity": "Equity",
+    "fixed-income": "Fixed income",
+    "money-market": "Money market",
+    "real-estate": "Real estate",
+    "mixed": "Mixed",
+    "other": "Other"
   }
 }

@@ -1,5 +1,8 @@
 {
-  "nav": { "skip": "Saltar al contenido", "portfolio": "Cartera" },
+  "nav": {
+    "skip": "Saltar al contenido",
+    "portfolio": "Cartera"
+  },
   "portfolio": {
     "title": "Cartera",
     "positions": "Posiciones",
@@ -38,6 +41,28 @@
     },
     "stale": "Dato antiguo",
     "psd2Warning": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada.",
-    "empty": "No hay posiciones que mostrar."
+    "empty": "No hay posiciones que mostrar.",
+    "filters": {
+      "provider": "Entidad",
+      "allProviders": "Todas las entidades",
+      "search": "Buscar por nombre o ISIN",
+      "submit": "Filtrar",
+      "clear": "Quitar filtros"
+    },
+    "tabs": {
+      "label": "Clase de activo",
+      "all": "Todas"
+    },
+    "sortBy": "Ordenar por {column}",
+    "noCash": "No hay cuentas de efectivo que mostrar."
+  },
+  "assetClass": {
+    "cash": "Efectivo",
+    "equity": "Renta variable",
+    "fixed-income": "Renta fija",
+    "money-market": "Monetario",
+    "real-estate": "Inmobiliario",
+    "mixed": "Mixto",
+    "other": "Otros"
   }
 }
