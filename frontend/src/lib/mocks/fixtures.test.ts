@@ -56,3 +56,19 @@ describe("fixtures", () => {
     expect(keys(es).sort()).toEqual(keys(en).sort());
   });
 });
+
+describe("mock client filters", () => {
+  it("filters by provider, class and free text, and recomputes subtotals", async () => {
+    const { mockClient } = await import("./client");
+    const mi = await mockClient.getPositions({ provider: "myinvestor" });
+    expect(mi.total).toBe(2);
+    expect(mi.total_value.amount).toBe("1075340.41");
+    expect(
+      (await mockClient.getPositions({ asset_class: "equity" })).total,
+    ).toBe(4);
+    expect((await mockClient.getPositions({ q: "ISHARES" })).total).toBe(2);
+    expect((await mockClient.getPositions({ q: "compania" })).total).toBe(1);
+    const sorted = await mockClient.getPositions({ sort: "-value_eur" });
+    expect(sorted.items[0]?.instrument.name).toContain("Multiactivo");
+  });
+});
