@@ -3,12 +3,16 @@ import type {
   ConnectionList,
   GetAccountsData,
   GetPositionsData,
+  NotificationList,
   PositionPage,
+  Summary,
 } from "./generated";
 import { mockClient } from "@/lib/mocks/client";
 
 /** Everything the screens read from the backend; mock and HTTP implementations satisfy it. */
 export type ApiClient = {
+  getSummary(): Promise<Summary>;
+  getNotifications(): Promise<NotificationList>;
   getConnections(): Promise<ConnectionList>;
   getAccounts(
     query?: NonNullable<GetAccountsData["query"]>,

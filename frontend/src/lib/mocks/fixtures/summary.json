@@ -1,0 +1,143 @@
+{
+  "as_of": "2026-12-13T06:00:00Z",
+  "total_value": {
+    "amount": "1143619.64",
+    "currency": "EUR"
+  },
+  "cash_total": {
+    "amount": "33091.93",
+    "currency": "EUR"
+  },
+  "cash_weight": "0.0289",
+  "unrealized_gain": {
+    "amount": {
+      "amount": "200111.70",
+      "currency": "EUR"
+    },
+    "percent": "0.2198"
+  },
+  "change_ytd": {
+    "amount": {
+      "amount": "48210.35",
+      "currency": "EUR"
+    },
+    "percent": "0.0480"
+  },
+  "allocation": [
+    {
+      "asset_class": "cash",
+      "value": {
+        "amount": "33091.93",
+        "currency": "EUR"
+      },
+      "weight": "0.0289"
+    },
+    {
+      "asset_class": "equity",
+      "value": {
+        "amount": "27999.30",
+        "currency": "EUR"
+      },
+      "weight": "0.0245"
+    },
+    {
+      "asset_class": "mixed",
+      "value": {
+        "amount": "1024285.30",
+        "currency": "EUR"
+      },
+      "weight": "0.8957"
+    },
+    {
+      "asset_class": "money-market",
+      "value": {
+        "amount": "51055.11",
+        "currency": "EUR"
+      },
+      "weight": "0.0446"
+    },
+    {
+      "asset_class": "fixed-income",
+      "value": {
+        "amount": "7188.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0063"
+    }
+  ],
+  "by_provider": [
+    {
+      "provider_id": "trading-212",
+      "value": {
+        "amount": "15508.70",
+        "currency": "EUR"
+      },
+      "weight": "0.0136"
+    },
+    {
+      "provider_id": "trade-republic",
+      "value": {
+        "amount": "17141.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0150"
+    },
+    {
+      "provider_id": "myinvestor",
+      "value": {
+        "amount": "1093591.16",
+        "currency": "EUR"
+      },
+      "weight": "0.9563"
+    },
+    {
+      "provider_id": "revolut",
+      "value": {
+        "amount": "7648.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0067"
+    },
+    {
+      "provider_id": "bbva",
+      "value": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "weight": "0.0000"
+    },
+    {
+      "provider_id": "santander",
+      "value": {
+        "amount": "7420.18",
+        "currency": "EUR"
+      },
+      "weight": "0.0065"
+    },
+    {
+      "provider_id": "abanca",
+      "value": {
+        "amount": "2310.60",
+        "currency": "EUR"
+      },
+      "weight": "0.0020"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "needs-reauth",
+      "provider_id": "trade-republic",
+      "as_of": "2026-11-20T06:00:00Z"
+    },
+    {
+      "code": "stale-data",
+      "provider_id": "revolut",
+      "as_of": "2026-12-01T10:00:00Z"
+    },
+    {
+      "code": "error",
+      "provider_id": "bbva",
+      "as_of": "2026-12-05T08:00:00Z"
+    }
+  ]
+}

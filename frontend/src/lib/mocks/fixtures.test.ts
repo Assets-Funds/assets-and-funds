@@ -39,6 +39,37 @@ describe("fixtures", () => {
     }
   });
 
+  it("make the summary match positions and accounts", () => {
+    const { summary, positions, accounts } = fixtures;
+    const cash = accounts.items.reduce(
+      (s, a) => s + cents(a.balance_eur.amount),
+      0n,
+    );
+    expect(cents(summary.cash_total.amount)).toBe(cash);
+    expect(cents(summary.total_value.amount)).toBe(
+      cash + cents(positions.total_value.amount),
+    );
+    for (const group of [summary.allocation, summary.by_provider]) {
+      expect(group.reduce((s, x) => s + cents(x.value.amount), 0n)).toBe(
+        cents(summary.total_value.amount),
+      );
+    }
+    for (const w of summary.warnings)
+      expect(providers).toContain(w.provider_id);
+  });
+
+  it("cover consent-expiring and needs-reauth notifications", () => {
+    const codes = fixtures.notifications.items.map((n) => n.code);
+    expect(codes).toContain("consent-expiring");
+    expect(codes).toContain("needs-reauth");
+    const consent = fixtures.notifications.items.find(
+      (n) => n.code === "consent-expiring",
+    );
+    expect(consent?.params.expires_at).toBeDefined();
+    for (const n of fixtures.notifications.items)
+      if (n.provider_id) expect(providers).toContain(n.provider_id);
+  });
+
   it("include a stale psd2 balance case", () => {
     const psd2 = fixtures.accounts.items.filter(
       (a) => a.source.channel === "psd2",

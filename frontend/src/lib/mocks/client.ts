@@ -3,17 +3,23 @@ import type { Account, Position } from "@/lib/api/generated";
 import {
   zAccountList,
   zConnectionList,
+  zNotificationList,
   zPositionPage,
+  zSummary,
 } from "@/lib/api/generated/zod.gen";
 import accounts from "./fixtures/accounts.json";
 import connections from "./fixtures/connections.json";
+import notifications from "./fixtures/notifications.json";
 import positions from "./fixtures/positions.json";
+import summary from "./fixtures/summary.json";
 
 /** Fixtures validated against the generated schemas, as the real client's responses will be. */
 export const fixtures = {
   connections: zConnectionList.parse(connections),
   accounts: zAccountList.parse(accounts),
   positions: zPositionPage.parse(positions),
+  summary: zSummary.parse(summary),
+  notifications: zNotificationList.parse(notifications),
 } as const;
 
 const toCents = (amount: string): bigint => BigInt(amount.replace(".", "")); // fixtures always have 2 decimals
@@ -75,6 +81,8 @@ const accountKey = (a: Account, field: string): string | number | undefined => {
 
 // shortcut: the mock answers one page (page_size is ignored); the fixtures are small. Upgrade when they grow.
 export const mockClient: ApiClient = {
+  getSummary: async () => fixtures.summary,
+  getNotifications: async () => fixtures.notifications,
   getConnections: async () => fixtures.connections,
 
   getAccounts: async (query = {}) => {
