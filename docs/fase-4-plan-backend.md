@@ -140,6 +140,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Hace:** servicio `import` (detección de formato, validación, deduplicación, referencia al fichero), CSV de Trade Republic, extracto de Revolut, posición global de BBVA, Santander y Abanca según los ficheros disponibles, entrada manual, y precios y valores liquidativos por ISIN.
 - **Commits:** `feat(import): add idempotent file pipeline` · `feat(reference): load daily prices by isin` · un `feat(<provider>): parse …` por formato · `feat(cli): add manual position entry`
 - **Terminado cuando:** importar dos veces el mismo fichero no cambia nada, un fichero con una columna inesperada se rechaza entero con un error claro, y las posiciones reconstruidas coinciden con la app.
+- **Avance (2026-12-13):** hecho el servicio `import` (formatos genéricos `aaf-positions` y `aaf-cash`, rechazo del fichero entero con línea y columna, idempotencia por hash, `--dry-run`) y la entrada manual. El fichero original se guarda en PostgreSQL (`import_file.content`) y no en disco: sin volumen que permisionar y una sola copia de seguridad. Faltan los formatos de Trade Republic, Revolut y bancos (necesitan ficheros reales) y los precios por ISIN (necesitan decidir proveedor).
 
 ### H5 — PSD2 con Enable Banking (L)
 - **Hace:** consentimiento desde la CLI y callback; saldos y movimientos de BBVA, Santander, Abanca, MyInvestor, Revolut y Trade Republic ⚠️ (según cobertura); normalización por banco; sustitución de pendientes por contabilizados; avisos de caducidad; `/movements` y `/notifications`.
