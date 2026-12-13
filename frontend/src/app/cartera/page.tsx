@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import type { Connection, Source } from "@/lib/api/generated";
 import { getApiClient } from "@/lib/api/client";
+import { getPrivacy } from "@/lib/preferences";
 import {
   formatDateTime,
   formatQuantity,
@@ -111,6 +112,7 @@ export default async function CarteraPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<React.JSX.Element> {
   const query = parseCarteraQuery(await searchParams);
+  const hidden = await getPrivacy();
   const [t, ta, locale, api] = [
     await getTranslations("portfolio"),
     await getTranslations("assetClass"),
@@ -214,7 +216,11 @@ export default async function CarteraPage({
           </CardTitle>
           <p className="text-muted-foreground text-sm">
             {t("positionsTotal")}:{" "}
-            <Amount value={positions.total_value} locale={locale} />
+            <Amount
+              value={positions.total_value}
+              locale={locale}
+              hidden={hidden}
+            />
           </p>
         </CardHeader>
         <CardContent className="overflow-x-auto">
@@ -296,19 +302,27 @@ export default async function CarteraPage({
                     {names.get(p.provider_id) ?? p.provider_id}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatQuantity(p.quantity, locale)}
+                    {hidden ? "••••" : formatQuantity(p.quantity, locale)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Amount value={p.price} locale={locale} />
+                    <Amount value={p.price} locale={locale} hidden={hidden} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Amount value={p.value_eur} locale={locale} />
+                    <Amount
+                      value={p.value_eur}
+                      locale={locale}
+                      hidden={hidden}
+                    />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatPercent(p.weight, locale)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Delta gain={p.unrealized_gain} locale={locale} />
+                    <Delta
+                      gain={p.unrealized_gain}
+                      locale={locale}
+                      hidden={hidden}
+                    />
                   </TableCell>
                   <TableCell>
                     <SourceCell
@@ -369,10 +383,14 @@ export default async function CarteraPage({
                     {names.get(a.provider_id) ?? a.provider_id}
                   </TableCell>
                   <TableCell className="text-right whitespace-normal">
-                    <Amount value={a.balance} locale={locale} />
+                    <Amount value={a.balance} locale={locale} hidden={hidden} />
                     {a.balance.currency !== a.balance_eur.currency && (
                       <span className="text-muted-foreground block">
-                        <Amount value={a.balance_eur} locale={locale} />
+                        <Amount
+                          value={a.balance_eur}
+                          locale={locale}
+                          hidden={hidden}
+                        />
                       </span>
                     )}
                     {a.source.channel === "psd2" && (
