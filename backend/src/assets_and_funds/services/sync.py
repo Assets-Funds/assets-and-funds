@@ -16,7 +16,7 @@ from assets_and_funds.exceptions import (
 )
 from assets_and_funds.models import Connection, SyncRun
 from assets_and_funds.repositories.portfolio import PortfolioRepository
-from assets_and_funds.telemetry import logged
+from assets_and_funds.telemetry import get_logger, logged
 from assets_and_funds.vault import SecretBox
 
 Outcome = Literal["ok", "skipped", "locked", "failed"]
@@ -56,6 +56,8 @@ async def sync_connection(
             positions = await adapter.get_positions(credentials)
         except (ReauthRequired, ProviderUnavailable, ParseError, SecretsError) as exc:
             status, reason = _FAILURES[type(exc)]
+            # Our own messages carry the path and status code, never credentials or payloads.
+            get_logger().warning(f"Read failed ({type(exc).__name__}): {exc}")
             connection.status, connection.reason = status, reason
             run.status, run.error_code, run.finished_at = "failed", reason, now
             return "failed"

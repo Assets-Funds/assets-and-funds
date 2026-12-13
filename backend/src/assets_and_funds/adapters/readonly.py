@@ -83,7 +83,7 @@ class ReadOnlyClient:
                 response = None
             if response is not None:
                 if response.status_code in (401, 403):
-                    raise ReauthRequired(f"{path} refused the credentials")
+                    raise ReauthRequired(f"{path} refused the credentials ({response.status_code})")
                 if response.status_code == httpx.codes.OK:
                     return response
                 if (
