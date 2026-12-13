@@ -9,9 +9,20 @@ bun run test       # Vitest
 bun run lint && bun run format:check && bun run typecheck
 ```
 
+## Datos: mock o backend real
+
+La variable de servidor `API_MODE` elige el cliente (`mock` por defecto). Todas las peticiones salen del servidor de Next.js, así que no hace falta CORS y las respuestas no se cachean.
+
+```bash
+API_MODE=http bun run dev                      # backend en http://localhost:8000
+API_MODE=http API_BASE_URL=http://host:8000 bun run dev
+```
+
+Cada respuesta se valida con los esquemas Zod generados. Si el backend no responde, devuelve `application/problem+json` o contesta algo que no cumple el contrato, la pantalla muestra un aviso con su causa y el resto de la interfaz sigue funcionando. Con `API_MODE=mock`, la cookie `scenario=down` simula un backend caído.
+
 ## Estado
 
-Hitos 0 y 3 del plan, el marco del hito 2 (barra lateral, cabecera, idioma, tema y modo privacidad) y la pantalla **Cartera** (`/cartera`) con filtros, pestañas por clase, búsqueda y orden por URL. Los saldos de canal `psd2` muestran la hora de su última lectura y un aviso de que pueden diferir del banco.
+Hitos 0 y 3 del plan, el cliente HTTP del hito 8 (lectura), el marco del hito 2 (barra lateral, cabecera, idioma, tema y modo privacidad) y la pantalla **Cartera** (`/cartera`) con filtros, pestañas por clase, búsqueda y orden por URL. Los saldos de canal `psd2` muestran la hora de su última lectura y un aviso de que pueden diferir del banco.
 
 Con el modo privacidad activo el HTML llega sin importes ni cantidades (cookie `privacy`). El idioma va en la cookie `locale` y el tema lo guarda `next-themes`.
 
