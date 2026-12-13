@@ -1,0 +1,191 @@
+"""PSD2 through Enable Banking: signed requests and the consent flow (fase 4, H5).
+
+The consent flow needs two ``POST`` calls (``/auth`` and ``/sessions``). They do not touch the
+bank account: they only ask the user, in the bank's own page, to allow *reading*. They live in
+``ConsentClient`` apart from ``ReadOnlyClient``, which keeps having no way to write.
+"""
+
+import base64
+import json
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+import httpx
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
+
+from assets_and_funds.exceptions import (
+    ParseError,
+    ProviderUnavailable,
+    ReauthRequired,
+    SecretsError,
+)
+
+BASE_URL = "https://api.enablebanking.com"
+JWT_TTL = 3600  # the provider accepts up to 24 hours
+CONSENT_PATHS = ("/auth", "/sessions", "/aspsps")
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def make_jwt(app_id: str, pem: bytes, now: datetime) -> str:
+    """Sign the token every request carries: RS256, ``kid`` is the application id.
+
+    Raises:
+        SecretsError: If ``pem`` is not an RSA private key.
+    """
+    try:
+        key = serialization.load_pem_private_key(pem, password=None)
+    except ValueError, TypeError:
+        raise SecretsError("the private key is not a valid PEM") from None
+    if not isinstance(key, RSAPrivateKey):
+        raise SecretsError("the private key must be RSA")
+    issued = int(now.timestamp())
+    parts = (
+        {"typ": "JWT", "alg": "RS256", "kid": app_id},
+        {"iss": "enablebanking.com", "aud": "api.enablebanking.com", "iat": issued,
+         "exp": issued + JWT_TTL},
+    )  # fmt: skip
+    signing = ".".join(_b64(json.dumps(p, separators=(",", ":")).encode()) for p in parts)
+    signature = key.sign(signing.encode(), padding.PKCS1v15(), hashes.SHA256())
+    return f"{signing}.{_b64(signature)}"
+
+
+@dataclass(frozen=True)
+class Linked:
+    """A consent that was granted: what to store, and when it ends."""
+
+    session_id: str
+    accounts: list[dict[str, str]]
+    expires_at: datetime
+
+
+def code_from_redirect(url: str, state: str) -> str:
+    """Take the authorization code out of the URL the bank redirected to.
+
+    Raises:
+        ParseError: If the bank reported an error, the ``state`` differs or there is no code.
+    """
+    query = {k: v[0] for k, v in parse_qs(urlparse(url.strip()).query).items()}
+    if "error" in query:
+        raise ParseError(f"the bank refused: {query.get('error_description', query['error'])}")
+    if not secrets.compare_digest(query.get("state", ""), state):
+        raise ParseError("the state does not match: paste the URL of this same attempt")
+    if "code" not in query:
+        raise ParseError("the URL has no code")
+    return query["code"]
+
+
+class ConsentClient:
+    """Asks the user for a read-only consent. It can only reach ``CONSENT_PATHS``."""
+
+    def __init__(
+        self,
+        token: str,
+        base_url: str = BASE_URL,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        """Create the client. ``transport`` replaces the network in tests."""
+        self._http = httpx.AsyncClient(
+            base_url=base_url,
+            headers={"Authorization": f"Bearer {token}"},
+            transport=transport,
+            timeout=15.0,
+        )
+
+    async def _call(self, method: str, path: str, **kwargs: Any) -> Any:  # noqa: ANN401
+        assert path in CONSENT_PATHS  # noqa: S101 - a programming error, not an input
+        try:
+            response = await self._http.request(method, path, **kwargs)
+        except httpx.TransportError:
+            raise ProviderUnavailable(f"{path} did not answer") from None
+        if response.status_code in (401, 403):
+            raise ReauthRequired(f"{path} refused the application ({response.status_code})")
+        if response.status_code != httpx.codes.OK:
+            raise ProviderUnavailable(f"{path} answered {response.status_code}")
+        return response.json()
+
+    async def banks(self, country: str) -> dict[str, int]:
+        """Return the banks of ``country`` with their maximum consent in seconds."""
+        data = await self._call("GET", "/aspsps", params={"country": country})
+        try:
+            return {b["name"]: int(b["maximum_consent_validity"]) for b in data["aspsps"]}
+        except KeyError, TypeError, ValueError:
+            raise ParseError("the bank list changed format") from None
+
+    async def start(  # noqa: PLR0913
+        self, bank: str, country: str, redirect_url: str, state: str, valid_until: datetime
+    ) -> str:
+        """Ask for a consent and return the bank's page where the user grants it."""
+        data = await self._call(
+            "POST",
+            "/auth",
+            json={
+                "access": {"valid_until": valid_until.isoformat()},
+                "aspsp": {"name": bank, "country": country},
+                "state": state,
+                "redirect_url": redirect_url,
+                "psu_type": "personal",
+            },
+        )
+        try:
+            return str(data["url"])
+        except KeyError, TypeError:
+            raise ParseError("the authorization answer changed format") from None
+
+    async def finish(self, code: str) -> tuple[str, list[dict[str, str]]]:
+        """Turn the code into a session: its id and the accounts it can read."""
+        data = await self._call("POST", "/sessions", json={"code": code})
+        try:
+            accounts = [
+                {"uid": a["uid"], "name": a.get("name") or "Account"} for a in data["accounts"]
+            ]
+            return str(data["session_id"]), accounts
+        except KeyError, TypeError:
+            raise ParseError("the session answer changed format") from None
+
+    async def aclose(self) -> None:
+        """Close the connection pool."""
+        await self._http.aclose()
+
+
+async def link(  # noqa: PLR0913
+    client: ConsentClient,
+    bank: str,
+    country: str,
+    redirect_url: str,
+    now: datetime,
+    ask: Callable[[str], str],
+    days: int | None = None,
+) -> Linked:
+    """Run the consent: show the bank's page, read the pasted redirect, open the session.
+
+    Args:
+        client: Signed client of the application.
+        bank: The bank's exact name for ``country``.
+        country: Two-letter country code.
+        redirect_url: One of the URLs allowed for the application.
+        now: Current time.
+        ask: Shows the bank's URL and returns the URL the user was redirected to.
+        days: Consent length; defaults to, and never exceeds, the bank's maximum.
+
+    Raises:
+        ParseError: If the bank is unknown for ``country`` or the redirect is wrong.
+    """
+    banks = await client.banks(country)
+    if bank not in banks:
+        raise ParseError(f"{bank!r} is not offered in {country}; try: {', '.join(sorted(banks))}")
+    seconds = min(banks[bank], days * 86400) if days else banks[bank]
+    expires_at = now + timedelta(seconds=seconds)
+    state = secrets.token_urlsafe(24)
+    page = await client.start(bank, country, redirect_url, state, expires_at)
+    code = code_from_redirect(ask(page), state)
+    session_id, accounts = await client.finish(code)
+    return Linked(session_id, accounts, expires_at)

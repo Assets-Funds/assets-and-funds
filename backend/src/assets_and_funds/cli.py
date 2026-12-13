@@ -11,6 +11,7 @@ import typer
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from assets_and_funds.adapters import psd2
 from assets_and_funds.adapters.registry import default_registry
 from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
@@ -36,6 +37,8 @@ accounts_app = typer.Typer(no_args_is_help=True, help="Manual cash balances.")
 app.add_typer(secrets_app, name="secrets")
 app.add_typer(positions_app, name="positions")
 app.add_typer(accounts_app, name="accounts")
+psd2_app = typer.Typer(no_args_is_help=True, help="Bank accounts through PSD2.")
+app.add_typer(psd2_app, name="psd2")
 prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
 app.add_typer(prices_app, name="prices")
 
@@ -331,3 +334,76 @@ def prices_refresh() -> None:
             await engine.dispose()
 
     typer.echo(f"{asyncio.run(go())} positions repriced")
+
+
+AppId = Annotated[str, typer.Option(help="The Enable Banking application id.")]
+KeyFile = Annotated[Path, typer.Option(help="The application's private key (PEM).")]
+
+
+@psd2_app.command("banks")
+def psd2_banks(app_id: AppId, key_file: KeyFile, country: str = "ES") -> None:
+    """List the banks of a country with the exact names that ``link`` expects."""
+
+    async def go() -> dict[str, int]:
+        client = psd2.ConsentClient(psd2.make_jwt(app_id, key_file.read_bytes(), datetime.now(UTC)))
+        try:
+            return await client.banks(country)
+        finally:
+            await client.aclose()
+
+    try:
+        banks = asyncio.run(go())
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo("\n".join(f"{name}  ({secs // 86400} days)" for name, secs in sorted(banks.items())))
+
+
+@psd2_app.command("link")
+def psd2_link(  # noqa: PLR0913
+    provider_id: str,
+    bank: Annotated[str, typer.Option(help="The bank's exact name, as `psd2 banks` shows it.")],
+    app_id: AppId,
+    key_file: KeyFile,
+    redirect_url: Annotated[str, typer.Option(help="One of the URLs allowed for the application.")],
+    country: str = "ES",
+    days: Annotated[int | None, typer.Option(help="Consent length; the bank's maximum.")] = None,
+) -> None:
+    """Grant read access to one bank. Open the printed page, then paste the URL you land on."""
+    pem = key_file.read_bytes()
+    now = datetime.now(UTC)
+
+    def ask(page: str) -> str:
+        typer.echo(f"Open this page, sign in to the bank and allow access:\n\n{page}\n")
+        return str(typer.prompt("Paste the full URL you were redirected to"))
+
+    async def go() -> psd2.Linked:
+        client = psd2.ConsentClient(psd2.make_jwt(app_id, pem, now))
+        try:
+            return await psd2.link(client, bank, country, redirect_url, now, ask, days)
+        finally:
+            await client.aclose()
+
+    async def store(repo: ConnectionRepository, linked: psd2.Linked) -> str:
+        secret = {
+            "app_id": app_id,
+            "private_key": pem.decode(),
+            "session_id": linked.session_id,
+            "accounts": json.dumps(linked.accounts),
+        }
+        box = load_box(get_settings())
+        connection = await repo.add(
+            provider_id, provider_id, "psd2", box.seal({k: SecretStr(v) for k, v in secret.items()})
+        )
+        connection.consent_expires_at = linked.expires_at
+        return str(connection.id)
+
+    try:
+        linked = asyncio.run(go())
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    connection_id = _run(lambda repo: store(repo, linked))
+    typer.echo(f"linked {len(linked.accounts)} account(s) until {linked.expires_at:%Y-%m-%d}")
+    typer.echo(f"connection {connection_id}")
+    typer.echo("If this bank was entered by hand, run `aaf connections disable` on that one.")
