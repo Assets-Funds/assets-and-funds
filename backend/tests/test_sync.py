@@ -147,3 +147,33 @@ async def test_sync_command_reads_one_connection(monkeypatch: pytest.MonkeyPatch
     result = await asyncio.to_thread(CliRunner().invoke, cli.app, ["sync", "--connection", cid])
     assert result.exit_code == 0, result.output
     assert f"{cid}  ok" in result.output
+
+
+@pytest.mark.usefixtures("database")
+async def test_daily_cycle_skips_file_connections_and_reprices_them() -> None:
+    from assets_and_funds.imports.service import import_file
+    from assets_and_funds.reference.prices import Quote
+    from assets_and_funds.repositories.prices import PriceRepository
+
+    engine, _, registry, _ = await setup()
+    csv = (
+        "isin,symbol,name,kind,asset_class,currency,quantity,market_value,unrealized_gain,value_date\n"
+        "IE000N4ZYX28,,Fund,fund,equity,EUR,10,100,0,2026-12-10\n"
+    )
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        file_id = c.id
+        await import_file(session, c.id, "p.csv", csv.encode(), NOW)
+        await PriceRepository(session).set_source("IE000N4ZYX28", "FUND.F")
+
+    async def prices(symbols: list[str]) -> dict[str, Quote]:
+        return {"FUND.F": Quote("FUND.F", "EUR", date(2026, 12, 11), Decimal("12.5"))}
+
+    out = await run_daily(engine, registry, lambda: BOX, NOW, no_rates, prices)
+    assert out[file_id] == "skipped"  # no adapter exists and a read would wipe the file's data
+    async with AsyncSession(engine) as session:
+        [p] = (
+            await session.scalars(select(Position).where(Position.connection_id == file_id))
+        ).all()
+        assert (p.price, p.price_date.date()) == (Decimal("12.5"), date(2026, 12, 11))
+    await engine.dispose()

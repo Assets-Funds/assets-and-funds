@@ -93,6 +93,15 @@ class Instrument(Base):
     currency: Mapped[str] = mapped_column(String(3))
 
 
+class PriceSource(Base):
+    """Which Yahoo symbol prices an ISIN: the search cannot pick the right listing by itself."""
+
+    __tablename__ = "price_source"
+
+    isin: Mapped[str] = mapped_column(String(12), primary_key=True)
+    symbol: Mapped[str]
+
+
 class ImportFile(Base):
     """A file imported by hand. The hash makes importing it twice a no-op."""
 

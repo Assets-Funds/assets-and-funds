@@ -91,6 +91,18 @@ docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <
 
 Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna no es válida, se rechaza el fichero entero y el error indica la línea y la columna. Un fichero de posiciones sustituye todas las posiciones de la conexión; uno de efectivo actualiza las cuentas que nombra. Formatos genéricos de v1: `aaf-positions` (`isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date`) `aaf-valued` (como lo muestran las apps, con valor y plusvalía en vez de precios: `isin,symbol,name,kind,asset_class,currency,quantity,market_value,unrealized_gain,value_date`; precio = valor/cantidad y coste medio = (valor − plusvalía)/cantidad) y `aaf-cash` (`account,name,currency,balance,balance_date`). El fichero original se guarda en la base de datos.
 
+### Precios diarios por ISIN
+
+Las posiciones de ficheros y de entrada manual se revalorizan solas cada día con el último cierre de Yahoo Finance (gratuito y no oficial: puede cambiar o negarse sin aviso). Cada ISIN necesita su símbolo, que se elige una vez porque el buscador no sabe cuál es la cotización correcta (para Nvidia devuelve la de EE. UU. en dólares, y la de MyInvestor es la de Xetra en euros):
+
+```bash
+docker compose exec backend aaf prices find IE000N4ZYX28            # lista cotizaciones con precio y divisa
+docker compose exec backend aaf prices map IE000N4ZYX28 0P0001XF42.F  # fija la elegida
+docker compose exec backend aaf prices refresh                       # reprecia ahora
+```
+
+Elige la cotización cuya divisa coincide con la de tu posición: si no coincide, el precio se ignora. El precio de Yahoo sustituye al del fichero; las cantidades y el coste medio no cambian.
+
 Entrada manual (inmuebles, cuentas sin acceso, un valor puntual), en una conexión de canal `manual`:
 
 ```bash

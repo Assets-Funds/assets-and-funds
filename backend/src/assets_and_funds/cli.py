@@ -18,9 +18,11 @@ from assets_and_funds.exceptions import AafError
 from assets_and_funds.imports.manual import set_account, set_position
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
+from assets_and_funds.reference import prices as yahoo
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.common import Channel
-from assets_and_funds.services.daily import load_ecb_rates, run_daily
+from assets_and_funds.services.daily import load_ecb_rates, refresh_prices, run_daily
 from assets_and_funds.vault import generate_key, load_box
 
 app = typer.Typer(no_args_is_help=True, help="Assets & Funds administration.")
@@ -34,6 +36,8 @@ accounts_app = typer.Typer(no_args_is_help=True, help="Manual cash balances.")
 app.add_typer(secrets_app, name="secrets")
 app.add_typer(positions_app, name="positions")
 app.add_typer(accounts_app, name="accounts")
+prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
+app.add_typer(prices_app, name="prices")
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
@@ -259,3 +263,71 @@ def disable(connection_id: str) -> None:
         connection.enabled, connection.secret = False, None
 
     _run(action)
+
+
+@prices_app.command("find")
+def prices_find(isin: str) -> None:
+    """List the listings for an ISIN with their last price, to choose which one to map."""
+
+    async def go() -> list[str]:
+        api = yahoo.client()
+        try:
+            lines = []
+            for c in await yahoo.search(api, isin):
+                priced = yahoo.client([c.symbol])
+                try:
+                    q = await yahoo.fetch_quote(priced, c.symbol)
+                    lines.append(
+                        f"{c.symbol}  {c.exchange}  {q.price} {q.currency}  {q.day}  {c.name}"
+                    )
+                except AafError:
+                    lines.append(f"{c.symbol}  {c.exchange}  no price  {c.name}")
+                finally:
+                    await priced.aclose()
+            return lines
+        finally:
+            await api.aclose()
+
+    try:
+        lines = asyncio.run(go())
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo("\n".join(lines) or "no listings")
+
+
+@prices_app.command("map")
+def prices_map(isin: str, symbol: str) -> None:
+    """Price an ISIN with a Yahoo symbol; it must answer a price now."""
+
+    async def probe() -> yahoo.Quote:
+        api = yahoo.client([symbol])
+        try:
+            return await yahoo.fetch_quote(api, symbol)
+        finally:
+            await api.aclose()
+
+    async def store(repo: ConnectionRepository) -> None:
+        await PriceRepository(repo.session).set_source(isin, symbol)
+
+    try:
+        quote = asyncio.run(probe())
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+    _run(store)
+    typer.echo(f"mapped: {symbol} {quote.price} {quote.currency} on {quote.day}")
+
+
+@prices_app.command("refresh")
+def prices_refresh() -> None:
+    """Reprice the mapped positions now, without reading any connection."""
+
+    async def go() -> int:
+        engine = make_engine()
+        try:
+            return await refresh_prices(engine, yahoo.load_quotes)
+        finally:
+            await engine.dispose()
+
+    typer.echo(f"{asyncio.run(go())} positions repriced")
