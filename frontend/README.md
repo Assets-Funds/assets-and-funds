@@ -11,6 +11,8 @@ bun run lint && bun run format:check && bun run typecheck
 
 ## Estado
 
-Hito 0 (andamiaje) y 3 (cliente generado, fixtures y `ApiClient` con implementación mock) del plan, más la primera pantalla: **Cartera** en `/cartera` (posiciones y cuentas de efectivo). Los saldos de canal `psd2` muestran la hora de su última lectura y un aviso de que pueden diferir del banco.
+Hitos 0 y 3 del plan, el marco del hito 2 (barra lateral, cabecera, idioma, tema y modo privacidad) y la pantalla **Cartera** (`/cartera`) con filtros, pestañas por clase, búsqueda y orden por URL. Los saldos de canal `psd2` muestran la hora de su última lectura y un aviso de que pueden diferir del banco.
+
+Con el modo privacidad activo el HTML llega sin importes ni cantidades (cookie `privacy`). El idioma va en la cookie `locale` y el tema lo guarda `next-themes`.
 
 `bun run generate` regenera `src/lib/api/generated/` desde `../backend/openapi.json`; hay que repetirlo cuando ese fichero cambie.
