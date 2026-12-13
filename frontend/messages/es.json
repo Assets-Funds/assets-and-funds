@@ -1,0 +1,43 @@
+{
+  "nav": { "skip": "Saltar al contenido", "portfolio": "Cartera" },
+  "portfolio": {
+    "title": "Cartera",
+    "positions": "Posiciones",
+    "positionsTotal": "Total de posiciones",
+    "cash": "Cuentas de efectivo",
+    "cols": {
+      "instrument": "Instrumento",
+      "provider": "Entidad",
+      "quantity": "Cantidad",
+      "price": "Precio",
+      "value": "Valor",
+      "weight": "Peso",
+      "gain": "Plusvalía latente",
+      "asOf": "Dato de",
+      "account": "Cuenta",
+      "balance": "Saldo",
+      "rate": "Interés"
+    },
+    "noIsin": "Sin ISIN",
+    "noSri": "Sin SRI",
+    "sri": "SRI {value}",
+    "rateConfigured": "{value} nominal",
+    "rateNone": "Sin remuneración",
+    "channel": {
+      "official-api": "API oficial",
+      "psd2": "PSD2",
+      "private-api": "API privada",
+      "file-import": "Fichero importado",
+      "manual": "Manual"
+    },
+    "status": {
+      "ok": "Conectada",
+      "needs-reauth": "Requiere reautenticación",
+      "degraded": "Datos degradados",
+      "error": "Error"
+    },
+    "stale": "Dato antiguo",
+    "psd2Warning": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada.",
+    "empty": "No hay posiciones que mostrar."
+  }
+}

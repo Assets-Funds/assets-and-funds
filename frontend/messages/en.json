@@ -1,0 +1,43 @@
+{
+  "nav": { "skip": "Skip to content", "portfolio": "Portfolio" },
+  "portfolio": {
+    "title": "Portfolio",
+    "positions": "Positions",
+    "positionsTotal": "Total positions",
+    "cash": "Cash accounts",
+    "cols": {
+      "instrument": "Instrument",
+      "provider": "Provider",
+      "quantity": "Quantity",
+      "price": "Price",
+      "value": "Value",
+      "weight": "Weight",
+      "gain": "Unrealised gain",
+      "asOf": "Data as of",
+      "account": "Account",
+      "balance": "Balance",
+      "rate": "Interest"
+    },
+    "noIsin": "No ISIN",
+    "noSri": "No SRI",
+    "sri": "SRI {value}",
+    "rateConfigured": "{value} nominal",
+    "rateNone": "No interest",
+    "channel": {
+      "official-api": "Official API",
+      "psd2": "PSD2",
+      "private-api": "Private API",
+      "file-import": "Imported file",
+      "manual": "Manual"
+    },
+    "status": {
+      "ok": "Connected",
+      "needs-reauth": "Needs re-authentication",
+      "degraded": "Degraded data",
+      "error": "Error"
+    },
+    "stale": "Stale data",
+    "psd2Warning": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation.",
+    "empty": "No positions to show."
+  }
+}
