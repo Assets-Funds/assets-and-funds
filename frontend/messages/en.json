@@ -52,7 +52,8 @@
       "all": "All"
     },
     "sortBy": "Sort by {column}",
-    "noCash": "No cash accounts to show."
+    "noCash": "No cash accounts to show.",
+    "opensNewTab": "opens in a new tab"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation."

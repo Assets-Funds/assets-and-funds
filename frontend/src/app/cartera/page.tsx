@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
+import { ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -305,7 +306,10 @@ export default async function CarteraPage({
                     </span>
                   </TableHead>
                   <TableCell>
-                    {names.get(p.provider_id) ?? p.provider_id}
+                    <ProviderMark
+                      providerId={p.provider_id}
+                      name={names.get(p.provider_id) ?? p.provider_id}
+                    />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {hidden ? "••••" : formatQuantity(p.quantity, locale)}
@@ -386,7 +390,10 @@ export default async function CarteraPage({
                     )}
                   </TableHead>
                   <TableCell>
-                    {names.get(a.provider_id) ?? a.provider_id}
+                    <ProviderMark
+                      providerId={a.provider_id}
+                      name={names.get(a.provider_id) ?? a.provider_id}
+                    />
                   </TableCell>
                   <TableCell className="text-right whitespace-normal">
                     <Amount value={a.balance} locale={locale} hidden={hidden} />

@@ -52,7 +52,8 @@
       "all": "Todas"
     },
     "sortBy": "Ordenar por {column}",
-    "noCash": "No hay cuentas de efectivo que mostrar."
+    "noCash": "No hay cuentas de efectivo que mostrar.",
+    "opensNewTab": "se abre en una pestaña nueva"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada."

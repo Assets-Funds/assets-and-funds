@@ -20,6 +20,10 @@ API_MODE=http API_BASE_URL=http://host:8000 bun run dev
 
 Cada respuesta se valida con los esquemas Zod generados. Si el backend no responde, devuelve `application/problem+json` o contesta algo que no cumple el contrato, la pantalla muestra un aviso con su causa y el resto de la interfaz sigue funcionando. Con `API_MODE=mock`, la cookie `scenario=down` simula un backend caído.
 
+## Logos de entidades
+
+Cada entidad se muestra con su logo si existe `public/providers/<id>.svg` (el `id` es el `provider_id` de la API, p. ej. `santander`) y, si no, con un monograma. El repositorio no incluye logos: son marcas registradas y hay que obtenerlos de la propia entidad. El enlace a su web está en `src/lib/providers.ts`.
+
 ## Estado
 
 Hitos 0 y 3 del plan, el cliente HTTP del hito 8 (lectura), el marco del hito 2 (barra lateral, cabecera, idioma, tema y modo privacidad) y la pantalla **Cartera** (`/cartera`) con filtros, pestañas por clase, búsqueda y orden por URL, y la pantalla **Operaciones** (`/operaciones?vista=ordenes|movimientos|retenciones|ganancias`) con filtros por entidad, fechas, estado y búsqueda, orden de movimientos y paginación de 25 filas, todo en la URL. **Búsqueda** (`/buscar?q=` y el botón o `⌘K` / `Ctrl+K` de la cabecera): como el backend no tiene endpoint de búsqueda, combina el filtro `q` de posiciones, órdenes, movimientos y documentos, y el de cuentas (el backend busca sin distinguir mayúsculas, pero distinguiendo acentos, en el nombre de la cuenta y el id de la entidad); agrupa los resultados con enlace a su pantalla. Los movimientos pendientes se distinguen y se explican; **Documentos** (`/documentos`) lista X-Ray de Morningstar, informes fiscales y extractos con filtro por tipo y entidad, orden y paginación en la URL, y sin enlace de descarga (el `GET /documents/{id}/file` del backend aún responde siempre 404); órdenes, retenciones y ganancias muestran un estado vacío propio mientras el backend no devuelva datos. Los saldos de canal `psd2` muestran la hora de su última lectura y un aviso de que pueden diferir del banco.
