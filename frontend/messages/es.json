@@ -274,5 +274,31 @@
     },
     "emptyFiltered": "No hay documentos con estos filtros.",
     "empty": "Todavía no hay documentos. Aparecerán aquí cuando importe un informe X-Ray, un informe fiscal o un extracto."
+  },
+  "search": {
+    "title": "Búsqueda",
+    "field": "Buscar",
+    "submit": "Buscar",
+    "prompt": "Escriba un nombre, un ISIN o parte de un concepto para buscar en posiciones, cuentas, órdenes, movimientos y documentos.",
+    "summary": "Resultados para «{q}»",
+    "empty": "No se ha encontrado nada para «{q}».",
+    "noIsin": "Sin ISIN",
+    "seeAll": "Ver todos en {group}",
+    "groups": {
+      "positions": "Posiciones",
+      "accounts": "Cuentas",
+      "orders": "Órdenes",
+      "movements": "Movimientos",
+      "documents": "Documentos"
+    },
+    "kind": {
+      "morningstar-xray": "X-Ray de Morningstar",
+      "tax-report": "Informe fiscal",
+      "statement": "Extracto"
+    },
+    "dialog": {
+      "open": "Buscar",
+      "close": "Cerrar"
+    }
   }
 }

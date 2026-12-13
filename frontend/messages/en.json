@@ -274,5 +274,31 @@
     },
     "emptyFiltered": "No documents with these filters.",
     "empty": "There are no documents yet. They will appear here once you import an X-Ray report, a tax report or a statement."
+  },
+  "search": {
+    "title": "Search",
+    "field": "Search",
+    "submit": "Search",
+    "prompt": "Type a name, an ISIN or part of a description to search positions, accounts, orders, movements and documents.",
+    "summary": "Results for “{q}”",
+    "empty": "Nothing found for “{q}”.",
+    "noIsin": "No ISIN",
+    "seeAll": "See all in {group}",
+    "groups": {
+      "positions": "Positions",
+      "accounts": "Accounts",
+      "orders": "Orders",
+      "movements": "Movements",
+      "documents": "Documents"
+    },
+    "kind": {
+      "morningstar-xray": "Morningstar X-Ray",
+      "tax-report": "Tax report",
+      "statement": "Statement"
+    },
+    "dialog": {
+      "open": "Search",
+      "close": "Close"
+    }
   }
 }
