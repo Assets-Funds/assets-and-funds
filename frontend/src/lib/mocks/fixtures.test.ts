@@ -208,3 +208,16 @@ describe("mock accounts search", () => {
     expect((await mockClient.getAccounts({ q: "zzzz" })).total).toBe(0);
   });
 });
+
+describe("mock cash remuneration", () => {
+  it("carries the rate of each cash account", async () => {
+    const { mockClient } = await import("./client");
+    const { items } = await mockClient.getAccounts();
+    const rate = (id: string): string | null | undefined =>
+      items.find((a) => a.id === id)?.interest_rate.effective;
+    expect(rate("san-corriente")).toBe("0.0000");
+    expect(rate("bbva-corriente")).toBe("0.0000");
+    expect(rate("mi-remunerada")).toBe("0.0030");
+    expect(rate("t212-cash")).toBe("0.0425");
+  });
+});

@@ -14,8 +14,8 @@
         "currency": "EUR"
       },
       "interest_rate": {
-        "configured": null,
-        "effective": null
+        "configured": "0.0425",
+        "effective": "0.0425"
       },
       "as_of": "2026-12-13T06:00:00Z",
       "source": {
@@ -60,8 +60,8 @@
         "currency": "EUR"
       },
       "interest_rate": {
-        "configured": "0.0275",
-        "effective": "0.0262"
+        "configured": "0.0030",
+        "effective": "0.0030"
       },
       "as_of": "2026-12-12T20:15:00Z",
       "source": {
@@ -106,8 +106,8 @@
         "currency": "EUR"
       },
       "interest_rate": {
-        "configured": null,
-        "effective": null
+        "configured": "0.0000",
+        "effective": "0.0000"
       },
       "as_of": "2026-12-05T08:00:00Z",
       "source": {
@@ -129,8 +129,8 @@
         "currency": "EUR"
       },
       "interest_rate": {
-        "configured": null,
-        "effective": null
+        "configured": "0.0000",
+        "effective": "0.0000"
       },
       "as_of": "2026-12-12T07:40:00Z",
       "source": {

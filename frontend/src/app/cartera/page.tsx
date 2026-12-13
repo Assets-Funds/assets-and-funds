@@ -411,16 +411,18 @@ export default async function CarteraPage({
                     {a.interest_rate.effective !== null
                       ? formatPercent(a.interest_rate.effective, locale)
                       : t("rateNone")}
-                    {a.interest_rate.configured !== null && (
-                      <span className="text-muted-foreground block">
-                        {t("rateConfigured", {
-                          value: formatPercent(
-                            a.interest_rate.configured,
-                            locale,
-                          ),
-                        })}
-                      </span>
-                    )}
+                    {a.interest_rate.configured !== null &&
+                      a.interest_rate.configured !==
+                        a.interest_rate.effective && (
+                        <span className="text-muted-foreground block">
+                          {t("rateConfigured", {
+                            value: formatPercent(
+                              a.interest_rate.configured,
+                              locale,
+                            ),
+                          })}
+                        </span>
+                      )}
                   </TableCell>
                   <TableCell>
                     <SourceCell
