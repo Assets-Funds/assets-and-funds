@@ -193,12 +193,13 @@ export const mockClient: ApiClient = {
   getConnections: async () => fixtures.connections,
 
   getAccounts: async (query = {}) => {
-    const q = query.q ? norm(query.q) : null;
+    // like the backend: case-insensitive, accent-sensitive, over the account name and the provider id
+    const q = query.q?.toLowerCase();
     const items = sortBy(
       fixtures.accounts.items.filter(
         (a) =>
           (!query.provider || a.provider_id === query.provider) &&
-          (!q || norm(a.name).includes(q)),
+          (!q || `${a.name} ${a.provider_id}`.toLowerCase().includes(q)),
       ),
       query.sort,
       accountKey,

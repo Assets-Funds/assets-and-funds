@@ -199,3 +199,12 @@ describe("documents fixtures", () => {
     expect(asc.items[0]?.id).toBe("d-tax-2025");
   });
 });
+
+describe("mock accounts search", () => {
+  it("matches account name or provider id, case-insensitive and accent-sensitive, like the backend", async () => {
+    const { mockClient } = await import("./client");
+    expect((await mockClient.getAccounts({ q: "SANTANDER" })).total).toBe(1);
+    expect((await mockClient.getAccounts({ q: "trading-212" })).total).toBe(1);
+    expect((await mockClient.getAccounts({ q: "zzzz" })).total).toBe(0);
+  });
+});

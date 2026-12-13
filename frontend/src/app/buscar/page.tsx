@@ -116,7 +116,7 @@ export default async function BuscarPage({
   const result = await attempt(
     Promise.all([
       api.getPositions(page),
-      api.getAccounts(), // the real `/accounts` ignores `q`, so it is filtered below
+      api.getAccounts(page),
       api.getOrders(page),
       api.getMovements(page),
       api.getDocuments(page),
@@ -124,21 +124,11 @@ export default async function BuscarPage({
     ]),
   );
   if (!result.ok) return shell(<ApiErrorState error={result.error} />);
-  const [positions, allAccounts, orders, movements, documents, connections] =
+  const [positions, accounts, orders, movements, documents, connections] =
     result.data;
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
-  // shortcut: accounts are matched here, by account or provider name, until `/accounts` filters by `q`
-  const norm = (x: string): string =>
-    x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const needle = norm(q);
-  const accountItems = allAccounts.items.filter((a) =>
-    norm(`${a.name} ${names.get(a.provider_id) ?? a.provider_id}`).includes(
-      needle,
-    ),
-  );
-  const accounts = { items: accountItems, total: accountItems.length };
   const name = (id: string): string => names.get(id) ?? id;
   const enc = encodeURIComponent(q);
   const empty =
