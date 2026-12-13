@@ -29,34 +29,48 @@ class PortfolioRepository:
             account.balance, account.balance_as_of = b.balance, b.as_of
 
     async def save_positions(
-        self, connection_id: str, channel: str, reads: list[PositionRead]
+        self,
+        connection_id: str,
+        channel: str,
+        reads: list[PositionRead],
+        import_file_id: str | None = None,
     ) -> None:
         """Make the connection's positions equal ``reads``: upsert, and delete those gone."""
-        kept: list[str] = []
-        for r in reads:
-            instrument = await self._instrument(r)
-            position = await self._session.scalar(
-                select(Position).where(
-                    Position.connection_id == connection_id, Position.instrument_id == instrument.id
-                )
-            )
-            if position is None:
-                position = Position(connection_id=connection_id, instrument_id=instrument.id)
-                self._session.add(position)
-            position.quantity, position.average_cost, position.price = (
-                r.quantity, r.average_cost, r.price,
-            )  # fmt: skip
-            position.currency, position.price_date, position.as_of = (
-                r.currency, r.price_date, r.as_of,
-            )  # fmt: skip
-            position.source_channel = channel
-            await self._session.flush()
-            kept.append(position.id)
+        kept = [
+            await self.upsert_position(connection_id, channel, r, import_file_id) for r in reads
+        ]
         await self._session.execute(
             delete(Position).where(
                 Position.connection_id == connection_id, Position.id.not_in(kept)
             )
         )
+
+    async def upsert_position(
+        self,
+        connection_id: str,
+        channel: str,
+        r: PositionRead,
+        import_file_id: str | None = None,
+    ) -> str:
+        """Create or update one position and return its id; the others stay untouched."""
+        instrument = await self._instrument(r)
+        position = await self._session.scalar(
+            select(Position).where(
+                Position.connection_id == connection_id, Position.instrument_id == instrument.id
+            )
+        )
+        if position is None:
+            position = Position(connection_id=connection_id, instrument_id=instrument.id)
+            self._session.add(position)
+        position.quantity, position.average_cost, position.price = (
+            r.quantity, r.average_cost, r.price,
+        )  # fmt: skip
+        position.currency, position.price_date, position.as_of = (
+            r.currency, r.price_date, r.as_of,
+        )  # fmt: skip
+        position.source_channel, position.import_file_id = channel, import_file_id
+        await self._session.flush()
+        return position.id
 
     async def _instrument(self, r: PositionRead) -> Instrument:
         if r.isin:

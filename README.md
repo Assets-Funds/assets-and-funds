@@ -78,6 +78,19 @@ Al arrancar, y cada día a las 00:00 UTC, el backend descarga los tipos de cambi
 
 `change_ytd` es la variación del patrimonio desde el último snapshot del año anterior, **aportaciones incluidas**; no es rentabilidad.
 
+### Importar ficheros
+
+Los proveedores sin API (o cuando falla su canal) se alimentan con ficheros. Crea la conexión con canal `file-import` y deja el fichero en `data/inbox/` (carpeta ignorada por git, montada solo lectura):
+
+```bash
+mkdir -p data/inbox
+docker compose exec backend aaf connections add myinvestor --channel file-import
+docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <id> --dry-run
+docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <id>
+```
+
+Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna no es válida, se rechaza el fichero entero y el error indica la línea y la columna. Un fichero de posiciones sustituye todas las posiciones de la conexión; uno de efectivo actualiza las cuentas que nombra. Formatos genéricos de v1: `aaf-positions` (`isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date`) y `aaf-cash` (`account,name,currency,balance,balance_date`). El fichero original se guarda en la base de datos.
+
 ## Ejecutar el mock
 
 Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.

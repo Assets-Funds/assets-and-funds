@@ -10,6 +10,9 @@ services:
       AAF_DATABASE_URL: postgresql+asyncpg://aaf@db:5432/aaf
       AAF_DB_PASSWORD_FILE: /run/secrets/db_password
       AAF_MASTER_KEY_FILE: /run/secrets/master_key
+    volumes:
+      # The container cannot see the disk; files to import go in data/inbox (read-only).
+      - ./data/inbox:/data/inbox:ro
     secrets:
       - db_password
       - master_key

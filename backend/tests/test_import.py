@@ -1,0 +1,104 @@
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from assets_and_funds.db import make_engine
+from assets_and_funds.exceptions import ParseError
+from assets_and_funds.imports.formats import detect, read_rows
+from assets_and_funds.imports.service import ImportResult, import_file
+from assets_and_funds.models import Account, ImportFile, Position
+from assets_and_funds.repositories.connections import ConnectionRepository
+
+NOW = datetime(2026, 12, 13, 10, 0, tzinfo=UTC)
+POSITIONS = (
+    "isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date\n"
+    "IE00B4L5Y983,,World ETF,etf,equity,EUR,10.5,70.1234,78.9,2026-12-11\n"
+    ",MANUAL1,Private note,other,other,EUR,1,100,120,2026-12-11\n"
+)
+CASH = "account,name,currency,balance,balance_date\nES01,Cuenta,EUR,1500.25,2026-12-11\n"
+
+
+async def count(session: AsyncSession, table: type) -> int:
+    return await session.scalar(select(func.count()).select_from(table)) or 0
+
+
+async def run(content: str, channel: str = "file-import", dry_run: bool = False) -> ImportResult:
+    engine = make_engine()
+    try:
+        async with AsyncSession(engine) as session, session.begin():
+            c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", channel, None)
+            return await import_file(session, c.id, "f.csv", content.encode(), NOW, dry_run)
+    finally:
+        await engine.dispose()
+
+
+def test_header_with_an_unexpected_column_names_it() -> None:
+    header, _ = read_rows(POSITIONS.splitlines()[0] + ",extra\n")
+    with pytest.raises(ParseError, match=r"unexpected \['extra'\]"):
+        detect(header)
+
+
+@pytest.mark.usefixtures("database")
+async def test_import_twice_changes_nothing() -> None:
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        first = await import_file(session, c.id, "a.csv", POSITIONS.encode(), NOW)
+        again = await import_file(session, c.id, "copy.csv", POSITIONS.encode(), NOW)
+        assert (first.status, first.positions) == ("imported", 2)
+        assert again.status == "duplicate"
+        assert await count(session, ImportFile) == 1
+        assert await count(session, Position) == 2
+        position = (await session.scalars(select(Position).where(Position.quantity == 10))).first()
+        assert position is None
+        stored = await session.scalar(select(ImportFile.content))
+        assert stored == POSITIONS.encode()
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_one_bad_row_rejects_the_whole_file() -> None:
+    bad = POSITIONS + "XX,,Bad,etf,equity,EUR,not-a-number,1,1,2026-12-11\n"
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        with pytest.raises(ParseError, match="line 4: invalid value in column quantity"):
+            await import_file(session, c.id, "bad.csv", bad.encode(), NOW)
+        assert (await count(session, Position), await count(session, ImportFile)) == (0, 0)
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_dry_run_stores_nothing_and_cash_files_work() -> None:
+    result = await run(POSITIONS, dry_run=True)
+    assert (result.status, result.positions) == ("dry-run", 2)
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        await import_file(session, c.id, "cash.csv", CASH.encode(), NOW)
+        account = await session.scalar(select(Account))
+        assert account is not None
+        assert (account.balance, account.currency) == (Decimal("1500.25"), "EUR")
+        assert await count(session, ImportFile) == 1
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_a_new_positions_file_replaces_the_old_snapshot() -> None:
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        await import_file(session, c.id, "a.csv", POSITIONS.encode(), NOW)
+        newer = POSITIONS.splitlines()[0] + "\n" + POSITIONS.splitlines()[1] + "\n"
+        await import_file(session, c.id, "b.csv", newer.encode(), NOW)
+        assert await count(session, Position) == 1
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_api_connections_do_not_accept_files() -> None:
+    with pytest.raises(ParseError, match="not from files"):
+        await run(POSITIONS, channel="official-api")

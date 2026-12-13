@@ -102,6 +102,9 @@ class ImportFile(Base):
     connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
     filename: Mapped[str]
     sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    format_id: Mapped[str]
+    # The original bytes live here, not on disk: no volume to permission, one backup.
+    content: Mapped[bytes] = mapped_column(LargeBinary)
     imported_at: Mapped[datetime] = mapped_column(default=_now)
 
 

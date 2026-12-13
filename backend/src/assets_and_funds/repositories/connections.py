@@ -14,6 +14,11 @@ class ConnectionRepository:
         """Bind the repository to a session."""
         self._session = session
 
+    @property
+    def session(self) -> AsyncSession:
+        """The session the repository works in, for services that join several repositories."""
+        return self._session
+
     async def add(
         self, provider_id: str, provider_name: str, channel: str, secret: bytes | None
     ) -> Connection:

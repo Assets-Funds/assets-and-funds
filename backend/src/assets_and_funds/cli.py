@@ -15,6 +15,7 @@ from assets_and_funds.adapters.registry import default_registry
 from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import AafError
+from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.schemas.common import Channel
@@ -140,6 +141,26 @@ def sync(
     for connection_id, outcome in asyncio.run(go()).items():
         typer.echo(f"{connection_id}  {outcome}")
     # shortcut: a failed read exits 0; the state is in `connections list` and in /summary warnings.
+
+
+@app.command("import")
+def import_command(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    connection: Annotated[str, typer.Option(help="Connection id (channel file-import or manual).")],
+    dry_run: Annotated[bool, typer.Option(help="Validate and count, store nothing.")] = False,
+) -> None:
+    """Import a file into a connection; importing the same file twice changes nothing."""
+
+    async def action(repo: ConnectionRepository) -> str:
+        result = await import_file(
+            repo.session, connection, path.name, path.read_bytes(), datetime.now(UTC), dry_run
+        )
+        return (
+            f"{result.status}: format {result.format_id}, "
+            f"{result.positions} positions, {result.cash} accounts"
+        )
+
+    typer.echo(_run(action))
 
 
 @connections_app.command("list")

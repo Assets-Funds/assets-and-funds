@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.errors import ApiError
+from assets_and_funds.imports.formats import FORMATS
+from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.models import Snapshot
 from assets_and_funds.queries import HistoryFilters, ListFilters, PositionFilters
 from assets_and_funds.repositories.connections import ConnectionRepository
@@ -266,7 +268,11 @@ async def connections(session: AsyncSession, registry: Registry, f: ListFilters)
                 reason=c.reason,
                 last_success_at=c.last_success_at,
                 consent_expires_at=c.consent_expires_at,
-                file_formats=list(manifest.file_formats) if manifest else [],
+                file_formats=(
+                    [f.format_id for f in FORMATS]
+                    if c.channel in FILE_CHANNELS
+                    else (sorted(manifest.file_formats) if manifest else [])
+                ),
             )
         )
     return ConnectionList(items=items, page=f.page, page_size=f.page_size, total=len(rows))
