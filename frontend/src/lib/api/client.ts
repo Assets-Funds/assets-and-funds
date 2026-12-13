@@ -2,10 +2,18 @@ import type {
   AccountList,
   ConnectionList,
   GetAccountsData,
+  GetMovementsData,
+  GetOrdersData,
   GetPositionsData,
+  GetRealizedGainsData,
+  GetWithholdingsData,
+  MovementPage,
   NotificationList,
+  OrderPage,
   PositionPage,
+  RealizedGainPage,
   Summary,
+  WithholdingPage,
 } from "./generated";
 import { cookies } from "next/headers";
 import { ApiError } from "./errors";
@@ -23,6 +31,16 @@ export type ApiClient = {
   getPositions(
     query?: NonNullable<GetPositionsData["query"]>,
   ): Promise<PositionPage>;
+  getMovements(
+    query?: NonNullable<GetMovementsData["query"]>,
+  ): Promise<MovementPage>;
+  getOrders(query?: NonNullable<GetOrdersData["query"]>): Promise<OrderPage>;
+  getWithholdings(
+    query?: NonNullable<GetWithholdingsData["query"]>,
+  ): Promise<WithholdingPage>;
+  getRealizedGains(
+    query?: NonNullable<GetRealizedGainsData["query"]>,
+  ): Promise<RealizedGainPage>;
 };
 
 const down = (): Promise<never> =>
@@ -34,6 +52,10 @@ const downClient: ApiClient = {
   getConnections: down,
   getAccounts: down,
   getPositions: down,
+  getMovements: down,
+  getOrders: down,
+  getWithholdings: down,
+  getRealizedGains: down,
 };
 
 /**

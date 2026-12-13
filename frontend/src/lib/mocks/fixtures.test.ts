@@ -103,3 +103,72 @@ describe("mock client filters", () => {
     expect(sorted.items[0]?.instrument.name).toContain("Multiactivo");
   });
 });
+
+describe("operations fixtures", () => {
+  const { movements, orders, withholdings, realizedGains } = fixtures;
+  const accountIds = new Set(fixtures.accounts.items.map((a) => a.id));
+
+  it("reference known providers and accounts", () => {
+    for (const m of movements.items) {
+      expect(providers.has(m.provider_id)).toBe(true);
+      expect(accountIds.has(m.account_id)).toBe(true);
+    }
+    for (const x of [...orders.items, ...withholdings.items])
+      expect(providers.has(x.provider_id)).toBe(true);
+  });
+
+  it("cover booked and pending movements, an order in progress and an incomplete gain", () => {
+    expect(new Set(movements.items.map((m) => m.status))).toEqual(
+      new Set(["booked", "pending"]),
+    );
+    expect(orders.items.some((o) => o.status === "in-progress")).toBe(true);
+    expect(realizedGains.items.some((g) => g.incomplete)).toBe(true);
+  });
+
+  it("keep gains tied to their orders and lots", () => {
+    const ids = new Set(orders.items.map((o) => o.id));
+    for (const g of realizedGains.items) {
+      expect(ids.has(g.sell_order_id)).toBe(true);
+      const lots = g.lots.reduce(
+        (s, l) => s + cents(l.proceeds.amount) - cents(l.cost.amount),
+        0n,
+      );
+      expect(lots).toBe(cents(g.gain.amount));
+      for (const l of g.lots) expect(ids.has(l.buy_order_id)).toBe(true);
+    }
+    const total = realizedGains.items.reduce(
+      (s, g) => s + cents(g.gain.amount),
+      0n,
+    );
+    expect(total).toBe(
+      cents(realizedGains.totals_by_year[0]?.gain.amount ?? "0"),
+    );
+  });
+
+  it("keep yearly withholding totals equal to the rows", () => {
+    const sum = (f: (w: (typeof withholdings.items)[number]) => string) =>
+      withholdings.items.reduce((s, w) => s + cents(f(w)), 0n);
+    const y = withholdings.totals_by_year[0];
+    expect(sum((w) => w.gross.amount)).toBe(cents(y?.gross.amount ?? "0"));
+    expect(sum((w) => w.withheld.amount)).toBe(
+      cents(y?.withheld.amount ?? "0"),
+    );
+  });
+
+  it("filters, sorts and paginates movements in the mock", async () => {
+    const { mockClient } = await import("./client");
+    const all = await mockClient.getMovements();
+    expect(all.items[0]?.booking_date).toBe("2026-12-12");
+    const asc = await mockClient.getMovements({ sort: "amount" });
+    expect(asc.items[0]?.amount.amount).toBe("-500.00");
+    const p2 = await mockClient.getMovements({ page: 2, page_size: 6 });
+    expect(p2.items).toHaveLength(6);
+    expect(p2.total).toBe(all.total);
+    expect(
+      (await mockClient.getMovements({ from: "2026-12-01", to: "2026-12-07" }))
+        .total,
+    ).toBe(5);
+    expect((await mockClient.getMovements({ q: "NOMINA" })).total).toBe(2);
+    expect((await mockClient.getMovements({ kind: "interest" })).total).toBe(1);
+  });
+});

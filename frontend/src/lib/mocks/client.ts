@@ -3,15 +3,23 @@ import type { Account, Position } from "@/lib/api/generated";
 import {
   zAccountList,
   zConnectionList,
+  zMovementPage,
   zNotificationList,
+  zOrderPage,
   zPositionPage,
+  zRealizedGainPage,
   zSummary,
+  zWithholdingPage,
 } from "@/lib/api/generated/zod.gen";
 import accounts from "./fixtures/accounts.json";
 import connections from "./fixtures/connections.json";
+import movements from "./fixtures/movements.json";
 import notifications from "./fixtures/notifications.json";
+import orders from "./fixtures/orders.json";
 import positions from "./fixtures/positions.json";
+import realizedGains from "./fixtures/realized-gains.json";
 import summary from "./fixtures/summary.json";
+import withholdings from "./fixtures/withholdings.json";
 
 /** Fixtures validated against the generated schemas, as the real client's responses will be. */
 export const fixtures = {
@@ -20,6 +28,10 @@ export const fixtures = {
   positions: zPositionPage.parse(positions),
   summary: zSummary.parse(summary),
   notifications: zNotificationList.parse(notifications),
+  movements: zMovementPage.parse(movements),
+  orders: zOrderPage.parse(orders),
+  withholdings: zWithholdingPage.parse(withholdings),
+  realizedGains: zRealizedGainPage.parse(realizedGains),
 } as const;
 
 const toCents = (amount: string): bigint => BigInt(amount.replace(".", "")); // fixtures always have 2 decimals
@@ -75,8 +87,87 @@ const accountKey = (a: Account, field: string): string | number | undefined => {
   }
 };
 
-// shortcut: the mock answers one page (page_size is ignored); the fixtures are small. Upgrade when they grow.
+/** Slices one page out of an already filtered and sorted list, like the backend does. */
+function paginate<T>(
+  items: readonly T[],
+  page = 1,
+  pageSize = 50,
+): { items: T[]; page: number; page_size: number; total: number } {
+  const start = (page - 1) * pageSize;
+  return {
+    items: items.slice(start, start + pageSize),
+    page,
+    page_size: pageSize,
+    total: items.length,
+  };
+}
+
+const inRange = (date: string, from?: string | null, to?: string | null) =>
+  (!from || date >= from) && (!to || date <= to);
+
+// shortcut: positions and accounts answer one page (page_size is ignored); the fixtures are small. Upgrade when they grow.
 export const mockClient: ApiClient = {
+  getMovements: async (query = {}) => {
+    const q = query.q ? norm(query.q) : null;
+    const filtered = fixtures.movements.items.filter(
+      (m) =>
+        (!query.provider || m.provider_id === query.provider) &&
+        (!query.account || m.account_id === query.account) &&
+        (!query.kind || m.kind === query.kind) &&
+        inRange(m.booking_date, query.from, query.to) &&
+        (!q ||
+          [m.concept, m.counterparty].some((t) => t && norm(t).includes(q))),
+    );
+    const sorted = sortBy(
+      filtered,
+      query.sort ?? "-booking_date",
+      (m, field) =>
+        field === "amount" ? Number(m.amount.amount) : m.booking_date,
+    );
+    return paginate(sorted, query.page, query.page_size);
+  },
+
+  getOrders: async (query = {}) => {
+    const q = query.q ? norm(query.q) : null;
+    const filtered = fixtures.orders.items.filter(
+      (o) =>
+        (!query.provider || o.provider_id === query.provider) &&
+        (!query.status || o.status === query.status) &&
+        inRange((o.executed_at ?? "").slice(0, 10), query.from, query.to) &&
+        (!q ||
+          [o.instrument.name, o.instrument.isin, o.instrument.symbol].some(
+            (t) => t && norm(t).includes(q),
+          )),
+    );
+    return paginate(filtered, query.page, query.page_size);
+  },
+
+  getWithholdings: async (query = {}) => {
+    const filtered = fixtures.withholdings.items.filter(
+      (w) =>
+        (!query.provider || w.provider_id === query.provider) &&
+        inRange(w.date, query.from, query.to),
+    );
+    // shortcut: yearly totals come from the fixture, not recomputed for the filter
+    return {
+      ...paginate(filtered, query.page, query.page_size),
+      totals_by_year: fixtures.withholdings.totals_by_year,
+    };
+  },
+
+  getRealizedGains: async (query = {}) => {
+    const filtered = fixtures.realizedGains.items.filter(
+      (g) =>
+        (!query.provider || g.provider_id === query.provider) &&
+        inRange(g.date, query.from, query.to),
+    );
+    // shortcut: yearly totals come from the fixture, not recomputed for the filter
+    return {
+      ...paginate(filtered, query.page, query.page_size),
+      totals_by_year: fixtures.realizedGains.totals_by_year,
+    };
+  },
+
   getSummary: async () => fixtures.summary,
   getNotifications: async () => fixtures.notifications,
   getConnections: async () => fixtures.connections,

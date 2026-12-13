@@ -1,0 +1,71 @@
+{
+  "items": [
+    {
+      "id": "w-int-mi",
+      "provider_id": "myinvestor",
+      "related_id": null,
+      "date": "2026-12-01",
+      "kind": "interest",
+      "gross": {
+        "amount": "41.52",
+        "currency": "EUR"
+      },
+      "withheld": {
+        "amount": "7.89",
+        "currency": "EUR"
+      },
+      "country": "ES",
+      "rate": "0.19"
+    },
+    {
+      "id": "w-div-aapl",
+      "provider_id": "trading-212",
+      "related_id": null,
+      "date": "2026-08-14",
+      "kind": "dividend",
+      "gross": {
+        "amount": "12.40",
+        "currency": "EUR"
+      },
+      "withheld": {
+        "amount": "1.86",
+        "currency": "EUR"
+      },
+      "country": "US",
+      "rate": "0.15"
+    },
+    {
+      "id": "w-div-cfi",
+      "provider_id": "trading-212",
+      "related_id": null,
+      "date": "2026-06-02",
+      "kind": "dividend",
+      "gross": {
+        "amount": "30.00",
+        "currency": "EUR"
+      },
+      "withheld": {
+        "amount": "5.70",
+        "currency": "EUR"
+      },
+      "country": "ES",
+      "rate": "0.19"
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 3,
+  "totals_by_year": [
+    {
+      "year": 2026,
+      "gross": {
+        "amount": "83.92",
+        "currency": "EUR"
+      },
+      "withheld": {
+        "amount": "15.45",
+        "currency": "EUR"
+      }
+    }
+  ]
+}

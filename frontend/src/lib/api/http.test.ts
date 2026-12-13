@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import accounts from "@/lib/mocks/fixtures/accounts.json";
+import movements from "@/lib/mocks/fixtures/movements.json";
+import orders from "@/lib/mocks/fixtures/orders.json";
 import { ApiError } from "./errors";
 import { createHttpClient } from "./http";
 
@@ -55,6 +57,18 @@ describe("http client", () => {
     stub(json(body));
     const list = await client.getAccounts();
     expect(list.items[0]?.balance.amount).toBe("1853.9400000000");
+  });
+
+  it("reads movements and orders with their query", async () => {
+    const fetchMock = stub(json(movements));
+    const page = await client.getMovements({ sort: "-amount", page: 2 });
+    expect(page.items.some((m) => m.status === "pending")).toBe(true);
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL];
+    expect(url.search).toBe("?sort=-amount&page=2");
+    stub(json(orders));
+    expect((await client.getOrders({ status: "in-progress" })).total).toBe(
+      orders.total,
+    );
   });
 
   it("maps problem+json to its code", async () => {

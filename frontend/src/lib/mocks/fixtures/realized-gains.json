@@ -1,0 +1,81 @@
+{
+  "items": [
+    {
+      "id": "g-aapl",
+      "provider_id": "trading-212",
+      "instrument": {
+        "isin": "US0378331005",
+        "symbol": "AAPL",
+        "name": "Apple Inc."
+      },
+      "sell_order_id": "o-aapl-sell",
+      "date": "2026-09-10",
+      "lots": [
+        {
+          "buy_order_id": "o-aapl-buy",
+          "quantity": "3",
+          "cost": {
+            "amount": "540.00",
+            "currency": "EUR"
+          },
+          "proceeds": {
+            "amount": "615.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "gain": {
+        "amount": "75.00",
+        "currency": "EUR"
+      },
+      "method": "provider",
+      "computed_at": "2026-12-13T06:00:00Z",
+      "incomplete": true
+    },
+    {
+      "id": "g-eej",
+      "provider_id": "trading-212",
+      "instrument": {
+        "isin": null,
+        "symbol": "EEJ.MC",
+        "name": "Energía Ejemplo S.A."
+      },
+      "sell_order_id": "o-eej-sell",
+      "date": "2026-06-15",
+      "lots": [
+        {
+          "buy_order_id": "o-eej-buy",
+          "quantity": "120",
+          "cost": {
+            "amount": "1020.00",
+            "currency": "EUR"
+          },
+          "proceeds": {
+            "amount": "1176.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "gain": {
+        "amount": "156.00",
+        "currency": "EUR"
+      },
+      "method": "computed-fifo",
+      "computed_at": "2026-12-13T06:00:00Z",
+      "incomplete": false
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 2,
+  "totals_by_year": [
+    {
+      "year": 2026,
+      "gain": {
+        "amount": "231.00",
+        "currency": "EUR"
+      },
+      "incomplete": true
+    }
+  ]
+}

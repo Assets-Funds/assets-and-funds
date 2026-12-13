@@ -4,10 +4,14 @@ import { ApiError } from "./errors";
 import {
   zAccountList,
   zConnectionList,
+  zMovementPage,
   zNotificationList,
+  zOrderPage,
   zPositionPage,
   zProblem,
+  zRealizedGainPage,
   zSummary,
+  zWithholdingPage,
 } from "./generated/zod.gen";
 
 const TIMEOUT_MS = 10_000;
@@ -78,5 +82,10 @@ export function createHttpClient(baseUrl: string): ApiClient {
     getConnections: () => get("/connections", zConnectionList),
     getAccounts: (query) => get("/accounts", zAccountList, query),
     getPositions: (query) => get("/positions", zPositionPage, query),
+    getMovements: (query) => get("/movements", zMovementPage, query),
+    getOrders: (query) => get("/orders", zOrderPage, query),
+    getWithholdings: (query) => get("/withholdings", zWithholdingPage, query),
+    getRealizedGains: (query) =>
+      get("/realized-gains", zRealizedGainPage, query),
   };
 }

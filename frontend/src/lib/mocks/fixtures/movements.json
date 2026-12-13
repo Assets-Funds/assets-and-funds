@@ -1,0 +1,322 @@
+{
+  "items": [
+    {
+      "id": "m-001",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-12-12",
+      "value_date": "2026-12-12",
+      "amount": {
+        "amount": "-42.30",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMPRA TARJ. 5540 MERCADONA VALENCIA 12/12",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "pending",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-002",
+      "account_id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "booking_date": "2026-12-12",
+      "value_date": "2026-12-12",
+      "amount": {
+        "amount": "-300.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "TRANSFERENCIA A FAVOR DE ALQUILER DIC 2026 REF 00481723",
+      "counterparty": "Arrendador Ejemplo",
+      "category": null,
+      "kind": "other",
+      "status": "pending",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-003",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-12-11",
+      "value_date": "2026-12-11",
+      "amount": {
+        "amount": "-18.99",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "RECIBO NETFLIX COM 8841-22",
+      "counterparty": "Netflix",
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-004",
+      "account_id": "aba-ahorro",
+      "provider_id": "abanca",
+      "booking_date": "2026-12-10",
+      "value_date": "2026-12-10",
+      "amount": {
+        "amount": "-64.15",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMPRA TARJ. 3391 GASOLINERA EJEMPLO MADRID 10/12",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "abanca",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-005",
+      "account_id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "booking_date": "2026-12-09",
+      "value_date": "2026-12-09",
+      "amount": {
+        "amount": "2150.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "NOMINA EMPRESA EJEMPLO SL 12/2026",
+      "counterparty": "Empresa Ejemplo SL",
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-006",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-12-09",
+      "value_date": "2026-12-09",
+      "amount": {
+        "amount": "-127.40",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "RECIBO ENDESA ENERGIA XXI 0049-221",
+      "counterparty": "Endesa",
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-007",
+      "account_id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "amount": {
+        "amount": "-500.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "TRASPASO PROPIO A CUENTA AHORRO",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-008",
+      "account_id": "aba-ahorro",
+      "provider_id": "abanca",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "amount": {
+        "amount": "500.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "TRASPASO PROPIO DE CUENTA REMUNERADA",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "abanca",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-009",
+      "account_id": "bbva-corriente",
+      "provider_id": "bbva",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "amount": {
+        "amount": "-9.90",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMISION MANTENIMIENTO CUENTA",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "bbva",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-010",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-12-04",
+      "value_date": "2026-12-04",
+      "amount": {
+        "amount": "-52.80",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMPRA TARJ. 5540 FARMACIA CENTRAL SEVILLA 04/12",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-011",
+      "account_id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "booking_date": "2026-12-01",
+      "value_date": "2026-12-01",
+      "amount": {
+        "amount": "41.52",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "INTERESES LIQUIDACION NOV 2026",
+      "counterparty": null,
+      "category": null,
+      "kind": "interest",
+      "status": "booked",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-012",
+      "account_id": "aba-ahorro",
+      "provider_id": "abanca",
+      "booking_date": "2026-11-28",
+      "value_date": "2026-11-28",
+      "amount": {
+        "amount": "-35.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "BIZUM A FAVOR DE JUAN P.",
+      "counterparty": "Juan P.",
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "abanca",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-013",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-11-26",
+      "value_date": "2026-11-26",
+      "amount": {
+        "amount": "-89.99",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMPRA TARJ. 7712 ELECTRO EJEMPLO ONLINE 26/11",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-014",
+      "account_id": "mi-remunerada",
+      "provider_id": "myinvestor",
+      "booking_date": "2026-11-25",
+      "value_date": "2026-11-25",
+      "amount": {
+        "amount": "2150.00",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "NOMINA EMPRESA EJEMPLO SL 11/2026",
+      "counterparty": "Empresa Ejemplo SL",
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "psd2"
+      }
+    },
+    {
+      "id": "m-015",
+      "account_id": "san-corriente",
+      "provider_id": "santander",
+      "booking_date": "2026-11-20",
+      "value_date": "2026-11-20",
+      "amount": {
+        "amount": "-1.20",
+        "currency": "EUR"
+      },
+      "balance_after": null,
+      "concept": "COMISION POR DISPOSICION CAJERO NO PROPIO",
+      "counterparty": null,
+      "category": null,
+      "kind": "other",
+      "status": "booked",
+      "source": {
+        "provider": "santander",
+        "channel": "psd2"
+      }
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 15
+}
