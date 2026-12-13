@@ -2,7 +2,8 @@
 
 import asyncio
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, get_args
 
@@ -17,6 +18,7 @@ from assets_and_funds.exceptions import AafError
 from assets_and_funds.main import app as api
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.schemas.common import Channel
+from assets_and_funds.services.daily import load_ecb_rates, run_daily
 from assets_and_funds.vault import generate_key, load_box
 
 app = typer.Typer(no_args_is_help=True, help="Assets & Funds administration.")
@@ -113,6 +115,31 @@ def add(
         return connection.id
 
     typer.echo(_run(action))
+
+
+@app.command("sync")
+def sync(
+    connection: Annotated[str | None, typer.Option(help="Read only this connection id.")] = None,
+) -> None:
+    """Run the daily cycle now: ECB rates, a read of each connection and today's snapshot."""
+
+    async def go() -> Mapping[str, str]:
+        engine = make_engine()
+        try:
+            return await run_daily(
+                engine,
+                default_registry(),
+                lambda: load_box(get_settings()),
+                datetime.now(UTC),
+                load_ecb_rates,
+                only=connection,
+            )
+        finally:
+            await engine.dispose()
+
+    for connection_id, outcome in asyncio.run(go()).items():
+        typer.echo(f"{connection_id}  {outcome}")
+    # shortcut: a failed read exits 0; the state is in `connections list` and in /summary warnings.
 
 
 @connections_app.command("list")

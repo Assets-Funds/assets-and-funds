@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -130,3 +131,19 @@ async def test_one_snapshot_per_day_with_real_capture_time() -> None:
         )  # fmt: skip
         assert await ensure_snapshot(session, late) is None
     await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_sync_command_reads_one_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    from typer.testing import CliRunner
+
+    from assets_and_funds import cli
+
+    engine, _, registry, cid = await setup()
+    await engine.dispose()
+    monkeypatch.setattr(cli, "default_registry", lambda: registry)
+    monkeypatch.setattr(cli, "load_box", lambda _: BOX)
+    monkeypatch.setattr(cli, "load_ecb_rates", no_rates)
+    result = await asyncio.to_thread(CliRunner().invoke, cli.app, ["sync", "--connection", cid])
+    assert result.exit_code == 0, result.output
+    assert f"{cid}  ok" in result.output
