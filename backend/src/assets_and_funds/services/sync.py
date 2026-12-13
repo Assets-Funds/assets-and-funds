@@ -1,7 +1,7 @@
 """Read one connection and store the result, without losing the last good data on failure."""
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import func, select
@@ -29,6 +29,11 @@ async def _try_lock(session: AsyncSession, connection_id: str) -> bool:
     return bool(got)
 
 
+# Banks allow about 4 reads a day per account when the user is not present.
+# shortcut: only a success counts, so failed retries are not limited; upgrade if a bank bans.
+PSD2_MIN_GAP = timedelta(hours=6)
+
+
 @logged("Connection read finished")
 async def sync_connection(
     engine: AsyncEngine,
@@ -48,6 +53,12 @@ async def sync_connection(
         connection = await session.get(Connection, connection_id)
         if connection is None or not connection.enabled or connection.channel in FILE_CHANNELS:
             return "skipped"  # files and hand entry are never read by a schedule
+        if (
+            connection.channel == "psd2"
+            and connection.last_success_at
+            and now - connection.last_success_at < PSD2_MIN_GAP
+        ):
+            return "skipped"
         adapter = registry.get(connection.provider_id, connection.channel)
         run = SyncRun(connection_id=connection_id, started_at=now, status="running")
         session.add(run)

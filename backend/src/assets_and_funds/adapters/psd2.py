@@ -8,9 +8,10 @@ bank account: they only ask the user, in the bank's own page, to allow *reading*
 import base64
 import json
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -18,7 +19,10 @@ import httpx
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
+from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
 
+from assets_and_funds.adapters.base import CashBalance, PositionRead, ProviderAdapterManifest
+from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import (
     ParseError,
     ProviderUnavailable,
@@ -189,3 +193,93 @@ async def link(  # noqa: PLR0913
     code = code_from_redirect(ask(page), state)
     session_id, accounts = await client.finish(code)
     return Linked(session_id, accounts, expires_at)
+
+
+class _Amount(BaseModel):
+    currency: str
+    amount: Decimal
+
+
+class _Balance(BaseModel):
+    balance_type: str
+    balance_amount: _Amount
+
+
+class _Balances(BaseModel):
+    balances: list[_Balance]
+
+
+# Booked balances first: an "available" one can include a credit line, which is not wealth.
+# shortcut: unverified against a real bank; compare with the app and reorder if one differs.
+BALANCE_ORDER = ("CLBD", "ITBD", "OPBD", "XPCD", "ITAV", "CLAV")
+
+
+class Psd2Adapter:
+    """Reads the balances of one bank through a consent made with ``aaf psd2 link``.
+
+    Redsys allows one active session per user and application: linking the same bank again
+    cancels the previous session, so ``link`` once per bank and keep that connection.
+    """
+
+    def __init__(
+        self,
+        provider_id: str,
+        provider_name: str,
+        base_url: str = BASE_URL,
+        transport: httpx.AsyncBaseTransport | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        """Create the adapter. ``transport`` and ``now`` are replaced in tests."""
+        self.manifest = ProviderAdapterManifest(
+            provider_id=provider_id,
+            provider_name=provider_name,
+            channel="psd2",
+            capabilities=frozenset({"cash"}),
+            auth="oauth_consent",
+            credential_fields=("app_id", "private_key", "session_id", "accounts"),
+            realtime=False,
+        )
+        self._base_url, self._transport, self._now = base_url, transport, now
+
+    async def get_cash(self, credentials: Mapping[str, SecretStr]) -> list[CashBalance]:
+        """Read the balance of every account the consent covers."""
+        try:
+            token = make_jwt(
+                credentials["app_id"].get_secret_value(),
+                credentials["private_key"].get_secret_value().encode(),
+                self._now(),
+            )
+            accounts = json.loads(credentials["accounts"].get_secret_value())
+            uids = {a["uid"]: a["name"] for a in accounts}
+        except KeyError, ValueError, TypeError:
+            raise SecretsError("the PSD2 credentials are incomplete") from None
+        api = ReadOnlyClient(
+            self._base_url,
+            {f"/accounts/{uid}/balances": 1.0 for uid in uids},
+            headers={"Authorization": f"Bearer {token}"},
+            transport=self._transport,
+        )
+        try:
+            return [
+                self._balance(uid, name, await api.get(f"/accounts/{uid}/balances"))
+                for uid, name in uids.items()
+            ]
+        finally:
+            await api.aclose()
+
+    def _balance(self, uid: str, name: str, payload: object) -> CashBalance:
+        try:
+            balances = TypeAdapter(_Balances).validate_python(payload).balances
+        except ValidationError:
+            raise ParseError("the balances changed format") from None
+        by_type = {b.balance_type: b.balance_amount for b in balances}
+        chosen = next((by_type[t] for t in BALANCE_ORDER if t in by_type), None)
+        if chosen is None and balances:
+            chosen = balances[0].balance_amount
+        if chosen is None:
+            raise ParseError("the bank returned no balance")
+        return CashBalance(uid, name, chosen.currency, chosen.amount, self._now())
+
+    async def get_positions(self, credentials: Mapping[str, SecretStr]) -> list[PositionRead]:
+        """A bank account holds no positions."""
+        return []

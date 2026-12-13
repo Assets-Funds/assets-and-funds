@@ -36,8 +36,11 @@ class Registry:
 
 def default_registry() -> Registry:
     """Return the registry with every adapter that exists."""
+    from assets_and_funds.adapters.psd2 import Psd2Adapter
     from assets_and_funds.adapters.trading212 import Trading212Adapter
 
     registry = Registry()
     registry.register(Trading212Adapter())
+    registry.register(Psd2Adapter("bbva", "BBVA"))
+    registry.register(Psd2Adapter("santander", "Santander"))
     return registry

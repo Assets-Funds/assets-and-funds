@@ -1,14 +1,22 @@
 import base64
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import httpx
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.adapters import psd2
+from assets_and_funds.adapters.registry import Registry
+from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import ParseError, SecretsError
+from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.services.sync import sync_connection
+from tests.test_sync import BOX
 
 NOW = datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -81,3 +89,54 @@ async def test_link_clamps_the_consent_to_the_bank_maximum() -> None:
     with pytest.raises(ParseError, match="not offered"):
         await psd2.link(client, "Nope", "ES", "https://x.test/cb", NOW, lambda p: "")
     await client.aclose()
+
+
+def _accounts(request: httpx.Request) -> httpx.Response:
+    assert request.url.path == "/accounts/u1/balances"
+    assert request.headers["authorization"].startswith("Bearer ")
+    return httpx.Response(
+        200,
+        json={
+            "balances": [
+                {"balance_type": "ITAV", "balance_amount": {"currency": "EUR", "amount": "900.00"}},
+                {"balance_type": "CLBD", "balance_amount": {"currency": "EUR", "amount": "853.94"}},
+            ]
+        },
+    )
+
+
+def _credentials() -> dict[str, SecretStr]:
+    values = {
+        "app_id": "app-1",
+        "private_key": PEM.decode(),
+        "session_id": "S1",
+        "accounts": json.dumps([{"uid": "u1", "name": "Cuenta"}]),
+    }
+    return {k: SecretStr(v) for k, v in values.items()}
+
+
+async def test_balance_is_the_booked_one() -> None:
+    adapter = psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(_accounts))
+    [cash] = await adapter.get_cash(_credentials())
+    assert (cash.external_id, cash.name, cash.balance, cash.currency) == (
+        "u1", "Cuenta", Decimal("853.94"), "EUR",
+    )  # fmt: skip
+    assert await adapter.get_positions(_credentials()) == []
+
+
+@pytest.mark.usefixtures("database")
+async def test_banks_are_not_read_more_than_four_times_a_day() -> None:
+    engine = make_engine()
+    registry = Registry()
+    registry.register(psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(_accounts)))
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add(
+            "bbva", "BBVA", "psd2", BOX.seal(_credentials())
+        )
+        cid = c.id
+    outcomes = [
+        await sync_connection(engine, registry, lambda: BOX, cid, NOW + timedelta(hours=h))
+        for h in (0, 1, 7)
+    ]
+    assert outcomes == ["ok", "skipped", "ok"]
+    await engine.dispose()
