@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import accounts from "@/lib/mocks/fixtures/accounts.json";
+import { ApiError } from "./errors";
+import { createHttpClient } from "./http";
+
+const json = (body: unknown, init: ResponseInit = {}): Response =>
+  new Response(JSON.stringify(body), {
+    headers: { "content-type": "application/json" },
+    ...init,
+  });
+
+function stub(res: Response | Error): ReturnType<typeof vi.fn> {
+  const fn = vi.fn(async () => {
+    if (res instanceof Error) throw res;
+    return res;
+  });
+  vi.stubGlobal("fetch", fn);
+  return fn;
+}
+
+const client = createHttpClient("http://backend.test");
+const failure = async (p: Promise<unknown>): Promise<ApiError> =>
+  p.then(
+    () => {
+      throw new Error("expected a rejection");
+    },
+    (e: unknown) => e as ApiError,
+  );
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("http client", () => {
+  it("validates the response, sends the query and never caches", async () => {
+    const fetchMock = stub(json(accounts));
+    const list = await client.getAccounts({ provider: "myinvestor", q: null });
+    expect(list.total).toBe(accounts.total);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.toString()).toBe(
+      "http://backend.test/accounts?provider=myinvestor",
+    );
+    expect(init.cache).toBe("no-store");
+  });
+
+  it("accepts decimal strings with ten decimals", async () => {
+    const first = accounts.items[0];
+    const body = {
+      ...accounts,
+      items: [
+        { ...first, balance: { amount: "1853.9400000000", currency: "EUR" } },
+      ],
+    };
+    stub(json(body));
+    const list = await client.getAccounts();
+    expect(list.items[0]?.balance.amount).toBe("1853.9400000000");
+  });
+
+  it("maps problem+json to its code", async () => {
+    stub(
+      new Response(
+        JSON.stringify({
+          type: "about:blank",
+          title: "Bad",
+          status: 422,
+          code: "invalid-filter",
+        }),
+        {
+          status: 422,
+          headers: { "content-type": "application/problem+json" },
+        },
+      ),
+    );
+    const e = await failure(client.getSummary());
+    expect(e.info).toEqual({
+      kind: "problem",
+      status: 422,
+      code: "invalid-filter",
+      detail: null,
+    });
+  });
+
+  it("maps a non-problem error body to internal-error", async () => {
+    stub(new Response("<html>", { status: 502 }));
+    const e = await failure(client.getSummary());
+    expect(e.info).toMatchObject({
+      kind: "problem",
+      status: 502,
+      code: "internal-error",
+    });
+  });
+
+  it("maps network failures", async () => {
+    stub(new TypeError("fetch failed"));
+    expect((await failure(client.getConnections())).info).toEqual({
+      kind: "network",
+    });
+  });
+
+  it("rejects responses that break the contract without leaking values", async () => {
+    stub(
+      json({
+        items: [{ id: "secret-value" }],
+        page: 1,
+        page_size: 1,
+        total: 1,
+      }),
+    );
+    const e = await failure(client.getNotifications());
+    expect(e.info.kind).toBe("invalid-response");
+    expect(JSON.stringify(e.info)).not.toContain("secret-value");
+  });
+});

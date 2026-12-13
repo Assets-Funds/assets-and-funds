@@ -1,0 +1,82 @@
+import type { z } from "zod";
+import type { ApiClient } from "./client";
+import { ApiError } from "./errors";
+import {
+  zAccountList,
+  zConnectionList,
+  zNotificationList,
+  zPositionPage,
+  zProblem,
+  zSummary,
+} from "./generated/zod.gen";
+
+const TIMEOUT_MS = 10_000;
+
+type Query = Record<string, string | number | null | undefined>;
+
+/**
+ * Real `ApiClient`: calls the FastAPI backend from the Next.js server (no CORS, no browser access).
+ * Every response is validated with the generated Zod schema; nothing is cached.
+ *
+ * @param baseUrl - Backend origin, e.g. `http://localhost:8000`.
+ */
+export function createHttpClient(baseUrl: string): ApiClient {
+  async function get<S extends z.ZodType>(
+    path: string,
+    schema: S,
+    query: Query = {},
+  ): Promise<z.infer<S>> {
+    const url = new URL(path, baseUrl);
+    for (const [k, v] of Object.entries(query))
+      if (v !== null && v !== undefined) url.searchParams.set(k, String(v));
+
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        cache: "no-store", // financial data is never stored by Next
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (cause) {
+      throw new ApiError({ kind: "network" }, { cause });
+    }
+
+    const body: unknown = await res.json().catch(() => undefined);
+    if (!res.ok) {
+      const problem = zProblem.safeParse(body);
+      if (problem.success) {
+        const { status, code, detail } = problem.data;
+        throw new ApiError({
+          kind: "problem",
+          status,
+          code,
+          detail: detail ?? null,
+        });
+      }
+      throw new ApiError({
+        kind: "problem",
+        status: res.status,
+        code: "internal-error",
+        detail: null,
+      });
+    }
+
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      // paths only: the values may be financial data and must not reach logs
+      const reason = parsed.error.issues
+        .map((i) => `${i.path.join(".")}: ${i.code}`)
+        .join("; ");
+      throw new ApiError({ kind: "invalid-response", reason });
+    }
+    return parsed.data;
+  }
+
+  return {
+    getSummary: () => get("/summary", zSummary),
+    getNotifications: () => get("/notifications", zNotificationList),
+    getConnections: () => get("/connections", zConnectionList),
+    getAccounts: (query) => get("/accounts", zAccountList, query),
+    getPositions: (query) => get("/positions", zPositionPage, query),
+  };
+}
