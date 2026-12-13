@@ -87,6 +87,15 @@ def code_from_redirect(url: str, state: str) -> str:
     return query["code"]
 
 
+def _reason(response: httpx.Response) -> str:
+    """The provider's own error code and message, which never carry our credentials."""
+    try:
+        body = response.json()
+        return f": {body['code']} {body['message']}"[:200]
+    except KeyError, TypeError, ValueError:
+        return ""
+
+
 class ConsentClient:
     """Asks the user for a read-only consent. It can only reach ``CONSENT_PATHS``."""
 
@@ -110,10 +119,13 @@ class ConsentClient:
             response = await self._http.request(method, path, **kwargs)
         except httpx.TransportError:
             raise ProviderUnavailable(f"{path} did not answer") from None
-        if response.status_code in (401, 403):
-            raise ReauthRequired(f"{path} refused the application ({response.status_code})")
         if response.status_code != httpx.codes.OK:
-            raise ProviderUnavailable(f"{path} answered {response.status_code}")
+            why = _reason(response)
+            if response.status_code in (401, 403):
+                raise ReauthRequired(
+                    f"{path} refused the application ({response.status_code}){why}"
+                )
+            raise ProviderUnavailable(f"{path} answered {response.status_code}{why}")
         return response.json()
 
     async def banks(self, country: str) -> dict[str, int]:
