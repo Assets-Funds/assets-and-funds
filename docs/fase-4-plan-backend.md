@@ -148,6 +148,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Terminado cuando:** al menos dos bancos reales cuadran con su app y un consentimiento caducado pasa la conexión a `needs-reauth` sin perder datos.
 
 ### H6 — Trade Republic con `pytr` (M)
+- **Aplazado (2026-12-13):** el usuario no tiene cuenta de Trade Republic, así que no hay forma de verificar ni el CSV de H4 ni el adaptador. Se retoma si abre una; ningún otro hito depende de él.
 - **Hace:** adaptador con lista blanca de suscripciones, 2FA desde la CLI, posiciones y línea de tiempo, y paso a `degraded` con el CSV de H4 cuando falla.
 - **Commits:** `feat(traderepublic): read portfolio through pytr` · `feat(traderepublic): fall back to csv when degraded`
 - **Terminado cuando:** un test demuestra que ninguna suscripción de escritura se puede construir y, sin sesión válida, la cartera sigue visible desde el CSV.
