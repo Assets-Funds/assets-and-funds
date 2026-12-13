@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatMoney, formatPercent } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatPercent,
+} from "./format";
 
 const nbsp = " ";
 
@@ -19,5 +24,12 @@ describe("format", () => {
   });
   it("shows instants in Madrid time", () => {
     expect(formatDateTime("2026-12-12T20:15:00Z", "en-GB")).toContain("21:15");
+  });
+});
+
+describe("formatDate", () => {
+  it("keeps the calendar day whatever the time zone", () => {
+    expect(formatDate("2026-12-12", "en-GB")).toBe("12 Dec 2026");
+    expect(formatDate("2026-12-12", "es-ES")).toContain("12");
   });
 });

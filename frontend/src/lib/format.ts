@@ -73,3 +73,17 @@ export function formatDateTime(iso: string, locale: Locale): string {
     timeZone: DISPLAY_TZ,
   }).format(new Date(iso));
 }
+
+/**
+ * Formats a calendar date (no time, no time zone) such as a booking date.
+ *
+ * @param date - ISO 8601 date, `YYYY-MM-DD`.
+ * @param locale - Active locale.
+ */
+export function formatDate(date: string, locale: Locale): string {
+  // a date has no instant: format it in UTC so no time zone can move the day
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
