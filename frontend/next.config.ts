@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"], // dev server is opened by IP when another app holds localhost:3000
   turbopack: {
     rules: {
       "*.css": {
