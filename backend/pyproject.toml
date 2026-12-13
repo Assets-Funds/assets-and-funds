@@ -8,6 +8,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "cryptography>=51.0.1",
     "fastapi>=0.168.0",
+    "httpx>=0.29.0",
     "opentelemetry-sdk>=1.46.1",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
@@ -25,7 +26,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
