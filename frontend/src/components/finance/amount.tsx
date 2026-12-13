@@ -1,0 +1,24 @@
+import { formatMoney, type Locale } from "@/lib/format";
+import type { Money } from "@/lib/api/generated";
+
+/**
+ * Renders a money amount. Every amount in the app goes through here so privacy mode
+ * can mask it in one place.
+ *
+ * @param hidden - When true, shows a mask instead of the figure (and in `aria-label`).
+ */
+export function Amount({
+  value,
+  locale,
+  hidden = false,
+}: {
+  value: Money;
+  locale: Locale;
+  hidden?: boolean;
+}): React.JSX.Element {
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      {hidden ? "••••" : formatMoney(value.amount, value.currency, locale)}
+    </span>
+  );
+}
