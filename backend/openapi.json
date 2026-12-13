@@ -1865,7 +1865,7 @@
           "connections"
         ],
         "summary": "Get Notifications",
-        "description": "Alerts computed from state (reauthenticate, old data, mismatch).",
+        "description": "Alerts computed from state (reauthenticate, expiring consent, old data, errors).",
         "operationId": "get_notifications",
         "parameters": [
           {

@@ -18,6 +18,6 @@ async def get_connections(filters: ListQuery, session: Session, request: Request
 
 
 @router.get("/notifications", operation_id="get_notifications")
-async def get_notifications(filters: ListQuery) -> NotificationList:
-    """Alerts computed from state (reauthenticate, old data, mismatch)."""
-    return NotificationList(items=[], page=filters.page, page_size=filters.page_size, total=0)
+async def get_notifications(filters: ListQuery, session: Session) -> NotificationList:
+    """Alerts computed from state (reauthenticate, expiring consent, old data, errors)."""
+    return await views.notifications(session, filters)

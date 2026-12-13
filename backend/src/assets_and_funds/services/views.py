@@ -19,7 +19,7 @@ from assets_and_funds.queries import HistoryFilters, ListFilters, MovementFilter
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.schemas.activity import CashMovement, MovementPage
 from assets_and_funds.schemas.common import AssetClass, Channel, Gain, Money, Source
-from assets_and_funds.schemas.connections import Connection, ConnectionList
+from assets_and_funds.schemas.connections import Connection, ConnectionList, NotificationList
 from assets_and_funds.schemas.portfolio import (
     Account,
     AccountList,
@@ -34,6 +34,7 @@ from assets_and_funds.schemas.portfolio import (
     ProviderShare,
     Summary,
 )
+from assets_and_funds.services.notifications import derive
 from assets_and_funds.services.valuation import Valuation, ValuedPosition, cents, valuate
 
 EUR = "EUR"
@@ -299,6 +300,19 @@ async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
         page=f.page,
         page_size=f.page_size,
         total=total or 0,
+    )
+
+
+async def notifications(session: AsyncSession, f: ListFilters) -> NotificationList:
+    """Alerts derived from the connections, filtered by provider and paged."""
+    rows = [
+        n
+        for n in derive(await ConnectionRepository(session).list(), datetime.now(UTC))
+        if not f.provider or n.provider_id == f.provider
+    ]
+    start = (f.page - 1) * f.page_size
+    return NotificationList(
+        items=rows[start : start + f.page_size], page=f.page, page_size=f.page_size, total=len(rows)
     )
 
 
