@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": "d-xray-2026-12",
+      "provider_id": "myinvestor",
+      "kind": "morningstar-xray",
+      "period": "2026-12",
+      "created_at": "2026-12-10T09:30:00Z",
+      "size_bytes": 412876,
+      "media_type": "application/pdf",
+      "source": {
+        "provider": "myinvestor",
+        "channel": "file-import"
+      }
+    },
+    {
+      "id": "d-tax-2025",
+      "provider_id": "trading-212",
+      "kind": "tax-report",
+      "period": "2025",
+      "created_at": "2026-02-20T12:00:00Z",
+      "size_bytes": 183204,
+      "media_type": "application/pdf",
+      "source": {
+        "provider": "trading-212",
+        "channel": "file-import"
+      }
+    },
+    {
+      "id": "d-stmt-2026-11",
+      "provider_id": "santander",
+      "kind": "statement",
+      "period": "2026-11",
+      "created_at": "2026-12-02T07:45:00Z",
+      "size_bytes": 98311,
+      "media_type": "application/pdf",
+      "source": {
+        "provider": "santander",
+        "channel": "file-import"
+      }
+    },
+    {
+      "id": "d-stmt-undated",
+      "provider_id": "bbva",
+      "kind": "statement",
+      "period": null,
+      "created_at": "2026-11-05T18:10:00Z",
+      "size_bytes": 1536,
+      "media_type": "text/csv",
+      "source": {
+        "provider": "bbva",
+        "channel": "file-import"
+      }
+    }
+  ],
+  "page": 1,
+  "page_size": 50,
+  "total": 4
+}

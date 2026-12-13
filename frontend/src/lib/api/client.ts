@@ -1,7 +1,9 @@
 import type {
   AccountList,
   ConnectionList,
+  DocumentPage,
   GetAccountsData,
+  GetDocumentsData,
   GetMovementsData,
   GetOrdersData,
   GetPositionsData,
@@ -41,6 +43,9 @@ export type ApiClient = {
   getRealizedGains(
     query?: NonNullable<GetRealizedGainsData["query"]>,
   ): Promise<RealizedGainPage>;
+  getDocuments(
+    query?: NonNullable<GetDocumentsData["query"]>,
+  ): Promise<DocumentPage>;
 };
 
 const down = (): Promise<never> =>
@@ -56,6 +61,7 @@ const downClient: ApiClient = {
   getOrders: down,
   getWithholdings: down,
   getRealizedGains: down,
+  getDocuments: down,
 };
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import accounts from "@/lib/mocks/fixtures/accounts.json";
+import documents from "@/lib/mocks/fixtures/documents.json";
 import movements from "@/lib/mocks/fixtures/movements.json";
 import orders from "@/lib/mocks/fixtures/orders.json";
 import { ApiError } from "./errors";
@@ -69,6 +70,14 @@ describe("http client", () => {
     expect((await client.getOrders({ status: "in-progress" })).total).toBe(
       orders.total,
     );
+  });
+
+  it("reads documents with the kind filter", async () => {
+    const fetchMock = stub(json(documents));
+    const page = await client.getDocuments({ kind: "morningstar-xray" });
+    expect(page.total).toBe(documents.total);
+    const [url] = fetchMock.mock.calls[0] as unknown as [URL];
+    expect(url.search).toBe("?kind=morningstar-xray");
   });
 
   it("maps problem+json to its code", async () => {

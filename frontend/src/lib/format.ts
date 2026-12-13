@@ -87,3 +87,24 @@ export function formatDate(date: string, locale: Locale): string {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+/**
+ * Formats a file size with the unit that fits (B, kB, MB).
+ *
+ * @param bytes - Size in bytes.
+ * @param locale - Active locale.
+ */
+export function formatBytes(bytes: number, locale: Locale): string {
+  const [value, unit] =
+    bytes < 1000
+      ? ([bytes, "byte"] as const)
+      : bytes < 1_000_000
+        ? ([bytes / 1000, "kilobyte"] as const)
+        : ([bytes / 1_000_000, "megabyte"] as const);
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "narrow",
+    maximumFractionDigits: 1,
+  }).format(value);
+}

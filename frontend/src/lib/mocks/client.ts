@@ -3,6 +3,7 @@ import type { Account, Position } from "@/lib/api/generated";
 import {
   zAccountList,
   zConnectionList,
+  zDocumentPage,
   zMovementPage,
   zNotificationList,
   zOrderPage,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/api/generated/zod.gen";
 import accounts from "./fixtures/accounts.json";
 import connections from "./fixtures/connections.json";
+import documents from "./fixtures/documents.json";
 import movements from "./fixtures/movements.json";
 import notifications from "./fixtures/notifications.json";
 import orders from "./fixtures/orders.json";
@@ -32,6 +34,7 @@ export const fixtures = {
   orders: zOrderPage.parse(orders),
   withholdings: zWithholdingPage.parse(withholdings),
   realizedGains: zRealizedGainPage.parse(realizedGains),
+  documents: zDocumentPage.parse(documents),
 } as const;
 
 const toCents = (amount: string): bigint => BigInt(amount.replace(".", "")); // fixtures always have 2 decimals
@@ -107,6 +110,23 @@ const inRange = (date: string, from?: string | null, to?: string | null) =>
 
 // shortcut: positions and accounts answer one page (page_size is ignored); the fixtures are small. Upgrade when they grow.
 export const mockClient: ApiClient = {
+  getDocuments: async (query = {}) => {
+    const q = query.q ? norm(query.q) : null;
+    const filtered = fixtures.documents.items.filter(
+      (d) =>
+        (!query.provider || d.provider_id === query.provider) &&
+        (!query.kind || d.kind === query.kind) &&
+        inRange(d.created_at.slice(0, 10), query.from, query.to) &&
+        (!q || [d.id, d.period].some((t) => t && norm(t).includes(q))),
+    );
+    const sorted = sortBy(
+      filtered,
+      query.sort ?? "-created_at",
+      (d) => d.created_at,
+    );
+    return paginate(sorted, query.page, query.page_size);
+  },
+
   getMovements: async (query = {}) => {
     const q = query.q ? norm(query.q) : null;
     const filtered = fixtures.movements.items.filter(

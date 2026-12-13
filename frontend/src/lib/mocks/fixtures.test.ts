@@ -172,3 +172,30 @@ describe("operations fixtures", () => {
     expect((await mockClient.getMovements({ kind: "interest" })).total).toBe(1);
   });
 });
+
+describe("documents fixtures", () => {
+  it("cover the three kinds with known providers", () => {
+    const { documents } = fixtures;
+    expect(new Set(documents.items.map((d) => d.kind))).toEqual(
+      new Set(["morningstar-xray", "tax-report", "statement"]),
+    );
+    for (const d of documents.items) {
+      expect(providers.has(d.provider_id)).toBe(true);
+      expect(d.source.provider).toBe(d.provider_id);
+    }
+  });
+
+  it("filters by kind and provider and sorts by date in the mock", async () => {
+    const { mockClient } = await import("./client");
+    expect((await mockClient.getDocuments({ kind: "statement" })).total).toBe(
+      2,
+    );
+    expect(
+      (await mockClient.getDocuments({ provider: "myinvestor" })).total,
+    ).toBe(1);
+    const all = await mockClient.getDocuments();
+    expect(all.items[0]?.id).toBe("d-xray-2026-12");
+    const asc = await mockClient.getDocuments({ sort: "created_at" });
+    expect(asc.items[0]?.id).toBe("d-tax-2025");
+  });
+});

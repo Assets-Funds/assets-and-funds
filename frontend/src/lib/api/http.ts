@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 import {
   zAccountList,
   zConnectionList,
+  zDocumentPage,
   zMovementPage,
   zNotificationList,
   zOrderPage,
@@ -87,5 +88,6 @@ export function createHttpClient(baseUrl: string): ApiClient {
     getWithholdings: (query) => get("/withholdings", zWithholdingPage, query),
     getRealizedGains: (query) =>
       get("/realized-gains", zRealizedGainPage, query),
+    getDocuments: (query) => get("/documents", zDocumentPage, query),
   };
 }

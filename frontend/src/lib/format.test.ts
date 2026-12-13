@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatBytes,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -31,5 +32,13 @@ describe("formatDate", () => {
   it("keeps the calendar day whatever the time zone", () => {
     expect(formatDate("2026-12-12", "en-GB")).toBe("12 Dec 2026");
     expect(formatDate("2026-12-12", "es-ES")).toContain("12");
+  });
+});
+
+describe("formatBytes", () => {
+  it("picks the unit that fits", () => {
+    expect(formatBytes(412876, "en-GB")).toContain("412.9");
+    expect(formatBytes(1536, "en-GB")).toContain("1.5");
+    expect(formatBytes(12, "en-GB")).toContain("12");
   });
 });
