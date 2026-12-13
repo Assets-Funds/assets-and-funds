@@ -133,3 +133,22 @@ async def test_manual_entry_validates_like_a_file_and_keeps_the_rest() -> None:
         )  # fmt: skip
         assert await count(session, Account) == 1
     await engine.dispose()
+
+
+VALUED = (
+    "isin,symbol,name,kind,asset_class,currency,quantity,market_value,unrealized_gain,value_date\n"
+    "IE00B4L5Y983,,World fund,fund,equity,EUR,4,1000.00,-100.00,2026-12-11\n"
+)
+
+
+def test_valued_format_derives_price_and_cost() -> None:
+    from assets_and_funds.imports.formats import ValuedCsv
+
+    header, rows = read_rows(VALUED)
+    assert isinstance(detect(header), ValuedCsv)
+    [p] = ValuedCsv().parse(rows, NOW).positions
+    assert (p.price, p.average_cost) == (Decimal(250), Decimal(275))  # cost 1100 / 4 units
+    with pytest.raises(ParseError, match="column quantity"):
+        ValuedCsv().parse([{**rows[0], "quantity": ""}], NOW)
+    with pytest.raises(ParseError, match="column quantity"):
+        ValuedCsv().parse([{**rows[0], "quantity": "0"}], NOW)

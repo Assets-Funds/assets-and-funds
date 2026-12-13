@@ -104,6 +104,56 @@ class PositionsCsv:
         return ParsedFile(cash=[], positions=positions)
 
 
+def _quantity(text: str) -> Decimal:
+    value = Decimal(text)
+    if not value.is_finite() or value <= 0:
+        raise ValueError(text)
+    return value
+
+
+class ValuedCsv:
+    """``aaf-valued``: a holding as most apps show it, with market value and gain, not prices.
+
+    The unit price is ``market_value / quantity`` and the average cost is
+    ``(market_value - unrealized_gain) / quantity``, both in the file's currency.
+    """
+
+    format_id = "aaf-valued"
+    columns: tuple[str, ...] = (
+        "isin", "symbol", "name", "kind", "asset_class", "currency",
+        "quantity", "market_value", "unrealized_gain", "value_date",
+    )  # fmt: skip
+
+    def parse(self, rows: list[dict[str, str]], as_of: datetime) -> ParsedFile:
+        """Build the positions; ``isin`` and ``symbol`` may be empty, but not both."""
+        positions = []
+        for line, r in enumerate(rows, start=2):
+            isin = r["isin"].strip() or None
+            symbol = r["symbol"].strip() or None
+            if not (isin or symbol):
+                raise ParseError(f"line {line}: isin and symbol are both empty")
+            quantity = _value(r, line, "quantity", _quantity)
+            value = _value(r, line, "market_value", _positive)
+            gain = _value(r, line, "unrealized_gain", Decimal)
+            unit = Decimal(10) ** -10
+            positions.append(
+                PositionRead(
+                    isin,
+                    symbol,
+                    _value(r, line, "name", str) or "?",
+                    _value(r, line, "kind", _choice(KINDS)),  # type: ignore[arg-type]
+                    _value(r, line, "asset_class", _choice(CLASSES)),  # type: ignore[arg-type]
+                    _value(r, line, "currency", _currency),
+                    quantity,
+                    ((value - gain) / quantity).quantize(unit),
+                    (value / quantity).quantize(unit),
+                    _value(r, line, "value_date", _day),
+                    as_of,
+                )  # fmt: skip
+            )
+        return ParsedFile(cash=[], positions=positions)
+
+
 class CashCsv:
     """``aaf-cash``: one row per cash account."""
 
@@ -125,7 +175,7 @@ class CashCsv:
         return ParsedFile(cash=cash, positions=[])
 
 
-FORMATS: tuple[FileFormat, ...] = (PositionsCsv(), CashCsv())
+FORMATS: tuple[FileFormat, ...] = (PositionsCsv(), ValuedCsv(), CashCsv())
 
 
 def read_rows(text: str) -> tuple[list[str], list[dict[str, str]]]:

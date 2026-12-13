@@ -89,7 +89,7 @@ docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <
 docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <id>
 ```
 
-Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna no es válida, se rechaza el fichero entero y el error indica la línea y la columna. Un fichero de posiciones sustituye todas las posiciones de la conexión; uno de efectivo actualiza las cuentas que nombra. Formatos genéricos de v1: `aaf-positions` (`isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date`) y `aaf-cash` (`account,name,currency,balance,balance_date`). El fichero original se guarda en la base de datos.
+Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna no es válida, se rechaza el fichero entero y el error indica la línea y la columna. Un fichero de posiciones sustituye todas las posiciones de la conexión; uno de efectivo actualiza las cuentas que nombra. Formatos genéricos de v1: `aaf-positions` (`isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date`) `aaf-valued` (como lo muestran las apps, con valor y plusvalía en vez de precios: `isin,symbol,name,kind,asset_class,currency,quantity,market_value,unrealized_gain,value_date`; precio = valor/cantidad y coste medio = (valor − plusvalía)/cantidad) y `aaf-cash` (`account,name,currency,balance,balance_date`). El fichero original se guarda en la base de datos.
 
 Entrada manual (inmuebles, cuentas sin acceso, un valor puntual), en una conexión de canal `manual`:
 
