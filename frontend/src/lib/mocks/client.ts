@@ -57,13 +57,9 @@ const positionKey = (
   switch (field) {
     case "name":
       return p.instrument.name;
-    case "provider_id":
-      return p.provider_id;
-    case "value_eur":
+    case "value":
       return Number(p.value_eur.amount);
-    case "weight":
-      return Number(p.weight);
-    case "unrealized_gain":
+    case "gain":
       return Number(p.unrealized_gain.amount.amount);
   }
 };

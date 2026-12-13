@@ -3,14 +3,8 @@ import { zPositionPage } from "@/lib/api/generated/zod.gen";
 
 const assetClass = zPositionPage.shape.subtotals.element.shape.asset_class;
 
-/** Sortable position columns; the first is the default. */
-export const POSITION_SORTS = [
-  "-value_eur",
-  "name",
-  "provider_id",
-  "-weight",
-  "-unrealized_gain",
-] as const;
+/** Sortable position columns (backend `sort` values); the first is the default. */
+export const POSITION_SORTS = ["-value", "name", "-gain"] as const; // the fields `/positions` accepts
 
 const schema = z.object({
   clase: assetClass.optional().catch(undefined),

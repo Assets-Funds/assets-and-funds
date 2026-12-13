@@ -13,7 +13,7 @@ describe("cartera query", () => {
       clase: undefined,
       entidad: undefined,
       q: "ab",
-      orden: "-value_eur",
+      orden: "-value",
     });
   });
   it("round-trips through the URL and omits defaults", () => {
@@ -25,7 +25,7 @@ describe("cartera query", () => {
     expect(carteraHref(q)).toBe(
       "/cartera?clase=equity&entidad=trading-212&orden=name",
     );
-    expect(carteraHref(q, { clase: undefined, orden: "-value_eur" })).toBe(
+    expect(carteraHref(q, { clase: undefined, orden: "-value" })).toBe(
       "/cartera?entidad=trading-212",
     );
   });

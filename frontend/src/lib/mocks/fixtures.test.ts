@@ -99,7 +99,7 @@ describe("mock client filters", () => {
     ).toBe(4);
     expect((await mockClient.getPositions({ q: "ISHARES" })).total).toBe(2);
     expect((await mockClient.getPositions({ q: "compania" })).total).toBe(1);
-    const sorted = await mockClient.getPositions({ sort: "-value_eur" });
+    const sorted = await mockClient.getPositions({ sort: "-value" });
     expect(sorted.items[0]?.instrument.name).toContain("Multiactivo");
   });
 });
