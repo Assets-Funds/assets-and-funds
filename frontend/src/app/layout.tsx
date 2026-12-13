@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ThemeProvider } from "next-themes";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Topbar } from "@/components/layout/topbar";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -31,13 +34,22 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      suppressHydrationWarning
       className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
-        <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
-          {t("skip")}
-        </a>
-        {children}
+      <body className="min-h-full">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
+            {t("skip")}
+          </a>
+          <div className="flex min-h-screen">
+            <Sidebar />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Topbar />
+              {children}
+            </div>
+          </div>
+        </ThemeProvider>
       </body>
     </html>
   );

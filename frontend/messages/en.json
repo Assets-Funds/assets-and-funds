@@ -1,7 +1,6 @@
 {
   "nav": {
-    "skip": "Skip to content",
-    "portfolio": "Portfolio"
+    "skip": "Skip to content"
   },
   "portfolio": {
     "title": "Portfolio",
@@ -64,5 +63,12 @@
     "real-estate": "Real estate",
     "mixed": "Mixed",
     "other": "Other"
+  },
+  "header": {
+    "navigation": "Main navigation",
+    "portfolio": "Portfolio",
+    "privacy": "Privacy mode",
+    "language": "Switch language to Spanish",
+    "theme": "Switch between light and dark theme"
   }
 }

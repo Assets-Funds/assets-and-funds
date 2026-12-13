@@ -1,7 +1,6 @@
 {
   "nav": {
-    "skip": "Saltar al contenido",
-    "portfolio": "Cartera"
+    "skip": "Saltar al contenido"
   },
   "portfolio": {
     "title": "Cartera",
@@ -64,5 +63,12 @@
     "real-estate": "Inmobiliario",
     "mixed": "Mixto",
     "other": "Otros"
+  },
+  "header": {
+    "navigation": "Navegación principal",
+    "portfolio": "Cartera",
+    "privacy": "Modo privacidad",
+    "language": "Cambiar el idioma a inglés",
+    "theme": "Cambiar entre tema claro y oscuro"
   }
 }

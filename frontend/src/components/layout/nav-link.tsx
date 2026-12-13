@@ -1,0 +1,24 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/** Sidebar link that marks the current section with `aria-current`. */
+export function NavLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const current = usePathname().startsWith(href);
+  return (
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      className="text-foreground hover:bg-muted aria-[current=page]:bg-muted px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
+    >
+      {children}
+    </Link>
+  );
+}
