@@ -14,6 +14,7 @@ from assets_and_funds.exceptions import (
     ReauthRequired,
     SecretsError,
 )
+from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.models import Connection, SyncRun
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.telemetry import get_logger, logged
@@ -45,8 +46,8 @@ async def sync_connection(
         if not await _try_lock(session, connection_id):
             return "locked"
         connection = await session.get(Connection, connection_id)
-        if connection is None or not connection.enabled:
-            return "skipped"
+        if connection is None or not connection.enabled or connection.channel in FILE_CHANNELS:
+            return "skipped"  # files and hand entry are never read by a schedule
         adapter = registry.get(connection.provider_id, connection.channel)
         run = SyncRun(connection_id=connection_id, started_at=now, status="running")
         session.add(run)
