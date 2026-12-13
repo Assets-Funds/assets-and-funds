@@ -37,4 +37,13 @@ describe("cartera query", () => {
       "/cartera?tipo=fund",
     );
   });
+
+  it("accepts every sortable field in both directions, per table", () => {
+    const q = parseCarteraQuery({ orden: "provider", cuentas: "-rate" });
+    expect(q.orden).toBe("provider");
+    expect(q.cuentas).toBe("-rate");
+    expect(parseCarteraQuery({ orden: "-as_of" }).orden).toBe("-as_of");
+    expect(parseCarteraQuery({ cuentas: "-weight" }).cuentas).toBeUndefined();
+    expect(carteraHref(q)).toBe("/cartera?orden=provider&cuentas=-rate");
+  });
 });

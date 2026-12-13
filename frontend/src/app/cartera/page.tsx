@@ -16,11 +16,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Connection, Source } from "@/lib/api/generated";
+import type {
+  Account,
+  Connection,
+  Position,
+  Source,
+} from "@/lib/api/generated";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import { sumDecimals } from "@/lib/decimal";
+import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
 import {
   formatDateTime,
@@ -29,7 +35,12 @@ import {
   type Locale,
 } from "@/lib/format";
 
-import { carteraHref, parseCarteraQuery, type CarteraQuery } from "./query";
+import {
+  BACKEND_POSITION_FIELDS,
+  carteraHref,
+  parseCarteraQuery,
+  type CarteraQuery,
+} from "./query";
 import { computeWeights, positionKey } from "./weights";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -76,30 +87,31 @@ function SortHead({
   field,
   label,
   query,
+  param = "orden",
+  text = false,
   t,
   className,
 }: {
   field: string;
   label: string;
   query: CarteraQuery;
+  /** URL parameter that holds this table's sort. */
+  param?: "orden" | "cuentas";
+  /** Text columns start ascending (A→Z); figures start with the highest first. */
+  text?: boolean;
   t: T;
   className?: string;
 }): React.JSX.Element {
+  const current = query[param];
   const desc = `-${field}`;
   const active =
-    query.orden === field
-      ? "ascending"
-      : query.orden === desc
-        ? "descending"
-        : "none";
-  // first click: the natural direction (text ascending, figures descending)
-  const natural = field === "name" ? field : desc;
-  const next =
-    active === "none" ? natural : query.orden === field ? desc : field;
+    current === field ? "ascending" : current === desc ? "descending" : "none";
+  const natural = text ? field : desc;
+  const next = active === "none" ? natural : current === field ? desc : field;
   return (
     <TableHead scope="col" aria-sort={active} className={className}>
       <Link
-        href={carteraHref(query, { orden: next })}
+        href={carteraHref(query, { [param]: next })}
         aria-label={t("sortBy", { column: label })}
         className="text-foreground no-underline hover:underline"
       >
@@ -129,7 +141,9 @@ export default async function CarteraPage({
       api.getPositions({
         ...common,
         asset_class: query.clase,
-        sort: query.orden,
+        sort: BACKEND_POSITION_FIELDS.includes(query.orden.replace(/^-/, ""))
+          ? query.orden
+          : undefined,
       }),
       api.getPositions(common), // without the class, so every tab shows its count
       api.getPositions(), // the whole portfolio, so weights do not change with filters
@@ -172,6 +186,38 @@ export default async function CarteraPage({
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
+  const providerName = (id: string): string => names.get(id) ?? id;
+  // shortcut: fields the backend cannot sort are sorted on the fetched page (positions and accounts come in one page); upgrade with server-side pagination
+  const positionColumns: Record<string, SortColumn<Position>> = {
+    name: { kind: "text", get: (p) => p.instrument.name },
+    kind: { kind: "text", get: (p) => t(`kind.${p.instrument.kind}`) },
+    provider: { kind: "text", get: (p) => providerName(p.provider_id) },
+    quantity: { kind: "number", get: (p) => p.quantity },
+    price: { kind: "number", get: (p) => p.price.amount },
+    value: { kind: "number", get: (p) => p.value_eur.amount },
+    weight: {
+      kind: "number",
+      get: (p) => weights.get(positionKey(p))?.inClass ?? null,
+    },
+    gain: { kind: "number", get: (p) => p.unrealized_gain.amount.amount },
+    as_of: { kind: "date", get: (p) => p.as_of },
+  };
+  const cashColumns: Record<string, SortColumn<Account>> = {
+    name: { kind: "text", get: (a) => a.name },
+    provider: { kind: "text", get: (a) => providerName(a.provider_id) },
+    balance: { kind: "number", get: (a) => a.balance_eur.amount },
+    rate: { kind: "number", get: (a) => a.interest_rate.effective },
+    as_of: { kind: "date", get: (a) => a.as_of },
+  };
+  const positionRows = sortRows(
+    positions.items,
+    query.orden,
+    positionColumns,
+    locale,
+  );
+  const cashRows = query.cuentas
+    ? sortRows(accounts.items, query.cuentas, cashColumns, locale)
+    : accounts.items;
 
   return (
     <main
@@ -187,6 +233,9 @@ export default async function CarteraPage({
       >
         {query.clase && (
           <input type="hidden" name="clase" value={query.clase} />
+        )}
+        {query.cuentas && (
+          <input type="hidden" name="cuentas" value={query.cuentas} />
         )}
         {query.orden !== "-value" && (
           <input type="hidden" name="orden" value={query.orden} />
@@ -286,15 +335,36 @@ export default async function CarteraPage({
                   label={t("cols.instrument")}
                   query={query}
                   t={t}
+                  text
                 />
-                <TableHead scope="col">{t("cols.kind")}</TableHead>
-                <TableHead scope="col">{t("cols.provider")}</TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.quantity")}
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.price")}
-                </TableHead>
+                <SortHead
+                  field="kind"
+                  label={t("cols.kind")}
+                  query={query}
+                  t={t}
+                  text
+                />
+                <SortHead
+                  field="provider"
+                  label={t("cols.provider")}
+                  query={query}
+                  t={t}
+                  text
+                />
+                <SortHead
+                  field="quantity"
+                  label={t("cols.quantity")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
+                <SortHead
+                  field="price"
+                  label={t("cols.price")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
                 <SortHead
                   field="value"
                   label={t("cols.value")}
@@ -302,9 +372,13 @@ export default async function CarteraPage({
                   t={t}
                   className="text-right"
                 />
-                <TableHead scope="col" className="text-right">
-                  {t("cols.weight")}
-                </TableHead>
+                <SortHead
+                  field="weight"
+                  label={t("cols.weight")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
                 <SortHead
                   field="gain"
                   label={t("cols.gain")}
@@ -312,7 +386,12 @@ export default async function CarteraPage({
                   t={t}
                   className="text-right"
                 />
-                <TableHead scope="col">{t("cols.asOf")}</TableHead>
+                <SortHead
+                  field="as_of"
+                  label={t("cols.asOf")}
+                  query={query}
+                  t={t}
+                />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -321,7 +400,7 @@ export default async function CarteraPage({
                   <TableCell colSpan={9}>{t("empty")}</TableCell>
                 </TableRow>
               )}
-              {positions.items.map((p) => (
+              {positionRows.map((p) => (
                 <TableRow
                   key={`${p.account_id}-${p.instrument.isin ?? p.instrument.symbol}`}
                 >
@@ -428,15 +507,45 @@ export default async function CarteraPage({
             <TableCaption className="sr-only">{t("cash")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">{t("cols.account")}</TableHead>
-                <TableHead scope="col">{t("cols.provider")}</TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.balance")}
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {t("cols.rate")}
-                </TableHead>
-                <TableHead scope="col">{t("cols.asOf")}</TableHead>
+                <SortHead
+                  field="name"
+                  label={t("cols.account")}
+                  query={query}
+                  t={t}
+                  text
+                  param="cuentas"
+                />
+                <SortHead
+                  field="provider"
+                  label={t("cols.provider")}
+                  query={query}
+                  t={t}
+                  text
+                  param="cuentas"
+                />
+                <SortHead
+                  field="balance"
+                  label={t("cols.balance")}
+                  query={query}
+                  t={t}
+                  param="cuentas"
+                  className="text-right"
+                />
+                <SortHead
+                  field="rate"
+                  label={t("cols.rate")}
+                  query={query}
+                  t={t}
+                  param="cuentas"
+                  className="text-right"
+                />
+                <SortHead
+                  field="as_of"
+                  label={t("cols.asOf")}
+                  query={query}
+                  t={t}
+                  param="cuentas"
+                />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -445,7 +554,7 @@ export default async function CarteraPage({
                   <TableCell colSpan={5}>{t("noCash")}</TableCell>
                 </TableRow>
               )}
-              {accounts.items.map((a) => (
+              {cashRows.map((a) => (
                 <TableRow key={a.id}>
                   <TableHead
                     scope="row"

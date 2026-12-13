@@ -4,8 +4,40 @@ import { zPositionPage } from "@/lib/api/generated/zod.gen";
 const assetClass = zPositionPage.shape.subtotals.element.shape.asset_class;
 const kind = zPositionPage.shape.items.element.shape.instrument.shape.kind;
 
-/** Sortable position columns (backend `sort` values); the first is the default. */
-export const POSITION_SORTS = ["-value", "name", "-gain"] as const; // the fields `/positions` accepts
+/** Sortable position fields; `-` before a field means descending. */
+export const POSITION_FIELDS = [
+  "name",
+  "kind",
+  "provider",
+  "quantity",
+  "price",
+  "value",
+  "weight",
+  "gain",
+  "as_of",
+] as const;
+/** The position fields `/positions` sorts itself; the page sorts the rest. */
+export const BACKEND_POSITION_FIELDS: readonly string[] = [
+  "name",
+  "value",
+  "gain",
+];
+/** Sortable cash account fields (the backend does not sort accounts). */
+export const CASH_FIELDS = [
+  "name",
+  "provider",
+  "balance",
+  "rate",
+  "as_of",
+] as const;
+const DEFAULT_ORDER = "-value";
+
+function validOrder(
+  raw: string | undefined,
+  fields: readonly string[],
+): string | undefined {
+  return raw && fields.includes(raw.replace(/^-/, "")) ? raw : undefined;
+}
 
 const schema = z.object({
   clase: assetClass.optional().catch(undefined),
@@ -17,6 +49,7 @@ const schema = z.object({
     .catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
   orden: z.string().optional().catch(undefined),
+  cuentas: z.string().optional().catch(undefined),
 });
 
 /** Portfolio filters as they live in the URL. */
@@ -26,7 +59,10 @@ export type CarteraQuery = {
   tipo?: z.infer<typeof kind>;
   entidad?: string;
   q?: string;
+  /** Position sort: `field` or `-field`; defaults to `-value`. */
   orden: string;
+  /** Cash account sort; `undefined` keeps the backend order. */
+  cuentas?: string;
 };
 
 /**
@@ -45,9 +81,13 @@ export function parseCarteraQuery(
     entidad: first(raw.entidad),
     q: first(raw.q) || undefined,
     orden: first(raw.orden),
+    cuentas: first(raw.cuentas),
   });
-  const orden = POSITION_SORTS.find((s) => s === p.orden) ?? POSITION_SORTS[0];
-  return { ...p, orden };
+  return {
+    ...p,
+    orden: validOrder(p.orden, POSITION_FIELDS) ?? DEFAULT_ORDER,
+    cuentas: validOrder(p.cuentas, CASH_FIELDS),
+  };
 }
 
 /**
@@ -64,7 +104,8 @@ export function carteraHref(
   if (next.tipo) params.set("tipo", next.tipo);
   if (next.entidad) params.set("entidad", next.entidad);
   if (next.q) params.set("q", next.q);
-  if (next.orden !== POSITION_SORTS[0]) params.set("orden", next.orden);
+  if (next.orden !== DEFAULT_ORDER) params.set("orden", next.orden);
+  if (next.cuentas) params.set("cuentas", next.cuentas);
   const s = params.toString();
   return s ? `/cartera?${s}` : "/cartera";
 }
