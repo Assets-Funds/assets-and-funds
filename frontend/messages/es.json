@@ -71,7 +71,8 @@
     "language": "Cambiar el idioma a inglés",
     "theme": "Cambiar entre tema claro y oscuro",
     "overview": "Resumen",
-    "operations": "Operaciones"
+    "operations": "Operaciones",
+    "documents": "Documentos"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -235,5 +236,43 @@
       "retenciones": "Todavía no hay retenciones registradas. Aparecerán aquí cuando una entidad conectada las aporte.",
       "ganancias": "Todavía no hay ganancias realizadas. Se calculan a partir de las órdenes de venta."
     }
+  },
+  "documents": {
+    "title": "Documentos",
+    "intro": "Documentos de terceros tal como los recibimos, sin modificar: informes X-Ray de Morningstar, informes fiscales y extractos.",
+    "list": "Documentos",
+    "count": "{count, plural, =0 {Sin documentos} one {# documento} other {# documentos}}",
+    "kind": {
+      "morningstar-xray": "X-Ray de Morningstar",
+      "tax-report": "Informe fiscal",
+      "statement": "Extracto"
+    },
+    "cols": {
+      "added": "Añadido",
+      "kind": "Tipo",
+      "provider": "Entidad",
+      "period": "Periodo",
+      "format": "Formato",
+      "size": "Tamaño"
+    },
+    "sortBy": "Ordenar por {column}",
+    "backToStart": "Volver a la primera página.",
+    "downloadNote": "La descarga del fichero original todavía no está disponible en esta versión.",
+    "filters": {
+      "kind": "Tipo",
+      "allKinds": "Todos los tipos",
+      "provider": "Entidad",
+      "allProviders": "Todas las entidades",
+      "submit": "Filtrar",
+      "clear": "Quitar filtros"
+    },
+    "pagination": {
+      "label": "Paginación",
+      "previous": "← Anterior",
+      "next": "Siguiente →",
+      "status": "Página {page} de {pages} ({total} en total)"
+    },
+    "emptyFiltered": "No hay documentos con estos filtros.",
+    "empty": "Todavía no hay documentos. Aparecerán aquí cuando importe un informe X-Ray, un informe fiscal o un extracto."
   }
 }

@@ -71,7 +71,8 @@
     "language": "Switch language to Spanish",
     "theme": "Switch between light and dark theme",
     "overview": "Overview",
-    "operations": "Operations"
+    "operations": "Operations",
+    "documents": "Documents"
   },
   "notifications": {
     "button": "Notifications",
@@ -235,5 +236,43 @@
       "retenciones": "There are no withholdings yet. They will appear here once a connected provider supplies them.",
       "ganancias": "There are no realised gains yet. They are calculated from sell orders."
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "intro": "Third-party documents as we received them, untouched: Morningstar X-Ray reports, tax reports and statements.",
+    "list": "Documents",
+    "count": "{count, plural, =0 {No documents} one {# document} other {# documents}}",
+    "kind": {
+      "morningstar-xray": "Morningstar X-Ray",
+      "tax-report": "Tax report",
+      "statement": "Statement"
+    },
+    "cols": {
+      "added": "Added",
+      "kind": "Type",
+      "provider": "Provider",
+      "period": "Period",
+      "format": "Format",
+      "size": "Size"
+    },
+    "sortBy": "Sort by {column}",
+    "backToStart": "Back to the first page.",
+    "downloadNote": "Downloading the original file is not available in this version yet.",
+    "filters": {
+      "kind": "Type",
+      "allKinds": "All types",
+      "provider": "Provider",
+      "allProviders": "All providers",
+      "submit": "Filter",
+      "clear": "Clear filters"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "← Previous",
+      "next": "Next →",
+      "status": "Page {page} of {pages} ({total} in total)"
+    },
+    "emptyFiltered": "No documents with these filters.",
+    "empty": "There are no documents yet. They will appear here once you import an X-Ray report, a tax report or a statement."
   }
 }
