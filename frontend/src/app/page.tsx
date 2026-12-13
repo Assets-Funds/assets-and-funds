@@ -1,7 +1,6 @@
-export default function Home(): React.JSX.Element {
-  return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Assets &amp; Funds</h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+
+// shortcut: Resumen lands in its own milestone; until then the first screen is Cartera.
+export default function Home(): never {
+  redirect("/cartera");
 }

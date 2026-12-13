@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { getLocale, getTranslations } from "next-intl/server";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -22,15 +23,22 @@ export const metadata: Metadata = {
   description: "Patrimonio agregado de bancos, neobancos y brokers",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-}: LayoutProps<"/">): React.JSX.Element {
+}: LayoutProps<"/">): Promise<React.JSX.Element> {
+  const locale = await getLocale();
+  const t = await getTranslations("nav");
   return (
     <html
-      lang="es-ES"
+      lang={locale}
       className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
+          {t("skip")}
+        </a>
+        {children}
+      </body>
     </html>
   );
 }
