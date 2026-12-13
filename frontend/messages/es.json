@@ -39,7 +39,6 @@
       "error": "Error"
     },
     "stale": "Dato antiguo",
-    "psd2Warning": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada.",
     "empty": "No hay posiciones que mostrar.",
     "filters": {
       "provider": "Entidad",
@@ -54,6 +53,9 @@
     },
     "sortBy": "Ordenar por {column}",
     "noCash": "No hay cuentas de efectivo que mostrar."
+  },
+  "psd2": {
+    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada."
   },
   "assetClass": {
     "cash": "Efectivo",

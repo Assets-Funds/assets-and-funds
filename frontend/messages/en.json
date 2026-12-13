@@ -39,7 +39,6 @@
       "error": "Error"
     },
     "stale": "Stale data",
-    "psd2Warning": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation.",
     "empty": "No positions to show.",
     "filters": {
       "provider": "Provider",
@@ -54,6 +53,9 @@
     },
     "sortBy": "Sort by {column}",
     "noCash": "No cash accounts to show."
+  },
+  "psd2": {
+    "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation."
   },
   "assetClass": {
     "cash": "Cash",

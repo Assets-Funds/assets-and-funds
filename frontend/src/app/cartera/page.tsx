@@ -1,4 +1,3 @@
-import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
@@ -399,19 +398,6 @@ export default async function CarteraPage({
                           hidden={hidden}
                         />
                       </span>
-                    )}
-                    {a.source.channel === "psd2" && (
-                      <p className="bg-warning-soft text-warning mt-2 ml-auto flex max-w-64 items-start gap-1.5 p-2 text-left text-xs">
-                        <AlertTriangle
-                          className="mt-0.5 size-3.5 shrink-0"
-                          aria-hidden
-                        />
-                        <span>
-                          {t("psd2Warning", {
-                            when: formatDateTime(a.as_of, locale),
-                          })}
-                        </span>
-                      </p>
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
