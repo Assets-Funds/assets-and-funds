@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { AllocationBar } from "@/components/finance/allocation-bar";
+import { AllocationDonut } from "@/components/finance/allocation-donut";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -165,8 +165,9 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <AllocationBar
+            <AllocationDonut
               locale={locale}
+              label={t("allocation")}
               rows={[...summary.allocation]
                 .sort((a, b) => Number(b.weight) - Number(a.weight)) // ordering only, not money maths
                 .map((a) => ({
