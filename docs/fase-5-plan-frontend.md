@@ -208,6 +208,8 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 | Santander | `ok` (`psd2`) | Solo efectivo; movimiento `pending` |
 | Abanca | `ok`, consentimiento a punto de caducar | Aviso preventivo |
 
+**Aviso obligatorio en los saldos de canal `psd2`.** El banco limita las lecturas automáticas a unas 4 al día por cuenta y el backend lee cada conexión como máximo cada 12 horas (cada lectura gasta dos peticiones: saldos y movimientos). Por eso el saldo puede ir desfasado respecto al de la app del banco: una lectura manual por la tarde hace que la de la noche se salte. Además, el banco da el saldo contable; el backend le suma los movimientos `pending` para aproximar el disponible. El frontend debe mostrar, junto a cada saldo `psd2`, la hora de la última lectura (`as_of`) y una advertencia visible de que puede diferir del valor que muestra el banco. Los fixtures deben incluir un caso así.
+
 **Casos dentro de los datos:** nombre de fondo muy largo, instrumento sin ISIN, acción sin SRI, plusvalía negativa, plusvalía cero, saldo cero, concepto del banco sin normalizar y patrimonio de 7 cifras. En la Radiografía, **cobertura parcial** (p. ej., 100 % en activos y 72 % en sectores) con una composición antigua.
 
 **Otros dos escenarios**, elegidos con una cookie que solo se lee con `API_MODE=mock`:
