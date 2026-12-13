@@ -69,6 +69,60 @@
     "portfolio": "Cartera",
     "privacy": "Modo privacidad",
     "language": "Cambiar el idioma a inglés",
-    "theme": "Cambiar entre tema claro y oscuro"
+    "theme": "Cambiar entre tema claro y oscuro",
+    "overview": "Resumen"
+  },
+  "notifications": {
+    "button": "Notificaciones",
+    "title": "Notificaciones",
+    "empty": "No hay avisos.",
+    "copy": "Copiar comando",
+    "copied": "Comando copiado",
+    "unread": "sin leer",
+    "severity": {
+      "info": "Información",
+      "warning": "Aviso",
+      "critical": "Crítico"
+    },
+    "needs-reauth": {
+      "title": "{provider}: requiere reautenticación",
+      "detail": "La sesión ha caducado y los datos no se actualizan. Renuévela desde la terminal."
+    },
+    "consent-expiring": {
+      "title": "{provider}: el consentimiento caduca pronto",
+      "detail": "El consentimiento bancario caduca el {expires}. Renuévelo antes para no perder la lectura de saldos."
+    },
+    "stale-data": {
+      "title": "{provider}: datos antiguos",
+      "detail": "La última lectura correcta fue el {last}. Se muestran los últimos datos válidos."
+    },
+    "connection-error": {
+      "title": "{provider}: error de conexión",
+      "detail": "No se ha podido leer la entidad. Compruebe el estado de la conexión desde la terminal."
+    },
+    "balance-mismatch": {
+      "title": "{provider}: diferencia con el informe fiscal",
+      "detail": "El saldo calculado no coincide con el del informe de la entidad."
+    }
+  },
+  "overview": {
+    "title": "Resumen",
+    "asOf": "Datos a {date}",
+    "total": "Patrimonio total",
+    "gain": "Plusvalía latente",
+    "change": "Variación en el año",
+    "changeNote": "Incluye aportaciones y retiradas; no es rentabilidad.",
+    "cash": "Liquidez",
+    "cashWeight": "{weight} del patrimonio",
+    "allocation": "Clases de activo",
+    "providers": "Entidades",
+    "warningsIncluded": "El total incluye datos antiguos o incompletos de {providers}.",
+    "warning": {
+      "stale-data": "Datos antiguos (última lectura: {date})",
+      "missing-data": "Sin datos",
+      "needs-reauth": "Requiere reautenticación (último dato: {date})",
+      "error": "Error de conexión (último dato válido: {date})"
+    },
+    "statusOk": "Conectada"
   }
 }

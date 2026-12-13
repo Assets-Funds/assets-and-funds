@@ -69,6 +69,60 @@
     "portfolio": "Portfolio",
     "privacy": "Privacy mode",
     "language": "Switch language to Spanish",
-    "theme": "Switch between light and dark theme"
+    "theme": "Switch between light and dark theme",
+    "overview": "Overview"
+  },
+  "notifications": {
+    "button": "Notifications",
+    "title": "Notifications",
+    "empty": "No alerts.",
+    "copy": "Copy command",
+    "copied": "Command copied",
+    "unread": "unread",
+    "severity": {
+      "info": "Information",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "needs-reauth": {
+      "title": "{provider}: re-authentication needed",
+      "detail": "The session has expired and data is not updating. Renew it from the terminal."
+    },
+    "consent-expiring": {
+      "title": "{provider}: consent expires soon",
+      "detail": "Bank consent expires on {expires}. Renew it before then to keep balances updating."
+    },
+    "stale-data": {
+      "title": "{provider}: stale data",
+      "detail": "The last successful reading was on {last}. The last valid data is shown."
+    },
+    "connection-error": {
+      "title": "{provider}: connection error",
+      "detail": "The provider could not be read. Check the connection status from the terminal."
+    },
+    "balance-mismatch": {
+      "title": "{provider}: difference with the tax report",
+      "detail": "The calculated balance does not match the provider's report."
+    }
+  },
+  "overview": {
+    "title": "Overview",
+    "asOf": "Data as of {date}",
+    "total": "Total net worth",
+    "gain": "Unrealised gain",
+    "change": "Change this year",
+    "changeNote": "Includes deposits and withdrawals; it is not a return.",
+    "cash": "Cash",
+    "cashWeight": "{weight} of net worth",
+    "allocation": "Asset classes",
+    "providers": "Providers",
+    "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
+    "warning": {
+      "stale-data": "Stale data (last reading: {date})",
+      "missing-data": "No data",
+      "needs-reauth": "Needs re-authentication (last data: {date})",
+      "error": "Connection error (last valid data: {date})"
+    },
+    "statusOk": "Connected"
   }
 }

@@ -11,7 +11,8 @@ export function NavLink({
   href: string;
   children: React.ReactNode;
 }): React.JSX.Element {
-  const current = usePathname().startsWith(href);
+  const pathname = usePathname();
+  const current = href === "/" ? pathname === "/" : pathname.startsWith(href);
   return (
     <Link
       href={href}
