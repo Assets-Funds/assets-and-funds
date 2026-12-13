@@ -44,5 +44,5 @@ class ConnectionRepository:
         """
         connection = await self._session.get(Connection, connection_id)
         if connection is None:
-            raise ConnectionNotFoundError(connection_id)
+            raise ConnectionNotFoundError(f"connection not found: {connection_id}")
         return connection

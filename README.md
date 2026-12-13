@@ -91,6 +91,13 @@ docker compose exec backend aaf import /data/inbox/posiciones.csv --connection <
 
 Importar dos veces el mismo contenido no cambia nada. Si una fila o una columna no es válida, se rechaza el fichero entero y el error indica la línea y la columna. Un fichero de posiciones sustituye todas las posiciones de la conexión; uno de efectivo actualiza las cuentas que nombra. Formatos genéricos de v1: `aaf-positions` (`isin,symbol,name,kind,asset_class,currency,quantity,average_cost,price,price_date`) y `aaf-cash` (`account,name,currency,balance,balance_date`). El fichero original se guarda en la base de datos.
 
+Entrada manual (inmuebles, cuentas sin acceso, un valor puntual), en una conexión de canal `manual`:
+
+```bash
+docker compose exec backend aaf positions set --connection <id> --name "Piso compartido" --symbol PISO --asset-class real-estate --quantity 1 --price 52000
+docker compose exec backend aaf accounts set --connection <id> --account efectivo --name "Efectivo" --balance 250
+```
+
 ## Ejecutar el mock
 
 Sin build: React, Babel y Lucide se cargan desde CDN y los `.jsx` se compilan en el navegador.

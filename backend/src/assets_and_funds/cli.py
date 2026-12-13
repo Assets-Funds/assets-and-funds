@@ -15,6 +15,7 @@ from assets_and_funds.adapters.registry import default_registry
 from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import AafError
+from assets_and_funds.imports.manual import set_account, set_position
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
 from assets_and_funds.repositories.connections import ConnectionRepository
@@ -28,7 +29,11 @@ connections_app = typer.Typer(no_args_is_help=True, help="Provider connections."
 secrets_app = typer.Typer(no_args_is_help=True, help="The master key.")
 app.add_typer(openapi_app, name="openapi")
 app.add_typer(connections_app, name="connections")
+positions_app = typer.Typer(no_args_is_help=True, help="Manual positions.")
+accounts_app = typer.Typer(no_args_is_help=True, help="Manual cash balances.")
 app.add_typer(secrets_app, name="secrets")
+app.add_typer(positions_app, name="positions")
+app.add_typer(accounts_app, name="accounts")
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
@@ -141,6 +146,61 @@ def sync(
     for connection_id, outcome in asyncio.run(go()).items():
         typer.echo(f"{connection_id}  {outcome}")
     # shortcut: a failed read exits 0; the state is in `connections list` and in /summary warnings.
+
+
+Conn = Annotated[str, typer.Option(help="Connection id (channel file-import or manual).")]
+
+
+@positions_app.command("set")
+def positions_set(  # noqa: PLR0913
+    connection: Conn,
+    name: str,
+    quantity: str,
+    price: str,
+    isin: str = "",
+    symbol: str = "",
+    currency: str = "EUR",
+    average_cost: Annotated[str, typer.Option(help="Per unit; defaults to the price.")] = "",
+    kind: str = "other",
+    asset_class: str = "other",
+    price_date: Annotated[str, typer.Option(help="YYYY-MM-DD; defaults to today.")] = "",
+) -> None:
+    """Create or update one position by hand. The price stays as typed until the next update."""
+    now = datetime.now(UTC)
+    row = {
+        "isin": isin, "symbol": symbol, "name": name, "kind": kind, "asset_class": asset_class,
+        "currency": currency, "quantity": quantity, "average_cost": average_cost or price,
+        "price": price, "price_date": price_date or now.date().isoformat(),
+    }  # fmt: skip
+
+    async def action(repo: ConnectionRepository) -> str:
+        await set_position(repo.session, connection, row, now)
+        return "saved"
+
+    typer.echo(_run(action))
+
+
+@accounts_app.command("set")
+def accounts_set(
+    connection: Conn,
+    account: str,
+    name: str,
+    balance: str,
+    currency: str = "EUR",
+    balance_date: Annotated[str, typer.Option(help="YYYY-MM-DD; defaults to today.")] = "",
+) -> None:
+    """Create or update one cash balance by hand."""
+    now = datetime.now(UTC)
+    row = {
+        "account": account, "name": name, "currency": currency, "balance": balance,
+        "balance_date": balance_date or now.date().isoformat(),
+    }  # fmt: skip
+
+    async def action(repo: ConnectionRepository) -> str:
+        await set_account(repo.session, connection, row, now)
+        return "saved"
+
+    typer.echo(_run(action))
 
 
 @app.command("import")

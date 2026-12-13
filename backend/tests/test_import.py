@@ -102,3 +102,34 @@ async def test_a_new_positions_file_replaces_the_old_snapshot() -> None:
 async def test_api_connections_do_not_accept_files() -> None:
     with pytest.raises(ParseError, match="not from files"):
         await run(POSITIONS, channel="official-api")
+
+
+@pytest.mark.usefixtures("database")
+async def test_manual_entry_validates_like_a_file_and_keeps_the_rest() -> None:
+    from assets_and_funds.imports.manual import set_account, set_position
+
+    engine = make_engine()
+    row = {
+        "isin": "", "symbol": "HOUSE", "name": "Flat share", "kind": "other",
+        "asset_class": "real-estate",
+        "currency": "EUR", "quantity": "1", "average_cost": "50000", "price": "52000",
+        "price_date": "2026-12-01",
+    }  # fmt: skip
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("manual", "Manual", "manual", None)
+        await import_file(session, c.id, "a.csv", POSITIONS.encode(), NOW)
+        await set_position(session, c.id, row, NOW)
+        await set_position(session, c.id, {**row, "price": "53000"}, NOW)  # update, no duplicate
+        assert await count(session, Position) == 3
+        with pytest.raises(ParseError, match="column price"):
+            await set_position(session, c.id, {**row, "price": "-1"}, NOW)
+        await set_account(
+            session, c.id,
+            {
+                "account": "a", "name": "Cash", "currency": "EUR",
+                "balance": "10", "balance_date": "2026-12-01",
+            },
+            NOW,
+        )  # fmt: skip
+        assert await count(session, Account) == 1
+    await engine.dispose()
