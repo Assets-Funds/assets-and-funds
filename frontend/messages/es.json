@@ -65,9 +65,6 @@
       "fund": "Fondos de inversión",
       "other": "Otros"
     },
-    "weight": {
-      "inKind": "de {kind}"
-    },
     "cashKind": {
       "interest": "Cuentas remuneradas",
       "balance": "Saldo sin remunerar"
@@ -83,7 +80,8 @@
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
-    "more": "Más información"
+    "more": "Más información",
+    "close": "Cerrar aviso"
   },
   "assetClass": {
     "cash": "Efectivo",

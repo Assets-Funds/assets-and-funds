@@ -528,23 +528,13 @@ export default async function CarteraPage({
                         <TableCell className="text-right whitespace-normal tabular-nums">
                           {(() => {
                             const w = weights.get(positionKey(p));
-                            return w ? (
-                              <>
-                                {formatPercent(w, locale)}{" "}
-                                <span className="text-muted-foreground">
-                                  {t("weight.inKind", {
-                                    kind: t(
-                                      `kind.${p.instrument.kind}`,
-                                    ).toLocaleLowerCase(locale),
-                                  })}
-                                </span>
-                              </>
-                            ) : null;
+                            return w ? formatPercent(w, locale) : null;
                           })()}
                         </TableCell>
                         <TableCell className="text-right">
                           <Delta
                             gain={p.unrealized_gain}
+                            stacked
                             locale={locale}
                             hidden={hidden}
                           />

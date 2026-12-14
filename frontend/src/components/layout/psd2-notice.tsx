@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { Dismissible } from "./dismissible";
 import { formatDateTime, type Locale } from "@/lib/format";
 
 /**
@@ -25,10 +26,7 @@ export async function Psd2Notice(): Promise<React.JSX.Element | null> {
     (await getLocale()) as Locale,
   ];
   return (
-    <p
-      role="status"
-      className="bg-warning-soft text-warning flex items-start gap-2 px-6 py-2 text-sm"
-    >
+    <Dismissible closeLabel={t("close")}>
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {t("notice", { when: formatDateTime(latest, locale) })}{" "}
@@ -43,6 +41,6 @@ export async function Psd2Notice(): Promise<React.JSX.Element | null> {
           />
         </Link>
       </span>
-    </p>
+    </Dismissible>
   );
 }

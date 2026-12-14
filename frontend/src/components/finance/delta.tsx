@@ -8,10 +8,13 @@ export function Delta({
   gain,
   locale,
   hidden = false,
+  stacked = false,
 }: {
   gain: Gain;
   locale: Locale;
   hidden?: boolean;
+  /** Amount on a larger first line, percentage smaller underneath. */
+  stacked?: boolean;
 }): React.JSX.Element {
   const n = Number(gain.amount.amount); // sign only, never used for arithmetic
   const [Icon, tone] =
@@ -20,6 +23,18 @@ export function Delta({
       : n < 0
         ? ([ArrowDownRight, "text-negative"] as const)
         : ([ArrowRight, "text-muted-foreground"] as const);
+  if (stacked)
+    return (
+      <span className={`inline-flex flex-col items-end ${tone}`}>
+        <span className="inline-flex items-center gap-1 text-base font-semibold whitespace-nowrap">
+          <Icon className="size-4" aria-hidden />
+          <Amount value={gain.amount} locale={locale} hidden={hidden} />
+        </span>
+        {gain.percent !== null && (
+          <span className="text-sm">{formatPercent(gain.percent, locale)}</span>
+        )}
+      </span>
+    );
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap ${tone}`}

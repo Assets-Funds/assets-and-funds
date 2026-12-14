@@ -65,9 +65,6 @@
       "fund": "Investment funds",
       "other": "Other"
     },
-    "weight": {
-      "inKind": "of {kind}"
-    },
     "cashKind": {
       "interest": "Interest-bearing accounts",
       "balance": "Non-interest balance"
@@ -83,7 +80,8 @@
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",
-    "more": "More information"
+    "more": "More information",
+    "close": "Dismiss notice"
   },
   "assetClass": {
     "cash": "Cash",
