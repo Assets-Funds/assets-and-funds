@@ -47,7 +47,7 @@ Atajos con `uv` y `bun` en el [`justfile`](justfile) (`brew install just`, versi
 | Comando | Qué hace |
 |---|---|
 | `just backend` | Levanta la BD (Docker), migra y arranca la API con `uv` en `:8100` (`BACKEND_PORT=… just backend`) |
-| `just frontend` | Next.js con `bun` en `:3000` (`FRONTEND_PORT=…`); `just frontend http <url>` lo conecta a un backend |
+| `just frontend` | Next.js con `bun` en `:3000` (`FRONTEND_PORT=…`); `just frontend http <url>` lo conecta a un backend; crea antes las variables de Better Auth en `.env.local` si faltan (`just env`) |
 | `just auth` | Acceso y registro: BD + frontend con datos mock (Better Auth vive en el frontend y guarda usuarios en la BD) |
 | `just auth-backend` | Auth + backend: BD, API con `uv` y frontend sobre datos reales, juntos |
 | `just all` | Todos los servicios: BD y API en Docker (`--build`) y el frontend apuntando a ella |

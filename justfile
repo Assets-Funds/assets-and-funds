@@ -8,6 +8,18 @@ secrets := "AAF_DB_PASSWORD_FILE=../secrets/db_password " + master_key
 default:
     @just --list
 
+# Add the Better Auth variables to frontend/.env.local (git-ignored) if missing; prints no secret
+env:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    f=frontend/.env.local
+    touch "$f"
+    add() { grep -q "^$1=" "$f" || echo "$1=$2" >> "$f"; }
+    add DATABASE_URL "postgres://aaf:$(tr -d '\n' < secrets/db_password)@127.0.0.1:${AAF_DB_PORT:-5432}/aaf"
+    add BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
+    add BETTER_AUTH_URL "http://localhost:{{ frontend_port }}"
+    echo "frontend/.env.local ready: $(grep -c '^\(DATABASE_URL\|BETTER_AUTH_SECRET\|BETTER_AUTH_URL\)=' "$f")/3 auth variables"
+
 # PostgreSQL (Docker), also where Better Auth keeps users
 db:
     docker compose up -d --wait db
@@ -18,7 +30,7 @@ backend: db
     cd backend && {{ secrets }} uv run uvicorn assets_and_funds.main:app --port {{ backend_port }}
 
 # Next.js with bun on :3000; mode "http" reads the backend at `api`
-frontend mode="mock" api="http://127.0.0.1:8100":
+frontend mode="mock" api="http://127.0.0.1:8100": env
     cd frontend && API_MODE={{ mode }} API_BASE_URL={{ api }} bun run dev --port {{ frontend_port }}
 
 # Sign-in and sign-up only: database + frontend with mock data
