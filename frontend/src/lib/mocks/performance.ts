@@ -23,23 +23,45 @@ function fromCents(cents: number): string {
  *
  * @param endValue - Decimal string of the last day's value.
  * @param endDate - ISO date of the last day.
- * @param days - Number of days in the series.
- * @param seed - Changes the shape of the curve.
- * @param startValue - When given, the first day equals it too (the curve is bent to fit both ends).
+ * @param options.days - Number of days in the series.
+ * @param options.seed - Changes the shape of the curve.
+ * @param options.startValue - When given, the first day equals it too (the curve is bent to fit both ends).
+ * @param options.volatility - Multiplies the daily noise.
+ * @param options.drawdowns - Number of extra random falls (10 to 25 days each).
  * @shortcut Mock until the API serves a history endpoint; swap for the generated client then.
  */
 export function mockPerformance(
   endValue: string,
   endDate: string,
-  days = 548,
-  seed = 20260213,
-  startValue?: string,
+  {
+    days = 548,
+    seed = 20260213,
+    startValue,
+    volatility = 1,
+    drawdowns = 0,
+  }: {
+    days?: number;
+    seed?: number;
+    startValue?: string;
+    volatility?: number;
+    drawdowns?: number;
+  } = {},
 ): PerformancePoint[] {
   const next = rng(seed);
+  const falls = Array.from({ length: drawdowns }, () => {
+    const from = 20 + Math.floor(next() * (days - 70));
+    return {
+      from,
+      to: from + 10 + Math.floor(next() * 16),
+      rate: -(0.006 + next() * 0.01),
+    };
+  });
   const rel: number[] = [1];
   for (let i = 1; i < days; i++) {
-    const shock = i > 330 && i < 360 ? -0.006 : 0; // a month-long drawdown
-    const noise = (next() + next() + next() - 1.5) * 0.009;
+    const fixed = drawdowns === 0 && i > 330 && i < 360 ? -0.006 : 0; // a month-long drawdown
+    const fall = falls.find((f) => i >= f.from && i < f.to)?.rate ?? 0;
+    const shock = fixed + fall;
+    const noise = (next() + next() + next() - 1.5) * 0.009 * volatility;
     rel.push((rel[i - 1] ?? 1) * (1 + 0.00055 + shock + noise));
   }
   if (startValue) {
