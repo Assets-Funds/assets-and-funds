@@ -4,14 +4,13 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
-/** Switches between light and dark; both icons are in the HTML and CSS picks one, so there is no hydration flash. */
+/** Settings row that switches between light and dark; both icons are in the HTML and CSS picks one, so there is no hydration flash. */
 export function ThemeToggle({ label }: { label: string }): React.JSX.Element {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button
       variant="ghost"
-      size="icon"
-      aria-label={label}
+      className="h-10 w-full justify-start gap-3 px-3"
       onClick={() => {
         // `theme-fade` (globals.css) turns colour changes into a short transition, only for this switch
         const root = document.documentElement;
@@ -28,6 +27,7 @@ export function ThemeToggle({ label }: { label: string }): React.JSX.Element {
         className="animate-[icon-spin_300ms_ease-out] dark:hidden"
         aria-hidden
       />
+      {label}
     </Button>
   );
 }

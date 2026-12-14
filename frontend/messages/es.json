@@ -97,7 +97,8 @@
     "hideSidebar": "Ocultar el menú lateral",
     "showSidebar": "Mostrar el menú lateral",
     "openMenu": "Abrir el menú de navegación",
-    "closeMenu": "Cerrar el menú de navegación"
+    "closeMenu": "Cerrar el menú de navegación",
+    "settings": "Ajustes"
   },
   "notifications": {
     "button": "Notificaciones",

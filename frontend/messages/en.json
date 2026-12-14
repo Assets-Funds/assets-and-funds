@@ -97,7 +97,8 @@
     "hideSidebar": "Hide the side menu",
     "showSidebar": "Show the side menu",
     "openMenu": "Open the navigation menu",
-    "closeMenu": "Close the navigation menu"
+    "closeMenu": "Close the navigation menu",
+    "settings": "Settings"
   },
   "notifications": {
     "button": "Notifications",

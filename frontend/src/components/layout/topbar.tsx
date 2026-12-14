@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Eye, EyeOff, Languages } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { togglePrivacy, toggleLocale } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
@@ -8,14 +8,14 @@ import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { MobileNav } from "./mobile-nav";
 import { SidebarToggle } from "./sidebar-toggle";
+import { SettingsMenu } from "./settings-menu";
 import { ThemeToggle } from "./theme-toggle";
 
-/** Header with privacy, language and theme buttons; below `lg` it also carries the navigation. */
+/** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` it also carries the navigation. */
 export async function Topbar(): Promise<React.JSX.Element> {
-  const [t, ts, locale, privacy, collapsed] = [
+  const [t, ts, privacy, collapsed] = [
     await getTranslations("header"),
     await getTranslations("search"),
-    await getLocale(),
     await getPrivacy(),
     await getSidebarCollapsed(),
   ];
@@ -25,14 +25,6 @@ export async function Topbar(): Promise<React.JSX.Element> {
         initialCollapsed={collapsed}
         labels={{ hide: t("hideSidebar"), show: t("showSidebar") }}
       />
-      {/* the full name lives in the sidebar; the short mark takes over where the sidebar is not shown */}
-      <Link
-        href="/"
-        aria-label="Assets & Funds"
-        className="font-serif text-xl tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
-      >
-        A&amp;F
-      </Link>
       <MobileNav
         items={[
           { href: "/", label: t("overview") },
@@ -46,6 +38,14 @@ export async function Topbar(): Promise<React.JSX.Element> {
           navigation: t("navigation"),
         }}
       />
+      {/* the full name lives in the sidebar; the short mark takes over where the sidebar is not shown */}
+      <Link
+        href="/"
+        aria-label="Assets & Funds"
+        className="font-serif text-xl tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
+      >
+        A&amp;F
+      </Link>
       <div className="ml-auto flex items-center gap-1">
         <SearchDialog
           labels={{
@@ -57,24 +57,30 @@ export async function Topbar(): Promise<React.JSX.Element> {
           }}
         />
         <NotificationsButton />
-        <form action={togglePrivacy}>
-          <Button
-            type="submit"
-            variant="ghost"
-            size="icon"
-            aria-pressed={privacy}
-            aria-label={t("privacy")}
-          >
-            {privacy ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </Button>
-        </form>
-        <form action={toggleLocale}>
-          <Button type="submit" variant="ghost" aria-label={t("language")}>
-            <Languages aria-hidden />
-            {locale === "es-ES" ? "ES" : "EN"}
-          </Button>
-        </form>
-        <ThemeToggle label={t("theme")} />
+        <SettingsMenu label={t("settings")}>
+          <form action={togglePrivacy}>
+            <Button
+              type="submit"
+              variant="ghost"
+              className="h-10 w-full justify-start gap-3 px-3"
+              aria-pressed={privacy}
+            >
+              {privacy ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+              {t("privacy")}
+            </Button>
+          </form>
+          <form action={toggleLocale}>
+            <Button
+              type="submit"
+              variant="ghost"
+              className="h-10 w-full justify-start gap-3 px-3"
+            >
+              <Languages aria-hidden />
+              {t("language")}
+            </Button>
+          </form>
+          <ThemeToggle label={t("theme")} />
+        </SettingsMenu>
       </div>
     </header>
   );
