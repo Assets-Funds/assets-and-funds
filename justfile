@@ -1,7 +1,8 @@
 # Local development. Python through uv, JavaScript through Bun. Run `just` to list the recipes.
 backend_port := env("BACKEND_PORT", "8100")
 frontend_port := env("FRONTEND_PORT", "3000")
-secrets := 'AAF_DB_PASSWORD_FILE=../secrets/db_password AAF_MASTER_KEY="$(security find-generic-password -a aaf -s aaf-master-key -w)"'
+master_key := 'AAF_MASTER_KEY="$(security find-generic-password -a aaf -s aaf-master-key -w)"'
+secrets := "AAF_DB_PASSWORD_FILE=../secrets/db_password " + master_key
 
 [private]
 default:
@@ -30,7 +31,7 @@ auth-backend: db backend (frontend "http" "http://127.0.0.1:" + backend_port)
 
 # Every service: Docker database and API, plus the frontend on that API
 all:
-    docker compose up -d --build --wait
+    {{ master_key }} docker compose up -d --build --wait
     just frontend http "http://127.0.0.1:${AAF_PORT:-8000}"
 
 # Stop the Docker services (data stays)
