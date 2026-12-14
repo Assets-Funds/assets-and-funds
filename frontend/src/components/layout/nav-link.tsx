@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NavIcon } from "./nav-icon";
 
 /** Sidebar link that marks the current section with `aria-current`. */
 export function NavLink({
@@ -17,8 +18,9 @@ export function NavLink({
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className="text-foreground hover:bg-muted aria-[current=page]:bg-muted px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
+      className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex items-center gap-3 px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
     >
+      <NavIcon href={href} />
       {children}
     </Link>
   );

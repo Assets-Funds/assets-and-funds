@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { NavIcon } from "./nav-icon";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -82,8 +83,9 @@ export function MobileNav({
               key={item.href}
               href={item.href}
               aria-current={current ? "page" : undefined}
-              className="text-foreground hover:bg-muted aria-[current=page]:bg-muted px-3 py-3 text-base no-underline aria-[current=page]:font-medium"
+              className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex items-center gap-3 px-3 py-3 text-base no-underline aria-[current=page]:font-medium"
             >
+              <NavIcon href={item.href} />
               {item.label}
             </Link>
           );
