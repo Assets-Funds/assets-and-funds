@@ -1,13 +1,21 @@
 """Persistence of accounts, instruments and positions."""
 
+import uuid
 from datetime import date
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from assets_and_funds.adapters.base import CashBalance, MovementRead, PositionRead
-from assets_and_funds.models import Account, Connection, Instrument, Movement, Position
+from assets_and_funds.adapters.base import CashBalance, MovementRead, OrderRead, PositionRead
+from assets_and_funds.models import (
+    Account,
+    BrokerOrder,
+    Connection,
+    Instrument,
+    Movement,
+    Position,
+)
 
 
 class PortfolioRepository:
@@ -76,6 +84,30 @@ class PortfolioRepository:
                     },
                 )
             )
+
+    async def save_orders(self, connection_id: str, reads: list[OrderRead]) -> None:
+        """Store orders idempotently: a re-read updates the state of the ones already known."""
+        if not reads:
+            return
+        stmt = insert(BrokerOrder).values(
+            [
+                {
+                    "id": str(uuid.uuid4()), "connection_id": connection_id, "key": r.key,
+                    "isin": r.isin, "name": r.name, "side": r.side, "kind": r.kind,
+                    "status": r.status, "quantity": r.quantity, "price": r.price,
+                    "cash": r.cash, "currency": r.currency, "ordered_on": r.ordered_on,
+                }
+                for r in reads
+            ]
+        )  # fmt: skip
+        await self._session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["connection_id", "key"],
+                set_={
+                    c: getattr(stmt.excluded, c) for c in ("status", "quantity", "price", "cash")
+                },
+            )
+        )
 
     async def save_positions(
         self,

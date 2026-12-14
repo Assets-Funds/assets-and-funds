@@ -15,6 +15,7 @@ from assets_and_funds.adapters.base import (
     DocumentSource,
     MovementRead,
     MovementSource,
+    OrderSource,
 )
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.exceptions import (
@@ -96,9 +97,26 @@ async def sync_connection(
         await repo.save_positions(connection_id, connection.channel, positions)
         connection.status, connection.reason, connection.last_success_at = "ok", None, now
         run.status, run.finished_at = "ok", now
+        if isinstance(adapter, OrderSource):
+            await _save_orders(repo, adapter, credentials, connection_id)
         if isinstance(adapter, DocumentSource):
             await _save_documents(session, adapter, credentials, connection_id, now)
         return "ok"
+
+
+async def _save_orders(
+    repo: PortfolioRepository,
+    adapter: OrderSource,
+    credentials: Mapping[str, SecretStr],
+    connection_id: str,
+) -> None:
+    """Keep the orders; a failure here never undoes the read that just succeeded."""
+    try:
+        orders = await adapter.get_orders(credentials)
+    except (ReauthRequired, ProviderUnavailable, ParseError) as exc:
+        get_logger().warning(f"Orders not read ({type(exc).__name__}): {exc}")
+        return
+    await repo.save_orders(connection_id, orders)
 
 
 async def _save_documents(

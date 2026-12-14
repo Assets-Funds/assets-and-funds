@@ -239,6 +239,19 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         assert client.get("/documents?kind=tax-report", headers=mine).json()["total"] == 1
         doc_id = listed["items"][0]["id"]
         assert client.get(f"/documents/{doc_id}/file", headers=mine).content == PDF
+        orders = client.get("/orders", headers=mine).json()
+        assert orders["total"] == 4  # re-reading updates the known orders, never doubles them
+        assert orders["items"][0]["instrument"]["isin"] and orders["items"][0]["source"] == {
+            "provider": "myinvestor", "channel": "private-api",
+        }  # fmt: skip
+        open_ = client.get("/orders?status=in-progress", headers=mine).json()
+        assert [o["side"] for o in open_["items"]] == ["sell"] and open_["items"][0][
+            "price"
+        ] is None
+        assert (
+            client.get("/orders", headers={"Authorization": f"Bearer {stranger}"}).json()["total"]
+            == 0
+        )
         theirs = {"Authorization": f"Bearer {stranger}"}
         assert client.get("/documents", headers=theirs).json()["total"] == 0
         assert client.get(f"/documents/{doc_id}/file", headers=theirs).status_code == 404

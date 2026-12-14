@@ -15,12 +15,25 @@ from assets_and_funds.errors import ApiError
 from assets_and_funds.imports.formats import FORMATS
 from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.models import Account as AccountRow
+from assets_and_funds.models import BrokerOrder, Movement, Snapshot
 from assets_and_funds.models import Connection as ConnectionRow
-from assets_and_funds.models import Movement, Snapshot
-from assets_and_funds.queries import HistoryFilters, ListFilters, MovementFilters, PositionFilters
+from assets_and_funds.queries import (
+    HistoryFilters,
+    ListFilters,
+    MovementFilters,
+    OrderFilters,
+    PositionFilters,
+)
 from assets_and_funds.repositories.connections import ConnectionRepository
-from assets_and_funds.schemas.activity import CashMovement, MovementPage
-from assets_and_funds.schemas.common import AssetClass, Channel, Gain, Money, Source
+from assets_and_funds.schemas.activity import CashMovement, MovementPage, Order, OrderPage
+from assets_and_funds.schemas.common import (
+    AssetClass,
+    Channel,
+    Gain,
+    InstrumentRef,
+    Money,
+    Source,
+)
 from assets_and_funds.schemas.connections import Connection, ConnectionList, NotificationList
 from assets_and_funds.schemas.portfolio import (
     Account,
@@ -337,6 +350,67 @@ async def movements(session: AsyncSession, user_id: str, f: MovementFilters) -> 
                 source=Source(provider=c.provider_id, channel=cast(Channel, c.channel)),
             )
             for m, a, c in rows
+        ],
+        page=f.page,
+        page_size=f.page_size,
+        total=total or 0,
+    )
+
+
+_ORDER_SORTS = {"ordered_on": BrokerOrder.ordered_on, "cash": BrokerOrder.cash}
+
+
+async def orders(session: AsyncSession, user_id: str, f: OrderFilters) -> OrderPage:
+    """Orders, newest first, including those still in progress."""
+    sort = f.sort or "-ordered_on"
+    column = _ORDER_SORTS.get(sort.lstrip("-"))
+    if column is None:
+        raise ApiError(400, "invalid-filter", "Unknown sort field", detail=sort)
+    query = (
+        select(BrokerOrder, ConnectionRow)
+        .join(ConnectionRow, ConnectionRow.id == BrokerOrder.connection_id)
+        .where(ConnectionRow.enabled, ConnectionRow.user_id == user_id)
+    )
+    if f.provider:
+        query = query.where(ConnectionRow.provider_id == f.provider)
+    if f.from_:
+        query = query.where(BrokerOrder.ordered_on >= f.from_)
+    if f.to:
+        query = query.where(BrokerOrder.ordered_on <= f.to)
+    if f.status:
+        query = query.where(BrokerOrder.status == f.status)
+    if f.q:
+        query = query.where(BrokerOrder.name.ilike(f"%{f.q}%") | BrokerOrder.isin.ilike(f"%{f.q}%"))
+    total = await session.scalar(select(func.count()).select_from(query.subquery()))
+    order = column.desc() if sort.startswith("-") else column.asc()
+    rows = await session.execute(
+        query.order_by(order, BrokerOrder.id).offset((f.page - 1) * f.page_size).limit(f.page_size)
+    )
+    return OrderPage(
+        items=[
+            Order(
+                id=o.id,
+                provider_id=c.provider_id,
+                instrument=InstrumentRef(isin=o.isin, symbol=None, name=o.name),
+                side=cast(Literal["buy", "sell"], o.side),
+                kind=cast(Literal["market", "fund-switch"], o.kind),
+                status=cast(Literal["completed", "in-progress", "cancelled"], o.status),
+                quantity=o.quantity if o.quantity is not None else Decimal(0),
+                price=Money(amount=o.price, currency=o.currency) if o.price is not None else None,
+                # shortcut: the provider gives neither fees nor taxes; gross and net are its amount.
+                fees=Money(amount=Decimal(0), currency=o.currency),
+                taxes=Money(amount=Decimal(0), currency=o.currency),
+                gross=Money(amount=cents(o.cash), currency=o.currency),
+                net=Money(amount=cents(o.cash), currency=o.currency),
+                executed_at=(
+                    datetime(o.ordered_on.year, o.ordered_on.month, o.ordered_on.day, tzinfo=UTC)
+                    if o.status == "completed"
+                    else None
+                ),
+                settled_at=None,
+                source=Source(provider=c.provider_id, channel=cast(Channel, c.channel)),
+            )
+            for o, c in rows
         ],
         page=f.page,
         page_size=f.page_size,
