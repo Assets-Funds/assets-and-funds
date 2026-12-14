@@ -14,7 +14,7 @@
       "price": "Precio",
       "value": "Valor",
       "weight": "Peso",
-      "gain": "Plusvalía latente",
+      "gain": "Valor acumulado",
       "asOf": "Dato de",
       "account": "Cuenta",
       "balance": "Saldo",
@@ -50,7 +50,14 @@
       "clear": "Quitar filtros",
       "kind": "Tipo",
       "allKinds": "Todos los tipos",
-      "searchPlaceholder": "Nombre o ISIN, p. ej. MSCI"
+      "searchPlaceholder": "Nombre o ISIN, p. ej. MSCI",
+      "allInstruments": "Todos los activos",
+      "allResults": "Todos los resultados",
+      "gains": "Solo ganancias",
+      "losses": "Solo pérdidas",
+      "byInstrument": "Filtrar por activo",
+      "byProvider": "Filtrar por entidad",
+      "byResult": "Filtrar por ganancia o pérdida"
     },
     "tabs": {
       "label": "Clase de activo",

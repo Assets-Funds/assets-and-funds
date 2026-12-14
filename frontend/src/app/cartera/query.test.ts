@@ -63,3 +63,20 @@ describe("pagination", () => {
     expect(parseCarteraQuery({ pagina: "abc" }).pagina).toBe(1);
   });
 });
+
+describe("instrument and result filters", () => {
+  it("round-trips and resets the page", () => {
+    const q = parseCarteraQuery({
+      activo: "US123",
+      resultado: "perdida",
+      pagina: "3",
+    });
+    expect(carteraHref(q)).toBe(
+      "/cartera?activo=US123&resultado=perdida&pagina=3",
+    );
+    expect(carteraHref(q, { resultado: undefined })).toBe(
+      "/cartera?activo=US123",
+    );
+    expect(parseCarteraQuery({ resultado: "x" }).resultado).toBeUndefined();
+  });
+});

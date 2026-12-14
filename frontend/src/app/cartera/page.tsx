@@ -28,6 +28,10 @@ import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
+import {
+  ColumnFilter,
+  type FilterOption,
+} from "@/components/finance/column-filter";
 import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
@@ -100,6 +104,7 @@ function SortHead({
   text = false,
   t,
   className,
+  filter,
 }: {
   field: string;
   label: string;
@@ -110,6 +115,8 @@ function SortHead({
   text?: boolean;
   t: T;
   className?: string;
+  /** Filter button shown next to the title. */
+  filter?: React.ReactNode;
 }): React.JSX.Element {
   const current = query[param];
   const desc = `-${field}`;
@@ -127,6 +134,7 @@ function SortHead({
         {label}
         {active === "ascending" ? " ↑" : active === "descending" ? " ↓" : ""}
       </Link>
+      {filter}
     </TableHead>
   );
 }
@@ -183,28 +191,87 @@ export default async function CarteraPage({
   const [fetched, tabCounts, everything, accounts, connections] = result.data;
   const weights = computeKindWeights(everything.items);
   const kinds = ["stock", "etf", "fund", "other"] as const;
-  // shortcut: the kind filter is applied to the fetched page (the backend has no such filter); upgrade when /positions gets `kind`
-  const positions = query.tipo
-    ? {
-        ...fetched,
-        items: fetched.items.filter((p) => p.instrument.kind === query.tipo),
-        total_value: {
-          currency: "EUR" as const,
-          amount: sumDecimals(
-            fetched.items
-              .filter((p) => p.instrument.kind === query.tipo)
-              .map((p) => p.value_eur.amount),
-          ),
-        },
-      }
-    : fetched;
+  // shortcut: the kind, instrument and gain/loss filters are applied to the fetched page (the backend has none of them); upgrade when /positions gets them
+  const instrumentKey = (p: Position): string =>
+    p.instrument.isin ?? p.instrument.symbol ?? p.instrument.name;
+  const keep = (p: Position): boolean =>
+    (!query.tipo || p.instrument.kind === query.tipo) &&
+    (!query.activo || instrumentKey(p) === query.activo) &&
+    (!query.resultado ||
+      // sign only, not money maths
+      (query.resultado === "ganancia"
+        ? Number(p.unrealized_gain.amount.amount) > 0
+        : Number(p.unrealized_gain.amount.amount) < 0));
+  const kept = fetched.items.filter(keep);
+  const positions = {
+    ...fetched,
+    items: kept,
+    total_value: {
+      currency: "EUR" as const,
+      amount: sumDecimals(kept.map((p) => p.value_eur.amount)),
+    },
+  };
   const filtered = Boolean(
-    query.clase || query.tipo || query.entidad || query.q,
+    query.clase ||
+    query.tipo ||
+    query.entidad ||
+    query.q ||
+    query.activo ||
+    query.resultado,
   );
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
   const providerName = (id: string): string => names.get(id) ?? id;
+  const instrumentOptions: FilterOption[] = [
+    {
+      key: "",
+      label: t("filters.allInstruments"),
+      href: carteraHref(query, { activo: undefined }),
+    },
+    ...[
+      ...new Map(
+        everything.items.map((p) => [instrumentKey(p), p.instrument.name]),
+      ),
+    ]
+      .sort((a, b) => a[1].localeCompare(b[1], locale))
+      .map(([key, label]) => ({
+        key,
+        label,
+        href: carteraHref(query, { activo: key }),
+      })),
+  ];
+  const providerOptions: FilterOption[] = [
+    {
+      key: "",
+      label: t("filters.allProviders"),
+      href: carteraHref(query, { entidad: undefined }),
+    },
+    ...[...new Set(everything.items.map((p) => p.provider_id))]
+      .sort((a, b) => providerName(a).localeCompare(providerName(b), locale))
+      .map((id) => ({
+        key: id,
+        label: providerName(id),
+        href: carteraHref(query, { entidad: id }),
+      })),
+  ];
+  const gainOptions: FilterOption[] = [
+    {
+      key: "",
+      label: t("filters.allResults"),
+      href: carteraHref(query, { resultado: undefined }),
+    },
+    {
+      key: "ganancia",
+      label: t("filters.gains"),
+      href: carteraHref(query, { resultado: "ganancia" }),
+    },
+    {
+      key: "perdida",
+      label: t("filters.losses"),
+      href: carteraHref(query, { resultado: "perdida" }),
+    },
+  ];
   // shortcut: fields the backend cannot sort are sorted on the fetched page (positions and accounts come in one page); upgrade with server-side pagination
   const positionColumns: Record<string, SortColumn<Position>> = {
     name: { kind: "text", get: (p) => p.instrument.name },
@@ -426,6 +493,14 @@ export default async function CarteraPage({
                   query={query}
                   t={t}
                   text
+                  filter={
+                    <ColumnFilter
+                      label={t("filters.byInstrument")}
+                      options={instrumentOptions}
+                      selected={query.activo ?? ""}
+                      active={Boolean(query.activo)}
+                    />
+                  }
                 />
                 <SortHead
                   field="provider"
@@ -433,6 +508,14 @@ export default async function CarteraPage({
                   query={query}
                   t={t}
                   text
+                  filter={
+                    <ColumnFilter
+                      label={t("filters.byProvider")}
+                      options={providerOptions}
+                      selected={query.entidad ?? ""}
+                      active={Boolean(query.entidad)}
+                    />
+                  }
                 />
                 <SortHead
                   field="value"
@@ -454,6 +537,14 @@ export default async function CarteraPage({
                   query={query}
                   t={t}
                   className="text-right"
+                  filter={
+                    <ColumnFilter
+                      label={t("filters.byResult")}
+                      options={gainOptions}
+                      selected={query.resultado ?? ""}
+                      active={Boolean(query.resultado)}
+                    />
+                  }
                 />
                 <SortHead
                   field="as_of"

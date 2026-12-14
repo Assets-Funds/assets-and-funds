@@ -67,6 +67,8 @@ const schema = z.object({
     .optional()
     .catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
+  activo: z.string().trim().max(100).optional().catch(undefined),
+  resultado: z.enum(["ganancia", "perdida"]).optional().catch(undefined),
   orden: z.string().optional().catch(undefined),
   cuentas: z.string().optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).optional().catch(undefined),
@@ -80,6 +82,10 @@ export type CarteraQuery = {
   tipo?: z.infer<typeof kind>;
   entidad?: string;
   q?: string;
+  /** Position key of one instrument (see `positionKey`). */
+  activo?: string;
+  /** Only gains or only losses. */
+  resultado?: "ganancia" | "perdida";
   /** Position sort: `field` or `-field`; defaults to `-value`. */
   orden: string;
   /** Cash account sort; `undefined` keeps the backend order. */
@@ -105,6 +111,8 @@ export function parseCarteraQuery(
     tipo: first(raw.tipo),
     entidad: first(raw.entidad),
     q: first(raw.q) || undefined,
+    activo: first(raw.activo) || undefined,
+    resultado: first(raw.resultado),
     orden: first(raw.orden),
     cuentas: first(raw.cuentas),
     pagina: first(raw.pagina),
@@ -133,7 +141,7 @@ export function carteraHref(
     keys.some((k) => k in changes);
   if (
     !("pagina" in changes) &&
-    resets(["clase", "tipo", "entidad", "q", "orden"])
+    resets(["clase", "tipo", "entidad", "q", "orden", "activo", "resultado"])
   )
     next.pagina = 1;
   if (!("pc" in changes) && resets(["entidad", "q", "cuentas"])) next.pc = 1;
@@ -142,6 +150,8 @@ export function carteraHref(
   if (next.tipo) params.set("tipo", next.tipo);
   if (next.entidad) params.set("entidad", next.entidad);
   if (next.q) params.set("q", next.q);
+  if (next.activo) params.set("activo", next.activo);
+  if (next.resultado) params.set("resultado", next.resultado);
   if (next.orden !== DEFAULT_ORDER) params.set("orden", next.orden);
   if (next.cuentas) params.set("cuentas", next.cuentas);
   if (next.pagina > 1) params.set("pagina", String(next.pagina));

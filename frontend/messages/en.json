@@ -14,7 +14,7 @@
       "price": "Price",
       "value": "Value",
       "weight": "Weight",
-      "gain": "Unrealised gain",
+      "gain": "Accumulated value",
       "asOf": "Data as of",
       "account": "Account",
       "balance": "Balance",
@@ -50,7 +50,14 @@
       "clear": "Clear filters",
       "kind": "Type",
       "allKinds": "All types",
-      "searchPlaceholder": "Name or ISIN, e.g. MSCI"
+      "searchPlaceholder": "Name or ISIN, e.g. MSCI",
+      "allInstruments": "All instruments",
+      "allResults": "All results",
+      "gains": "Gains only",
+      "losses": "Losses only",
+      "byInstrument": "Filter by instrument",
+      "byProvider": "Filter by provider",
+      "byResult": "Filter by gain or loss"
     },
     "tabs": {
       "label": "Asset class",
