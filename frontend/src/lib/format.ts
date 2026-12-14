@@ -89,6 +89,26 @@ export function formatDate(date: string, locale: Locale): string {
 }
 
 /**
+ * Formats a calendar date short, for chart axes: `13 dic` / `13 Dec`.
+ *
+ * @param date - ISO 8601 date, `YYYY-MM-DD`.
+ * @param locale - Active locale.
+ * @param withYear - Month and two-digit year (`dic 26`), for ranges longer than a year.
+ */
+export function formatShortDate(
+  date: string,
+  locale: Locale,
+  withYear = false,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: withYear ? undefined : "numeric",
+    month: "short",
+    year: withYear ? "2-digit" : undefined,
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
  * Formats a file size with the unit that fits (B, kB, MB).
  *
  * @param bytes - Size in bytes.
