@@ -9,8 +9,13 @@ from assets_and_funds.db import make_engine
 from assets_and_funds.models import Base
 
 
+def _ours(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:  # noqa: ARG001, FBT001
+    """Skip the ``auth`` schema: Better Auth owns those tables, the backend only reads them."""
+    return getattr(obj, "schema", None) != "auth"
+
+
 def _migrate(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+    context.configure(connection=connection, target_metadata=Base.metadata, include_object=_ours)
     with context.begin_transaction():
         context.run_migrations()
 

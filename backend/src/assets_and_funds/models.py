@@ -13,6 +13,7 @@ from sqlalchemy import (
     LargeBinary,
     Numeric,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -32,6 +33,30 @@ class Base(DeclarativeBase):
     """Declarative base."""
 
     type_annotation_map = {datetime: DateTime(timezone=True), Decimal: DECIMAL}  # noqa: RUF012
+
+
+class AuthUser(Base):
+    """A Better Auth user. The frontend owns these rows; the backend only reads them."""
+
+    __tablename__ = "user"
+    __table_args__ = {"schema": "auth"}  # noqa: RUF012
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime]
+
+
+class AuthSession(Base):
+    """A Better Auth session. Its ``token`` is the bearer credential the frontend forwards."""
+
+    __tablename__ = "session"
+    __table_args__ = {"schema": "auth"}  # noqa: RUF012
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    token: Mapped[str] = mapped_column(Text, unique=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("auth.user.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime]
 
 
 class Provider(Base):
@@ -57,6 +82,10 @@ class Connection(Base):
     last_success_at: Mapped[datetime | None]
     consent_expires_at: Mapped[datetime | None]
     secret: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # Owner. NULL is "not claimed yet": the first user to register inherits it (see auth.py).
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("auth.user.id", ondelete="CASCADE"), index=True
+    )
     created_at: Mapped[datetime] = mapped_column(default=_now)
 
 
@@ -159,9 +188,13 @@ class Snapshot(Base):
     """The immutable daily photo. ``captured_at`` is the real time, which may be late."""
 
     __tablename__ = "snapshot"
+    __table_args__ = (UniqueConstraint("user_id", "day", postgresql_nulls_not_distinct=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    day: Mapped[date] = mapped_column(Date, unique=True)
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("auth.user.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
     captured_at: Mapped[datetime] = mapped_column(default=_now)
     total_value_eur: Mapped[Decimal]
     payload: Mapped[dict[str, object]] = mapped_column(JSON)

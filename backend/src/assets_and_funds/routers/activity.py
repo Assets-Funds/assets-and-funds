@@ -1,8 +1,9 @@
 """Operaciones screen."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from assets_and_funds.errors import PROBLEM_RESPONSES
+from assets_and_funds.auth import CurrentUser, current_user
+from assets_and_funds.errors import PRIVATE_RESPONSES
 from assets_and_funds.queries import ListQuery, MovementQuery, OrderQuery
 from assets_and_funds.routers.summary import Session
 from assets_and_funds.schemas.activity import (
@@ -15,13 +16,17 @@ from assets_and_funds.schemas.activity import (
 )
 from assets_and_funds.services import views
 
-router = APIRouter(tags=["activity"], responses=PROBLEM_RESPONSES)
+router = APIRouter(
+    tags=["activity"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)]
+)
 
 
 @router.get("/movements", operation_id="get_movements")
-async def get_movements(filters: MovementQuery, session: Session) -> MovementPage:
+async def get_movements(
+    filters: MovementQuery, session: Session, user: CurrentUser
+) -> MovementPage:
     """Cash movements of the accounts."""
-    return await views.movements(session, filters)
+    return await views.movements(session, user, filters)
 
 
 @router.get("/orders", operation_id="get_orders")

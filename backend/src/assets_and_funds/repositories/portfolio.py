@@ -137,18 +137,21 @@ class PortfolioRepository:
         await self._session.flush()
         return instrument
 
-    async def positions(self) -> list[tuple[Position, Instrument, Connection]]:
-        """Return every position with its instrument and connection."""
+    async def positions(self, user_id: str | None) -> list[tuple[Position, Instrument, Connection]]:
+        """Return the positions of a user (``None``: the unclaimed ones) with their context."""
         rows = await self._session.execute(
             select(Position, Instrument, Connection)
             .join(Instrument, Position.instrument_id == Instrument.id)
             .join(Connection, Position.connection_id == Connection.id)
+            .where(Connection.user_id.is_not_distinct_from(user_id))
         )
         return [(p, i, c) for p, i, c in rows]
 
-    async def accounts(self) -> list[tuple[Account, Connection]]:
-        """Return every cash account with its connection."""
+    async def accounts(self, user_id: str | None) -> list[tuple[Account, Connection]]:
+        """Return the cash accounts of a user (``None``: unclaimed) with their connection."""
         rows = await self._session.execute(
-            select(Account, Connection).join(Connection, Account.connection_id == Connection.id)
+            select(Account, Connection)
+            .join(Connection, Account.connection_id == Connection.id)
+            .where(Connection.user_id.is_not_distinct_from(user_id))
         )
         return [(a, c) for a, c in rows]

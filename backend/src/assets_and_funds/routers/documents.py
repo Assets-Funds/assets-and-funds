@@ -1,12 +1,15 @@
 """Documentos screen."""
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 
-from assets_and_funds.errors import PROBLEM_RESPONSES, ApiError
+from assets_and_funds.auth import current_user
+from assets_and_funds.errors import PRIVATE_RESPONSES, ApiError
 from assets_and_funds.queries import DocumentQuery
 from assets_and_funds.schemas.xray import DocumentPage
 
-router = APIRouter(tags=["documents"], responses=PROBLEM_RESPONSES)
+router = APIRouter(
+    tags=["documents"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)]
+)
 
 
 @router.get("/documents", operation_id="get_documents")

@@ -155,7 +155,7 @@ assets-and-funds/
 |---|---|---|
 | PSD2 | Modo restringido de Enable Banking (cuentas propias) | Contrato con el agregador bajo su licencia (fase 1, §7) |
 | APIs privadas | Activadas por decisión del titular | Desactivadas por defecto; solo importación y APIs oficiales |
-| Usuarios | Uno, sin autenticación propia (acceso local o VPN) | Autenticación, `user_id` en todas las tablas y aislamiento por fila |
+| Usuarios | Registro y acceso con Better Auth; `user_id` en `connection` y `snapshot` (todo lo demás cuelga de la conexión) | Más usuarios sobre el mismo diseño; `user_id` en cada tabla nueva que no cuelgue de una conexión |
 | Escrituras propias | CLI | Endpoints autenticados de subida y conexión |
 | Planificador | APScheduler en proceso | ARQ con Redis y trabajadores separados |
 | Datos de referencia | Licencias de uso personal | Revisar licencias de redistribución (EODHD, gestoras) |

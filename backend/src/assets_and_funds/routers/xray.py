@@ -2,14 +2,15 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 
-from assets_and_funds.errors import PROBLEM_RESPONSES, ApiError
+from assets_and_funds.auth import current_user
+from assets_and_funds.errors import PRIVATE_RESPONSES, ApiError
 from assets_and_funds.queries import ReportQuery, ScopeQuery
 from assets_and_funds.schemas.common import ZERO_EUR
 from assets_and_funds.schemas.xray import PortfolioXRay, XRayCosts
 
-router = APIRouter(tags=["xray"], responses=PROBLEM_RESPONSES)
+router = APIRouter(tags=["xray"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)])
 
 
 @router.get("/xray", operation_id="get_xray")

@@ -1,16 +1,29 @@
+from collections.abc import Iterator
+
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+from assets_and_funds.auth import current_user
 from assets_and_funds.main import app, create_app
 
 client = TestClient(app, base_url="http://localhost", raise_server_exceptions=False)
 
 
+@pytest.fixture(autouse=True)
+def signed_in() -> Iterator[None]:
+    """Most tests are about the contract, not about who calls: skip the session lookup."""
+    app.dependency_overrides[current_user] = lambda: "user"
+    yield
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture
 def db_client(database: None) -> TestClient:
     """A client on a fresh app bound to the empty test database."""
-    return TestClient(create_app(), base_url="http://localhost", raise_server_exceptions=False)
+    fresh = create_app()
+    fresh.dependency_overrides[current_user] = lambda: "user"
+    return TestClient(fresh, base_url="http://localhost", raise_server_exceptions=False)
 
 
 EXPECTED = {
@@ -72,10 +85,25 @@ def test_errors_are_problem_documents(path: str, status: int, code: str) -> None
     assert response.json()["code"] == code
 
 
-def test_from_filter_is_named_from() -> None:
+def test_from_filter_is_named_from(db_client: TestClient) -> None:
     names = {p["name"] for p in app.openapi()["paths"]["/movements"]["get"]["parameters"]}
     assert {"from", "to", "q", "sort", "page", "page_size", "provider", "account"} <= names
-    assert client.get("/movements?from=2026-01-01&to=2026-12-31").status_code == 200  # no DB
+    assert db_client.get("/movements?from=2026-01-01&to=2026-12-31").status_code == 200
+
+
+PRIVATE = sorted(EXPECTED - {"/health", "/callbacks/psd2"})
+
+
+@pytest.mark.parametrize("path", PRIVATE)
+def test_private_routes_need_a_session(path: str) -> None:
+    app.dependency_overrides.clear()
+    response = client.get(path.replace("{document_id}", "x"))
+    assert (response.status_code, response.json()["code"]) == (401, "unauthenticated")
+
+
+def test_health_and_callback_stay_public() -> None:
+    app.dependency_overrides.clear()
+    assert client.get("/callbacks/psd2?state=a&code=b").status_code == 400
 
 
 def test_post_is_refused() -> None:

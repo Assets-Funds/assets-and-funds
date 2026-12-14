@@ -76,7 +76,7 @@ async def test_sync_values_everything_in_eur() -> None:
     engine, _, registry, cid = await setup()
     assert await sync_connection(engine, registry, lambda: BOX, cid, NOW) == "ok"
     async with AsyncSession(engine) as session:
-        v = await valuate(session, NOW)
+        v = await valuate(session, None, NOW)
     assert v.cash_eur == Decimal("100.00")
     assert sum(p.value_eur for p in v.positions) == Decimal("200.00")  # 2 x (2 x 53 / 1.06)
     assert v.total_eur == Decimal("300.00")
@@ -92,14 +92,14 @@ async def test_failure_keeps_last_good_data_and_warns() -> None:
     later = NOW + timedelta(hours=1)
     assert await sync_connection(engine, registry, lambda: BOX, cid, later) == "failed"
     async with AsyncSession(engine) as session:
-        v = await valuate(session, later)
+        v = await valuate(session, None, later)
         status = (await session.get(Connection, cid)).status  # type: ignore[union-attr]
     assert (v.total_eur, status) == (Decimal("300.00"), "error")
     assert [w.code for w in v.warnings] == ["error"]
     adapter.fail = ReauthRequired("refused")
     await sync_connection(engine, registry, lambda: BOX, cid, later)
     async with AsyncSession(engine) as session:
-        assert (await valuate(session, later)).warnings[0].code == "needs-reauth"
+        assert (await valuate(session, None, later)).warnings[0].code == "needs-reauth"
     await engine.dispose()
 
 
@@ -129,7 +129,7 @@ async def test_one_snapshot_per_day_with_real_capture_time() -> None:
         assert (snap.day, snap.captured_at, snap.total_value_eur) == (
             date(2026, 12, 12), late, Decimal("300.00"),
         )  # fmt: skip
-        assert await ensure_snapshot(session, late) is None
+        assert await ensure_snapshot(session, None, late) is None
     await engine.dispose()
 
 

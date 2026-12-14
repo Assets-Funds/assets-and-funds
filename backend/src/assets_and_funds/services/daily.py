@@ -85,5 +85,7 @@ async def run_daily(  # noqa: PLR0913
     outcomes = {cid: await sync_connection(engine, registry, box, cid, now) for cid in ids}
     await refresh_prices(engine, load_prices)
     async with AsyncSession(engine) as session, session.begin():
-        await ensure_snapshot(session, now)
+        owners = await session.scalars(select(Connection.user_id).distinct())
+        for user_id in list(owners):  # one photo per owner; None is the unclaimed data
+            await ensure_snapshot(session, user_id, now)
     return outcomes

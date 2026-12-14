@@ -1,5 +1,7 @@
 """Persistence of providers and their connections."""
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +37,13 @@ class ConnectionRepository:
         """Return every connection, oldest first."""
         result = await self._session.scalars(select(Connection).order_by(Connection.created_at))
         return list(result)
+
+    async def owned_by(self, user_id: str | None) -> Sequence[Connection]:
+        """Return the connections of one user (``None``: unclaimed), oldest first."""
+        result = await self._session.scalars(
+            select(Connection).where(Connection.user_id == user_id).order_by(Connection.created_at)
+        )
+        return result.all()
 
     async def get(self, connection_id: str) -> Connection:
         """Return one connection.

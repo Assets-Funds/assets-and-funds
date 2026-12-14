@@ -19,16 +19,24 @@ def breakdown(valuation_items: list[tuple[str, Decimal]]) -> dict[str, Decimal]:
     return dict(totals)
 
 
-async def ensure_snapshot(session: AsyncSession, now: datetime) -> Snapshot | None:
-    """Create today's snapshot unless it exists. A missed day stays a gap; it is never invented.
+async def ensure_snapshot(
+    session: AsyncSession, user_id: str | None, now: datetime
+) -> Snapshot | None:
+    """Create today's snapshot of a user unless it exists.
+
+    A missed day stays a gap; it is never invented.
 
     Returns:
         The new snapshot, or ``None`` if today already had one.
     """
     day = now.date()
-    if await session.scalar(select(Snapshot.id).where(Snapshot.day == day)):
+    if await session.scalar(
+        select(Snapshot.id).where(
+            Snapshot.day == day, Snapshot.user_id.is_not_distinct_from(user_id)
+        )
+    ):
         return None
-    v = await valuate(session, now)
+    v = await valuate(session, user_id, now)
     by_class = breakdown(
         [(p.instrument.asset_class, p.value_eur) for p in v.positions]
         + [("cash", a.balance_eur) for a in v.accounts]
@@ -38,6 +46,7 @@ async def ensure_snapshot(session: AsyncSession, now: datetime) -> Snapshot | No
         + [(a.connection.provider_id, a.balance_eur) for a in v.accounts]
     )
     snapshot = Snapshot(
+        user_id=user_id,
         day=day,
         captured_at=now,
         total_value_eur=v.total_eur,

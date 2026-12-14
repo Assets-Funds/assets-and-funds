@@ -17,6 +17,10 @@ PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
+# Every route but ``/health`` and the PSD2 callback also answers 401.
+PRIVATE_RESPONSES: dict[int | str, dict[str, Any]] = {**PROBLEM_RESPONSES, 401: {"model": Problem}}
+
+
 class ApiError(Exception):
     """An expected failure that the API reports with a problem document."""
 

@@ -43,8 +43,23 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/net-worth/history": {
@@ -55,6 +70,11 @@
         "summary": "Get Net Worth History",
         "description": "Net worth series between ``from`` and ``to``. Days without a snapshot are absent.",
         "operationId": "get_net_worth_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -154,6 +174,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -166,6 +196,11 @@
         "summary": "Get Positions",
         "description": "Positions with value, gain and weight, plus subtotals per asset class over the filter.",
         "operationId": "get_positions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -351,6 +386,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -363,6 +408,11 @@
         "summary": "Get Accounts",
         "description": "Cash accounts with balance and remuneration (configured and effective).",
         "operationId": "get_accounts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -523,6 +573,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -535,6 +595,11 @@
         "summary": "Get Movements",
         "description": "Cash movements of the accounts.",
         "operationId": "get_movements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -720,6 +785,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -732,6 +807,11 @@
         "summary": "Get Orders",
         "description": "Orders, including those still in progress.",
         "operationId": "get_orders",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -913,6 +993,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -925,6 +1015,11 @@
         "summary": "Get Withholdings",
         "description": "Tax withholdings, with gross and withheld totals per year.",
         "operationId": "get_withholdings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1085,6 +1180,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1097,6 +1202,11 @@
         "summary": "Get Realized Gains",
         "description": "Realized gains, with totals per year. ``incomplete`` marks missing purchase history.",
         "operationId": "get_realized_gains",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1257,6 +1367,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1269,6 +1389,11 @@
         "summary": "Get Xray",
         "description": "A&F X-ray of the portfolio, with the coverage and age of each dimension.",
         "operationId": "get_xray",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1334,6 +1459,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1346,6 +1481,11 @@
         "summary": "Get Xray Report",
         "description": "The X-ray as a PDF generated by A&F, in the requested locale and privacy mode.",
         "operationId": "get_xray_report",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1436,6 +1576,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1448,6 +1598,11 @@
         "summary": "Get Documents",
         "description": "Third-party documents. The screen asks only for ``kind=morningstar-xray``.",
         "operationId": "get_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1629,6 +1784,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1641,6 +1806,11 @@
         "summary": "Get Document File",
         "description": "The original file, unmodified.",
         "operationId": "get_document_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "document_id",
@@ -1683,6 +1853,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1695,6 +1875,11 @@
         "summary": "Get Connections",
         "description": "Status, last read, consent expiry and accepted file formats of each connection.",
         "operationId": "get_connections",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -1855,6 +2040,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -1867,6 +2062,11 @@
         "summary": "Get Notifications",
         "description": "Alerts computed from state (reauthenticate, expiring consent, old data, errors).",
         "operationId": "get_notifications",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -2027,6 +2227,16 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
           }
         }
       }
@@ -3575,6 +3785,7 @@
               "not-found",
               "invalid-filter",
               "invalid-state",
+              "unauthenticated",
               "internal-error"
             ],
             "title": "Code"
@@ -4043,6 +4254,13 @@
         ],
         "title": "XRayCosts",
         "description": "Weighted total expense ratio and its yearly cost."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Better Auth session token.",
+        "scheme": "bearer"
       }
     }
   }

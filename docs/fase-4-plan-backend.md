@@ -46,6 +46,8 @@ Se añaden en el hito que las usa, no todas al principio. ⚠️ Licencias y ver
 
 Todo es `GET`. Reglas comunes:
 
+- **Sesión:** salvo `/health` y `/callbacks/psd2`, cada ruta exige `Authorization: Bearer <token de sesión de Better Auth>` (lo reenvía el servidor de Next.js). El backend busca el token en `auth.session` (mismo PostgreSQL) y filtra todo por su `user_id`; sin sesión válida responde `401` con `code: "unauthenticated"`. Los datos sin dueño (anteriores a los usuarios o añadidos por la CLI) pasan al primer usuario registrado.
+
 - **Importes:** `{"amount": "1234.56", "currency": "EUR"}`, con el decimal como **cadena** para no perder precisión en JavaScript. Los porcentajes son fracciones decimales (`"0.0325"`), también como cadena.
 - **Fechas:** ISO 8601 en UTC. Cada bloque lleva `as_of`.
 - **Procedencia:** cada dato lleva `source` (`provider` y `channel`).

@@ -1,5 +1,6 @@
 """Alerts derived from the state of the connections; nothing is stored."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from assets_and_funds.models import Connection
@@ -10,7 +11,7 @@ CONSENT_WARN_DAYS = 14
 CONSENT_CRITICAL_DAYS = 3
 
 
-def derive(connections: list[Connection], now: datetime) -> list[Notification]:
+def derive(connections: Sequence[Connection], now: datetime) -> list[Notification]:
     """Return the alerts of the enabled connections, newest first.
 
     ``created_at`` is when the state began where we know it (the consent window, the last good

@@ -81,8 +81,10 @@ def _warning(c: Connection, now: datetime) -> ConnectionWarning | None:
     )
 
 
-async def valuate(session: AsyncSession, now: datetime | None = None) -> Valuation:
-    """Value every position and account of the enabled connections.
+async def valuate(
+    session: AsyncSession, user_id: str | None, now: datetime | None = None
+) -> Valuation:
+    """Value every position and account of the enabled connections of one user.
 
     An item whose currency has no rate is left out and reported as ``missing-data``: one
     unknown currency must not blank the whole summary.
@@ -94,7 +96,7 @@ async def valuate(session: AsyncSession, now: datetime | None = None) -> Valuati
     positions: list[ValuedPosition] = []
     accounts: list[ValuedAccount] = []
     missing: set[str] = set()
-    for p, i, c in await repo.positions():
+    for p, i, c in await repo.positions(user_id):
         if not c.enabled:
             continue
         value = p.quantity * p.price
@@ -111,7 +113,7 @@ async def valuate(session: AsyncSession, now: datetime | None = None) -> Valuati
             )
         except RateNotFoundError:
             missing.add(c.provider_id)
-    for a, c in await repo.accounts():
+    for a, c in await repo.accounts(user_id):
         if not c.enabled:
             continue
         try:
@@ -120,7 +122,7 @@ async def valuate(session: AsyncSession, now: datetime | None = None) -> Valuati
             missing.add(c.provider_id)
     warnings = [
         w
-        for c in await ConnectionRepository(session).list()
+        for c in await ConnectionRepository(session).owned_by(user_id)
         if c.enabled
         if (w := _warning(c, now))
     ]

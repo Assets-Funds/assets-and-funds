@@ -74,7 +74,9 @@ class Problem(BaseModel):
     type: str = "about:blank"
     title: str
     status: int
-    code: Literal["not-found", "invalid-filter", "invalid-state", "internal-error"]
+    code: Literal[
+        "not-found", "invalid-filter", "invalid-state", "unauthenticated", "internal-error"
+    ]
     detail: str | None = None
 
 

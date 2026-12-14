@@ -64,6 +64,8 @@ docker compose exec backend aaf connections list
 
 Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.
 
+Los usuarios los gestiona Better Auth desde el frontend, en el esquema `auth` del mismo PostgreSQL (lo crea la migración `0006`). El backend exige `Authorization: Bearer <token de sesión>` en todo salvo `/health` y la devolución PSD2, y solo devuelve los datos del usuario de esa sesión. Lo que ya existía sin dueño (y lo que añada la CLI) lo hereda el primer usuario que se registre.
+
 El contrato de la API es `backend/openapi.json`. Tras cambiar rutas o esquemas se regenera con `cd backend && uv run aaf openapi export`; un hook de `pre-commit` falla si está desactualizado.
 
 ### Datos reales: Trading 212

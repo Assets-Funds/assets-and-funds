@@ -54,7 +54,9 @@ def _gain(value: Decimal, cost: Decimal) -> Gain:
     return Gain(amount=eur(value - cost), percent=pct.quantize(Decimal("0.0001")) if pct else pct)
 
 
-async def change_ytd(session: AsyncSession, total: Decimal, today: date) -> Gain:
+async def change_ytd(
+    session: AsyncSession, user_id: str | None, total: Decimal, today: date
+) -> Gain:
     """Net worth now minus the last snapshot of the previous year (else the first of this year).
 
     This is the change in net worth, contributions included, not investment performance
@@ -62,12 +64,12 @@ async def change_ytd(session: AsyncSession, total: Decimal, today: date) -> Gain
     """
     base = await session.scalar(
         select(Snapshot)
-        .where(Snapshot.day <= date(today.year - 1, 12, 31))
+        .where(Snapshot.user_id == user_id, Snapshot.day <= date(today.year - 1, 12, 31))
         .order_by(Snapshot.day.desc())
         .limit(1)
     ) or await session.scalar(
         select(Snapshot)
-        .where(Snapshot.day >= date(today.year, 1, 1))
+        .where(Snapshot.user_id == user_id, Snapshot.day >= date(today.year, 1, 1))
         .order_by(Snapshot.day)
         .limit(1)
     )
@@ -76,10 +78,10 @@ async def change_ytd(session: AsyncSession, total: Decimal, today: date) -> Gain
     )
 
 
-async def summary(session: AsyncSession, now: datetime | None = None) -> Summary:
+async def summary(session: AsyncSession, user_id: str, now: datetime | None = None) -> Summary:
     """Net worth, gains and breakdowns from the stored positions and accounts."""
     now = now or datetime.now(UTC)
-    v = await valuate(session, now)
+    v = await valuate(session, user_id, now)
     total = v.total_eur
     by_class: dict[str, Decimal] = defaultdict(Decimal)
     by_provider: dict[str, Decimal] = defaultdict(Decimal)
@@ -97,7 +99,7 @@ async def summary(session: AsyncSession, now: datetime | None = None) -> Summary
         cash_total=eur(v.cash_eur),
         cash_weight=_weight(v.cash_eur, total),
         unrealized_gain=_gain(value, cost),
-        change_ytd=await change_ytd(session, total, now.date()),
+        change_ytd=await change_ytd(session, user_id, total, now.date()),
         allocation=[
             AllocationItem(asset_class=cast(AssetClass, k), value=eur(x), weight=_weight(x, total))
             for k, x in sorted(by_class.items(), key=lambda kv: -kv[1])
@@ -111,10 +113,10 @@ async def summary(session: AsyncSession, now: datetime | None = None) -> Summary
 
 
 async def history(
-    session: AsyncSession, f: HistoryFilters, now: datetime | None = None
+    session: AsyncSession, user_id: str, f: HistoryFilters, now: datetime | None = None
 ) -> NetWorthHistory:
     """The snapshot series. A day without snapshot is absent, never filled in."""
-    query = select(Snapshot).order_by(Snapshot.day)
+    query = select(Snapshot).where(Snapshot.user_id == user_id).order_by(Snapshot.day)
     if f.from_:
         query = query.where(Snapshot.day >= f.from_)
     if f.to:
@@ -126,7 +128,7 @@ async def history(
             points.append((s.day, Decimal(by_provider.get(f.provider, "0"))))
         else:
             points.append((s.day, s.total_value_eur))
-    v = await valuate(session, now)
+    v = await valuate(session, user_id, now)
     change = _gain(points[-1][1], points[0][1]) if len(points) > 1 else None
     return NetWorthHistory(
         points=[NetWorthPoint(date=d, value=eur(x)) for d, x in points],
@@ -181,9 +183,9 @@ def _matches(p: ValuedPosition, f: PositionFilters) -> bool:
     )
 
 
-async def positions(session: AsyncSession, f: PositionFilters) -> PositionPage:
+async def positions(session: AsyncSession, user_id: str, f: PositionFilters) -> PositionPage:
     """Positions with value and weight over the whole portfolio, subtotals over the filter."""
-    v: Valuation = await valuate(session)
+    v: Valuation = await valuate(session, user_id)
     sort = f.sort or "-value"
     key = _POSITION_SORTS.get(sort.lstrip("-"))
     if key is None:
@@ -210,9 +212,9 @@ async def positions(session: AsyncSession, f: PositionFilters) -> PositionPage:
     )
 
 
-async def accounts(session: AsyncSession, f: ListFilters) -> AccountList:
+async def accounts(session: AsyncSession, user_id: str, f: ListFilters) -> AccountList:
     """Cash accounts with their balance in the account currency and in EUR."""
-    v = await valuate(session)
+    v = await valuate(session, user_id)
     rows = [
         a for a in v.accounts
         if (not f.provider or a.connection.provider_id == f.provider)
@@ -249,7 +251,7 @@ _MOVEMENT_SORTS = {"booking_date": Movement.booking_date, "amount": Movement.amo
 _Kind = Literal["transfer", "card", "interest", "dividend", "fee", "tax", "other"]
 
 
-async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
+async def movements(session: AsyncSession, user_id: str, f: MovementFilters) -> MovementPage:
     """Cash movements, newest first, with their pending ones."""
     sort = f.sort or "-booking_date"
     column = _MOVEMENT_SORTS.get(sort.lstrip("-"))
@@ -259,7 +261,7 @@ async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
         select(Movement, AccountRow, ConnectionRow)
         .join(AccountRow, AccountRow.id == Movement.account_id)
         .join(ConnectionRow, ConnectionRow.id == AccountRow.connection_id)
-        .where(ConnectionRow.enabled)
+        .where(ConnectionRow.enabled, ConnectionRow.user_id == user_id)
     )
     if f.provider:
         query = query.where(ConnectionRow.provider_id == f.provider)
@@ -304,11 +306,11 @@ async def movements(session: AsyncSession, f: MovementFilters) -> MovementPage:
     )
 
 
-async def notifications(session: AsyncSession, f: ListFilters) -> NotificationList:
+async def notifications(session: AsyncSession, user_id: str, f: ListFilters) -> NotificationList:
     """Alerts derived from the connections, filtered by provider and paged."""
     rows = [
         n
-        for n in derive(await ConnectionRepository(session).list(), datetime.now(UTC))
+        for n in derive(await ConnectionRepository(session).owned_by(user_id), datetime.now(UTC))
         if not f.provider or n.provider_id == f.provider
     ]
     start = (f.page - 1) * f.page_size
@@ -317,11 +319,13 @@ async def notifications(session: AsyncSession, f: ListFilters) -> NotificationLi
     )
 
 
-async def connections(session: AsyncSession, registry: Registry, f: ListFilters) -> ConnectionList:
+async def connections(
+    session: AsyncSession, user_id: str, registry: Registry, f: ListFilters
+) -> ConnectionList:
     """Every connection with its state; accepted file formats come from the adapter manifest."""
     rows = [
         c
-        for c in await ConnectionRepository(session).list()
+        for c in await ConnectionRepository(session).owned_by(user_id)
         if not f.provider or c.provider_id == f.provider
     ]
     start = (f.page - 1) * f.page_size
