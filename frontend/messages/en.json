@@ -103,7 +103,8 @@
     "mixAmount": "Amount",
     "mixShare": "of total",
     "copyIsin": "Copy ISIN",
-    "isinCopied": "ISIN copied"
+    "isinCopied": "ISIN copied",
+    "cashAccount": "{provider} balance"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

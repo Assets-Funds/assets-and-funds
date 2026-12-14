@@ -342,9 +342,19 @@ export default async function CarteraPage({
     ),
     query.pagina,
   );
-  const merged = mergeRetentions(
+  const rated = mergeRetentions(
     withKnownRates(accounts.items, parseCashRates(process.env.CASH_RATES)),
   );
+  // shortcut: accounts are named after their provider, so a provider with two accounts would repeat the name
+  const merged = {
+    ...rated,
+    accounts: rated.accounts.map((a) => ({
+      ...a,
+      name: t("cashAccount", {
+        provider: names.get(a.provider_id) ?? a.provider_id,
+      }),
+    })),
+  };
   const cashRows = query.cuentas
     ? sortRows(merged.accounts, query.cuentas, cashColumns, locale)
     : merged.accounts;

@@ -103,7 +103,8 @@
     "mixAmount": "Importe",
     "mixShare": "del total",
     "copyIsin": "Copiar ISIN",
-    "isinCopied": "ISIN copiado"
+    "isinCopied": "ISIN copiado",
+    "cashAccount": "Saldo {provider}"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
