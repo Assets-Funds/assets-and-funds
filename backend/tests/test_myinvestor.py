@@ -9,7 +9,7 @@ from assets_and_funds.adapters.myinvestor import MyInvestorAdapter
 from assets_and_funds.exceptions import ParseError, ReauthRequired
 
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
-CREDS = {"token": SecretStr("Bearer abc"), "securities_account_id": SecretStr("42")}
+CREDS = {"token": SecretStr("Bearer abc")}
 
 
 def _inv(isin: str, shares: str, value: str, **extra: object) -> dict[str, object]:
@@ -30,6 +30,7 @@ ANSWERS: dict[str, object] = {
             "iban": "ES0000000000000000001234",
         }
     ],  # fmt: skip
+    "/cperf-server/api/v2/securities-accounts/self-basic": [{"accountId": "42"}],
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},

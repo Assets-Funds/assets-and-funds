@@ -85,12 +85,12 @@ def test_missing_master_key_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) ->
     assert os.environ.get("AAF_MASTER_KEY") is None
 
 
-def test_myinvestor_refresh_creates_once_and_keeps_the_account(
+def test_myinvestor_refresh_creates_once_and_replaces_the_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr("assets_and_funds.cli.sync", lambda connection: None)  # no network
-    first = runner.invoke(app, ["myinvestor", "refresh"], input="42\ntoken-one\n")
-    second = runner.invoke(app, ["myinvestor", "refresh"], input="token-two\n")  # no id asked
+    first = runner.invoke(app, ["myinvestor", "refresh"], input="token-one\n")
+    second = runner.invoke(app, ["myinvestor", "refresh"], input="token-two\n")
     assert first.exit_code == second.exit_code == 0, second.output
     listed = runner.invoke(app, ["connections", "list"]).output
     assert listed.count("myinvestor") == 1

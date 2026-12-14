@@ -21,6 +21,7 @@ from assets_and_funds.schemas.common import InstrumentKind
 BASE_URL = "https://api.myinvestor.es"
 CASH = "/cperf-server/api/v2/cash-accounts/self"
 SECURITIES = "/cperf-server/api/v2/securities-accounts/"
+SECURITIES_LIST = SECURITIES + "self-basic"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
 WEB_HEADERS = {
@@ -47,6 +48,10 @@ class _Investment(BaseModel):
     liquidationValueDate: datetime  # noqa: N815
     liquidationValueCurrency: str  # noqa: N815
     brokerProductType: str | None = None  # noqa: N815 - "ETF" for ETFs, "RV" for shares
+
+
+class _Account(BaseModel):
+    accountId: str  # noqa: N815
 
 
 class _Group(BaseModel):
@@ -84,7 +89,7 @@ class MyInvestorAdapter:
         channel="private-api",
         capabilities=frozenset({"cash", "funds", "etfs", "stocks"}),
         auth="session_with_2fa",
-        credential_fields=("token", "securities_account_id"),
+        credential_fields=("token",),
         realtime=False,
     )
 
@@ -131,17 +136,18 @@ class MyInvestorAdapter:
 
     async def get_positions(self, credentials: Mapping[str, SecretStr]) -> list[PositionRead]:
         """Read funds, shares and ETFs of the securities account with the bank's own prices."""
+        api = self._client(credentials, SECURITIES_LIST)
         try:
-            path = SECURITIES + credentials["securities_account_id"].get_secret_value().strip()
-        except KeyError:
-            raise ReauthRequired("MyInvestor needs securities_account_id") from None
-        api = self._client(credentials, path)
+            ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
+        finally:
+            await api.aclose()
+        paths = [SECURITIES + i for i in ids]
+        api = self._client(credentials, *paths)
         try:
-            raw = await api.get(path)
+            raws = [await api.get(path) for path in paths]
         finally:
             await api.aclose()
         now = self._now()
-        data = _parse(_Securities, raw)
         return [
             PositionRead(
                 isin=i.isin,
@@ -157,6 +163,7 @@ class MyInvestorAdapter:
                 price_date=i.liquidationValueDate,
                 as_of=now,
             )
-            for group, g in data.securitiesAccountInvestments.items()
+            for raw in raws
+            for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items()
             for i in g.investmentList
         ]

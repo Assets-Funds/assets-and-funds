@@ -274,12 +274,8 @@ def myinvestor_refresh() -> None:
             if (c.provider_id, c.channel) == ("myinvestor", "private-api")
         ]
         box = load_box(get_settings())
-        old = box.open(found[0].secret) if found and found[0].secret else {}
-        account = old.get("securities_account_id") or SecretStr(
-            typer.prompt("securities_account_id (the number in the web's URLs)")
-        )
         token = SecretStr(typer.prompt("token", hide_input=True))
-        secret = box.seal({"token": token, "securities_account_id": account})
+        secret = box.seal({"token": token})
         if found:
             found[0].secret = secret
             found[0].status, found[0].reason, found[0].enabled = "ok", None, True
