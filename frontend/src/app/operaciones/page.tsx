@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
+import { Pagination } from "@/components/finance/pagination";
 import { ExpandableRow } from "@/components/finance/expandable-row";
 import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
@@ -271,12 +272,12 @@ function OrdersTable({
             className={o.status === "cancelled" ? "opacity-60" : undefined}
             labels={{ show: t("showDetails"), hide: t("hideDetails") }}
             detail={
-              <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
-                <div className="flex items-baseline gap-2">
-                  <dt className="text-muted-foreground">
+              <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-muted-foreground text-xs">
                     {t("cols.quantity")}
                   </dt>
-                  <dd className="tabular-nums">
+                  <dd className="font-medium tabular-nums">
                     {o.status !== "completed" ? (
                       NO_VALUE
                     ) : hidden ? (
@@ -288,9 +289,11 @@ function OrdersTable({
                     )}
                   </dd>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <dt className="text-muted-foreground">{t("cols.price")}</dt>
-                  <dd>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-muted-foreground text-xs">
+                    {t("cols.price")}
+                  </dt>
+                  <dd className="font-medium">
                     {o.price ? (
                       <Amount
                         value={o.price}
@@ -303,9 +306,11 @@ function OrdersTable({
                     )}
                   </dd>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <dt className="text-muted-foreground">{t("cols.fees")}</dt>
-                  <dd>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-muted-foreground text-xs">
+                    {t("cols.fees")}
+                  </dt>
+                  <dd className="font-medium">
                     <Amount
                       value={o.fees}
                       locale={locale}
@@ -323,7 +328,7 @@ function OrdersTable({
                     ? formatDate(o.executed_at.slice(0, 10), locale)
                     : NO_VALUE}
                 </TableCell>
-                <TableCell className="max-w-xs whitespace-normal">
+                <TableCell className="w-full whitespace-normal">
                   <ProviderLead
                     providerId={o.provider_id}
                     name={names.get(o.provider_id) ?? o.provider_id}
@@ -528,7 +533,7 @@ function Note({ children }: { children: React.ReactNode }): React.JSX.Element {
   );
 }
 
-function Pagination({
+function OperationsPagination({
   query,
   total,
   t,
@@ -536,34 +541,28 @@ function Pagination({
   query: OperacionesQuery;
   total: number;
   t: T;
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  if (pages === 1) return null;
-  const link = (page: number, label: string, enabled: boolean) =>
-    enabled ? (
-      <Link href={operacionesHref(query, { pagina: page })} rel="nofollow">
-        {label}
-      </Link>
-    ) : (
-      <span aria-disabled="true" className="text-muted-foreground">
-        {label}
-      </span>
-    );
   return (
-    <nav
-      aria-label={t("pagination.label")}
-      className="flex items-center justify-between gap-4 pt-4 text-sm"
-    >
-      {link(
-        Math.min(query.pagina - 1, pages), // from a page past the end, back to the last one
-        t("pagination.previous"),
-        query.pagina > 1,
-      )}
-      <span>
-        {t("pagination.status", { page: query.pagina, pages, total })}
-      </span>
-      {link(query.pagina + 1, t("pagination.next"), query.pagina < pages)}
-    </nav>
+    <Pagination
+      pages={pages}
+      label={t("pagination.label")}
+      status={t("pagination.status", { page: query.pagina, pages, total })}
+      // from a page past the end, back to the last one
+      previous={
+        query.pagina > 1
+          ? operacionesHref(query, {
+              pagina: Math.min(query.pagina - 1, pages),
+            })
+          : undefined
+      }
+      next={
+        query.pagina < pages
+          ? operacionesHref(query, { pagina: query.pagina + 1 })
+          : undefined
+      }
+      texts={{ previous: t("pagination.previous"), next: t("pagination.next") }}
+    />
   );
 }
 
@@ -829,7 +828,7 @@ export default async function OperacionesPage({
           ) : (
             <GainsTable items={view.page.items} ctx={ctx} />
           )}
-          <Pagination query={query} total={page.total} t={t} />
+          <OperationsPagination query={query} total={page.total} t={t} />
         </CardContent>
       </Card>
     </main>
