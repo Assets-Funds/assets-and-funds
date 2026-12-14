@@ -76,6 +76,12 @@
       "previous": "← Previous",
       "next": "Next →",
       "status": "Page {page} of {pages} ({total} in total)"
+    },
+    "mixTitle": "Breakdown by product type",
+    "cashSummary": {
+      "total": "Total cash",
+      "interest": "Interest-bearing",
+      "balance": "Non-interest"
     }
   },
   "psd2": {

@@ -76,6 +76,12 @@
       "previous": "← Anterior",
       "next": "Siguiente →",
       "status": "Página {page} de {pages} ({total} en total)"
+    },
+    "mixTitle": "Reparto por tipo de producto",
+    "cashSummary": {
+      "total": "Efectivo total",
+      "interest": "Remunerado",
+      "balance": "Sin remunerar"
     }
   },
   "psd2": {

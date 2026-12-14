@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Position } from "@/lib/api/generated";
-import { allocationWithCashAsFixedIncome, mixByKind } from "./mix";
+import { allocationWithCashAsFixedIncome, mixByKind, valueByKind } from "./mix";
 
 const pos = (cls: string, kind: string, eur: string): Position =>
   ({
@@ -59,5 +59,17 @@ describe("cash as renta fija", () => {
       ["equity", "70.000000000000", 0.7],
       ["fixed-income", "30.000000000000", 0.3],
     ]);
+  });
+});
+
+describe("valueByKind", () => {
+  it("groups every position by kind, biggest first, ignoring asset class", () => {
+    const parts = valueByKind([
+      pos("equity", "stock", "100"),
+      pos("fixed-income", "fund", "300"),
+      pos("equity", "stock", "100"),
+    ]);
+    expect(parts.map((p) => p.key)).toEqual(["fund", "stock"]);
+    expect(parts.map((p) => Number(p.weight))).toEqual([0.6, 0.4]);
   });
 });

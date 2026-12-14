@@ -28,6 +28,8 @@ import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
+import { PieChart } from "@/components/finance/pie-chart";
+import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
 import { mergeRetentions } from "@/lib/cash";
 import { parseCashRates, withKnownRates } from "@/lib/rates";
@@ -340,6 +342,35 @@ export default async function CarteraPage({
         ))}
       </nav>
 
+      {everything.items.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-serif text-2xl">
+              {t("mixTitle")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PieChart
+              horizontal
+              locale={locale}
+              label={t("mixTitle")}
+              slices={valueByKind(everything.items).map((k) => ({
+                key: k.key,
+                label: t(`kind.${k.key}`),
+                weight: k.weight,
+                value: (
+                  <Amount
+                    value={{ amount: k.value, currency: "EUR" }}
+                    locale={locale}
+                    hidden={hidden}
+                  />
+                ),
+              }))}
+            />
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="font-serif text-2xl">
@@ -600,216 +631,248 @@ export default async function CarteraPage({
         <CardHeader>
           <CardTitle className="font-serif text-2xl">{t("cash")}</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table className="min-w-[48rem] table-fixed">
-            <TableCaption className="sr-only">{t("cash")}</TableCaption>
-            <colgroup>
-              <col className="w-[28%]" />
-              <col className="w-[14.4%]" />
-              <col className="w-[14.4%]" />
-              <col className="w-[14.4%]" />
-              <col className="w-[14.4%]" />
-              <col className="w-[14.4%]" />
-            </colgroup>
-            <TableHeader className="[&_th]:px-3">
-              <TableRow>
-                <SortHead
-                  field="name"
-                  label={t("cols.account")}
-                  query={query}
-                  t={t}
-                  text
-                  param="cuentas"
-                />
-                <SortHead
-                  field="provider"
-                  label={t("cols.provider")}
-                  query={query}
-                  t={t}
-                  text
-                  param="cuentas"
-                />
-                <SortHead
-                  field="balance"
-                  label={t("cols.balance")}
-                  query={query}
-                  t={t}
-                  param="cuentas"
-                  className="text-right"
-                />
-                <TableHead className="text-right">
-                  {t("cols.retention")}
-                </TableHead>
-                <SortHead
-                  field="rate"
-                  label={t("cols.rate")}
-                  query={query}
-                  t={t}
-                  param="cuentas"
-                  className="text-right"
-                />
-                <SortHead
-                  field="as_of"
-                  label={t("cols.asOf")}
-                  query={query}
-                  t={t}
-                  param="cuentas"
-                />
-              </TableRow>
-            </TableHeader>
-            <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
-              {accounts.items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6}>{t("noCash")}</TableCell>
-                </TableRow>
-              )}
-              {CASH_GROUPS.map((group) => {
-                const all = cashRows.filter(
+        <CardContent className="flex flex-col gap-6">
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {[
+              { key: "total", rows: merged.accounts },
+              ...CASH_GROUPS.map((g) => ({
+                key: g.key,
+                rows: merged.accounts.filter(
                   (a) =>
-                    Number(a.interest_rate.effective ?? 0) > 0 ===
-                    group.interest, // comparison only, not money maths
-                );
-                const rows = all.filter((a) => cashPage.rows.includes(a));
-                if (rows.length === 0) return null;
-                return (
-                  <Fragment key={group.key}>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead
-                        scope="colgroup"
-                        colSpan={3}
-                        className="h-14 px-3 font-serif text-lg"
-                      >
-                        <group.Icon
-                          aria-hidden
-                          strokeWidth={1.5}
-                          className="text-primary -mt-1 mr-3 inline size-5"
-                        />
-                        {t(`cashKind.${group.key}`)}
-                        <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
-                          {all.length}
-                        </span>
-                      </TableHead>
-                      <TableCell
-                        colSpan={3}
-                        className="px-3 text-right font-medium"
-                      >
-                        <Amount
-                          value={{
-                            amount: sumDecimals(
-                              all.map((a) => a.balance_eur.amount),
-                            ),
-                            currency: "EUR",
-                          }}
-                          locale={locale}
-                          hidden={hidden}
-                        />
-                      </TableCell>
-                    </TableRow>
-                    {rows.map((a) => (
-                      <TableRow key={a.id}>
+                    Number(a.interest_rate.effective ?? 0) > 0 === g.interest, // comparison only
+                ),
+              })),
+            ].map((c) => (
+              <div key={c.key} className="bg-muted/40 flex flex-col gap-1 p-4">
+                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                  {t(`cashSummary.${c.key}`)}
+                </dt>
+                <dd className="font-serif text-2xl">
+                  <Amount
+                    value={{
+                      amount: sumDecimals(
+                        c.rows.map((a) => a.balance_eur.amount),
+                      ),
+                      currency: "EUR",
+                    }}
+                    locale={locale}
+                    hidden={hidden}
+                  />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="overflow-x-auto">
+            <Table className="min-w-[48rem] table-fixed">
+              <TableCaption className="sr-only">{t("cash")}</TableCaption>
+              <colgroup>
+                <col className="w-[28%]" />
+                <col className="w-[14.4%]" />
+                <col className="w-[14.4%]" />
+                <col className="w-[14.4%]" />
+                <col className="w-[14.4%]" />
+                <col className="w-[14.4%]" />
+              </colgroup>
+              <TableHeader className="[&_th]:px-3">
+                <TableRow>
+                  <SortHead
+                    field="name"
+                    label={t("cols.account")}
+                    query={query}
+                    t={t}
+                    text
+                    param="cuentas"
+                  />
+                  <SortHead
+                    field="provider"
+                    label={t("cols.provider")}
+                    query={query}
+                    t={t}
+                    text
+                    param="cuentas"
+                  />
+                  <SortHead
+                    field="balance"
+                    label={t("cols.balance")}
+                    query={query}
+                    t={t}
+                    param="cuentas"
+                    className="text-right"
+                  />
+                  <TableHead className="text-right">
+                    {t("cols.retention")}
+                  </TableHead>
+                  <SortHead
+                    field="rate"
+                    label={t("cols.rate")}
+                    query={query}
+                    t={t}
+                    param="cuentas"
+                    className="text-right"
+                  />
+                  <SortHead
+                    field="as_of"
+                    label={t("cols.asOf")}
+                    query={query}
+                    t={t}
+                    param="cuentas"
+                  />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
+                {accounts.items.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6}>{t("noCash")}</TableCell>
+                  </TableRow>
+                )}
+                {CASH_GROUPS.map((group) => {
+                  const all = cashRows.filter(
+                    (a) =>
+                      Number(a.interest_rate.effective ?? 0) > 0 ===
+                      group.interest, // comparison only, not money maths
+                  );
+                  const rows = all.filter((a) => cashPage.rows.includes(a));
+                  if (rows.length === 0) return null;
+                  return (
+                    <Fragment key={group.key}>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead
-                          scope="row"
-                          className="font-medium whitespace-normal"
+                          scope="colgroup"
+                          colSpan={3}
+                          className="h-14 px-3 font-serif text-lg"
                         >
-                          {a.name}
-                          {a.iban_masked && (
-                            <span className="text-muted-foreground block font-mono font-normal">
-                              {a.iban_masked}
-                            </span>
-                          )}
-                        </TableHead>
-                        <TableCell>
-                          <ProviderMark
-                            providerId={a.provider_id}
-                            name={names.get(a.provider_id) ?? a.provider_id}
+                          <group.Icon
+                            aria-hidden
+                            strokeWidth={1.5}
+                            className="text-primary -mt-1 mr-3 inline size-5"
                           />
-                        </TableCell>
-                        <TableCell className="text-foreground text-right text-base font-semibold whitespace-normal">
+                          {t(`cashKind.${group.key}`)}
+                          <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
+                            {all.length}
+                          </span>
+                        </TableHead>
+                        <TableCell
+                          colSpan={3}
+                          className="px-3 text-right font-medium"
+                        >
                           <Amount
-                            value={a.balance}
+                            value={{
+                              amount: sumDecimals(
+                                all.map((a) => a.balance_eur.amount),
+                              ),
+                              currency: "EUR",
+                            }}
                             locale={locale}
                             hidden={hidden}
                           />
-                          {a.balance.currency !== a.balance_eur.currency && (
-                            <span className="text-muted-foreground block text-sm font-normal">
-                              <Amount
-                                value={a.balance_eur}
-                                locale={locale}
-                                hidden={hidden}
-                              />
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right whitespace-normal">
-                          {(() => {
-                            const r = merged.retention.get(a.id);
-                            return r ? (
-                              <Amount
-                                value={r}
-                                locale={locale}
-                                hidden={hidden}
-                              />
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            );
-                          })()}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {a.interest_rate.effective !== null
-                            ? formatPercent(a.interest_rate.effective, locale)
-                            : t("rateNone")}
-                          {a.interest_rate.configured !== null &&
-                            a.interest_rate.configured !==
-                              a.interest_rate.effective && (
-                              <span className="text-muted-foreground block">
-                                {t("rateConfigured", {
-                                  value: formatPercent(
-                                    a.interest_rate.configured,
-                                    locale,
-                                  ),
-                                })}
-                              </span>
-                            )}
-                        </TableCell>
-                        <TableCell>
-                          <SourceCell
-                            source={a.source}
-                            asOf={a.as_of}
-                            connections={connections.items}
-                            locale={locale}
-                            t={t}
-                          />
                         </TableCell>
                       </TableRow>
-                    ))}
-                  </Fragment>
-                );
+                      {rows.map((a) => (
+                        <TableRow key={a.id}>
+                          <TableHead
+                            scope="row"
+                            className="font-medium whitespace-normal"
+                          >
+                            {a.name}
+                            {a.iban_masked && (
+                              <span className="text-muted-foreground block font-mono font-normal">
+                                {a.iban_masked}
+                              </span>
+                            )}
+                          </TableHead>
+                          <TableCell>
+                            <ProviderMark
+                              providerId={a.provider_id}
+                              name={names.get(a.provider_id) ?? a.provider_id}
+                            />
+                          </TableCell>
+                          <TableCell className="text-foreground text-right text-base font-semibold whitespace-normal">
+                            <Amount
+                              value={a.balance}
+                              locale={locale}
+                              hidden={hidden}
+                            />
+                            {a.balance.currency !== a.balance_eur.currency && (
+                              <span className="text-muted-foreground block text-sm font-normal">
+                                <Amount
+                                  value={a.balance_eur}
+                                  locale={locale}
+                                  hidden={hidden}
+                                />
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-normal">
+                            {(() => {
+                              const r = merged.retention.get(a.id);
+                              return r ? (
+                                <Amount
+                                  value={r}
+                                  locale={locale}
+                                  hidden={hidden}
+                                />
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              );
+                            })()}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {a.interest_rate.effective !== null
+                              ? formatPercent(a.interest_rate.effective, locale)
+                              : t("rateNone")}
+                            {a.interest_rate.configured !== null &&
+                              a.interest_rate.configured !==
+                                a.interest_rate.effective && (
+                                <span className="text-muted-foreground block">
+                                  {t("rateConfigured", {
+                                    value: formatPercent(
+                                      a.interest_rate.configured,
+                                      locale,
+                                    ),
+                                  })}
+                                </span>
+                              )}
+                          </TableCell>
+                          <TableCell>
+                            <SourceCell
+                              source={a.source}
+                              asOf={a.as_of}
+                              connections={connections.items}
+                              locale={locale}
+                              t={t}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            <Pagination
+              label={t("pagination.cash")}
+              pages={cashPage.pages}
+              status={t("pagination.status", {
+                page: cashPage.page,
+                pages: cashPage.pages,
+                total: cashRows.length,
               })}
-            </TableBody>
-          </Table>
-          <Pagination
-            label={t("pagination.cash")}
-            pages={cashPage.pages}
-            status={t("pagination.status", {
-              page: cashPage.page,
-              pages: cashPage.pages,
-              total: cashRows.length,
-            })}
-            texts={{
-              previous: t("pagination.previous"),
-              next: t("pagination.next"),
-            }}
-            previous={
-              cashPage.page > 1
-                ? carteraHref(query, { pc: cashPage.page - 1 })
-                : undefined
-            }
-            next={
-              cashPage.page < cashPage.pages
-                ? carteraHref(query, { pc: cashPage.page + 1 })
-                : undefined
-            }
-          />
+              texts={{
+                previous: t("pagination.previous"),
+                next: t("pagination.next"),
+              }}
+              previous={
+                cashPage.page > 1
+                  ? carteraHref(query, { pc: cashPage.page - 1 })
+                  : undefined
+              }
+              next={
+                cashPage.page < cashPage.pages
+                  ? carteraHref(query, { pc: cashPage.page + 1 })
+                  : undefined
+              }
+            />
+          </div>
         </CardContent>
       </Card>
     </main>

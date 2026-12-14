@@ -108,23 +108,31 @@ const Svg = ({
  *
  * @param slices - Slices in display order (biggest first).
  * @param label - Accessible name of the chart.
+ * @param horizontal - Put the legend beside the chart on wide screens.
  */
 export function PieChart({
   slices,
   locale,
   label,
+  horizontal = false,
 }: {
   slices: readonly PieSlice[];
   locale: Locale;
   label: string;
+  /** Chart beside its legend from `md` up, to use wide cards. */
+  horizontal?: boolean;
 }): React.JSX.Element {
   const colors = slices.map((_, i) => COLORS[i % COLORS.length] ?? COLORS[0]);
   return (
-    <div className="flex flex-col items-center gap-6">
+    <div
+      className={`flex flex-col items-center gap-6 ${horizontal ? "md:flex-row md:justify-center md:gap-12" : ""}`}
+    >
       <Svg label={label}>
         <Arcs slices={slices} colors={colors} band={{ inner: 0, outer: 50 }} />
       </Svg>
-      <Legend slices={slices} colors={colors} locale={locale} />
+      <div className={horizontal ? "w-full md:max-w-sm" : "w-full"}>
+        <Legend slices={slices} colors={colors} locale={locale} />
+      </div>
     </div>
   );
 }

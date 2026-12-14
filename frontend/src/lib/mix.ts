@@ -94,3 +94,26 @@ export function allocationWithCashAsFixedIncome(
     }))
     .sort((a, b) => Number(b.weight) - Number(a.weight)); // ordering only
 }
+
+/**
+ * Every position grouped by instrument kind (stocks, ETFs, funds, other), biggest first, with
+ * its share of the total. Unlike {@link mixByKind} it counts all asset classes and no cash.
+ *
+ * @param positions - Every position of the portfolio.
+ */
+export function valueByKind(
+  positions: readonly Position[],
+): readonly MixPart[] {
+  const total = sumDecimals(positions.map((p) => p.value_eur.amount));
+  const kinds = [...new Set(positions.map((p) => p.instrument.kind))];
+  return kinds
+    .map((key) => {
+      const value = sumDecimals(
+        positions
+          .filter((p) => p.instrument.kind === key)
+          .map((p) => p.value_eur.amount),
+      );
+      return { key, value, weight: ratio(value, total) };
+    })
+    .sort((a, b) => Number(b.weight) - Number(a.weight)); // ordering only
+}
