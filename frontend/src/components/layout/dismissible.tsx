@@ -4,17 +4,20 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 /**
- * Banner that its reader can close with an X.
- * shortcut: the choice lasts until the page is reloaded; persist it (cookie) if it becomes annoying.
+ * Banner that its reader can close with an X. The choice is kept in a cookie for a year, so the
+ * server can leave the banner out on later visits.
  *
  * @param closeLabel - Accessible name of the close button.
+ * @param cookie - Name and value stored when it is closed (`[a-z0-9=-]` only, no encoding is done).
  * @param children - Banner content.
  */
 export function Dismissible({
   closeLabel,
+  cookie,
   children,
 }: {
   closeLabel: string;
+  cookie: { name: string; value: string };
   children: React.ReactNode;
 }): React.JSX.Element | null {
   const [open, setOpen] = useState(true);
@@ -27,7 +30,10 @@ export function Dismissible({
       {children}
       <button
         type="button"
-        onClick={() => setOpen(false)}
+        onClick={() => {
+          document.cookie = `${cookie.name}=${cookie.value}; max-age=31536000; path=/; samesite=lax`;
+          setOpen(false);
+        }}
         aria-label={closeLabel}
         className="hover:bg-warning/15 -mr-2 ml-auto inline-flex size-6 shrink-0 items-center justify-center transition-colors duration-150 active:scale-90"
       >

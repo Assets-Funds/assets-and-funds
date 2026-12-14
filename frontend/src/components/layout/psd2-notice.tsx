@@ -3,13 +3,15 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { cookies } from "next/headers";
 import { Dismissible } from "./dismissible";
 import { formatDateTime, type Locale } from "@/lib/format";
 
 /**
  * Global warning shown while any balance comes from a PSD2 reading.
  * The date is the latest `as_of` among the PSD2 accounts. Renders nothing
- * when there is no PSD2 data or the API fails (each screen shows its own error).
+ * when there is no PSD2 data or the API fails (each screen shows its own error), nor after the
+ * reader closed it for that same reading (a newer reading shows it again).
  */
 export async function Psd2Notice(): Promise<React.JSX.Element | null> {
   const result = await attempt((await getApiClient()).getAccounts());
@@ -21,12 +23,17 @@ export async function Psd2Notice(): Promise<React.JSX.Element | null> {
     .sort()
     .at(-1);
   if (!latest) return null;
+  const reading = String(Date.parse(latest));
+  if ((await cookies()).get("psd2")?.value === reading) return null;
   const [t, locale] = [
     await getTranslations("psd2"),
     (await getLocale()) as Locale,
   ];
   return (
-    <Dismissible closeLabel={t("close")}>
+    <Dismissible
+      closeLabel={t("close")}
+      cookie={{ name: "psd2", value: reading }}
+    >
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {t("notice", { when: formatDateTime(latest, locale) })}{" "}
