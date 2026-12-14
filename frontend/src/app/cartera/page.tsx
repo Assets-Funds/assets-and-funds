@@ -173,7 +173,7 @@ const CASH_GROUPS = [
   { key: "balance", interest: false, Icon: Wallet },
 ] as const;
 
-const KIND_ORDER = ["stock", "etf", "fund", "other"] as const;
+const KIND_ORDER = ["fund", "etf", "stock", "other"] as const;
 
 export default async function CarteraPage({
   searchParams,
@@ -375,7 +375,7 @@ export default async function CarteraPage({
         label: ta(x.asset_class),
         count: x.count,
       })),
-    ...(["etf", "stock", "fund", "other"] as const).map((k) => ({
+    ...KIND_ORDER.map((k) => ({
       key: k,
       clase: undefined,
       tipo: k,
