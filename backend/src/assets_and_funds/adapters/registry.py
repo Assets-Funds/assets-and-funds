@@ -43,4 +43,5 @@ def default_registry() -> Registry:
     registry.register(Trading212Adapter())
     registry.register(Psd2Adapter("bbva", "BBVA"))
     registry.register(Psd2Adapter("santander", "Santander"))
+    registry.register(Psd2Adapter("myinvestor", "MyInvestor"))
     return registry
