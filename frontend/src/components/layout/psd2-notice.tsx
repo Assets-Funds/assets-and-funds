@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
@@ -29,7 +30,12 @@ export async function Psd2Notice(): Promise<React.JSX.Element | null> {
       className="bg-warning-soft text-warning flex items-start gap-2 px-6 py-2 text-sm"
     >
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{t("notice", { when: formatDateTime(latest, locale) })}</span>
+      <span>
+        {t("notice", { when: formatDateTime(latest, locale) })}{" "}
+        <Link href="/ayuda/psd2" className="font-medium underline">
+          {t("more")}
+        </Link>
+      </span>
     </p>
   );
 }
