@@ -13,6 +13,7 @@ import {
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   formatDate,
   formatMoney,
@@ -27,14 +28,20 @@ import {
   easeInOutCubic,
   interpolate,
   niceTicks,
+  RANGES,
   revealedDomain,
+  sliceRange,
   smoothDomain,
   type Domain,
   type PerformancePoint,
+  type PerformanceRange,
 } from "@/lib/performance";
 
-/** Texts of the plot, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
+/** Texts of the chart, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
 export type PerformanceLabels = {
+  title: string;
+  rangeGroup: string;
+  ranges: Record<PerformanceRange, string>;
   series: string;
   pause: string;
   play: string;
@@ -66,10 +73,83 @@ function useReducedMotion(): boolean {
 type Phase = "playing" | "paused" | "done";
 
 /**
- * Animated portfolio performance plot: the line draws itself day by day, then it becomes
- * explorable (pointer and arrow keys). Amounts follow privacy mode.
+ * Portfolio performance chart: a still line, explorable with the pointer and arrow keys.
+ * Amounts follow privacy mode.
+ *
+ * @param points - Daily values, oldest first, as decimal strings.
+ * @param hidden - Privacy mode: masks every amount and the Y axis, keeps the curve.
+ */
+export function PerformanceChart({
+  points,
+  locale,
+  hidden = false,
+  currency = "EUR",
+  labels,
+}: {
+  points: readonly PerformancePoint[];
+  locale: Locale;
+  hidden?: boolean;
+  currency?: string;
+  labels: PerformanceLabels;
+}): React.JSX.Element {
+  const [range, setRange] = useState<PerformanceRange>("1y");
+
+  const series = useMemo(() => sliceRange(points, range), [points, range]);
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+        <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
+        <div
+          role="group"
+          aria-label={labels.rangeGroup}
+          className="flex items-center gap-1"
+        >
+          {RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={r === range}
+              onClick={() => {
+                setRange(r);
+              }}
+              className={`focus-visible:outline-ring h-7 border-b-2 px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 ${
+                r === range
+                  ? "border-primary text-foreground font-medium"
+                  : "text-muted-foreground hover:text-foreground border-transparent"
+              }`}
+            >
+              {labels.ranges[r]}
+            </button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent>
+        {series.length > 1 && (
+          <PerformancePlot
+            key={range}
+            series={series}
+            locale={locale}
+            hidden={hidden}
+            currency={currency}
+            labels={labels}
+            play={false}
+            animate={false}
+            controls={false}
+            onReplay={() => undefined}
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * The animated plot on its own: figure, line, legend. `PerformanceChart` wraps it with a card and
+ * ranges; the sign-in page uses it bare with made-up values.
  *
  * @param play - Starts the animation when true.
+ * @param animate - When false the line is drawn complete from the first paint.
  * @param controls - Shows the pause and replay buttons.
  * @param duration - Milliseconds the line takes to draw.
  */
@@ -82,6 +162,7 @@ export function PerformancePlot({
   play,
   onReplay,
   controls = true,
+  animate = true,
   duration = DEFAULT_DURATION_MS,
 }: {
   series: readonly PerformancePoint[];
@@ -92,6 +173,7 @@ export function PerformancePlot({
   play: boolean;
   onReplay: () => void;
   controls?: boolean;
+  animate?: boolean;
   duration?: number;
 }): React.JSX.Element {
   const n = series.length;
@@ -100,7 +182,7 @@ export function PerformancePlot({
   const values = useMemo(() => series.map((p) => Number(p.value)), [series]);
   const fullDomain = useMemo(() => revealedDomain(values, n - 1), [values, n]);
 
-  const [phase, setPhase] = useState<Phase>("playing");
+  const [phase, setPhase] = useState<Phase>(animate ? "playing" : "done");
   const [view, setView] = useState(() => ({
     pos: 0,
     domain: revealedDomain(values, 0),

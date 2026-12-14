@@ -199,7 +199,25 @@
       "error": "Error de conexión (último dato válido: {date})"
     },
     "statusOk": "Conectada",
-    "filterClass": "Ver solo esta clase"
+    "filterClass": "Ver solo esta clase",
+    "performance": {
+      "title": "Rendimiento",
+      "rangeGroup": "Periodo",
+      "range": {
+        "1w": "1S",
+        "1m": "1M",
+        "3m": "3M",
+        "6m": "6M",
+        "1y": "1A",
+        "all": "Todo"
+      },
+      "series": "Valor de la cartera",
+      "pause": "Pausar",
+      "play": "Reproducir",
+      "replay": "Repetir",
+      "summary": "Valor de la cartera: de {start} a {end}, variación {change}.",
+      "summaryHidden": "Evolución del valor de la cartera; importes ocultos. Variación {change}."
+    }
   },
   "apiError": {
     "title": "No se han podido cargar los datos",

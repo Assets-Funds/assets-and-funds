@@ -44,6 +44,9 @@ export function AuthPerformance({
         duration={10_000}
         onReplay={() => undefined}
         labels={{
+          title: "",
+          rangeGroup: "",
+          ranges: { "1w": "", "1m": "", "3m": "", "6m": "", "1y": "", all: "" },
           series,
           pause: "",
           play: "",
