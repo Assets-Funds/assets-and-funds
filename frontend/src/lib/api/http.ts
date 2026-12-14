@@ -11,6 +11,7 @@ import {
   zPositionPage,
   zProblem,
   zRealizedGainPage,
+  zSessionUpdate,
   zSummary,
   zWithholdingPage,
 } from "./generated/zod.gen";
@@ -28,10 +29,11 @@ type Query = Record<string, string | number | null | undefined>;
  *   answers only with the data of that session's user.
  */
 export function createHttpClient(baseUrl: string, token: string): ApiClient {
-  async function get<S extends z.ZodType>(
+  async function request<S extends z.ZodType>(
     path: string,
     schema: S,
     query: Query = {},
+    send?: { method: "POST"; body: unknown },
   ): Promise<z.infer<S>> {
     const url = new URL(path, baseUrl);
     for (const [k, v] of Object.entries(query))
@@ -41,9 +43,12 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     try {
       res = await fetch(url, {
         cache: "no-store", // financial data is never stored by Next
+        method: send?.method ?? "GET",
+        body: send ? JSON.stringify(send.body) : undefined,
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
+          ...(send ? { "Content-Type": "application/json" } : {}),
         },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -82,6 +87,12 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     return parsed.data;
   }
 
+  const get = <S extends z.ZodType>(
+    path: string,
+    schema: S,
+    query: Query = {},
+  ): Promise<z.infer<S>> => request(path, schema, query);
+
   return {
     getSummary: () => get("/summary", zSummary),
     getNotifications: () => get("/notifications", zNotificationList),
@@ -94,5 +105,12 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     getRealizedGains: (query) =>
       get("/realized-gains", zRealizedGainPage, query),
     getDocuments: (query) => get("/documents", zDocumentPage, query),
+    postConnectionSession: (connectionId, tokenValue) =>
+      request(
+        `/connections/${encodeURIComponent(connectionId)}/session`,
+        zSessionUpdate,
+        {},
+        { method: "POST", body: { token: tokenValue } },
+      ),
   };
 }

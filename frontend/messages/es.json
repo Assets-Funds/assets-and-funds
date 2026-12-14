@@ -191,6 +191,21 @@
     "cashWeight": "{weight} del patrimonio",
     "allocation": "Clases de activo",
     "providers": "Entidades",
+    "token": {
+      "open": "Actualizar {provider}",
+      "title": "Actualizar token de {provider}",
+      "help": "Copie el token desde las herramientas de desarrollador de Chrome: Network → cualquier petición a api.myinvestor.es → cabecera Authorization, sin «Bearer». Dura 15 minutos y no se guarda en el navegador.",
+      "field": "Token",
+      "submit": "Enviar",
+      "close": "Cerrar",
+      "sending": "Enviando…",
+      "result": {
+        "ok": "Token actualizado: los datos se han refrescado.",
+        "failed": "Token rechazado o caducado: vuelva a copiarlo.",
+        "retry": "No se pudo leer ahora: inténtelo de nuevo más tarde.",
+        "error": "No se pudo contactar con el servidor."
+      }
+    },
     "warningsIncluded": "El total incluye datos antiguos o incompletos de {providers}.",
     "warning": {
       "stale-data": "Datos antiguos (última lectura: {date})",

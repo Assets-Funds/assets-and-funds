@@ -191,6 +191,8 @@ export const mockClient: ApiClient = {
   getSummary: async () => fixtures.summary,
   getNotifications: async () => fixtures.notifications,
   getConnections: async () => fixtures.connections,
+  // mock: any token is accepted and nothing is kept
+  postConnectionSession: async () => ({ outcome: "ok" as const }),
 
   getAccounts: async (query = {}) => {
     // like the backend: case-insensitive, accent-sensitive, over the account name and the provider id

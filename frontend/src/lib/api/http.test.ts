@@ -137,4 +137,26 @@ describe("http client", () => {
     expect(e.info.kind).toBe("invalid-response");
     expect(JSON.stringify(e.info)).not.toContain("secret-value");
   });
+
+  it("posts the token as JSON to the connection's session and validates the outcome", async () => {
+    const fetchMock = stub(json({ outcome: "failed" }));
+    const res = await client.postConnectionSession("conn 1", "abc");
+    expect(res.outcome).toBe("failed");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.toString()).toBe(
+      "http://backend.test/connections/conn%201/session",
+    );
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(JSON.stringify({ token: "abc" }));
+    expect(init.cache).toBe("no-store");
+  });
+
+  it("rejects an outcome the contract does not know", async () => {
+    stub(json({ outcome: "maybe" }));
+    const e = await failure(client.postConnectionSession("c", "t"));
+    expect(e.info.kind).toBe("invalid-response");
+  });
 });

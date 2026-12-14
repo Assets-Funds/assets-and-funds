@@ -360,6 +360,29 @@ export const zRealizedGainPage = z.object({
 });
 
 /**
+ * SessionToken
+ *
+ * The bearer token copied from the provider's web app.
+ */
+export const zSessionToken = z.object({
+    token: z.string()
+});
+
+/**
+ * SessionUpdate
+ *
+ * What the read after storing the token ended in.
+ */
+export const zSessionUpdate = z.object({
+    outcome: z.enum([
+        'ok',
+        'skipped',
+        'locked',
+        'failed'
+    ])
+});
+
+/**
  * Source
  *
  * Where a datum comes from, for auditing.
@@ -880,6 +903,17 @@ export const zGetNotificationsQuery = z.object({
  * Successful Response
  */
 export const zGetNotificationsResponse = zNotificationList;
+
+export const zPostConnectionSessionBody = zSessionToken;
+
+export const zPostConnectionSessionPath = z.object({
+    connection_id: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zPostConnectionSessionResponse = zSessionUpdate;
 
 export const zGetPsd2CallbackQuery = z.object({
     state: z.string(),

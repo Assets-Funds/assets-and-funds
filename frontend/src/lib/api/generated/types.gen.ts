@@ -901,6 +901,30 @@ export type RealizedGainPage = {
 };
 
 /**
+ * SessionToken
+ *
+ * The bearer token copied from the provider's web app.
+ */
+export type SessionToken = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * SessionUpdate
+ *
+ * What the read after storing the token ended in.
+ */
+export type SessionUpdate = {
+    /**
+     * Outcome
+     */
+    outcome: 'ok' | 'skipped' | 'locked' | 'failed';
+};
+
+/**
  * Source
  *
  * Where a datum comes from, for auditing.
@@ -1919,6 +1943,44 @@ export type GetNotificationsResponses = {
 };
 
 export type GetNotificationsResponse = GetNotificationsResponses[keyof GetNotificationsResponses];
+
+export type PostConnectionSessionData = {
+    body: SessionToken;
+    path: {
+        /**
+         * Connection Id
+         */
+        connection_id: string;
+    };
+    query?: never;
+    url: '/connections/{connection_id}/session';
+};
+
+export type PostConnectionSessionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type PostConnectionSessionError = PostConnectionSessionErrors[keyof PostConnectionSessionErrors];
+
+export type PostConnectionSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionUpdate;
+};
+
+export type PostConnectionSessionResponse = PostConnectionSessionResponses[keyof PostConnectionSessionResponses];
 
 export type GetPsd2CallbackData = {
     body?: never;

@@ -14,6 +14,7 @@ import type {
   OrderPage,
   PositionPage,
   RealizedGainPage,
+  SessionUpdate,
   Summary,
   WithholdingPage,
 } from "./generated";
@@ -47,6 +48,14 @@ export type ApiClient = {
   getDocuments(
     query?: NonNullable<GetDocumentsData["query"]>,
   ): Promise<DocumentPage>;
+  /**
+   * The only write of v1: hands a private-API provider's web token to the backend, which stores
+   * it encrypted and reads the provider once. The token is never kept on this side.
+   */
+  postConnectionSession(
+    connectionId: string,
+    token: string,
+  ): Promise<SessionUpdate>;
 };
 
 const down = (): Promise<never> =>
@@ -63,6 +72,7 @@ const downClient: ApiClient = {
   getWithholdings: down,
   getRealizedGains: down,
   getDocuments: down,
+  postConnectionSession: down,
 };
 
 /**

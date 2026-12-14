@@ -191,6 +191,21 @@
     "cashWeight": "{weight} of net worth",
     "allocation": "Asset classes",
     "providers": "Providers",
+    "token": {
+      "open": "Update {provider}",
+      "title": "Update the {provider} token",
+      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header, without \"Bearer\". It lasts 15 minutes and is not stored in the browser.",
+      "field": "Token",
+      "submit": "Send",
+      "close": "Close",
+      "sending": "Sending…",
+      "result": {
+        "ok": "Token updated: the data has been refreshed.",
+        "failed": "Token rejected or expired: copy it again.",
+        "retry": "It could not be read now: try again later.",
+        "error": "The server could not be reached."
+      }
+    },
     "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
     "warning": {
       "stale-data": "Stale data (last reading: {date})",

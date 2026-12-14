@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
+import { getApiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -33,4 +35,33 @@ export async function toggleLocale(): Promise<void> {
 export async function signOut(): Promise<void> {
   await auth.api.signOut({ headers: await headers() });
   redirect("/acceso");
+}
+
+/** What the token form shows: the backend's outcome, or `error` when the backend could not be reached. */
+export type TokenResult = "ok" | "skipped" | "locked" | "failed" | "error";
+
+/**
+ * Sends a provider's web token to the backend and refreshes the data when it was accepted.
+ * The token is only forwarded: not logged, not stored, not returned.
+ *
+ * @param connectionId - Connection whose token is being renewed.
+ * @param token - Token pasted by the user (no `Bearer` prefix).
+ * @returns The outcome to show.
+ */
+export async function updateConnectionToken(
+  connectionId: string,
+  token: string,
+): Promise<TokenResult> {
+  const clean = token.trim().replace(/^Bearer\s+/i, "");
+  if (!connectionId || !clean) return "failed";
+  try {
+    const { outcome } = await (
+      await getApiClient()
+    ).postConnectionSession(connectionId, clean);
+    if (outcome === "ok") revalidatePath("/", "layout");
+    return outcome;
+  } catch (e) {
+    if (e instanceof ApiError) return "error";
+    throw e; // a bug, not an API failure
+  }
 }

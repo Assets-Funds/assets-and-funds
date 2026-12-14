@@ -7,6 +7,7 @@ import { positionKey } from "@/app/cartera/weights";
 import { ratio, sumDecimals } from "@/lib/decimal";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
+import { ConnectionTokenDialog } from "@/components/finance/connection-token-dialog";
 import { ProviderMark } from "@/components/finance/provider-mark";
 import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -117,6 +118,23 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         (a, b) => (SEVERITY.indexOf(b) > SEVERITY.indexOf(a) ? b : a),
         "ok" as Connection["status"],
       );
+
+  const tokenLabels = (provider: string) => ({
+    open: t("token.open", { provider }),
+    title: t("token.title", { provider }),
+    help: t("token.help"),
+    field: t("token.field"),
+    submit: t("token.submit"),
+    close: t("token.close"),
+    sending: t("token.sending"),
+    result: {
+      ok: t("token.result.ok"),
+      failed: t("token.result.failed"),
+      locked: t("token.result.retry"),
+      skipped: t("token.result.retry"),
+      error: t("token.result.error"),
+    },
+  });
 
   return (
     <main
@@ -359,6 +377,21 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                         }}
                       />
                     </span>
+                    {connections.items
+                      .filter(
+                        (c) =>
+                          c.provider_id === p.provider_id &&
+                          c.channel === "private-api",
+                      )
+                      .map((c) => (
+                        <div key={c.id}>
+                          <ConnectionTokenDialog
+                            connectionId={c.id}
+                            highlight={c.status === "needs-reauth"}
+                            labels={tokenLabels(name(p.provider_id))}
+                          />
+                        </div>
+                      ))}
                     {warning && (
                       <span className="text-muted-foreground">
                         {t(`warning.${warning.code}`, {
