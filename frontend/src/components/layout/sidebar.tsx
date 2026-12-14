@@ -17,7 +17,6 @@ export async function Sidebar(): Promise<React.JSX.Element> {
       className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-screen w-60 shrink-0 self-start overflow-hidden overflow-y-auto border-r transition-[width,visibility] duration-300 ease-in-out in-data-[sidebar=collapsed]:invisible in-data-[sidebar=collapsed]:w-0 in-data-[sidebar=collapsed]:border-r-0 motion-reduce:transition-none lg:block"
     >
       <div className="flex w-60 flex-col gap-6 p-4">
-        <p className="font-serif text-2xl">Assets &amp; Funds</p>
         <nav aria-label={t("navigation")} className="flex flex-col gap-1">
           <NavLink href="/">{t("overview")}</NavLink>
           <NavLink href="/cartera">{t("portfolio")}</NavLink>

@@ -49,13 +49,11 @@ export async function Topbar(): Promise<React.JSX.Element> {
           navigation: t("navigation"),
         }}
       />
-      {/* the full name lives in the sidebar; the short mark takes over where the sidebar is not shown */}
       <Link
         href="/"
-        aria-label="Assets & Funds"
-        className="font-serif text-xl leading-none tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
+        className="font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline"
       >
-        A&amp;F
+        Assets &amp; Funds
       </Link>
       <div className="ml-auto flex items-center gap-1">
         <SearchDialog
