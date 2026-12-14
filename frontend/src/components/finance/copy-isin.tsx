@@ -7,14 +7,17 @@ import { useState } from "react";
  * ISIN (or any identifier) followed by a button that copies it to the clipboard. The button
  * shows a check for two seconds and announces the copy to screen readers.
  *
- * @param value - Text to show and copy.
+ * @param value - Text to show.
+ * @param text - Text to copy when it differs from `value`.
  * @param labels - Accessible name of the button (`copy`) and the confirmation (`copied`).
  */
 export function CopyIsin({
   value,
+  text = value,
   labels,
 }: {
   value: string;
+  text?: string;
   labels: { copy: string; copied: string };
 }): React.JSX.Element {
   const [done, setDone] = useState(false);
@@ -27,7 +30,7 @@ export function CopyIsin({
         title={done ? labels.copied : labels.copy}
         onClick={() => {
           // shortcut: no fallback for browsers without the async clipboard API (needs https or localhost)
-          void navigator.clipboard.writeText(value).then(() => {
+          void navigator.clipboard.writeText(text).then(() => {
             setDone(true);
             setTimeout(() => setDone(false), 2000);
           });

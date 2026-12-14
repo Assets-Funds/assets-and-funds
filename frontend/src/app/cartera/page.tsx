@@ -1,4 +1,5 @@
 import { CopyIsin } from "@/components/finance/copy-isin";
+import { ibanView } from "@/lib/iban";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
@@ -1044,6 +1045,29 @@ export default async function CarteraPage({
                           }}
                           detail={
                             <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+                              {a.iban_masked && (
+                                <div className="flex items-baseline gap-2">
+                                  <dt className="text-muted-foreground">
+                                    {t("iban")}
+                                  </dt>
+                                  <dd className="font-mono">
+                                    <CopyIsin
+                                      value={
+                                        ibanView(a.iban_masked, true, hidden)
+                                          .shown
+                                      }
+                                      text={
+                                        ibanView(a.iban_masked, true, hidden)
+                                          .copy
+                                      }
+                                      labels={{
+                                        copy: t("copyIban"),
+                                        copied: t("ibanCopied"),
+                                      }}
+                                    />
+                                  </dd>
+                                </div>
+                              )}
                               <div className="flex items-baseline gap-2">
                                 <dt className="text-muted-foreground">
                                   {t("cols.retention")}
@@ -1097,7 +1121,20 @@ export default async function CarteraPage({
                                   {a.name}
                                   {a.iban_masked && (
                                     <span className="text-muted-foreground block font-mono font-normal">
-                                      {a.iban_masked}
+                                      <CopyIsin
+                                        value={
+                                          ibanView(a.iban_masked, false, hidden)
+                                            .shown
+                                        }
+                                        text={
+                                          ibanView(a.iban_masked, false, hidden)
+                                            .copy
+                                        }
+                                        labels={{
+                                          copy: t("copyIban"),
+                                          copied: t("ibanCopied"),
+                                        }}
+                                      />
                                     </span>
                                   )}
                                 </ProviderLead>

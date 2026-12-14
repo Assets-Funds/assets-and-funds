@@ -108,6 +108,9 @@
     "mixShare": "of total",
     "copyIsin": "Copy ISIN",
     "isinCopied": "ISIN copied",
+    "copyIban": "Copy IBAN",
+    "ibanCopied": "IBAN copied",
+    "iban": "IBAN",
     "cashAccount": "{provider} balance",
     "jump": {
       "label": "Portfolio sections",
