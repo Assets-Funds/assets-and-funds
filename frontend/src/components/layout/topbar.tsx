@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Eye, EyeOff, Languages } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { togglePrivacy, toggleLocale } from "@/app/actions";
@@ -24,6 +25,14 @@ export async function Topbar(): Promise<React.JSX.Element> {
         initialCollapsed={collapsed}
         labels={{ hide: t("hideSidebar"), show: t("showSidebar") }}
       />
+      {/* the full name lives in the sidebar; the short mark takes over where the sidebar is not shown */}
+      <Link
+        href="/"
+        aria-label="Assets & Funds"
+        className="font-serif text-xl tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
+      >
+        A&amp;F
+      </Link>
       <MobileNav
         items={[
           { href: "/", label: t("overview") },
