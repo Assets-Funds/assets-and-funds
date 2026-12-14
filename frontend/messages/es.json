@@ -100,7 +100,9 @@
     "positionsGain": "Valor acumulado total",
     "positionsShown": "Mostrando {shown} de {total} posiciones (filtro activo)",
     "mixAmount": "Importe",
-    "mixShare": "del total"
+    "mixShare": "del total",
+    "copyIsin": "Copiar ISIN",
+    "isinCopied": "ISIN copiado"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
@@ -295,7 +297,9 @@
       "movimientos": "Todavía no hay movimientos de efectivo.",
       "retenciones": "Todavía no hay retenciones registradas. Aparecerán aquí cuando una entidad conectada las aporte.",
       "ganancias": "Todavía no hay ganancias realizadas. Se calculan a partir de las órdenes de venta."
-    }
+    },
+    "copyIsin": "Copiar ISIN",
+    "isinCopied": "ISIN copiado"
   },
   "documents": {
     "title": "Documentos",
@@ -360,7 +364,9 @@
       "open": "Buscar",
       "close": "Cerrar"
     },
-    "placeholder": "Posiciones, cuentas, órdenes… p. ej. «MSCI», un ISIN o «dividendo»"
+    "placeholder": "Posiciones, cuentas, órdenes… p. ej. «MSCI», un ISIN o «dividendo»",
+    "copyIsin": "Copiar ISIN",
+    "isinCopied": "ISIN copiado"
   },
   "psd2Help": {
     "title": "Por qué un saldo PSD2 puede diferir del de su banco",

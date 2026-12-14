@@ -1,3 +1,4 @@
+import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
@@ -159,8 +160,15 @@ export default async function BuscarPage({
             <span>
               {p.instrument.name}
               <Sub>
-                {p.instrument.isin ?? p.instrument.symbol ?? t("noIsin")} ·{" "}
-                {name(p.provider_id)}
+                {p.instrument.isin ? (
+                  <CopyIsin
+                    value={p.instrument.isin}
+                    labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+                  />
+                ) : (
+                  (p.instrument.symbol ?? t("noIsin"))
+                )}{" "}
+                · {name(p.provider_id)}
               </Sub>
             </span>
             <Amount value={p.value_eur} locale={locale} hidden={hidden} />

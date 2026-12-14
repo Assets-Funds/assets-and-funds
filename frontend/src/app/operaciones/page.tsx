@@ -1,3 +1,4 @@
+import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
@@ -264,7 +265,14 @@ function OrdersTable({
             <TableCell className="max-w-xs whitespace-normal">
               {o.instrument.name}
               <span className="text-muted-foreground block text-xs">
-                {o.instrument.isin ?? o.instrument.symbol ?? t("noIsin")}
+                {o.instrument.isin ? (
+                  <CopyIsin
+                    value={o.instrument.isin}
+                    labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+                  />
+                ) : (
+                  (o.instrument.symbol ?? t("noIsin"))
+                )}
               </span>
             </TableCell>
             <TableCell>{names.get(o.provider_id) ?? o.provider_id}</TableCell>

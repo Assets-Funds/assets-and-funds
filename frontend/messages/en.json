@@ -100,7 +100,9 @@
     "positionsGain": "Total accumulated value",
     "positionsShown": "Showing {shown} of {total} positions (filter active)",
     "mixAmount": "Amount",
-    "mixShare": "of total"
+    "mixShare": "of total",
+    "copyIsin": "Copy ISIN",
+    "isinCopied": "ISIN copied"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",
@@ -295,7 +297,9 @@
       "movimientos": "There are no cash movements yet.",
       "retenciones": "There are no withholdings yet. They will appear here once a connected provider supplies them.",
       "ganancias": "There are no realised gains yet. They are calculated from sell orders."
-    }
+    },
+    "copyIsin": "Copy ISIN",
+    "isinCopied": "ISIN copied"
   },
   "documents": {
     "title": "Documents",
@@ -360,7 +364,9 @@
       "open": "Search",
       "close": "Close"
     },
-    "placeholder": "Positions, accounts, orders… e.g. “MSCI”, an ISIN or “dividend”"
+    "placeholder": "Positions, accounts, orders… e.g. “MSCI”, an ISIN or “dividend”",
+    "copyIsin": "Copy ISIN",
+    "isinCopied": "ISIN copied"
   },
   "psd2Help": {
     "title": "Why a PSD2 balance may differ from your bank's",

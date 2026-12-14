@@ -1,3 +1,4 @@
+import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
@@ -71,6 +72,24 @@ const STATUS_TONE: Record<Connection["status"], string> = {
   degraded: "bg-warning-soft text-warning",
   error: "bg-negative-soft text-negative",
 };
+
+/** ISIN with a copy button, or the symbol / a "no ISIN" note when there is none. */
+function IsinText({
+  instrument,
+  t,
+}: {
+  instrument: { isin: string | null; symbol: string | null };
+  t: T;
+}): React.ReactNode {
+  return instrument.isin ? (
+    <CopyIsin
+      value={instrument.isin}
+      labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+    />
+  ) : (
+    (instrument.symbol ?? t("noIsin"))
+  );
+}
 
 function SourceCell({
   source,
@@ -703,25 +722,17 @@ export default async function CarteraPage({
                                   linkLabel={t("yahooLink")}
                                 >
                                   <span className="text-muted-foreground block font-normal">
-                                    {p.instrument.isin ??
-                                      p.instrument.symbol ??
-                                      t("noIsin")}
+                                    <IsinText instrument={p.instrument} t={t} />
                                   </span>
                                 </StockName>
                               ) : (
                                 <>
                                   {p.instrument.name}
                                   <span className="text-muted-foreground block font-normal">
-                                    {[
-                                      p.instrument.isin ??
-                                        p.instrument.symbol ??
-                                        t("noIsin"),
-                                      p.instrument.sri === null
-                                        ? null
-                                        : t("sri", { value: p.instrument.sri }),
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
+                                    <IsinText instrument={p.instrument} t={t} />
+                                    {p.instrument.sri === null
+                                      ? null
+                                      : ` · ${t("sri", { value: p.instrument.sri })}`}
                                     {p.instrument.sri === null && (
                                       <HoverTip
                                         tip={t("noSri")}
