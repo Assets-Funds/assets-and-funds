@@ -65,6 +65,10 @@ type Ctx = {
 
 const NO_VALUE = "—";
 
+/** Provider display name, falling back to its id. */
+const providerName = (names: Ctx["names"], id: string): string =>
+  names.get(id) ?? id;
+
 /** The page of the open tab, tagged so each table gets its own rows without casts. */
 type View =
   | { vista: "ordenes"; page: OrderPage }
@@ -196,7 +200,7 @@ function MovementsTable({
             <TableCell className="max-w-md whitespace-normal">
               <ProviderLead
                 providerId={m.provider_id}
-                name={names.get(m.provider_id) ?? m.provider_id}
+                name={providerName(names, m.provider_id)}
               >
                 {m.status === "pending" && (
                   <Badge className="bg-warning-soft text-warning mr-2">
@@ -226,18 +230,34 @@ function MovementsTable({
   );
 }
 
-const ORDER_TONE: Record<Order["status"], string> = {
-  completed: "bg-positive-soft text-positive",
+// completed is the normal case and gets no badge
+const ORDER_TONE: Record<Exclude<Order["status"], "completed">, string> = {
   "in-progress": "bg-warning-soft text-warning",
   cancelled: "bg-muted text-muted-foreground",
 };
 
-const SIDE_TONE: Record<Order["side"], string> = {
-  buy: "text-positive",
-  "transfer-in": "text-positive",
-  sell: "text-negative",
-  "transfer-out": "text-negative",
-};
+/** Money coming in or going out of the position, as colour and arrow (never colour alone). */
+const SIDE = {
+  buy: { tone: "text-positive", Icon: ArrowDownLeft },
+  "transfer-in": { tone: "text-positive", Icon: ArrowDownLeft },
+  sell: { tone: "text-negative", Icon: ArrowUpRight },
+  "transfer-out": { tone: "text-negative", Icon: ArrowUpRight },
+} as const satisfies Record<Order["side"], unknown>;
+
+function Stat({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="font-medium tabular-nums">{children}</dd>
+    </div>
+  );
+}
 
 function OrdersTable({
   items,
@@ -273,52 +293,37 @@ function OrdersTable({
             labels={{ show: t("showDetails"), hide: t("hideDetails") }}
             detail={
               <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
-                <div className="flex flex-col gap-0.5">
-                  <dt className="text-muted-foreground text-xs">
-                    {t("cols.quantity")}
-                  </dt>
-                  <dd className="font-medium tabular-nums">
-                    {o.status !== "completed" ? (
-                      NO_VALUE
-                    ) : hidden ? (
-                      <Masked filler={maskQuantity()} label={hiddenLabel} />
-                    ) : (
-                      <span className="privacy-fade">
-                        {formatQuantity(o.quantity, locale)}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <dt className="text-muted-foreground text-xs">
-                    {t("cols.price")}
-                  </dt>
-                  <dd className="font-medium">
-                    {o.price ? (
-                      <Amount
-                        value={o.price}
-                        locale={locale}
-                        hidden={hidden}
-                        hiddenLabel={hiddenLabel}
-                      />
-                    ) : (
-                      NO_VALUE
-                    )}
-                  </dd>
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <dt className="text-muted-foreground text-xs">
-                    {t("cols.fees")}
-                  </dt>
-                  <dd className="font-medium">
+                <Stat label={t("cols.quantity")}>
+                  {o.status !== "completed" ? (
+                    NO_VALUE
+                  ) : hidden ? (
+                    <Masked filler={maskQuantity()} label={hiddenLabel} />
+                  ) : (
+                    <span className="privacy-fade">
+                      {formatQuantity(o.quantity, locale)}
+                    </span>
+                  )}
+                </Stat>
+                <Stat label={t("cols.price")}>
+                  {o.price ? (
                     <Amount
-                      value={o.fees}
+                      value={o.price}
                       locale={locale}
                       hidden={hidden}
                       hiddenLabel={hiddenLabel}
                     />
-                  </dd>
-                </div>
+                  ) : (
+                    NO_VALUE
+                  )}
+                </Stat>
+                <Stat label={t("cols.fees")}>
+                  <Amount
+                    value={o.fees}
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={hiddenLabel}
+                  />
+                </Stat>
               </dl>
             }
             cells={
@@ -331,7 +336,7 @@ function OrdersTable({
                 <TableCell className="w-full whitespace-normal">
                   <ProviderLead
                     providerId={o.provider_id}
-                    name={names.get(o.provider_id) ?? o.provider_id}
+                    name={providerName(names, o.provider_id)}
                   >
                     <span className="font-medium">{o.instrument.name}</span>
                     <span className="text-muted-foreground block text-xs">
@@ -350,15 +355,13 @@ function OrdersTable({
                   </ProviderLead>
                 </TableCell>
                 <TableCell>
-                  {/* icon + word + colour: the side never relies on colour alone */}
                   <span
-                    className={`inline-flex items-center gap-1 font-semibold ${SIDE_TONE[o.side]}`}
+                    className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
                   >
-                    {o.side === "buy" || o.side === "transfer-in" ? (
-                      <ArrowDownLeft aria-hidden className="size-4" />
-                    ) : (
-                      <ArrowUpRight aria-hidden className="size-4" />
-                    )}
+                    {(() => {
+                      const { Icon } = SIDE[o.side];
+                      return <Icon aria-hidden className="size-4" />;
+                    })()}
                     {t(`side.${o.side}`)}
                   </span>
                   <span className="text-muted-foreground block text-xs">
@@ -434,7 +437,7 @@ function WithholdingsTable({
             <TableCell>
               <ProviderMark
                 providerId={w.provider_id}
-                name={names.get(w.provider_id) ?? w.provider_id}
+                name={providerName(names, w.provider_id)}
               />
             </TableCell>
             <TableCell>{t(`withholdingKind.${w.kind}`)}</TableCell>
@@ -495,7 +498,7 @@ function GainsTable({
             <TableCell className="max-w-xs whitespace-normal">
               <ProviderLead
                 providerId={g.provider_id}
-                name={names.get(g.provider_id) ?? g.provider_id}
+                name={providerName(names, g.provider_id)}
               >
                 {g.instrument.name}
               </ProviderLead>

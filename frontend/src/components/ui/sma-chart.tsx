@@ -99,7 +99,7 @@ export interface SmaChartProps {
   times: number[];
   /** ISO 4217 code of the listing and BCP 47 locale of the figures */
   currency: string;
-  locale: string;
+  locale: Locale;
   /** how a moment reads along the foot and when scrubbing (a time for short ranges, a date for long) */
   format: (ms: number) => string;
   /** name of the shown range, printed after the change ("1 month") */
@@ -109,7 +109,7 @@ export interface SmaChartProps {
   /** privacy mode: masks every price and the axis, keeps the curve and the percentage */
   hidden?: boolean;
   /** accessible text of a masked figure */
-  hiddenLabel?: string;
+  hiddenLabel: string;
   className?: string;
 }
 
@@ -129,7 +129,7 @@ export function SmaChart({
   window,
   label,
   hidden = false,
-  hiddenLabel = "",
+  hiddenLabel,
   className,
 }: SmaChartProps) {
   const reduced = useReducedMotion();
@@ -176,7 +176,7 @@ export function SmaChart({
   const up = change >= 0;
   const hue = up ? GREEN : RED;
   const sign = up ? "+" : "−";
-  const mask = maskMoney(currency, locale as Locale);
+  const mask = maskMoney(currency, locale);
   const axis = money(locale, currency, max - min < 5 ? 2 : 0);
 
   const onMove = (e: React.PointerEvent) => {

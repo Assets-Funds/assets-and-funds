@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SmaChart } from "@/components/ui/sma-chart";
 import type { PriceHistory } from "@/lib/api/generated";
+import type { Locale } from "@/lib/format";
 import {
   momentFormat,
   PRICE_RANGES,
@@ -42,14 +43,14 @@ export function PriceHistoryChart({
   locale,
   labels,
   hidden = false,
-  hiddenLabel = "",
+  hiddenLabel,
 }: {
   isin: string;
   name: string;
-  locale: string;
+  locale: Locale;
   labels: PriceHistoryLabels;
   hidden?: boolean;
-  hiddenLabel?: string;
+  hiddenLabel: string;
 }): React.JSX.Element {
   const [range, setRange] = useState<PriceRange>("1y");
   const [loaded, setLoaded] = useState<Partial<Record<PriceRange, State>>>({});
