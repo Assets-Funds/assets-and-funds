@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { useId, useMemo, useRef, useState } from "react"
-import { motion, useInView, useReducedMotion } from "motion/react"
+import { useId, useMemo, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 
-import { cn } from "@/lib/utils"
-import { AxisTag } from "@/components/ui/chart-overlay"
-import { LiveFigure } from "@/components/ui/live-figure"
+import { cn } from "@/lib/utils";
+import { AxisTag } from "@/components/ui/chart-overlay";
+import { LiveFigure } from "@/components/ui/live-figure";
 
 /* SMA Chart, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -45,62 +45,66 @@ import { LiveFigure } from "@/components/ui/live-figure"
    · change = the shown close − the close 30 days before it; percent = change ÷ that close × 100
    · a bar's date = end − (the bars after it) days */
 
-const EASE = [0.16, 1, 0.3, 1] as const
-const GREEN = "var(--chart-up)"
-const RED = "var(--chart-down)"
-const ink = (pct: number) => `color-mix(in srgb, var(--foreground) ${pct}%, transparent)`
+const EASE = [0.16, 1, 0.3, 1] as const;
+const GREEN = "var(--chart-up)";
+const RED = "var(--chart-down)";
+const ink = (pct: number) =>
+  `color-mix(in srgb, var(--foreground) ${pct}%, transparent)`;
 
 /* Adapted for Assets & Funds: closes come with their timestamps (any interval), the money is
    formatted with the visitor's locale and the listing currency, and the change is measured
    over the whole shown range instead of 30 bars. Texts arrive translated through props. */
-const W = 440
-const H = 200
-const PAD = { r: 48, b: 20 }
+const W = 440;
+const H = 200;
+const PAD = { r: 48, b: 20 };
 /** how many dates along the foot */
-const FOOT = 4
+const FOOT = 4;
 const money = (locale: string, currency: string, digits?: number) =>
   new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     useGrouping: "always",
-    ...(digits === undefined ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
-  })
+    ...(digits === undefined
+      ? {}
+      : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+  });
 
 /** value at `i`; the index is always inside the series, `0` only satisfies the checker */
-const at = (a: readonly number[], i: number) => a[i] ?? 0
+const at = (a: readonly number[], i: number) => a[i] ?? 0;
 
-const smaOf = (data: number[], win: number) => data.map((_, i) => {
-  const from = Math.max(0, i - win + 1)
-  const slice = data.slice(from, i + 1)
-  return slice.reduce((a, b) => a + b, 0) / slice.length
-})
+const smaOf = (data: number[], win: number) =>
+  data.map((_, i) => {
+    const from = Math.max(0, i - win + 1);
+    const slice = data.slice(from, i + 1);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
 
-type Key = "fast" | "slow"
+type Key = "fast" | "slow";
 /** the two overlays: label, trailing window in bars, its own hue (categorical order) */
 const AVERAGES: { key: Key; label: string; win: number; hue: string }[] = [
   { key: "fast", label: "20 SMA", win: 20, hue: "var(--chart-1)" },
   { key: "slow", label: "50 SMA", win: 50, hue: "var(--chart-5)" },
-]
+];
 
 export interface SmaChartProps {
   /** ticker, on the right of the header's label row */
-  symbol?: string
+  symbol?: string;
   /** company name, on the left of the header's label row */
-  name?: string
+  name?: string;
   /** closes, oldest → latest (the two SMAs derive from it) */
-  prices: number[]
+  prices: number[];
   /** when each close happened, ms since epoch, same length as `prices` */
-  times: number[]
+  times: number[];
   /** ISO 4217 code of the listing and BCP 47 locale of the figures */
-  currency: string
-  locale: string
+  currency: string;
+  locale: string;
   /** how a moment reads along the foot and when scrubbing (a time for short ranges, a date for long) */
-  format: (ms: number) => string
+  format: (ms: number) => string;
   /** name of the shown range, printed after the change ("1 month") */
-  window: string
+  window: string;
   /** accessible description of the whole chart */
-  label: string
-  className?: string
+  label: string;
+  className?: string;
 }
 
 /**
@@ -108,81 +112,120 @@ export interface SmaChartProps {
  * inks and price ticks on the right edge. Scrubbing reads the bar under the pointer into
  * the header and the legend; pointing at an average in the legend picks it out.
  */
-export function SmaChart({ symbol = "", name = "", prices, times, currency, locale, format, window, label, className }: SmaChartProps) {
-  const reduced = useReducedMotion()
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [hover, setHover] = useState<number | null>(null)
-  const [hot, setHot] = useState<Key | null>(null)
-  const uid = useId().replace(/:/g, "")
+export function SmaChart({
+  symbol = "",
+  name = "",
+  prices,
+  times,
+  currency,
+  locale,
+  format,
+  window,
+  label,
+  className,
+}: SmaChartProps) {
+  const reduced = useReducedMotion();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [hot, setHot] = useState<Key | null>(null);
+  const uid = useId().replace(/:/g, "");
   /* the entrance plays once, when a third of the chart is in view; reduced motion lands at once */
-  const rootRef = useRef<HTMLDivElement>(null)
-  const seen = useInView(rootRef, { once: true, amount: 0.3 })
-  const play = !!reduced || seen
+  const rootRef = useRef<HTMLDivElement>(null);
+  const seen = useInView(rootRef, { once: true, amount: 0.3 });
+  const play = !!reduced || seen;
   /** a change of data glides between the two states */
-  const morph = reduced ? { duration: 0 } : { duration: 0.35, ease: EASE }
+  const morph = reduced ? { duration: 0 } : { duration: 0.35, ease: EASE };
 
-  const fmt = useMemo(() => money(locale, currency), [locale, currency])
+  const fmt = useMemo(() => money(locale, currency), [locale, currency]);
   const { n, price, avg, min, max, x, y, path } = useMemo(() => {
-    const price = prices.length ? prices : [0]
-    const n = price.length
-    const avg: Record<Key, number[]> = { fast: smaOf(price, AVERAGES[0]?.win ?? 20), slow: smaOf(price, AVERAGES[1]?.win ?? 50) }
-    const all = [...price, ...avg.fast, ...avg.slow]
-    const min = Math.min(...all)
-    const max = Math.max(...all)
-    const x = (i: number) => (i / Math.max(1, n - 1)) * (W - PAD.r)
-    const y = (v: number) => 8 + (1 - (v - min) / (max - min || 1)) * (H - PAD.b - 16)
-    const path = (d: number[]) => d.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")
-    return { n, price, avg, min, max, x, y, path }
-  }, [prices])
+    const price = prices.length ? prices : [0];
+    const n = price.length;
+    const avg: Record<Key, number[]> = {
+      fast: smaOf(price, AVERAGES[0]?.win ?? 20),
+      slow: smaOf(price, AVERAGES[1]?.win ?? 50),
+    };
+    const all = [...price, ...avg.fast, ...avg.slow];
+    const min = Math.min(...all);
+    const max = Math.max(...all);
+    const x = (i: number) => (i / Math.max(1, n - 1)) * (W - PAD.r);
+    const y = (v: number) =>
+      8 + (1 - (v - min) / (max - min || 1)) * (H - PAD.b - 16);
+    const path = (d: number[]) =>
+      d
+        .map(
+          (v, i) =>
+            `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+        )
+        .join(" ");
+    return { n, price, avg, min, max, x, y, path };
+  }, [prices]);
 
-    const shown = hover ?? n - 1
+  const shown = hover ?? n - 1;
   /* the change in the header: the shown close against the first close of the range */
-  const base = at(price, 0)
-  const change = at(price, shown) - base
-  const pct = (change / (base || 1)) * 100
-  const up = change >= 0
-  const hue = up ? GREEN : RED
-  const sign = up ? "+" : "−"
-  const axis = money(locale, currency, max - min < 5 ? 2 : 0)
+  const base = at(price, 0);
+  const change = at(price, shown) - base;
+  const pct = (change / (base || 1)) * 100;
+  const up = change >= 0;
+  const hue = up ? GREEN : RED;
+  const sign = up ? "+" : "−";
+  const axis = money(locale, currency, max - min < 5 ? 2 : 0);
 
   const onMove = (e: React.PointerEvent) => {
-    const r = svgRef.current?.getBoundingClientRect()
-    if (!r) return
-    const px = ((e.clientX - r.left) / r.width) * W
-    setHover(Math.max(0, Math.min(n - 1, Math.round((px / (W - PAD.r)) * (n - 1)))))
-  }
+    const r = svgRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const px = ((e.clientX - r.left) / r.width) * W;
+    setHover(
+      Math.max(0, Math.min(n - 1, Math.round((px / (W - PAD.r)) * (n - 1)))),
+    );
+  };
 
-  const fade = reduced ? "none" : "opacity 160ms, stroke 160ms"
-  const when = (i: number) => format(times[i] ?? 0)
-  const foot = Array.from({ length: FOOT }, (_, k) => Math.round((k / (FOOT - 1)) * (n - 1)))
-  const ticks = [0.15, 0.5, 0.85].map((f) => max - f * (max - min))
-  const tagY = hover == null ? 0 : Math.max(16, Math.min(H - PAD.b - 8, y(at(price, hover))))
+  const fade = reduced ? "none" : "opacity 160ms, stroke 160ms";
+  const when = (i: number) => format(times[i] ?? 0);
+  const foot = Array.from({ length: FOOT }, (_, k) =>
+    Math.round((k / (FOOT - 1)) * (n - 1)),
+  );
+  const ticks = [0.15, 0.5, 0.85].map((f) => max - f * (max - min));
+  const tagY =
+    hover == null
+      ? 0
+      : Math.max(16, Math.min(H - PAD.b - 8, y(at(price, hover))));
 
   return (
-    <div ref={rootRef} className={cn("w-[440px] max-w-full tabular-nums", className)}>
+    <div
+      ref={rootRef}
+      className={cn("w-[440px] max-w-full tabular-nums", className)}
+    >
       {/* the header, three tiers (spec 14.1): name and symbol, the price, then its change and window */}
       <div className="mb-3 flex items-baseline justify-between text-[12px]">
-        <span className="truncate text-foreground/45">{name}</span>
-        <span className="shrink-0 pl-3 font-medium text-foreground/90">{symbol}</span>
+        <span className="text-foreground/45 truncate">{name}</span>
+        <span className="text-foreground/90 shrink-0 pl-3 font-medium">
+          {symbol}
+        </span>
       </div>
       {/* the readout swaps only when a scrub starts or ends; while scrubbing it follows the pointer in place */}
       <div role="status">
         <LiveFigure intent={hover == null ? null : "scrub"}>
-          <p className="m-0 text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground/90">
+          <p className="text-foreground/90 m-0 text-[26px] leading-none font-semibold tracking-[-0.02em]">
             {fmt.formatToParts(at(price, shown)).map((part, i) =>
               part.type === "decimal" || part.type === "fraction" ? (
-                <span key={i} className="text-foreground/35">{part.value}</span>
+                <span key={i} className="text-foreground/35">
+                  {part.value}
+                </span>
               ) : (
                 part.value
               ),
             )}
           </p>
-          <p className="mb-0 mt-2 flex items-baseline gap-[7px] text-[12px] font-medium" style={{ color: hue }}>
+          <p
+            className="mt-2 mb-0 flex items-baseline gap-[7px] text-[12px] font-medium"
+            style={{ color: hue }}
+          >
             <span>
-              {sign}{fmt.format(Math.abs(change))} · {sign}
+              {sign}
+              {fmt.format(Math.abs(change))} · {sign}
               {Math.abs(pct).toFixed(1)}%
             </span>
-            <span className="font-normal text-foreground/45">
+            <span className="text-foreground/45 font-normal">
               {hover == null ? window : when(hover)}
             </span>
           </p>
@@ -190,7 +233,10 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
       </div>
 
       {/* the legend (spec 14.3): a line in each average's hue, its name and its value at the shown day */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1" onPointerLeave={() => setHot(null)}>
+      <div
+        className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"
+        onPointerLeave={() => setHot(null)}
+      >
         {AVERAGES.map((a) => (
           <button
             key={a.key}
@@ -200,13 +246,19 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
             onFocus={() => setHot(a.key)}
             onBlur={() => setHot(null)}
             className={cn(
-              "-mx-1 flex cursor-default items-center gap-1.5 rounded-[6.5px] px-1 text-[11px] text-foreground/60 outline-none transition-opacity duration-200 focus-visible:bg-foreground/[0.06] motion-reduce:transition-none",
+              "text-foreground/60 focus-visible:bg-foreground/[0.06] -mx-1 flex cursor-default items-center gap-1.5 rounded-[6.5px] px-1 text-[11px] transition-opacity duration-200 outline-none motion-reduce:transition-none",
               hot !== null && hot !== a.key && "opacity-35",
             )}
           >
-            <span aria-hidden className="h-[2px] w-2.5 shrink-0 rounded-[1px]" style={{ background: a.hue }} />
+            <span
+              aria-hidden
+              className="h-[2px] w-2.5 shrink-0 rounded-[1px]"
+              style={{ background: a.hue }}
+            />
             {a.label}
-            <span className="inline-block font-medium text-foreground/90">{at(avg[a.key], shown).toFixed(2)}</span>
+            <span className="text-foreground/90 inline-block font-medium">
+              {at(avg[a.key], shown).toFixed(2)}
+            </span>
           </button>
         ))}
       </div>
@@ -231,14 +283,22 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
               height={H}
               initial={reduced ? false : { width: 0 }}
               animate={{ width: play ? W - PAD.r + 8 : 0 }}
-              transition={reduced ? { duration: 0 } : { duration: 0.9, ease: EASE }}
+              transition={
+                reduced ? { duration: 0 } : { duration: 0.9, ease: EASE }
+              }
             />
           </clipPath>
         </defs>
 
         {/* right-edge price ticks; new data glides each line and its figure, which steps aside under the pointed tag */}
         {ticks.map((v, i) => (
-          <g key={i} style={{ opacity: hover != null && Math.abs(y(v) - tagY) < 12 ? 0 : 1, transition: fade }}>
+          <g
+            key={i}
+            style={{
+              opacity: hover != null && Math.abs(y(v) - tagY) < 12 ? 0 : 1,
+              transition: fade,
+            }}
+          >
             <motion.line
               x1={0}
               x2={W - PAD.r}
@@ -273,7 +333,10 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
               stroke={a.hue}
               strokeWidth={1.2}
               strokeLinejoin="round"
-              style={{ opacity: hot !== null && hot !== a.key ? 0.35 : 1, transition: fade }}
+              style={{
+                opacity: hot !== null && hot !== a.key ? 0.35 : 1,
+                transition: fade,
+              }}
               initial={false}
               animate={{ d: path(avg[a.key]) }}
               transition={morph}
@@ -310,11 +373,30 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
         {/* guide, one dot per line and the pointed close tagged on the axis (chart-overlay.tsx) */}
         {hover != null && (
           <g pointerEvents="none">
-            <line x1={x(hover)} y1={8} x2={x(hover)} y2={H - PAD.b} stroke="var(--foreground)" strokeOpacity={0.16} strokeWidth={1} />
+            <line
+              x1={x(hover)}
+              y1={8}
+              x2={x(hover)}
+              y2={H - PAD.b}
+              stroke="var(--foreground)"
+              strokeOpacity={0.16}
+              strokeWidth={1}
+            />
             {AVERAGES.map((a) => (
-              <circle key={a.key} cx={x(hover)} cy={y(at(avg[a.key], hover))} r={2.2} fill={a.hue} />
+              <circle
+                key={a.key}
+                cx={x(hover)}
+                cy={y(at(avg[a.key], hover))}
+                r={2.2}
+                fill={a.hue}
+              />
             ))}
-            <circle cx={x(hover)} cy={y(at(price, hover))} r={2.6} fill="var(--foreground)" />
+            <circle
+              cx={x(hover)}
+              cy={y(at(price, hover))}
+              r={2.6}
+              fill="var(--foreground)"
+            />
             <AxisTag x={W - PAD.r + 2} y={tagY} width={PAD.r - 4}>
               {fmt.format(at(price, hover))}
             </AxisTag>
@@ -322,5 +404,5 @@ export function SmaChart({ symbol = "", name = "", prices, times, currency, loca
         )}
       </svg>
     </div>
-  )
+  );
 }
