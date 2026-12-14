@@ -79,8 +79,8 @@
   --border: oklch(0.925 0.005 214.3);
   --input: oklch(0.925 0.005 214.3);
   --ring: oklch(0.723 0.014 214.4);
-  --chart-1: #41a1e2;
-  --chart-2: #4cb8b3;
+  --chart-1: #0099ff;
+  --chart-2: #10b7af;
   --chart-3: #e9b451;
   --chart-4: #a58beb;
   --chart-5: oklch(0.65 0.15 12);
@@ -132,8 +132,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.56 0.021 213.5);
-  --chart-1: #76bbea;
-  --chart-2: #71c6c3;
+  --chart-1: #4caff0;
+  --chart-2: #27d3cb;
   --chart-3: #a37621;
   --chart-4: #311b6d;
   --chart-5: oklch(0.72 0.15 12);
