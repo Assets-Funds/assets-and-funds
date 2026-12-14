@@ -11,7 +11,9 @@ bun run lint && bun run format:check && bun run typecheck
 
 ## Usuarios y sesión
 
-El acceso lo gestiona [Better Auth](https://www.better-auth.com) (correo y contraseña, mínimo 10 caracteres). Sus tablas viven en el esquema `auth` del mismo PostgreSQL que usa el backend (las crea la migración `0006` del backend). Páginas: `/acceso` y `/registro`; "Cerrar sesión" está en el menú de ajustes.
+El acceso lo gestiona [Better Auth](https://www.better-auth.com) (correo y contraseña, mínimo 10 caracteres). Sus tablas viven en el esquema `auth` del mismo PostgreSQL que usa el backend (las crea la migración `0006` del backend). Páginas: `/acceso` y `/registro`; el icono de usuario de la barra superior abre un menú con el perfil y "Cerrar sesión".
+
+`/perfil` permite cambiar el nombre, subir o quitar la foto (se recorta en cuadrado y se guarda reducida, como data URL, en `auth.user.image`), cerrar sesión y cerrar la cuenta (pide la contraseña y borra el usuario; las claves foráneas `ON DELETE CASCADE` eliminan también sus conexiones, posiciones, movimientos, documentos e histórico).
 
 - `src/proxy.ts`: sin cookie de sesión, redirige a `/acceso` (comprobación optimista).
 - `getApiClient()` valida la sesión contra la base de datos antes de leer nada (también con `API_MODE=mock`) y, con `http`, envía su token al backend como `Authorization: Bearer`; el backend solo devuelve los datos de ese usuario.
