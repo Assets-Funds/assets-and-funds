@@ -198,3 +198,40 @@ async def test_banks_are_not_read_more_than_four_times_a_day() -> None:
     ]
     assert outcomes == ["ok", "skipped", "ok"]
     await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_expired_consent_needs_reauth_and_keeps_the_last_data() -> None:
+    from sqlalchemy import select
+
+    from assets_and_funds.models import Account, Connection, Movement
+    from assets_and_funds.services.notifications import derive
+
+    expired = False
+
+    def bank(request: httpx.Request) -> httpx.Response:
+        if expired:  # shortcut: the status a lapsed session gets is assumed to be 401/403
+            return httpx.Response(401, json={"message": "expired session"})
+        return _accounts(request)
+
+    engine = make_engine()
+    registry = Registry()
+    registry.register(psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(bank)))
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add(
+            "bbva", "BBVA", "psd2", BOX.seal(_credentials())
+        )
+        cid = c.id
+    assert await sync_connection(engine, registry, lambda: BOX, cid, NOW) == "ok"
+    expired = True
+    later = NOW + timedelta(hours=13)
+    assert await sync_connection(engine, registry, lambda: BOX, cid, later) == "failed"
+    async with AsyncSession(engine) as session:
+        conn = await session.get(Connection, cid)
+        assert conn is not None
+        assert (conn.status, conn.last_success_at) == ("needs-reauth", NOW)
+        [account] = (await session.scalars(select(Account))).all()
+        assert account.balance == Decimal("843.94")  # nothing was lost
+        assert len((await session.scalars(select(Movement))).all()) == 3
+        assert [n.code for n in derive([conn], later)] == ["needs-reauth"]
+    await engine.dispose()

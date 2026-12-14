@@ -151,6 +151,13 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Hace:** consentimiento desde la CLI y callback; saldos y movimientos de BBVA, Santander, Abanca, MyInvestor, Revolut y Trade Republic ⚠️ (según cobertura); normalización por banco; sustitución de pendientes por contabilizados; avisos de caducidad; `/movements` y `/notifications`.
 - **Commits:** `feat(psd2): add consent flow` · `feat(psd2): read balances and transactions` · `feat(movements): normalize and deduplicate bank movements` · `feat(notifications): derive alerts from connection state`
 - **Terminado cuando:** al menos dos bancos reales cuadran con su app y un consentimiento caducado pasa la conexión a `needs-reauth` sin perder datos.
+- **Estado y decisiones (14 dic 2026):** BBVA cuadra con su app; Santander cuadra salvo las retenciones, que Redsys ya no devuelve (la app muestra el saldo contabilizado, el banco el disponible; el aviso de PSD2 lo cubre). La caducidad está probada con un banco simulado (`test_expired_consent_needs_reauth_and_keeps_the_last_data`): un 401/403 pasa la conexión a `needs-reauth`, conserva saldos y movimientos y genera el aviso crítico. Decisiones:
+  - El consentimiento se hace pegando en la CLI la URL a la que redirige el banco (`aaf psd2 link`); la aplicación está registrada con la redirección en assets-and-funds.com.
+  - `ConsentClient` (alta y consulta de bancos) es independiente de `ReadOnlyClient`, que sigue siendo solo GET con rutas permitidas.
+  - Un banco no se lee más de una vez cada 12 h (el límite de Redsys son 4 lecturas al día sin el usuario delante).
+  - Saldo: primero los contabilizados (`CLBD`, `ITBD`, `OPBD`, `XPCD`) y solo si no hay, los disponibles; el disponible mostrado es contabilizado + pendientes.
+  - Redsys permite una sesión por usuario y aplicación: volver a enlazar el mismo banco cancela la anterior.
+  - Pendiente: no se ha visto caducar un consentimiento real (el estado exacto que devuelve Enable Banking se supone 401/403); se comprobará con el primero que venza.
 
 ### H6 — Trade Republic con `pytr` (M)
 - **Aplazado (2026-12-13):** el usuario no tiene cuenta de Trade Republic, así que no hay forma de verificar ni el CSV de H4 ni el adaptador. Se retoma si abre una; ningún otro hito depende de él.

@@ -79,6 +79,15 @@ docker compose exec backend aaf connections add trading212 --channel official-ap
 docker compose exec backend aaf connections list
 ```
 
+Bancos por PSD2 (Enable Banking): el consentimiento dura lo que permite cada banco y se renueva a mano. Al caducar, la conexión pasa a `needs-reauth` y se siguen mostrando los últimos datos con un aviso.
+
+```bash
+docker compose exec backend aaf psd2 banks --app-id … --key-file …           # nombres exactos de los bancos
+docker compose exec backend aaf psd2 link bbva --bank BBVA --app-id … --key-file … --redirect-url …
+```
+
+Abra la página que imprime, entre en el banco y pegue la URL a la que le redirige. Enlazar de nuevo el mismo banco cancela el consentimiento anterior.
+
 Sin Docker: `cd backend && uv run uvicorn assets_and_funds.main:app`.
 
 Los usuarios los gestiona Better Auth desde el frontend, en el esquema `auth` del mismo PostgreSQL (lo crea la migración `0006`). El backend exige `Authorization: Bearer <token de sesión>` en todo salvo `/health` y la devolución PSD2, y solo devuelve los datos del usuario de esa sesión. Lo que ya existía sin dueño (y lo que añada la CLI) lo hereda el primer usuario que se registre.
