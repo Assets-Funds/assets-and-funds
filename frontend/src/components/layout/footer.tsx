@@ -22,7 +22,7 @@ export async function Footer(): Promise<React.JSX.Element> {
     <footer className="bg-muted/40 border-border mt-auto border-t">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-2 px-6 py-5 text-center">
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-          <nav aria-label={t("legal")} className="flex gap-6 text-base">
+          <nav aria-label={t("legal")} className="flex gap-5 text-sm">
             <Link href="/contacto" className="hover:underline">
               {t("contact")}
             </Link>
