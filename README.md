@@ -40,20 +40,20 @@ Herramientas fijadas: Python con `uv`, Ruff y Pytest (FastAPI); frontend con Bun
 pre-commit install
 ```
 
-## Comandos (`make`)
+## Comandos (`just`)
 
-Atajos con `uv` y `bun`; `make help` los lista. Los servicios locales leen `secrets/db_password` y la clave maestra del llavero (ver más abajo) y necesitan `frontend/.env.local` (ver [`frontend/README.md`](frontend/README.md)).
+Atajos con `uv` y `bun` en el [`justfile`](justfile) (`brew install just`, versión 1.42 o superior); `just` los lista. Los servicios locales leen `secrets/db_password` y la clave maestra del llavero (ver más abajo) y necesitan `frontend/.env.local` (ver [`frontend/README.md`](frontend/README.md)).
 
 | Comando | Qué hace |
 |---|---|
-| `make backend` | Levanta la BD (Docker), migra y arranca la API con `uv` en `:8100` (`BACKEND_PORT=…` lo cambia) |
-| `make frontend` | Next.js con `bun` en `:3000` (`FRONTEND_PORT=…`); `API_MODE=http` para usar el backend |
-| `make auth` | Acceso y registro: BD + frontend con datos mock (Better Auth vive en el frontend y guarda usuarios en la BD) |
-| `make auth-backend` | Auth + backend: BD, API con `uv` y frontend sobre datos reales, juntos |
-| `make all` | Todos los servicios: BD y API en Docker (`--build`) y el frontend apuntando a ella |
-| `make stop` | Para los servicios de Docker (los datos se conservan) |
-| `make format` | `ruff check --fix`, `ruff format` y `prettier --write` |
-| `make test` | `pytest` (con `AAF_TEST_DATABASE_URL` incluye los tests de BD) y `vitest` |
+| `just backend` | Levanta la BD (Docker), migra y arranca la API con `uv` en `:8100` (`BACKEND_PORT=… just backend`) |
+| `just frontend` | Next.js con `bun` en `:3000` (`FRONTEND_PORT=…`); `just frontend http <url>` lo conecta a un backend |
+| `just auth` | Acceso y registro: BD + frontend con datos mock (Better Auth vive en el frontend y guarda usuarios en la BD) |
+| `just auth-backend` | Auth + backend: BD, API con `uv` y frontend sobre datos reales, juntos |
+| `just all` | Todos los servicios: BD y API en Docker (`--build`) y el frontend apuntando a ella |
+| `just stop` | Para los servicios de Docker (los datos se conservan) |
+| `just format` | `ruff check --fix`, `ruff format` y `prettier --write` |
+| `just test` | `pytest` (con `AAF_TEST_DATABASE_URL` incluye los tests de BD) y `vitest` |
 
 Si el puerto 3000 o 8000 está ocupado, cambia el puerto con las variables anteriores.
 
