@@ -23,7 +23,7 @@ export async function ProviderMark({
       {logo ? (
         <Image
           src={logo}
-          alt=""
+          alt={name}
           width={72}
           height={24}
           unoptimized
@@ -37,7 +37,7 @@ export async function ProviderMark({
           {monogram(name)}
         </span>
       )}
-      <span>{name}</span>
+      {logo ? null : <span>{name}</span>}
     </>
   );
   return site ? (
