@@ -20,10 +20,8 @@ class Settings(BaseSettings):
     master_key_file: Path | None = None
     master_key: str | None = None
     # Only the Next.js server calls the API, so the Host header is a closed list.
-    # Gain and invested capital as MyInvestor shows them, transfers between funds included.
-    # The positions alone lose the cost of transferred funds, so these replace its positions' gain.
+    # Gain as MyInvestor shows it, transfers between funds included (its positions lose that cost).
     myinvestor_gain: Decimal | None = None
-    myinvestor_invested: Decimal | None = None
     allowed_hosts: list[str] = ["localhost", "127.0.0.1", "backend"]
 
 

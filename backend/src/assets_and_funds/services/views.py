@@ -1,6 +1,7 @@
 """Build the API responses from the valuation and the snapshots."""
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal, cast
@@ -55,6 +56,25 @@ def _gain(value: Decimal, cost: Decimal) -> Gain:
     return Gain(amount=eur(value - cost), percent=pct.quantize(Decimal("0.0001")) if pct else pct)
 
 
+def with_gain(
+    positions: list[ValuedPosition], provider: str, gain: Decimal | None
+) -> list[ValuedPosition]:
+    """Make the provider's positions add up to its own reported gain, spread by value.
+
+    The positions alone lose the cost of funds moved between funds, so the provider's figure wins.
+    """
+    mine = [p for p in positions if p.connection.provider_id == provider]
+    whole = sum((p.value_eur for p in mine), Decimal(0))
+    if gain is None or not whole:
+        return positions
+    return [
+        replace(p, cost_eur=p.value_eur * (1 - gain / whole))
+        if p.connection.provider_id == provider
+        else p
+        for p in positions
+    ]
+
+
 async def change_ytd(
     session: AsyncSession, user_id: str | None, total: Decimal, today: date
 ) -> Gain:
@@ -92,19 +112,9 @@ async def summary(session: AsyncSession, user_id: str, now: datetime | None = No
     for a in v.accounts:
         by_class["cash"] += a.balance_eur
         by_provider[a.connection.provider_id] += a.balance_eur
-    settings = get_settings()
-    own = [p for p in v.positions if p.connection.provider_id != "myinvestor"]
-    if settings.myinvestor_gain is not None and settings.myinvestor_invested is not None:
-        # Gain = MyInvestor's own figure + the other brokers'; MyInvestor cash earns nothing.
-        cost = settings.myinvestor_invested + sum((p.cost_eur for p in own), Decimal(0))
-        value = (
-            cost
-            + settings.myinvestor_gain
-            + sum((p.value_eur - p.cost_eur for p in own), Decimal(0))
-        )
-    else:
-        value = sum((p.value_eur for p in v.positions), Decimal(0))
-        cost = sum((p.cost_eur for p in v.positions), Decimal(0))
+    held = with_gain(v.positions, "myinvestor", get_settings().myinvestor_gain)
+    value = sum((p.value_eur for p in held), Decimal(0))
+    cost = sum((p.cost_eur for p in held), Decimal(0))
     return Summary(
         as_of=now,
         total_value=eur(total),
@@ -215,13 +225,12 @@ def _matches(p: ValuedPosition, f: PositionFilters) -> bool:
 async def positions(session: AsyncSession, user_id: str, f: PositionFilters) -> PositionPage:
     """Positions with value and weight over the whole portfolio, subtotals over the filter."""
     v: Valuation = await valuate(session, user_id)
+    held = with_gain(v.positions, "myinvestor", get_settings().myinvestor_gain)
     sort = f.sort or "-value"
     key = _POSITION_SORTS.get(sort.lstrip("-"))
     if key is None:
         raise ApiError(400, "invalid-filter", "Unknown sort field", detail=sort)
-    chosen = sorted(
-        (p for p in v.positions if _matches(p, f)), key=key, reverse=sort.startswith("-")
-    )
+    chosen = sorted((p for p in held if _matches(p, f)), key=key, reverse=sort.startswith("-"))
     subtotals: dict[str, list[Decimal]] = defaultdict(list)
     for p in chosen:
         subtotals[p.instrument.asset_class].append(p.value_eur)

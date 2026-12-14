@@ -2,18 +2,21 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
 from assets_and_funds.main import create_app
 from assets_and_funds.models import AuthSession, AuthUser, Snapshot
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.services.sync import sync_connection
+from assets_and_funds.services.valuation import ValuedPosition
+from assets_and_funds.services.views import with_gain
 from tests.test_sync import BOX, NOW, setup
 
 
@@ -38,7 +41,7 @@ async def add_user(email: str, expires: timedelta = timedelta(days=1)) -> str:
 
 
 @pytest.mark.usefixtures("database")
-async def test_api_serves_what_was_read(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_api_serves_what_was_read() -> None:
     engine, _, registry, cid = await setup()
     await sync_connection(engine, registry, lambda: BOX, cid, datetime.now(UTC))
     async with AsyncSession(engine) as session, session.begin():
@@ -66,7 +69,7 @@ async def test_api_serves_what_was_read(monkeypatch: pytest.MonkeyPatch) -> None
     with TestClient(
         app, base_url="http://localhost", headers={"Authorization": f"Bearer {token}"}
     ) as client:
-        check(client, monkeypatch)
+        check(client)
         stranger = await add_user("second@example.test")
         client.headers["Authorization"] = f"Bearer {stranger}"
         assert client.get("/summary").json()["total_value"]["amount"] == "0.00"
@@ -83,7 +86,7 @@ async def _no_job(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def check(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def check(client: TestClient) -> None:
     s = client.get("/summary").json()
     assert s["total_value"] == {"amount": "300.00", "currency": "EUR"}
     assert s["cash_weight"] == "0.3333"
@@ -109,12 +112,6 @@ def check(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     # the snapshot, then today as the live valuation
     assert [p["date"] for p in h["points"]][0] == "2026-12-11"
     assert h["points"][-1]["value"] == client.get("/summary").json()["total_value"]
-    monkeypatch.setenv("AAF_MYINVESTOR_GAIN", "100")  # MyInvestor's own gain adds to the others'
-    monkeypatch.setenv("AAF_MYINVESTOR_INVESTED", "1000")
-    get_settings.cache_clear()
-    gain = client.get("/summary").json()["unrealized_gain"]
-    get_settings.cache_clear()
-    assert (gain["amount"]["amount"], gain["percent"]) == ("262.26", "0.2527")
 
 
 @pytest.mark.usefixtures("database")
@@ -130,3 +127,16 @@ async def test_without_a_live_session_nothing_is_served() -> None:
         ):
             r = client.get("/summary", headers=headers)
             assert (r.status_code, r.json()["code"]) == (401, "unauthenticated")
+
+
+def test_provider_gain_overrides_the_positions_gain() -> None:
+    def pos(provider: str, value: str, cost: str) -> ValuedPosition:
+        con = SimpleNamespace(provider_id=provider)
+        none: Any = None
+        return ValuedPosition(none, none, cast(Any, con), Decimal(0), Decimal(value), Decimal(cost))
+
+    kept = [pos("mine", "300", "290"), pos("mine", "100", "90"), pos("other", "50", "40")]
+    out = with_gain(kept, "mine", Decimal(20))  # was 20 in total; now spread by value
+    assert [(p.value_eur - p.cost_eur) for p in out[:2]] == [Decimal(15), Decimal(5)]
+    assert out[2] is kept[2]
+    assert with_gain(kept, "mine", None) is kept
