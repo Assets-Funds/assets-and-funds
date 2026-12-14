@@ -143,7 +143,9 @@
     "privacyShow": "Ver valores",
     "themeLight": "Modo claro",
     "themeDark": "Modo oscuro",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "account": "Cuenta",
+    "profile": "Perfil"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -506,5 +508,30 @@
       "summary": "Gráfico de ejemplo: una cartera ficticia pasa de {start} a {end}, variación {change}.",
       "summaryHidden": ""
     }
+  },
+  "profile": {
+    "eyebrow": "Cuenta",
+    "title": "Perfil",
+    "intro": "Sesión iniciada como {email}. Más opciones llegarán pronto.",
+    "data": "Tus datos",
+    "name": "Nombre",
+    "save": "Guardar",
+    "saved": "Cambios guardados.",
+    "photo": "Foto de perfil",
+    "choose": "Añadir foto",
+    "change": "Cambiar foto",
+    "remove": "Quitar foto",
+    "photoHint": "Se recorta en cuadrado y se guarda reducida.",
+    "invalidImage": "Elige un archivo de imagen válido.",
+    "generic": "No se pudo completar la operación. Inténtalo de nuevo.",
+    "session": "Sesión",
+    "sessionDescription": "Cierra la sesión en este navegador.",
+    "signOut": "Cerrar sesión",
+    "danger": "Cerrar cuenta",
+    "dangerDescription": "Borra tu usuario y todos sus datos: conexiones, posiciones, movimientos, documentos e histórico. No se puede deshacer.",
+    "password": "Contraseña",
+    "confirm": "Cerrar mi cuenta definitivamente",
+    "working": "Un momento…",
+    "wrongPassword": "La contraseña no es correcta."
   }
 }

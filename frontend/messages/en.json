@@ -143,7 +143,9 @@
     "privacyShow": "See values",
     "themeLight": "Light mode",
     "themeDark": "Dark mode",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "account": "Account",
+    "profile": "Profile"
   },
   "notifications": {
     "button": "Notifications",
@@ -506,5 +508,30 @@
       "summary": "Sample chart: a fictitious portfolio goes from {start} to {end}, change {change}.",
       "summaryHidden": ""
     }
+  },
+  "profile": {
+    "eyebrow": "Account",
+    "title": "Profile",
+    "intro": "Signed in as {email}. More options are coming.",
+    "data": "Your details",
+    "name": "Name",
+    "save": "Save",
+    "saved": "Changes saved.",
+    "photo": "Profile picture",
+    "choose": "Add picture",
+    "change": "Change picture",
+    "remove": "Remove picture",
+    "photoHint": "Cropped to a square and stored downsized.",
+    "invalidImage": "Choose a valid image file.",
+    "generic": "The operation could not be completed. Try again.",
+    "session": "Session",
+    "sessionDescription": "Sign out of this browser.",
+    "signOut": "Sign out",
+    "danger": "Close account",
+    "dangerDescription": "Deletes your user and all its data: connections, positions, movements, documents and history. This cannot be undone.",
+    "password": "Password",
+    "confirm": "Close my account for good",
+    "working": "One moment…",
+    "wrongPassword": "The password is not correct."
   }
 }

@@ -50,7 +50,7 @@ export type PerformanceLabels = {
   summaryHidden: string;
 };
 
-const DURATION_MS = 5000;
+const DEFAULT_DURATION_MS = 5000;
 const UI_STEP_MS = 33; // text and ticks refresh at ~30 fps; the line itself moves every frame
 const MARGIN = { top: 16, right: 64, bottom: 26 } as const;
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -170,6 +170,7 @@ export function PerformanceChart({
  *
  * @param play - Starts the animation when true.
  * @param controls - Shows the pause and replay buttons.
+ * @param duration - Milliseconds the line takes to draw.
  */
 export function PerformancePlot({
   series,
@@ -180,6 +181,7 @@ export function PerformancePlot({
   play,
   onReplay,
   controls = true,
+  duration = DEFAULT_DURATION_MS,
 }: {
   series: readonly PerformancePoint[];
   locale: Locale;
@@ -189,6 +191,7 @@ export function PerformancePlot({
   play: boolean;
   onReplay: () => void;
   controls?: boolean;
+  duration?: number;
 }): React.JSX.Element {
   const n = series.length;
   const reduced = useReducedMotion();
@@ -288,7 +291,7 @@ export function PerformancePlot({
     const tick = (now: number): void => {
       const dt = Math.min(now - last, 64);
       last = now;
-      raw.current = Math.min(1, raw.current + dt / DURATION_MS);
+      raw.current = Math.min(1, raw.current + dt / duration);
       const pos = easeInOutCubic(raw.current) * (n - 1);
       const target =
         raw.current >= 1 ? fullDomain : revealedDomain(values, pos);
@@ -305,7 +308,7 @@ export function PerformancePlot({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, play, reduced, n, values, fullDomain, draw]);
+  }, [phase, play, reduced, n, values, fullDomain, draw, duration]);
 
   // everything that is not the loop (idle, paused, finished, hover, resize) paints here
   useLayoutEffect(() => {

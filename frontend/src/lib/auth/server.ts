@@ -13,6 +13,8 @@ export const auth = betterAuth({
   }),
   emailAndPassword: { enabled: true, minPasswordLength: 10 },
   user: {
+    // closing the account deletes the user; the foreign keys of the backend remove their data
+    deleteUser: { enabled: true },
     fields: {
       emailVerified: "email_verified",
       createdAt: "created_at",

@@ -5,9 +5,9 @@ import type { Locale } from "@/lib/format";
 import { mockPerformance } from "@/lib/mocks/performance";
 import { sliceRange } from "@/lib/performance";
 
-/** Made-up year of a portfolio: fixed values and dates, so server and client render the same. */
+/** Made-up year of a portfolio, from 100.000 € to 1.000.000 €: fixed values and dates, so server and client render the same. */
 const SAMPLE = sliceRange(
-  mockPerformance("248350.00", "2026-12-13", 400, 7),
+  mockPerformance("1000000.00", "2026-12-13", 366, 7, "100000.00"),
   "1y",
 );
 
@@ -35,6 +35,7 @@ export function AuthPerformance({
         currency="EUR"
         play
         controls={false}
+        duration={10_000}
         onReplay={() => undefined}
         labels={{
           title: "",

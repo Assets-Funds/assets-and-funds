@@ -25,6 +25,7 @@ function fromCents(cents: number): string {
  * @param endDate - ISO date of the last day.
  * @param days - Number of days in the series.
  * @param seed - Changes the shape of the curve.
+ * @param startValue - When given, the first day equals it too (the curve is bent to fit both ends).
  * @shortcut Mock until the API serves a history endpoint; swap for the generated client then.
  */
 export function mockPerformance(
@@ -32,6 +33,7 @@ export function mockPerformance(
   endDate: string,
   days = 548,
   seed = 20260213,
+  startValue?: string,
 ): PerformancePoint[] {
   const next = rng(seed);
   const rel: number[] = [1];
@@ -40,7 +42,18 @@ export function mockPerformance(
     const noise = (next() + next() + next() - 1.5) * 0.009;
     rel.push((rel[i - 1] ?? 1) * (1 + 0.00055 + shock + noise));
   }
-  const scale = Number(endValue) / (rel[days - 1] ?? 1);
+  if (startValue) {
+    // bend the log-curve so it runs from startValue to endValue exactly
+    const span = Math.log(Number(endValue) / Number(startValue));
+    const lastLog = Math.log(rel[days - 1] ?? 1);
+    rel.forEach((r, i) => {
+      const f = i / (days - 1);
+      rel[i] = Math.exp(Math.log(r) + f * (span - lastLog));
+    });
+  }
+  const scale = startValue
+    ? Number(startValue)
+    : Number(endValue) / (rel[days - 1] ?? 1);
   const end = Date.parse(`${endDate}T00:00:00Z`);
   return rel.map((r, i) => ({
     date: new Date(end - (days - 1 - i) * 86_400_000)
