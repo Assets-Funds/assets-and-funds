@@ -40,6 +40,11 @@ import {
 } from "@/components/finance/column-filter";
 import { TabBar } from "@/components/finance/tab-bar";
 import { ExpandableRow } from "@/components/finance/expandable-row";
+import {
+  PriceHistoryChart,
+  type PriceHistoryLabels,
+} from "@/components/finance/price-history-chart";
+import { PRICE_RANGES } from "@/lib/price-ranges";
 import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
@@ -216,6 +221,18 @@ export default async function CarteraPage({
     await getApiClient(),
   ];
   const common = { provider: query.entidad, q: query.q };
+  const rangeTexts = (group: "ranges" | "windows") =>
+    Object.fromEntries(
+      PRICE_RANGES.map((r) => [r, t(`priceChart.${group}.${r}`)]),
+    ) as PriceHistoryLabels["ranges"];
+  const priceLabels: PriceHistoryLabels = {
+    rangeGroup: t("priceChart.rangeGroup"),
+    ranges: rangeTexts("ranges"),
+    windows: rangeTexts("windows"),
+    loading: t("priceChart.loading"),
+    unavailable: t("priceChart.unavailable"),
+    summary: t.raw("priceChart.summary") as string,
+  };
   const result = await attempt(
     Promise.all([
       api.getPositions({
@@ -758,63 +775,73 @@ export default async function CarteraPage({
                           hide: t("hideDetails"),
                         }}
                         detail={
-                          <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
-                            <div className="flex items-baseline gap-2">
-                              <dt className="text-muted-foreground">
-                                {t("cols.weight")}
-                              </dt>
-                              <dd className="tabular-nums">
-                                {(() => {
-                                  const w = weights.get(positionKey(p));
-                                  return w ? formatPercent(w, locale) : "—";
-                                })()}
-                              </dd>
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                              <dt className="text-muted-foreground">
-                                {t("cols.quantity")}
-                              </dt>
-                              <dd className="tabular-nums">
-                                {hidden ? (
-                                  <Masked
-                                    filler={maskQuantity()}
-                                    label={tv("amountHidden")}
+                          <div className="space-y-4">
+                            <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+                              <div className="flex items-baseline gap-2">
+                                <dt className="text-muted-foreground">
+                                  {t("cols.weight")}
+                                </dt>
+                                <dd className="tabular-nums">
+                                  {(() => {
+                                    const w = weights.get(positionKey(p));
+                                    return w ? formatPercent(w, locale) : "—";
+                                  })()}
+                                </dd>
+                              </div>
+                              <div className="flex items-baseline gap-2">
+                                <dt className="text-muted-foreground">
+                                  {t("cols.quantity")}
+                                </dt>
+                                <dd className="tabular-nums">
+                                  {hidden ? (
+                                    <Masked
+                                      filler={maskQuantity()}
+                                      label={tv("amountHidden")}
+                                    />
+                                  ) : (
+                                    <span className="privacy-fade">
+                                      {formatQuantity(p.quantity, locale)}
+                                    </span>
+                                  )}
+                                </dd>
+                              </div>
+                              <div className="flex items-baseline gap-2">
+                                <dt className="text-muted-foreground">
+                                  {t("cols.price")}
+                                </dt>
+                                <dd>
+                                  <Amount
+                                    value={p.price}
+                                    locale={locale}
+                                    hidden={hidden}
+                                    hiddenLabel={tv("amountHidden")}
                                   />
-                                ) : (
-                                  <span className="privacy-fade">
-                                    {formatQuantity(p.quantity, locale)}
-                                  </span>
-                                )}
-                              </dd>
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                              <dt className="text-muted-foreground">
-                                {t("cols.price")}
-                              </dt>
-                              <dd>
-                                <Amount
-                                  value={p.price}
-                                  locale={locale}
-                                  hidden={hidden}
-                                  hiddenLabel={tv("amountHidden")}
-                                />
-                              </dd>
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                              <dt className="text-muted-foreground">
-                                {t("cols.asOf")}
-                              </dt>
-                              <dd>
-                                <SourceCell
-                                  source={p.source}
-                                  asOf={p.as_of}
-                                  connections={connections.items}
-                                  locale={locale}
-                                  t={t}
-                                />
-                              </dd>
-                            </div>
-                          </dl>
+                                </dd>
+                              </div>
+                              <div className="flex items-baseline gap-2">
+                                <dt className="text-muted-foreground">
+                                  {t("cols.asOf")}
+                                </dt>
+                                <dd>
+                                  <SourceCell
+                                    source={p.source}
+                                    asOf={p.as_of}
+                                    connections={connections.items}
+                                    locale={locale}
+                                    t={t}
+                                  />
+                                </dd>
+                              </div>
+                            </dl>
+                            {p.instrument.isin && (
+                              <PriceHistoryChart
+                                isin={p.instrument.isin}
+                                name={p.instrument.name}
+                                locale={locale}
+                                labels={priceLabels}
+                              />
+                            )}
+                          </div>
                         }
                         cells={
                           <>

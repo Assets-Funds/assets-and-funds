@@ -117,6 +117,30 @@
       "breakdown": "Reparto",
       "positions": "Posiciones",
       "cash": "Efectivo"
+    },
+    "priceChart": {
+      "rangeGroup": "Periodo del gráfico",
+      "ranges": {
+        "1d": "1D",
+        "1w": "1S",
+        "1m": "1M",
+        "3m": "3M",
+        "6m": "6M",
+        "1y": "1A",
+        "max": "Máx."
+      },
+      "windows": {
+        "1d": "último día",
+        "1w": "última semana",
+        "1m": "último mes",
+        "3m": "últimos 3 meses",
+        "6m": "últimos 6 meses",
+        "1y": "último año",
+        "max": "histórico"
+      },
+      "loading": "Cargando precios…",
+      "unavailable": "No hay precios disponibles para este valor.",
+      "summary": "Precio de {name}, {window}, con medias móviles de 20 y 50 valores"
     }
   },
   "psd2": {
