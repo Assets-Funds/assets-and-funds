@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatPercent, type Locale } from "@/lib/format";
-import { COLORS } from "./pie-chart";
+
+/** Distinct chart colours (`--chart-1…5`, defined for light and dark in globals.css). */
+const COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+] as const;
 
 /** One asset inside a slice. `weight` is its share of the whole pie (decimal fraction). */
 export type PieItem = {
@@ -54,8 +62,8 @@ function wedge(a0: number, a1: number): string {
 }
 
 /**
- * Pie chart that answers back: hovering or focusing a slice pops it out and dims the rest, a
- * click or Enter pins it, and a detail panel lists the assets behind it. The legend is made of
+ * Pie chart that answers back: nothing is highlighted until a legend row is hovered, focused or
+ * clicked (click or Enter pins it); then its slice pops out, the rest dim, and a detail panel lists the assets behind it. The legend is made of
  * the same controls, large enough to read and to hit, with a bar that shows the share at a
  * glance. Colour is never the only cue: every slice and row carries its name and percentage.
  *
@@ -109,7 +117,7 @@ export function InteractivePie({
     >
       <svg
         viewBox="-4 -4 108 108"
-        role="group"
+        role="img"
         aria-label={label}
         className="mx-auto size-64 shrink-0 sm:size-72"
       >
@@ -120,24 +128,12 @@ export function InteractivePie({
             number,
           ]; // pop out along the bisector
           const common = {
-            ...control(s),
-            tabIndex: 0,
-            role: "button",
-            "aria-pressed": pinned === s.key,
-            "aria-label": `${s.label}, ${formatPercent(s.weight, locale)}`,
             fill: COLORS[i % COLORS.length],
             className:
-              "stroke-card cursor-pointer outline-none transition-[transform,opacity] duration-200 focus-visible:stroke-foreground motion-reduce:transition-none",
-            strokeWidth: 0.8,
+              "transition-[transform,opacity] duration-200 motion-reduce:transition-none",
             style: {
               transform: `translate(${dx}px, ${dy}px)`,
-              opacity: activeKey && !on ? 0.45 : 1,
-            },
-            onKeyDown: (e: React.KeyboardEvent) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                toggle(s.key);
-              }
+              opacity: activeKey && !on ? 0.4 : 1,
             },
           };
           return full ? (
