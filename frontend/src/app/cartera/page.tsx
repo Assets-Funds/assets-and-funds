@@ -62,7 +62,7 @@ import {
 import { InstrumentLink } from "@/components/finance/instrument-link";
 import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
-import { PiggyBank, TriangleAlert, Wallet } from "lucide-react";
+import { PiggyBank, Wallet } from "lucide-react";
 import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
@@ -294,6 +294,19 @@ export default async function CarteraPage({
   );
   const names = new Map(providerNameEntries(connections.items));
   const providerName = (id: string): string => names.get(id) ?? id;
+  /** Name, external link, ISIN and SRI of a fund or ETF row. */
+  const positionTitle = (p: Position): React.ReactNode => (
+    <>
+      {p.instrument.name}
+      <PositionLink position={p} provider={providerName(p.provider_id)} t={t} />
+      <span className="text-muted-foreground block font-normal">
+        <IsinText instrument={p.instrument} t={t} />
+        {p.instrument.sri === null
+          ? null
+          : ` · ${t("sri", { value: p.instrument.sri })}`}
+      </span>
+    </>
+  );
   const instrumentOptions: FilterOption[] = [
     {
       key: "",
@@ -793,29 +806,17 @@ export default async function CarteraPage({
                                 </StockName>
                               ) : (
                                 <>
-                                  {p.instrument.name}
-                                  <PositionLink
-                                    position={p}
-                                    provider={providerName(p.provider_id)}
-                                    t={t}
-                                  />
-                                  <span className="text-muted-foreground block font-normal">
-                                    <IsinText instrument={p.instrument} t={t} />
-                                    {p.instrument.sri === null
-                                      ? null
-                                      : ` · ${t("sri", { value: p.instrument.sri })}`}
-                                    {p.instrument.sri === null && (
-                                      <HoverTip
-                                        tip={t("noSri")}
-                                        className="ml-1.5 align-middle"
-                                      >
-                                        <TriangleAlert
-                                          aria-hidden
-                                          className="text-muted-foreground group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
-                                        />
-                                      </HoverTip>
-                                    )}
-                                  </span>
+                                  {p.instrument.sri === null ? (
+                                    <HoverTip
+                                      delayed
+                                      tip={t("noSri")}
+                                      className="flex-col items-start"
+                                    >
+                                      {positionTitle(p)}
+                                    </HoverTip>
+                                  ) : (
+                                    positionTitle(p)
+                                  )}
                                 </>
                               )}
                             </TableHead>
