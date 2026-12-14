@@ -1,4 +1,5 @@
 import { CopyIsin } from "@/components/finance/copy-isin";
+import { AccountIban } from "@/components/finance/account-iban";
 import { ibanView } from "@/lib/iban";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -1051,15 +1052,11 @@ export default async function CarteraPage({
                                     {t("iban")}
                                   </dt>
                                   <dd className="font-mono">
-                                    <CopyIsin
-                                      value={
-                                        ibanView(a.iban_masked, true, hidden)
-                                          .shown
-                                      }
-                                      text={
-                                        ibanView(a.iban_masked, true, hidden)
-                                          .copy
-                                      }
+                                    <AccountIban
+                                      providerId={a.provider_id}
+                                      masked={ibanView(a.iban_masked).shown}
+                                      last4={ibanView(a.iban_masked).copy}
+                                      hidden={hidden}
                                       labels={{
                                         copy: t("copyIban"),
                                         copied: t("ibanCopied"),
@@ -1122,14 +1119,8 @@ export default async function CarteraPage({
                                   {a.iban_masked && (
                                     <span className="text-muted-foreground block font-mono font-normal">
                                       <CopyIsin
-                                        value={
-                                          ibanView(a.iban_masked, false, hidden)
-                                            .shown
-                                        }
-                                        text={
-                                          ibanView(a.iban_masked, false, hidden)
-                                            .copy
-                                        }
+                                        value={ibanView(a.iban_masked).shown}
+                                        text={ibanView(a.iban_masked).copy}
                                         labels={{
                                           copy: t("copyIban"),
                                           copied: t("ibanCopied"),
