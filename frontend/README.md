@@ -24,7 +24,7 @@ BETTER_AUTH_SECRET=<openssl rand -hex 32>
 BETTER_AUTH_URL=http://localhost:3000
 ```
 
-El PostgreSQL de Compose no publica puerto: para que el frontend, que corre en el equipo, lo alcance hay que publicar `127.0.0.1:5432` en `docker-compose.yml` (no se ha cambiado todavía).
+El PostgreSQL de Compose publica `127.0.0.1:5432` (solo loopback; `AAF_DB_PORT` cambia el puerto) para que el frontend, que corre en el equipo, lo alcance. Aplícalo con `docker compose up -d db`.
 
 ## Datos: mock o backend real
 

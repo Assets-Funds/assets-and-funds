@@ -35,7 +35,9 @@ services:
       - db_password
     volumes:
       - pgdata:/var/lib/postgresql
-    # Not published: only the backend reaches it, inside the Compose network.
+    # Published on loopback only: the Next.js server (Better Auth) runs on the host and reaches it.
+    ports:
+      - "127.0.0.1:${AAF_DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U aaf -d aaf"]
       interval: 10s
