@@ -25,7 +25,16 @@ from assets_and_funds.queries import (
     PositionFilters,
 )
 from assets_and_funds.repositories.connections import ConnectionRepository
-from assets_and_funds.schemas.activity import CashMovement, MovementPage, Order, OrderPage
+from assets_and_funds.schemas.activity import (
+    CashMovement,
+    GainLot,
+    GainYearTotal,
+    MovementPage,
+    Order,
+    OrderPage,
+    RealizedGain,
+    RealizedGainPage,
+)
 from assets_and_funds.schemas.common import (
     AssetClass,
     Channel,
@@ -49,6 +58,7 @@ from assets_and_funds.schemas.portfolio import (
     ProviderShare,
     Summary,
 )
+from assets_and_funds.services.gains import fifo
 from assets_and_funds.services.notifications import derive
 from assets_and_funds.services.valuation import Valuation, ValuedPosition, cents, valuate
 
@@ -415,6 +425,76 @@ async def orders(session: AsyncSession, user_id: str, f: OrderFilters) -> OrderP
         page=f.page,
         page_size=f.page_size,
         total=total or 0,
+    )
+
+
+async def realized_gains(
+    session: AsyncSession, user_id: str, f: ListFilters, now: datetime | None = None
+) -> RealizedGainPage:
+    """Realized gains by FIFO over the stored orders, newest sale first, with totals per year."""
+    sort = f.sort or "-date"
+    if sort.lstrip("-") not in ("date", "gain"):
+        raise ApiError(400, "invalid-filter", "Unknown sort field", detail=sort)
+    now = now or datetime.now(UTC)
+    rows = (
+        await session.execute(
+            select(BrokerOrder, ConnectionRow)
+            .join(ConnectionRow, ConnectionRow.id == BrokerOrder.connection_id)
+            .where(ConnectionRow.enabled, ConnectionRow.user_id == user_id)
+        )
+    ).all()
+    connections = {c.id: c for _, c in rows}
+    # shortcut: totals add amounts as they are, so only EUR sales count; no provider sells in
+    # another currency yet.
+    sales = [
+        s
+        for s in fifo(o for o, _ in rows)
+        if s.order.currency == EUR
+        and (not f.provider or connections[s.order.connection_id].provider_id == f.provider)
+        and (not f.from_ or s.day >= f.from_)
+        and (not f.to or s.day <= f.to)
+        and (not f.q or f.q.lower() in f"{s.order.name} {s.order.isin}".lower())
+    ]
+    sales.sort(
+        key=lambda s: s.gain if sort.lstrip("-") == "gain" else s.day, reverse=sort[0] == "-"
+    )
+    year_gain: dict[int, Decimal] = defaultdict(Decimal)
+    year_incomplete: dict[int, bool] = defaultdict(bool)
+    for s_ in sales:
+        year_gain[s_.day.year] += s_.gain
+        year_incomplete[s_.day.year] |= s_.incomplete
+    page = sales[(f.page - 1) * f.page_size : f.page * f.page_size]
+    return RealizedGainPage(
+        items=[
+            RealizedGain(
+                id=s.order.id,
+                provider_id=connections[s.order.connection_id].provider_id,
+                instrument=InstrumentRef(isin=s.order.isin, symbol=None, name=s.order.name),
+                sell_order_id=s.order.id,
+                date=s.day,
+                lots=[
+                    GainLot(
+                        buy_order_id=u.buy_order_id,
+                        quantity=u.quantity,
+                        cost=Money(amount=cents(u.cost), currency=EUR),
+                        proceeds=Money(amount=cents(u.proceeds), currency=EUR),
+                    )
+                    for u in s.lots
+                ],
+                gain=Money(amount=cents(s.gain), currency=EUR),
+                method="computed-fifo",
+                computed_at=now,
+                incomplete=s.incomplete,
+            )
+            for s in page
+        ],
+        page=f.page,
+        page_size=f.page_size,
+        total=len(sales),
+        totals_by_year=[
+            GainYearTotal(year=y, gain=eur(year_gain[y]), incomplete=year_incomplete[y])
+            for y in sorted(year_gain, reverse=True)
+        ],
     )
 
 
