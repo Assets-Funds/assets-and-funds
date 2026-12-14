@@ -384,6 +384,8 @@
     "kind": {
       "morningstar-xray": "X-Ray de Morningstar",
       "tax-report": "Informe fiscal",
+      "cost-report": "Informe de costes y gastos",
+      "mifid-report": "Informe MIFID",
       "statement": "Extracto"
     },
     "cols": {
@@ -433,6 +435,8 @@
     "kind": {
       "morningstar-xray": "X-Ray de Morningstar",
       "tax-report": "Informe fiscal",
+      "cost-report": "Informe de costes y gastos",
+      "mifid-report": "Informe MIFID",
       "statement": "Extracto"
     },
     "dialog": {

@@ -286,7 +286,7 @@ export type Document = {
     /**
      * Kind
      */
-    kind: 'morningstar-xray' | 'tax-report' | 'statement';
+    kind: 'morningstar-xray' | 'tax-report' | 'cost-report' | 'mifid-report' | 'statement';
     /**
      * Period
      */
@@ -1818,7 +1818,7 @@ export type GetDocumentsData = {
         /**
          * Kind
          */
-        kind?: 'morningstar-xray' | 'tax-report' | 'statement' | null;
+        kind?: 'morningstar-xray' | 'tax-report' | 'cost-report' | 'mifid-report' | 'statement' | null;
     };
     url: '/documents';
 };

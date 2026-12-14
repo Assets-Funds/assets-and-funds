@@ -1,7 +1,13 @@
 import { z } from "zod";
 
 /** Document kinds the backend knows, as the `kind` filter takes them. */
-export const KINDS = ["morningstar-xray", "tax-report", "statement"] as const;
+export const KINDS = [
+  "morningstar-xray",
+  "tax-report",
+  "cost-report",
+  "mifid-report",
+  "statement",
+] as const;
 
 /** Rows per page. */
 export const PAGE_SIZE = 25;

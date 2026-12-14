@@ -384,6 +384,8 @@
     "kind": {
       "morningstar-xray": "Morningstar X-Ray",
       "tax-report": "Tax report",
+      "cost-report": "Costs and charges report",
+      "mifid-report": "MIFID report",
       "statement": "Statement"
     },
     "cols": {
@@ -433,6 +435,8 @@
     "kind": {
       "morningstar-xray": "Morningstar X-Ray",
       "tax-report": "Tax report",
+      "cost-report": "Costs and charges report",
+      "mifid-report": "MIFID report",
       "statement": "Statement"
     },
     "dialog": {

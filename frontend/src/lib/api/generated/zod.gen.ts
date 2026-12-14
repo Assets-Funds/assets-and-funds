@@ -497,6 +497,8 @@ export const zDocument = z.object({
     kind: z.enum([
         'morningstar-xray',
         'tax-report',
+        'cost-report',
+        'mifid-report',
         'statement'
     ]),
     period: z.string().nullable(),
@@ -905,6 +907,8 @@ export const zGetDocumentsQuery = z.object({
     kind: z.enum([
         'morningstar-xray',
         'tax-report',
+        'cost-report',
+        'mifid-report',
         'statement'
     ]).nullish()
 });
