@@ -357,7 +357,7 @@ export default async function CarteraPage({
         <CardContent className="overflow-x-auto">
           <Table>
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
-            <TableHeader>
+            <TableHeader className="[&_th]:px-3">
               <TableRow>
                 <SortHead
                   field="name"
@@ -601,9 +601,17 @@ export default async function CarteraPage({
           <CardTitle className="font-serif text-2xl">{t("cash")}</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-[48rem] table-fixed">
             <TableCaption className="sr-only">{t("cash")}</TableCaption>
-            <TableHeader>
+            <colgroup>
+              <col className="w-[28%]" />
+              <col className="w-[14.4%]" />
+              <col className="w-[14.4%]" />
+              <col className="w-[14.4%]" />
+              <col className="w-[14.4%]" />
+              <col className="w-[14.4%]" />
+            </colgroup>
+            <TableHeader className="[&_th]:px-3">
               <TableRow>
                 <SortHead
                   field="name"
