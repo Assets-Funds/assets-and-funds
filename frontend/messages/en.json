@@ -19,7 +19,8 @@
       "account": "Account",
       "balance": "Balance",
       "rate": "Interest",
-      "kind": "Type"
+      "kind": "Type",
+      "retention": "Retentions"
     },
     "noIsin": "No ISIN",
     "noSri": "No SRI",

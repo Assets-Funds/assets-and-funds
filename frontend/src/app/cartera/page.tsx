@@ -27,6 +27,7 @@ import type {
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { mergeRetentions } from "@/lib/cash";
 import { sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
@@ -229,9 +230,10 @@ export default async function CarteraPage({
     positionColumns,
     locale,
   );
+  const merged = mergeRetentions(accounts.items);
   const cashRows = query.cuentas
-    ? sortRows(accounts.items, query.cuentas, cashColumns, locale)
-    : accounts.items;
+    ? sortRows(merged.accounts, query.cuentas, cashColumns, locale)
+    : merged.accounts;
 
   return (
     <main
@@ -578,6 +580,9 @@ export default async function CarteraPage({
                   param="cuentas"
                   className="text-right"
                 />
+                <TableHead className="text-right">
+                  {t("cols.retention")}
+                </TableHead>
                 <SortHead
                   field="rate"
                   label={t("cols.rate")}
@@ -598,7 +603,7 @@ export default async function CarteraPage({
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {accounts.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5}>{t("noCash")}</TableCell>
+                  <TableCell colSpan={6}>{t("noCash")}</TableCell>
                 </TableRow>
               )}
               {CASH_GROUPS.map((group) => {
@@ -627,7 +632,7 @@ export default async function CarteraPage({
                         </span>
                       </TableHead>
                       <TableCell
-                        colSpan={2}
+                        colSpan={3}
                         className="px-3 text-right font-medium"
                       >
                         <Amount
@@ -676,6 +681,20 @@ export default async function CarteraPage({
                               />
                             </span>
                           )}
+                        </TableCell>
+                        <TableCell className="text-right whitespace-normal">
+                          {(() => {
+                            const r = merged.retention.get(a.id);
+                            return r ? (
+                              <Amount
+                                value={r}
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {a.interest_rate.effective !== null
