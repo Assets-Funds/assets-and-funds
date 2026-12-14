@@ -37,11 +37,12 @@ const SEVERITY: Connection["status"][] = [
 
 /** Resumen: key figures, asset classes and providers with their connection state. */
 export default async function OverviewPage(): Promise<React.JSX.Element> {
-  const [t, tc, tp, ta, locale, hidden, api] = [
+  const [t, tc, tp, ta, tv, locale, hidden, api] = [
     await getTranslations("overview"),
     await getTranslations("overview.performance"),
     await getTranslations("portfolio"),
     await getTranslations("assetClass"),
+    await getTranslations("privacy"),
     (await getLocale()) as Locale,
     await getPrivacy(),
     await getApiClient(),
@@ -93,7 +94,14 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         key: positionKey(p),
         label: p.instrument.name,
         weight: ratio(p.value_eur.amount, total),
-        value: <Amount value={p.value_eur} locale={locale} hidden={hidden} />,
+        value: (
+          <Amount
+            value={p.value_eur}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={tv("amountHidden")}
+          />
+        ),
       })),
       more:
         sorted.length > 5
@@ -106,7 +114,12 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     label: ta("cash"),
     weight: ratio(cashEur, total),
     value: (
-      <Amount value={summary.cash_total} locale={locale} hidden={hidden} />
+      <Amount
+        value={summary.cash_total}
+        locale={locale}
+        hidden={hidden}
+        hiddenLabel={tv("amountHidden")}
+      />
     ),
   });
   const classes = allocationWithCashAsFixedIncome(summary.allocation);
@@ -181,6 +194,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 value={summary.total_value}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={tv("amountHidden")}
               />
             </CardTitle>
           </CardHeader>
@@ -195,6 +209,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 gain={summary.unrealized_gain}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={tv("amountHidden")}
               />
             </CardTitle>
           </CardHeader>
@@ -209,6 +224,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 gain={summary.change_ytd}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={tv("amountHidden")}
               />
             </CardTitle>
             <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
@@ -224,6 +240,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 value={summary.cash_total}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={tv("amountHidden")}
               />
             </CardTitle>
             <p className="text-muted-foreground text-xs">
@@ -256,6 +273,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           replay: tc("replay"),
           summary: tc.raw("summary") as string,
           summaryHidden: tc.raw("summaryHidden") as string,
+          hiddenAmount: tv("amountHidden"),
         }}
       />
 
@@ -284,7 +302,12 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                   meta: tp("mixCount", { count: rows.length }),
                   href: rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
                   value: (
-                    <Amount value={c.value} locale={locale} hidden={hidden} />
+                    <Amount
+                      value={c.value}
+                      locale={locale}
+                      hidden={hidden}
+                      hiddenLabel={tv("amountHidden")}
+                    />
                   ),
                   items:
                     cash && Number(cashEur) > 0
@@ -325,6 +348,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                         value={{ amount: k.value, currency: "EUR" }}
                         locale={locale}
                         hidden={hidden}
+                        hiddenLabel={tv("amountHidden")}
                       />
                     ),
                     items: isCash ? [cashItem(kindsTotal)] : top.items,
@@ -367,6 +391,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                           value={p.value}
                           locale={locale}
                           hidden={hidden}
+                          hiddenLabel={tv("amountHidden")}
                         />
                       </span>
                       <span className="text-muted-foreground">

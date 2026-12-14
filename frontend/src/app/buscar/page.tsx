@@ -73,8 +73,9 @@ export default async function BuscarPage({
 }): Promise<React.JSX.Element> {
   const q = parseBuscarQuery(await searchParams);
   const hidden = await getPrivacy();
-  const [t, locale, api] = [
+  const [t, tv, locale, api] = [
     await getTranslations("search"),
+    await getTranslations("privacy"),
     (await getLocale()) as Locale,
     await getApiClient(),
   ];
@@ -171,7 +172,12 @@ export default async function BuscarPage({
                 · {name(p.provider_id)}
               </Sub>
             </span>
-            <Amount value={p.value_eur} locale={locale} hidden={hidden} />
+            <Amount
+              value={p.value_eur}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={tv("amountHidden")}
+            />
           </Row>
         ))}
       </Group>
@@ -187,7 +193,12 @@ export default async function BuscarPage({
               {a.name}
               <Sub>{name(a.provider_id)}</Sub>
             </span>
-            <Amount value={a.balance_eur} locale={locale} hidden={hidden} />
+            <Amount
+              value={a.balance_eur}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={tv("amountHidden")}
+            />
           </Row>
         ))}
       </Group>
@@ -208,7 +219,12 @@ export default async function BuscarPage({
                   : ""}
               </Sub>
             </span>
-            <Amount value={o.net} locale={locale} hidden={hidden} />
+            <Amount
+              value={o.net}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={tv("amountHidden")}
+            />
           </Row>
         ))}
       </Group>
@@ -230,6 +246,7 @@ export default async function BuscarPage({
               gain={{ amount: m.amount, percent: null }}
               locale={locale}
               hidden={hidden}
+              hiddenLabel={tv("amountHidden")}
             />
           </Row>
         ))}

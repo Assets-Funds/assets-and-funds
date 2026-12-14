@@ -129,23 +129,28 @@ export function formatBytes(bytes: number, locale: Locale): string {
   }).format(value);
 }
 
+/** Fixed run of squares shown in place of real amounts and quantities in privacy mode. */
+const FILLER = "▪▪▪▪▪▪";
+
 /**
- * Masks an amount for privacy mode but keeps the currency symbol where the locale puts it
- * (`•••• €` in Spanish, `€••••` in English).
+ * Parts of a privacy-mode amount: a fixed run of squares (never derived from the real
+ * figure) and the currency symbol, so the UI shows `▪▪▪▪▪▪ €` in any locale.
  *
  * @param currency - ISO 4217 code.
  * @param locale - Active locale.
  */
-export function maskMoney(currency: string, locale: Locale): string {
-  let masked = false;
-  return new Intl.NumberFormat(locale, { style: "currency", currency })
-    .formatToParts(0)
-    .map((p) => {
-      if (!["integer", "decimal", "fraction", "group"].includes(p.type))
-        return p.value;
-      if (masked) return "";
-      masked = true;
-      return "••••";
-    })
-    .join("");
+export function maskMoney(
+  currency: string,
+  locale: Locale,
+): { filler: string; symbol: string } {
+  const symbol =
+    new Intl.NumberFormat(locale, { style: "currency", currency })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value ?? currency;
+  return { filler: FILLER, symbol };
+}
+
+/** Squares shown instead of a real quantity in privacy mode. */
+export function maskQuantity(): string {
+  return FILLER;
 }

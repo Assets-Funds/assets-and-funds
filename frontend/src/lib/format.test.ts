@@ -7,6 +7,7 @@ import {
   formatPercent,
   formatShortDate,
   maskMoney,
+  maskQuantity,
 } from "./format";
 
 const nbsp = " ";
@@ -50,8 +51,17 @@ describe("formatBytes", () => {
 });
 
 describe("maskMoney", () => {
-  it("hides the figure but keeps the currency symbol", () => {
-    expect(maskMoney("EUR", "es-ES")).toBe("••••\u00a0€"); // Intl uses a non-breaking space
-    expect(maskMoney("EUR", "en-GB")).toBe("€••••");
+  it("gives squares and the currency symbol", () => {
+    expect(maskMoney("EUR", "es-ES")).toEqual({
+      filler: "▪▪▪▪▪▪",
+      symbol: "€",
+    });
+    expect(maskMoney("EUR", "en-GB")).toEqual({
+      filler: "▪▪▪▪▪▪",
+      symbol: "€",
+    });
+  });
+  it("masks quantities with the same made-up figure", () => {
+    expect(maskQuantity()).toBe("▪▪▪▪▪▪");
   });
 });

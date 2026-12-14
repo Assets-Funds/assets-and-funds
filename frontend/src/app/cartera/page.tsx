@@ -1,7 +1,7 @@
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Amount } from "@/components/finance/amount";
+import { Amount, Masked } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ProviderLead } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,7 @@ import {
   formatDateTime,
   formatPercent,
   formatQuantity,
+  maskQuantity,
   type Locale,
 } from "@/lib/format";
 
@@ -204,9 +205,10 @@ export default async function CarteraPage({
 }): Promise<React.JSX.Element> {
   const query = parseCarteraQuery(await searchParams);
   const hidden = await getPrivacy();
-  const [t, ta, locale, api] = [
+  const [t, ta, tv, locale, api] = [
     await getTranslations("portfolio"),
     await getTranslations("assetClass"),
+    await getTranslations("privacy"),
     (await getLocale()) as Locale,
     await getApiClient(),
   ];
@@ -556,6 +558,7 @@ export default async function CarteraPage({
                       value={{ amount: k.value, currency: "EUR" }}
                       locale={locale}
                       hidden={hidden}
+                      hiddenLabel={tv("amountHidden")}
                     />
                   ),
                   items: rows.slice(0, 5).map((p) => ({
@@ -567,6 +570,7 @@ export default async function CarteraPage({
                         value={p.value_eur}
                         locale={locale}
                         hidden={hidden}
+                        hiddenLabel={tv("amountHidden")}
                       />
                     ),
                   })),
@@ -590,13 +594,19 @@ export default async function CarteraPage({
                   value={positions.total_value}
                   locale={locale}
                   hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
                 />
               </dd>
             </div>
             <div className="flex items-baseline gap-2">
               <dt>{t("positionsGain")}:</dt>
               <dd className="text-base font-semibold">
-                <Delta gain={totalGain} locale={locale} hidden={hidden} />
+                <Delta
+                  gain={totalGain}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
               </dd>
             </div>
             {filtered && (
@@ -710,6 +720,7 @@ export default async function CarteraPage({
                                 value={{ amount: sub.value, currency: "EUR" }}
                                 locale={locale}
                                 hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
                               />
                               <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                 <Delta
@@ -717,6 +728,7 @@ export default async function CarteraPage({
                                   stacked
                                   locale={locale}
                                   hidden={hidden}
+                                  hiddenLabel={tv("amountHidden")}
                                 />
                               </span>
                             </TableCell>
@@ -726,6 +738,7 @@ export default async function CarteraPage({
                                 stacked
                                 locale={locale}
                                 hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
                               />
                             </TableCell>
                             <TableCell />
@@ -759,14 +772,16 @@ export default async function CarteraPage({
                                 {t("cols.quantity")}
                               </dt>
                               <dd className="tabular-nums">
-                                <span
-                                  key={hidden ? "masked" : "shown"}
-                                  className="privacy-fade"
-                                >
-                                  {hidden
-                                    ? "••••"
-                                    : formatQuantity(p.quantity, locale)}
-                                </span>
+                                {hidden ? (
+                                  <Masked
+                                    filler={maskQuantity()}
+                                    label={tv("amountHidden")}
+                                  />
+                                ) : (
+                                  <span className="privacy-fade">
+                                    {formatQuantity(p.quantity, locale)}
+                                  </span>
+                                )}
                               </dd>
                             </div>
                             <div className="flex items-baseline gap-2">
@@ -778,6 +793,7 @@ export default async function CarteraPage({
                                   value={p.price}
                                   locale={locale}
                                   hidden={hidden}
+                                  hiddenLabel={tv("amountHidden")}
                                 />
                               </dd>
                             </div>
@@ -827,6 +843,7 @@ export default async function CarteraPage({
                                 value={p.value_eur}
                                 locale={locale}
                                 hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
                               />
                               <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                 <Delta
@@ -834,6 +851,7 @@ export default async function CarteraPage({
                                   stacked
                                   locale={locale}
                                   hidden={hidden}
+                                  hiddenLabel={tv("amountHidden")}
                                 />
                               </span>
                             </TableCell>
@@ -843,6 +861,7 @@ export default async function CarteraPage({
                                 stacked
                                 locale={locale}
                                 hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
                               />
                             </TableCell>
                           </>
@@ -913,6 +932,7 @@ export default async function CarteraPage({
                     }}
                     locale={locale}
                     hidden={hidden}
+                    hiddenLabel={tv("amountHidden")}
                   />
                 </dd>
                 {c.key === "interest" && weightedRate(c.rows) !== null && (
@@ -1008,6 +1028,7 @@ export default async function CarteraPage({
                             }}
                             locale={locale}
                             hidden={hidden}
+                            hiddenLabel={tv("amountHidden")}
                           />
                         </TableCell>
                         <TableCell />
@@ -1035,6 +1056,7 @@ export default async function CarteraPage({
                                         value={r}
                                         locale={locale}
                                         hidden={hidden}
+                                        hiddenLabel={tv("amountHidden")}
                                       />
                                     ) : (
                                       <span className="text-muted-foreground">
@@ -1085,6 +1107,7 @@ export default async function CarteraPage({
                                   value={a.balance}
                                   locale={locale}
                                   hidden={hidden}
+                                  hiddenLabel={tv("amountHidden")}
                                 />
                                 {a.balance.currency !==
                                   a.balance_eur.currency && (
@@ -1093,6 +1116,7 @@ export default async function CarteraPage({
                                       value={a.balance_eur}
                                       locale={locale}
                                       hidden={hidden}
+                                      hiddenLabel={tv("amountHidden")}
                                     />
                                   </span>
                                 )}

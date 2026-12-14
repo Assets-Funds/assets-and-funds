@@ -48,6 +48,7 @@ export type PerformanceLabels = {
   replay: string;
   summary: string;
   summaryHidden: string;
+  hiddenAmount: string;
 };
 
 const DEFAULT_DURATION_MS = 5000;
@@ -376,10 +377,16 @@ export function PerformancePlot({
             value={{ amount: point.value, currency }}
             locale={locale}
             hidden={hidden}
+            hiddenLabel={labels.hiddenAmount}
           />
         </span>
         <span className="text-sm">
-          <Delta gain={gain} locale={locale} hidden={hidden} />
+          <Delta
+            gain={gain}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={labels.hiddenAmount}
+          />
         </span>
       </div>
 
@@ -487,6 +494,7 @@ export function PerformancePlot({
                 value={{ amount: point.value, currency }}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={labels.hiddenAmount}
               />
             </span>
             {daily && (
@@ -497,6 +505,7 @@ export function PerformancePlot({
                 }}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={labels.hiddenAmount}
               />
             )}
           </div>

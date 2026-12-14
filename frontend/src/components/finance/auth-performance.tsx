@@ -53,6 +53,7 @@ export function AuthPerformance({
           replay: "",
           summary,
           summaryHidden: summary,
+          hiddenAmount: "",
         }}
       />
       <p className="text-muted-foreground text-xs">{sample}</p>

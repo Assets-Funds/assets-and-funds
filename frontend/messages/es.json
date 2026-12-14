@@ -1,4 +1,7 @@
 {
+  "privacy": {
+    "amountHidden": "Importe oculto"
+  },
   "nav": {
     "skip": "Saltar al contenido"
   },

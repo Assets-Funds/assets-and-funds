@@ -1,4 +1,7 @@
 {
+  "privacy": {
+    "amountHidden": "Hidden amount"
+  },
   "nav": {
     "skip": "Skip to content"
   },

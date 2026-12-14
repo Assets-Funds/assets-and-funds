@@ -1,7 +1,7 @@
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Amount } from "@/components/finance/amount";
+import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,7 @@ import {
   formatDate,
   formatPercent,
   formatQuantity,
+  maskQuantity,
   type Locale,
 } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
@@ -54,6 +55,7 @@ type Ctx = {
   t: T;
   locale: Locale;
   hidden: boolean;
+  hiddenLabel: string;
   names: ReadonlyMap<string, string>;
 };
 
@@ -152,7 +154,7 @@ function MovementsTable({
   query: OperacionesQuery;
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, names } = ctx;
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
     <Table>
       <TableCaption className="sr-only">{t("views.movimientos")}</TableCaption>
@@ -207,6 +209,7 @@ function MovementsTable({
                 gain={{ amount: m.amount, percent: null }}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={hiddenLabel}
               />
             </TableCell>
           </TableRow>
@@ -229,7 +232,7 @@ function OrdersTable({
   items: readonly Order[];
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, names } = ctx;
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
     <Table>
       <TableCaption className="sr-only">{t("views.ordenes")}</TableCaption>
@@ -288,22 +291,41 @@ function OrdersTable({
               </Badge>
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              <span key={hidden ? "masked" : "shown"} className="privacy-fade">
-                {hidden ? "••••" : formatQuantity(o.quantity, locale)}
-              </span>
+              {hidden ? (
+                <Masked filler={maskQuantity()} label={hiddenLabel} />
+              ) : (
+                <span className="privacy-fade">
+                  {formatQuantity(o.quantity, locale)}
+                </span>
+              )}
             </TableCell>
             <TableCell className="text-right">
               {o.price ? (
-                <Amount value={o.price} locale={locale} hidden={hidden} />
+                <Amount
+                  value={o.price}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={hiddenLabel}
+                />
               ) : (
                 NO_VALUE
               )}
             </TableCell>
             <TableCell className="text-right">
-              <Amount value={o.fees} locale={locale} hidden={hidden} />
+              <Amount
+                value={o.fees}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
             </TableCell>
             <TableCell className="text-right">
-              <Amount value={o.net} locale={locale} hidden={hidden} />
+              <Amount
+                value={o.net}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
             </TableCell>
           </TableRow>
         ))}
@@ -319,7 +341,7 @@ function WithholdingsTable({
   items: readonly TaxWithholding[];
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, names } = ctx;
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
     <Table>
       <TableCaption className="sr-only">{t("views.retenciones")}</TableCaption>
@@ -353,10 +375,20 @@ function WithholdingsTable({
               {w.rate ? formatPercent(w.rate, locale) : NO_VALUE}
             </TableCell>
             <TableCell className="text-right">
-              <Amount value={w.gross} locale={locale} hidden={hidden} />
+              <Amount
+                value={w.gross}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
             </TableCell>
             <TableCell className="text-right">
-              <Amount value={w.withheld} locale={locale} hidden={hidden} />
+              <Amount
+                value={w.withheld}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
             </TableCell>
           </TableRow>
         ))}
@@ -372,7 +404,7 @@ function GainsTable({
   items: readonly RealizedGain[];
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, names } = ctx;
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
     <Table>
       <TableCaption className="sr-only">{t("views.ganancias")}</TableCaption>
@@ -403,6 +435,7 @@ function GainsTable({
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
                 hidden={hidden}
+                hiddenLabel={hiddenLabel}
               />
               {g.incomplete && (
                 <Badge className="bg-warning-soft text-warning ml-2">
@@ -484,8 +517,9 @@ export default async function OperacionesPage({
 }): Promise<React.JSX.Element> {
   const query = parseOperacionesQuery(await searchParams);
   const hidden = await getPrivacy();
-  const [t, locale, api] = [
+  const [t, tv, locale, api] = [
     await getTranslations("operations"),
+    await getTranslations("privacy"),
     (await getLocale()) as Locale,
     await getApiClient(),
   ];
@@ -506,7 +540,13 @@ export default async function OperacionesPage({
   const [view, connections] = result.data;
   const { page } = view;
   const names = new Map(providerNameEntries(connections.items));
-  const ctx: Ctx = { t, locale, hidden, names };
+  const ctx: Ctx = {
+    t,
+    locale,
+    hidden,
+    hiddenLabel: tv("amountHidden"),
+    names,
+  };
   const filtered = Boolean(
     query.entidad || query.desde || query.hasta || query.estado || query.q,
   );
@@ -656,13 +696,19 @@ export default async function OperacionesPage({
                 label: (
                   <>
                     {t("cols.gross")}:{" "}
-                    <Amount value={y.gross} locale={locale} hidden={hidden} />
+                    <Amount
+                      value={y.gross}
+                      locale={locale}
+                      hidden={hidden}
+                      hiddenLabel={tv("amountHidden")}
+                    />
                     {" · "}
                     {t("cols.withheld")}:{" "}
                     <Amount
                       value={y.withheld}
                       locale={locale}
                       hidden={hidden}
+                      hiddenLabel={tv("amountHidden")}
                     />
                   </>
                 ),
@@ -680,6 +726,7 @@ export default async function OperacionesPage({
                       gain={{ amount: y.gain, percent: null }}
                       locale={locale}
                       hidden={hidden}
+                      hiddenLabel={tv("amountHidden")}
                     />
                     {y.incomplete && (
                       <Badge className="bg-warning-soft text-warning ml-2">

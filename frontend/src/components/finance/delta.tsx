@@ -8,11 +8,14 @@ export function Delta({
   gain,
   locale,
   hidden = false,
+  hiddenLabel,
   stacked = false,
 }: {
   gain: Gain;
   locale: Locale;
   hidden?: boolean;
+  /** Accessible text for the masked amount. */
+  hiddenLabel: string;
   /** Amount on a larger first line, percentage smaller underneath. */
   stacked?: boolean;
 }): React.JSX.Element {
@@ -28,7 +31,12 @@ export function Delta({
       <span className={`inline-flex flex-col items-end ${tone}`}>
         <span className="inline-flex items-center gap-1 text-base font-semibold whitespace-nowrap">
           <Icon className="size-4" aria-hidden />
-          <Amount value={gain.amount} locale={locale} hidden={hidden} />
+          <Amount
+            value={gain.amount}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={hiddenLabel}
+          />
         </span>
         {gain.percent !== null && (
           <span className="text-sm">{formatPercent(gain.percent, locale)}</span>
@@ -40,7 +48,12 @@ export function Delta({
       className={`inline-flex items-center gap-1 whitespace-nowrap ${tone}`}
     >
       <Icon className="size-3.5" aria-hidden />
-      <Amount value={gain.amount} locale={locale} hidden={hidden} />
+      <Amount
+        value={gain.amount}
+        locale={locale}
+        hidden={hidden}
+        hiddenLabel={hiddenLabel}
+      />
       {gain.percent !== null && (
         <span>({formatPercent(gain.percent, locale)})</span>
       )}
