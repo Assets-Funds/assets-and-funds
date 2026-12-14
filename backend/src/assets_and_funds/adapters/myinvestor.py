@@ -1,4 +1,4 @@
-"""MyInvestor private web API: cash and positions with a bearer token the user pastes.
+"""MyInvestor private web API: cash, positions, orders and documents with a bearer token the user pastes.
 
 Unofficial and read-only (``GET`` only, exact-path allowlist). The token is the one the bank's
 own web app uses: it expires in minutes to hours and is never refreshed here, so a read after
@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
@@ -17,6 +18,7 @@ from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
 from assets_and_funds.adapters.base import (
     CashBalance,
     DocumentRead,
+    OrderRead,
     PositionRead,
     ProviderAdapterManifest,
 )
@@ -32,6 +34,7 @@ SECURITIES_LIST = SECURITIES + "self-basic"
 XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
 FISCAL = "/cperf-server/api/v2/customers/self/documents/fiscal"
 REPORTS = "/cperf-server/api/v2/cash-accounts/self/documents"
+ORDERS = "/cperf-server/api/v3/securities-accounts/{}/orders"
 SIGNED = "/cperf-server/api/v2/customers/self/documents/signedes/{}"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
@@ -75,6 +78,19 @@ class _Report(BaseModel):
     name: str  # "Informe de costes y gastos MIFID 2024.pdf" or "Costes y gastos 2024"
 
 
+class _Order(BaseModel):
+    reference: str
+    isin: str
+    fundName: str  # noqa: N815
+    operationType: str  # noqa: N815 - INVESTMENT_FUNDS_* or INTERNAL_TRANSFER_*, then _SUBSCRIPTION/_REIMBURSEMENT
+    status: Literal["COMPLETE", "IN_PROGRESS", "CANCEL"]
+    cash: Decimal
+    shares: Decimal
+    amountBuyVL: Decimal | None  # noqa: N815 - unit value of the execution
+    currency: str
+    orderDate: datetime  # noqa: N815
+
+
 class _Group(BaseModel):
     investmentList: list[_Investment]  # noqa: N815
 
@@ -93,6 +109,13 @@ def _parse[T](model: type[T], payload: object) -> T:
         raise ParseError(f"MyInvestor response changed: {fields}") from None
     except KeyError, TypeError:
         raise ParseError("MyInvestor response changed: payload.data") from None
+
+
+_STATUS: dict[str, Literal["completed", "in-progress", "cancelled"]] = {
+    "COMPLETE": "completed",
+    "IN_PROGRESS": "in-progress",
+    "CANCEL": "cancelled",
+}
 
 
 def _report(report: _Report) -> tuple[DocumentKind, str] | None:
@@ -197,6 +220,37 @@ class MyInvestorAdapter:
             for raw in raws
             for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items()
             for i in g.investmentList
+        ]
+
+    async def get_orders(self, credentials: Mapping[str, SecretStr]) -> list[OrderRead]:
+        """Read the fund orders of the securities account, completed, in progress and cancelled."""
+        api = self._client(credentials, SECURITIES_LIST)
+        try:
+            ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
+        finally:
+            await api.aclose()
+        paths = [ORDERS.format(i) for i in ids]
+        api = self._client(credentials, *paths)
+        try:
+            raws = [await api.get(path) for path in paths]
+        finally:
+            await api.aclose()
+        return [
+            OrderRead(
+                key=o.reference,
+                isin=o.isin,
+                name=o.fundName,
+                side="sell" if o.operationType.endswith("REIMBURSEMENT") else "buy",
+                kind="fund-switch" if o.operationType.startswith("INTERNAL_TRANSFER") else "market",
+                status=_STATUS[o.status],
+                quantity=o.shares or None,
+                price=o.amountBuyVL,
+                cash=o.cash,
+                currency=o.currency,
+                ordered_on=o.orderDate.date(),
+            )
+            for raw in raws
+            for o in _parse(list[_Order], raw)
         ]
 
     async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:

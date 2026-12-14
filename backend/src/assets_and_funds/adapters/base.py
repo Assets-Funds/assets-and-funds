@@ -89,6 +89,36 @@ class MovementSource(Protocol):
 
 
 @dataclass(frozen=True)
+class OrderRead:
+    """An order as the provider reports it, before it is linked to cash movements.
+
+    ``quantity`` and ``price`` are ``None`` until the order is executed; ``cash`` is the amount
+    the provider quotes for the order (the one it blocks for a purchase).
+    """
+
+    key: str
+    isin: str
+    name: str
+    side: Literal["buy", "sell"]
+    kind: Literal["market", "fund-switch"]
+    status: Literal["completed", "in-progress", "cancelled"]
+    quantity: Decimal | None
+    price: Decimal | None
+    cash: Decimal
+    currency: str
+    ordered_on: date
+
+
+@runtime_checkable
+class OrderSource(Protocol):
+    """An adapter that can also list the orders of the securities account."""
+
+    async def get_orders(self, credentials: Mapping[str, SecretStr]) -> list[OrderRead]:
+        """Read the orders, including those still in progress."""
+        ...
+
+
+@dataclass(frozen=True)
 class DocumentRead:
     """A third-party file, kept byte for byte."""
 

@@ -40,6 +40,32 @@ ANSWERS: dict[str, object] = {
         {"documentUuid": "u-3", "name": "Costes y gastos 2025.pdf"},
         {"documentUuid": "u-4", "name": "Contrato 2025.pdf"},
     ],
+    "/cperf-server/api/v3/securities-accounts/42/orders": [
+        {
+            "reference": "R1",
+            "isin": "IE0000000001",
+            "fundName": "Fund",
+            "currency": "EUR",
+            "operationType": "INVESTMENT_FUNDS_SUBSCRIPTION",
+            "status": "COMPLETE",
+            "cash": 150,
+            "shares": 13.797,
+            "amountBuyVL": 10.8719,
+            "orderDate": "2026-12-10T00:00:00.000+0000",
+        },
+        {
+            "reference": "R2",
+            "isin": "IE0000000001",
+            "fundName": "Fund",
+            "currency": "EUR",
+            "operationType": "INTERNAL_TRANSFER_REIMBURSEMENT",
+            "status": "IN_PROGRESS",
+            "cash": 250,
+            "shares": 0,
+            "amountBuyVL": None,
+            "orderDate": "2026-12-11T00:00:00.000+0000",
+        },
+    ],  # fmt: skip
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -97,6 +123,15 @@ async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() 
     ]  # fmt: skip
     signed = [r.url.path.rsplit("/", 1)[-1] for r in seen if "/signedes/" in r.url.path]
     assert signed == ["u-1", "u-2", "u-3"]  # the contract is neither of them: never downloaded
+
+
+async def test_orders_map_side_kind_and_status_and_leave_open_ones_without_a_price() -> None:
+    bought, switched = await adapter().get_orders(CREDS)
+    assert (bought.side, bought.kind, bought.status, bought.quantity, bought.price) == (
+        "buy", "market", "completed", Decimal("13.797"), Decimal("10.8719"),
+    )  # fmt: skip
+    assert (switched.side, switched.kind, switched.status) == ("sell", "fund-switch", "in-progress")
+    assert (switched.quantity, switched.price) == (None, None)
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:
