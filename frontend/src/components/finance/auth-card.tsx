@@ -61,7 +61,7 @@ export async function AuthCard({
         </div>
       </div>
       <aside className="bg-card hidden flex-col justify-center gap-10 border-l p-10 lg:flex xl:p-14">
-        <h2 className="max-w-md font-serif text-4xl leading-tight text-balance">
+        <h2 className="max-w-xl font-serif text-4xl leading-tight text-balance">
           {t("tagline")}
         </h2>
         <AuthPerformance
