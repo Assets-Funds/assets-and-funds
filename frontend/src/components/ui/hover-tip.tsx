@@ -25,7 +25,7 @@ export function HoverTip({
     "bg-foreground text-background pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 px-2 py-1 text-xs font-normal whitespace-nowrap opacity-0 transition-opacity duration-150";
   if (delayed)
     return (
-      <span className={`group/tip relative inline-flex ${className}`}>
+      <span className={`group/tip relative ${className}`}>
         {children}
         <span
           aria-hidden

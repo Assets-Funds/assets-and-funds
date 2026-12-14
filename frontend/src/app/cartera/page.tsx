@@ -810,7 +810,7 @@ export default async function CarteraPage({
                                     <HoverTip
                                       delayed
                                       tip={t("noSri")}
-                                      className="flex-col items-start"
+                                      className="block"
                                     >
                                       {positionTitle(p)}
                                     </HoverTip>
