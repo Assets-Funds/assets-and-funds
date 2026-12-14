@@ -33,7 +33,7 @@ export function AuthPerformance({
   summary: string;
 }): React.JSX.Element {
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className="flex w-full max-w-md flex-col gap-3">
       <PerformancePlot
         series={SAMPLE}
         locale={locale}

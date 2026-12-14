@@ -76,7 +76,7 @@ export async function AuthCard({
           </Link>
         </nav>
       </div>
-      <aside className="bg-card hidden flex-col justify-center gap-10 border-l p-10 lg:flex xl:p-14">
+      <aside className="bg-card hidden flex-col justify-center gap-6 border-l px-10 py-8 lg:flex">
         <h2 className="max-w-xl font-serif text-4xl leading-tight text-balance">
           {t("tagline")}
         </h2>
