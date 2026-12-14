@@ -199,25 +199,7 @@
       "error": "Connection error (last valid data: {date})"
     },
     "statusOk": "Connected",
-    "filterClass": "View only this class",
-    "performance": {
-      "title": "Performance",
-      "rangeGroup": "Period",
-      "range": {
-        "1w": "1W",
-        "1m": "1M",
-        "3m": "3M",
-        "6m": "6M",
-        "1y": "1Y",
-        "all": "All"
-      },
-      "series": "Portfolio value",
-      "pause": "Pause",
-      "play": "Play",
-      "replay": "Replay",
-      "summary": "Portfolio value: from {start} to {end}, change {change}.",
-      "summaryHidden": "Portfolio value over time; amounts hidden. Change {change}."
-    }
+    "filterClass": "View only this class"
   },
   "apiError": {
     "title": "The data could not be loaded",

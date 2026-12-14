@@ -13,7 +13,6 @@ import {
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   formatDate,
   formatMoney,
@@ -28,20 +27,14 @@ import {
   easeInOutCubic,
   interpolate,
   niceTicks,
-  RANGES,
   revealedDomain,
-  sliceRange,
   smoothDomain,
   type Domain,
   type PerformancePoint,
-  type PerformanceRange,
 } from "@/lib/performance";
 
-/** Texts of the chart, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
+/** Texts of the plot, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
 export type PerformanceLabels = {
-  title: string;
-  rangeGroup: string;
-  ranges: Record<PerformanceRange, string>;
   series: string;
   pause: string;
   play: string;
@@ -73,100 +66,8 @@ function useReducedMotion(): boolean {
 type Phase = "playing" | "paused" | "done";
 
 /**
- * Animated portfolio performance chart: the line draws itself day by day, then the chart
- * becomes explorable (pointer and arrow keys). Amounts follow privacy mode.
- *
- * @param points - Daily values, oldest first, as decimal strings.
- * @param hidden - Privacy mode: masks every amount and the Y axis, keeps the curve.
- */
-export function PerformanceChart({
-  points,
-  locale,
-  hidden = false,
-  currency = "EUR",
-  labels,
-}: {
-  points: readonly PerformancePoint[];
-  locale: Locale;
-  hidden?: boolean;
-  currency?: string;
-  labels: PerformanceLabels;
-}): React.JSX.Element {
-  const [range, setRange] = useState<PerformanceRange>("1y");
-  const [run, setRun] = useState(0);
-  const [play, setPlay] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  // the first time the card is on screen the animation starts, never again on its own
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) {
-          setPlay(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const series = useMemo(() => sliceRange(points, range), [points, range]);
-
-  return (
-    <Card ref={root}>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
-        <div
-          role="group"
-          aria-label={labels.rangeGroup}
-          className="flex items-center gap-1"
-        >
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === range}
-              onClick={() => {
-                setPlay(true);
-                setRange(r);
-              }}
-              className={`focus-visible:outline-ring h-7 border-b-2 px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 ${
-                r === range
-                  ? "border-primary text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground border-transparent"
-              }`}
-            >
-              {labels.ranges[r]}
-            </button>
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {series.length > 1 && (
-          // a new key restarts the animation from zero (range change or replay)
-          <PerformancePlot
-            key={`${range}-${run}`}
-            series={series}
-            locale={locale}
-            hidden={hidden}
-            currency={currency}
-            labels={labels}
-            play={play}
-            onReplay={() => setRun((n) => n + 1)}
-          />
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * The animated plot on its own: figure, line, legend. `PerformanceChart` wraps it with a card and
- * ranges; the sign-in page uses it bare with made-up values.
+ * Animated portfolio performance plot: the line draws itself day by day, then it becomes
+ * explorable (pointer and arrow keys). Amounts follow privacy mode.
  *
  * @param play - Starts the animation when true.
  * @param controls - Shows the pause and replay buttons.
