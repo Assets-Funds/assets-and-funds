@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
+import { ExpandableRow } from "@/components/finance/expandable-row";
 import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
@@ -255,119 +256,136 @@ function OrdersTable({
           <TableHead scope="col">{t("cols.type")}</TableHead>
           <TableHead scope="col">{t("cols.status")}</TableHead>
           <TableHead scope="col" className="text-right">
-            {t("cols.quantity")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            {t("cols.price")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            {t("cols.fees")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
             {t("cols.net")}
+          </TableHead>
+          <TableHead scope="col">
+            <span className="sr-only">{t("cols.details")}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.map((o) => (
-          <TableRow
+          <ExpandableRow
             key={o.id}
+            columns={6}
             className={o.status === "cancelled" ? "opacity-60" : undefined}
-          >
-            <TableCell className="whitespace-nowrap">
-              {o.executed_at
-                ? formatDate(o.executed_at.slice(0, 10), locale)
-                : NO_VALUE}
-            </TableCell>
-            <TableCell className="max-w-xs whitespace-normal">
-              <ProviderLead
-                providerId={o.provider_id}
-                name={names.get(o.provider_id) ?? o.provider_id}
-              >
-                <span className="font-medium">{o.instrument.name}</span>
-                <span className="text-muted-foreground block text-xs">
-                  {o.instrument.isin ? (
-                    <CopyIsin
-                      value={o.instrument.isin}
-                      labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+            labels={{ show: t("showDetails"), hide: t("hideDetails") }}
+            detail={
+              <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-muted-foreground">
+                    {t("cols.quantity")}
+                  </dt>
+                  <dd className="tabular-nums">
+                    {o.status !== "completed" ? (
+                      NO_VALUE
+                    ) : hidden ? (
+                      <Masked filler={maskQuantity()} label={hiddenLabel} />
+                    ) : (
+                      <span className="privacy-fade">
+                        {formatQuantity(o.quantity, locale)}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-muted-foreground">{t("cols.price")}</dt>
+                  <dd>
+                    {o.price ? (
+                      <Amount
+                        value={o.price}
+                        locale={locale}
+                        hidden={hidden}
+                        hiddenLabel={hiddenLabel}
+                      />
+                    ) : (
+                      NO_VALUE
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <dt className="text-muted-foreground">{t("cols.fees")}</dt>
+                  <dd>
+                    <Amount
+                      value={o.fees}
+                      locale={locale}
+                      hidden={hidden}
+                      hiddenLabel={hiddenLabel}
                     />
+                  </dd>
+                </div>
+              </dl>
+            }
+            cells={
+              <>
+                <TableCell className="whitespace-nowrap">
+                  {o.executed_at
+                    ? formatDate(o.executed_at.slice(0, 10), locale)
+                    : NO_VALUE}
+                </TableCell>
+                <TableCell className="max-w-xs whitespace-normal">
+                  <ProviderLead
+                    providerId={o.provider_id}
+                    name={names.get(o.provider_id) ?? o.provider_id}
+                  >
+                    <span className="font-medium">{o.instrument.name}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {o.instrument.isin ? (
+                        <CopyIsin
+                          value={o.instrument.isin}
+                          labels={{
+                            copy: t("copyIsin"),
+                            copied: t("isinCopied"),
+                          }}
+                        />
+                      ) : (
+                        (o.instrument.symbol ?? t("noIsin"))
+                      )}
+                    </span>
+                  </ProviderLead>
+                </TableCell>
+                <TableCell>
+                  {/* icon + word + colour: the side never relies on colour alone */}
+                  <span
+                    className={`inline-flex items-center gap-1 font-semibold ${SIDE_TONE[o.side]}`}
+                  >
+                    {o.side === "buy" || o.side === "transfer-in" ? (
+                      <ArrowDownLeft aria-hidden className="size-4" />
+                    ) : (
+                      <ArrowUpRight aria-hidden className="size-4" />
+                    )}
+                    {t(`side.${o.side}`)}
+                  </span>
+                  <span className="text-muted-foreground block text-xs">
+                    {t(`orderKind.${o.kind}`)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  {/* done is the normal case: only what needs attention gets a badge */}
+                  {o.status === "completed" ? (
+                    <span className="text-muted-foreground text-xs">
+                      {t(`orderStatus.${o.status}`)}
+                    </span>
                   ) : (
-                    (o.instrument.symbol ?? t("noIsin"))
+                    <Badge className={ORDER_TONE[o.status]}>
+                      {t(`orderStatus.${o.status}`)}
+                    </Badge>
                   )}
-                </span>
-              </ProviderLead>
-            </TableCell>
-            <TableCell>
-              {/* icon + word + colour: the side never relies on colour alone */}
-              <span
-                className={`inline-flex items-center gap-1 font-semibold ${SIDE_TONE[o.side]}`}
-              >
-                {o.side === "buy" || o.side === "transfer-in" ? (
-                  <ArrowDownLeft aria-hidden className="size-4" />
-                ) : (
-                  <ArrowUpRight aria-hidden className="size-4" />
-                )}
-                {t(`side.${o.side}`)}
-              </span>
-              <span className="text-muted-foreground block text-xs">
-                {t(`orderKind.${o.kind}`)}
-              </span>
-            </TableCell>
-            <TableCell>
-              {/* done is the normal case: only what needs attention gets a badge */}
-              {o.status === "completed" ? (
-                <span className="text-muted-foreground text-xs">
-                  {t(`orderStatus.${o.status}`)}
-                </span>
-              ) : (
-                <Badge className={ORDER_TONE[o.status]}>
-                  {t(`orderStatus.${o.status}`)}
-                </Badge>
-              )}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {o.status !== "completed" ? (
-                NO_VALUE
-              ) : hidden ? (
-                <Masked filler={maskQuantity()} label={hiddenLabel} />
-              ) : (
-                <span className="privacy-fade">
-                  {formatQuantity(o.quantity, locale)}
-                </span>
-              )}
-            </TableCell>
-            <TableCell className="text-right">
-              {o.price ? (
-                <Amount
-                  value={o.price}
-                  locale={locale}
-                  hidden={hidden}
-                  hiddenLabel={hiddenLabel}
-                />
-              ) : (
-                NO_VALUE
-              )}
-            </TableCell>
-            <TableCell className="text-right">
-              <Amount
-                value={o.fees}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={hiddenLabel}
-              />
-            </TableCell>
-            {/* the figure the row is about: larger and bolder than the rest */}
-            <TableCell
-              className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
-            >
-              <Amount
-                value={o.net}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={hiddenLabel}
-              />
-            </TableCell>
-          </TableRow>
+                </TableCell>
+                {/* the figure the row is about: larger and bolder than the rest */}
+                <TableCell
+                  className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+                >
+                  <Amount
+                    value={o.net}
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={hiddenLabel}
+                  />
+                </TableCell>
+              </>
+            }
+          />
         ))}
       </TableBody>
     </Table>

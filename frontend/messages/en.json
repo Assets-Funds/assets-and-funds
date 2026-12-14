@@ -289,6 +289,8 @@
     "tabs": {
       "label": "Type of operation"
     },
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
     "cols": {
       "date": "Date",
       "concept": "Description",
@@ -306,6 +308,7 @@
       "gross": "Gross",
       "withheld": "Withheld",
       "method": "Method",
+      "details": "Details",
       "gain": "Gain"
     },
     "noIsin": "No ISIN",
