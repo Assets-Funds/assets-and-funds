@@ -47,14 +47,7 @@ export default async function RootLayout({
       className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        {/* same rule as `isDarkAt`: avoids a light flash before React loads while the theme is `auto` */}
-        <Script
-          id="theme-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("theme");if(!t||t==="auto"){var h=new Date().getUTCHours();if(h>=20||h<8)document.documentElement.classList.add("dark")}}catch(e){}`,
-          }}
-        />
+        <Script src="/theme-init.js" strategy="beforeInteractive" />
         <ThemeProvider
           attribute="class"
           defaultTheme="auto"
