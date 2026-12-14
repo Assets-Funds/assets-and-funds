@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.adapters.registry import Registry
+from assets_and_funds.config import get_settings
 from assets_and_funds.errors import ApiError
 from assets_and_funds.imports.formats import FORMATS
 from assets_and_funds.imports.service import FILE_CHANNELS
@@ -91,8 +92,19 @@ async def summary(session: AsyncSession, user_id: str, now: datetime | None = No
     for a in v.accounts:
         by_class["cash"] += a.balance_eur
         by_provider[a.connection.provider_id] += a.balance_eur
-    value = sum((p.value_eur for p in v.positions), Decimal(0))
-    cost = sum((p.cost_eur for p in v.positions), Decimal(0))
+    settings = get_settings()
+    own = [p for p in v.positions if p.connection.provider_id != "myinvestor"]
+    if settings.myinvestor_gain is not None and settings.myinvestor_invested is not None:
+        # Gain = MyInvestor's own figure + the other brokers'; MyInvestor cash earns nothing.
+        cost = settings.myinvestor_invested + sum((p.cost_eur for p in own), Decimal(0))
+        value = (
+            cost
+            + settings.myinvestor_gain
+            + sum((p.value_eur - p.cost_eur for p in own), Decimal(0))
+        )
+    else:
+        value = sum((p.value_eur for p in v.positions), Decimal(0))
+        cost = sum((p.cost_eur for p in v.positions), Decimal(0))
     return Summary(
         as_of=now,
         total_value=eur(total),

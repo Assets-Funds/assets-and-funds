@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from assets_and_funds.config import get_settings
 from assets_and_funds.db import make_engine
 from assets_and_funds.main import create_app
 from assets_and_funds.models import AuthSession, AuthUser, Snapshot
@@ -37,7 +38,7 @@ async def add_user(email: str, expires: timedelta = timedelta(days=1)) -> str:
 
 
 @pytest.mark.usefixtures("database")
-async def test_api_serves_what_was_read() -> None:
+async def test_api_serves_what_was_read(monkeypatch: pytest.MonkeyPatch) -> None:
     engine, _, registry, cid = await setup()
     await sync_connection(engine, registry, lambda: BOX, cid, datetime.now(UTC))
     async with AsyncSession(engine) as session, session.begin():
@@ -65,7 +66,7 @@ async def test_api_serves_what_was_read() -> None:
     with TestClient(
         app, base_url="http://localhost", headers={"Authorization": f"Bearer {token}"}
     ) as client:
-        check(client)
+        check(client, monkeypatch)
         stranger = await add_user("second@example.test")
         client.headers["Authorization"] = f"Bearer {stranger}"
         assert client.get("/summary").json()["total_value"]["amount"] == "0.00"
@@ -82,7 +83,7 @@ async def _no_job(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def check(client: TestClient) -> None:
+def check(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     s = client.get("/summary").json()
     assert s["total_value"] == {"amount": "300.00", "currency": "EUR"}
     assert s["cash_weight"] == "0.3333"
@@ -108,6 +109,12 @@ def check(client: TestClient) -> None:
     # the snapshot, then today as the live valuation
     assert [p["date"] for p in h["points"]][0] == "2026-12-11"
     assert h["points"][-1]["value"] == client.get("/summary").json()["total_value"]
+    monkeypatch.setenv("AAF_MYINVESTOR_GAIN", "100")  # MyInvestor's own gain adds to the others'
+    monkeypatch.setenv("AAF_MYINVESTOR_INVESTED", "1000")
+    get_settings.cache_clear()
+    gain = client.get("/summary").json()["unrealized_gain"]
+    get_settings.cache_clear()
+    assert (gain["amount"]["amount"], gain["percent"]) == ("262.26", "0.2527")
 
 
 @pytest.mark.usefixtures("database")
