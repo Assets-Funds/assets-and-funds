@@ -2,13 +2,16 @@
 
 import asyncio
 import json
+import sys
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, get_args
 
 import typer
 from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.adapters import psd2
@@ -19,6 +22,7 @@ from assets_and_funds.exceptions import AafError
 from assets_and_funds.imports.manual import set_account, set_position
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
+from assets_and_funds.models import Snapshot
 from assets_and_funds.reference import prices as yahoo
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.prices import PriceRepository
@@ -364,6 +368,49 @@ def prices_refresh() -> None:
             await engine.dispose()
 
     typer.echo(f"{asyncio.run(go())} positions repriced")
+
+
+snapshots_app = typer.Typer(no_args_is_help=True, help="The net-worth series.")
+app.add_typer(snapshots_app, name="snapshots")
+
+
+@snapshots_app.command("backfill")
+def snapshots_backfill() -> None:
+    """Store a reconstructed past series read from stdin (see ``scripts/rebuild_history.py``).
+
+    Days that already have a snapshot are kept as they are.
+    """
+    points = json.loads(sys.stdin.read())
+
+    async def action(repo: ConnectionRepository) -> int:
+        owner = (await repo.list())[0].user_id
+        stored = 0
+        for p in points:
+            day = date.fromisoformat(p["day"])
+            if await repo.session.scalar(
+                select(Snapshot.id).where(
+                    Snapshot.day == day, Snapshot.user_id.is_not_distinct_from(owner)
+                )
+            ):
+                continue
+            by_provider = p["by_provider"]
+            repo.session.add(
+                Snapshot(
+                    user_id=owner,
+                    day=day,
+                    total_value_eur=sum(Decimal(v) for v in by_provider.values()),
+                    payload={
+                        "by_provider": by_provider,
+                        "reconstructed": True,
+                        "approximated": p["approximated"],
+                        "warnings": [],
+                    },
+                )
+            )
+            stored += 1
+        return stored
+
+    typer.echo(f"{_run(action)} snapshots stored")
 
 
 AppId = Annotated[str, typer.Option(help="The Enable Banking application id.")]
