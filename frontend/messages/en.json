@@ -83,7 +83,7 @@
       "interest": "Interest-bearing",
       "balance": "Non-interest"
     },
-    "mixHint": "Hover or click a slice to see the assets behind it.",
+    "mixHint": "Hover or click a legend item to see the assets behind it.",
     "mixItems": "Largest positions",
     "mixFilter": "Show only this type",
     "mixClear": "Clear selection",
@@ -362,5 +362,10 @@
     "sourcesTitle": "Where it is documented",
     "directive": "Directive (EU) 2015/2366 on payment services (PSD2), on EUR-Lex",
     "back": "Back to the summary"
+  },
+  "footer": {
+    "rights": "All rights reserved - Copyright 2026 - Andrés Herencia",
+    "github": "Andrés Herencia on GitHub",
+    "linkedin": "Andrés Herencia on LinkedIn"
   }
 }

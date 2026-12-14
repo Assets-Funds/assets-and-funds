@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "next-themes";
 import { Sidebar } from "@/components/layout/sidebar";
+import { Footer } from "@/components/layout/footer";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { Topbar } from "@/components/layout/topbar";
 import { getSidebarCollapsed } from "@/lib/preferences";
@@ -52,6 +53,7 @@ export default async function RootLayout({
               <Topbar />
               <Psd2Notice />
               {children}
+              <Footer />
             </div>
           </div>
         </ThemeProvider>

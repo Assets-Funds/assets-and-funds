@@ -83,7 +83,7 @@
       "interest": "Remunerado",
       "balance": "Sin remunerar"
     },
-    "mixHint": "Pase el cursor o pulse sobre un tramo para ver los activos que lo forman.",
+    "mixHint": "Pase el cursor o pulse un elemento de la leyenda para ver los activos que lo forman.",
     "mixItems": "Mayores posiciones",
     "mixFilter": "Ver solo este tipo",
     "mixClear": "Quitar selección",
@@ -362,5 +362,10 @@
     "sourcesTitle": "Dónde está documentado",
     "directive": "Directiva (UE) 2015/2366 sobre servicios de pago (PSD2), en EUR-Lex",
     "back": "Volver al resumen"
+  },
+  "footer": {
+    "rights": "Todos los derechos reservados - Copyright 2026 - Andrés Herencia",
+    "github": "GitHub de Andrés Herencia",
+    "linkedin": "LinkedIn de Andrés Herencia"
   }
 }
