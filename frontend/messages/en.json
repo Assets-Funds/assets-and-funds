@@ -134,6 +134,7 @@
     "cash": "Cash",
     "cashWeight": "{weight} of net worth",
     "allocation": "Asset classes",
+    "mix": "Equities and fixed income, by type",
     "providers": "Providers",
     "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
     "warning": {

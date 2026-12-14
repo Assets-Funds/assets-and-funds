@@ -22,7 +22,7 @@ Cada respuesta se valida con los esquemas Zod generados. Si el backend no respon
 
 ## Logos de entidades
 
-Cada entidad se muestra con su logo si existe `public/providers/<id>.svg` (el `id` es el `provider_id` de la API, p. ej. `santander`) y, si no, con un monograma. El repositorio no incluye logos: son marcas registradas y hay que obtenerlos de la propia entidad. El enlace a su web está en `src/lib/providers.ts`.
+Cada entidad se muestra con su logo si existe `public/providers/<id>.png` (el `id` es el `provider_id` de la API sin guiones: `trading212` sirve para `trading-212` y `trading212`) y, si no, con un monograma. Los logos (Trading 212, Santander, BBVA, MyInvestor) los aportó el propietario; todos comparten un lienzo de 360×120 (3:1) sobre fondo blanco para que alineen y se vean igual en modo oscuro. Para añadir otro, recórtelo y colóquelo en ese lienzo. El enlace a la web de cada entidad está en `src/lib/providers.ts`.
 
 ## Estado
 

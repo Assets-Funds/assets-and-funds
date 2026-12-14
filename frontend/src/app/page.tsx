@@ -1,7 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { AllocationDonut } from "@/components/finance/allocation-donut";
+import { NestedPieChart, PieChart } from "@/components/finance/pie-chart";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
+import { ProviderMark } from "@/components/finance/provider-mark";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
+import { mixByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
@@ -50,6 +52,9 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     );
   }
   const [summary, connections] = result.data;
+  // the mix is optional: if positions fail, the rest of the summary still shows
+  const positions = await attempt(api.getPositions());
+  const mix = positions.ok ? mixByKind(positions.data.items) : [];
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
@@ -165,10 +170,10 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <AllocationDonut
+            <PieChart
               locale={locale}
               label={t("allocation")}
-              rows={[...summary.allocation]
+              slices={[...summary.allocation]
                 .sort((a, b) => Number(b.weight) - Number(a.weight)) // ordering only, not money maths
                 .map((a) => ({
                   key: a.asset_class,
@@ -182,7 +187,45 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           </CardContent>
         </Card>
 
-        <Card>
+        {mix.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-serif text-2xl">{t("mix")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <NestedPieChart
+                locale={locale}
+                label={t("mix")}
+                groups={mix.map((g) => ({
+                  key: g.key,
+                  label: ta(g.key),
+                  weight: g.weight,
+                  value: (
+                    <Amount
+                      value={{ amount: g.value, currency: "EUR" }}
+                      locale={locale}
+                      hidden={hidden}
+                    />
+                  ),
+                  children: g.children.map((c) => ({
+                    key: c.key,
+                    label: tp(`kind.${c.key}`),
+                    weight: c.weight,
+                    value: (
+                      <Amount
+                        value={{ amount: c.value, currency: "EUR" }}
+                        locale={locale}
+                        hidden={hidden}
+                      />
+                    ),
+                  })),
+                }))}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="font-serif text-2xl">
               {t("providers")}
@@ -199,7 +242,12 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     className="flex flex-col gap-1 text-sm"
                   >
                     <div className="flex justify-between gap-2">
-                      <span className="font-medium">{name(p.provider_id)}</span>
+                      <span className="font-medium">
+                        <ProviderMark
+                          providerId={p.provider_id}
+                          name={name(p.provider_id)}
+                        />
+                      </span>
                       <span className="tabular-nums">
                         <Amount
                           value={p.value}
