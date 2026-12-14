@@ -80,7 +80,8 @@ class PortfolioRepository:
                 stmt.on_conflict_do_update(
                     index_elements=["account_id", "key"],
                     set_={
-                        c: getattr(stmt.excluded, c) for c in ("value_date", "concept", "status")
+                        c: getattr(stmt.excluded, c)
+                        for c in ("value_date", "concept", "status", "kind")
                     },
                 )
             )

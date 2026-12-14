@@ -384,7 +384,7 @@ def _movement(uid: str, t: _Transaction, seen: dict[str, int]) -> MovementRead |
         base = f"{day}|{signed}|{concept}"
         seen[base] = seen.get(base, 0) + 1
         key = "h:" + hashlib.sha256(f"{base}|{seen[base]}".encode()).hexdigest()[:24]
-    # shortcut: every movement is "other"; classification (card, interest...) comes with H8.
+    # the kind stays "other": the sync classifies it from the concept (services/classifier.py).
     return MovementRead(
         uid, key, day, t.value_date, signed, t.transaction_amount.currency, concept, party.name,
         "other", status,

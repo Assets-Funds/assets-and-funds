@@ -27,6 +27,7 @@ from assets_and_funds.exceptions import (
 from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.models import Connection, Document, SyncRun
 from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.services.classifier import classified
 from assets_and_funds.telemetry import get_logger, logged
 from assets_and_funds.vault import SecretBox
 
@@ -93,7 +94,7 @@ async def sync_connection(
             return "failed"
         repo = PortfolioRepository(session)
         await repo.save_cash(connection_id, _available(cash, movements))
-        await repo.save_movements(connection_id, movements)
+        await repo.save_movements(connection_id, classified(movements))
         await repo.save_positions(connection_id, connection.channel, positions)
         connection.set_state("ok", None, now)
         connection.last_success_at = now
