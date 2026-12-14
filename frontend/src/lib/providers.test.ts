@@ -24,7 +24,7 @@ describe("providers", () => {
     const found = {
       light: "/providers/tradingview.svg",
       dark: "/providers/tradingview-dark.svg",
-      width: 128,
+      width: 32,
       height: 32,
     };
     expect(providerLogo("trading-view", dir)).toEqual(found);

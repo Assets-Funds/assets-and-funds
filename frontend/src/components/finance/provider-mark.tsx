@@ -18,6 +18,10 @@ export async function ProviderMark({
 }): Promise<React.JSX.Element> {
   const logo = providerLogo(providerId);
   const site = providerSite(providerId);
+  // never taller than 1.5 times the text it sits next to, whatever the font size around it
+  const size = logo
+    ? { height: "1.5em", width: `${(1.5 * logo.width) / logo.height}em` }
+    : undefined;
   const content = (
     <>
       {logo ? (
@@ -29,6 +33,7 @@ export async function ProviderMark({
             height={logo.height}
             unoptimized
             className="max-w-none shrink-0 dark:hidden"
+            style={size}
           />
           <Image
             src={logo.dark}
@@ -37,6 +42,7 @@ export async function ProviderMark({
             height={logo.height}
             unoptimized
             className="hidden max-w-none shrink-0 dark:block"
+            style={size}
           />
         </>
       ) : (

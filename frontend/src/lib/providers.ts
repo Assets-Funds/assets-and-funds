@@ -44,13 +44,13 @@ export type ProviderLogo = {
   height: number;
 };
 
-/** Logos drawn on a square canvas (the rest are 4:1); they are shown larger so the wordmark reads. */
-const SQUARE_LOGOS: ReadonlySet<string> = new Set(["bbva"]);
+/** Logos that keep their own wide proportions; every other logo is a 1:1 icon. */
+const WIDE_LOGOS: ReadonlySet<string> = new Set(["bbva"]);
 
 /**
  * Local logos `public/providers/<id>.svg` (light theme) and `<id>-dark.svg` (dark theme), with the
  * id without hyphens so the mock's `trading-212` and the backend's `trading212` share files.
- * `undefined` unless both files exist. Every logo sits on a 4:1 canvas, except BBVA's (1:1).
+ * `undefined` unless both files exist. Logos are 1:1 icons 32 px high, except BBVA's wordmark (its own 3.3:1).
  *
  * @param providerId - Provider id.
  * @param dir - Folder to look in; only tests change it.
@@ -67,9 +67,9 @@ export function providerLogo(
     ? {
         light: `/providers/${base}.svg`,
         dark: `/providers/${base}-dark.svg`,
-        ...(SQUARE_LOGOS.has(base)
-          ? { width: 48, height: 48 }
-          : { width: 128, height: 32 }),
+        ...(WIDE_LOGOS.has(base)
+          ? { width: 107, height: 32 }
+          : { width: 32, height: 32 }),
       }
     : undefined;
 }
