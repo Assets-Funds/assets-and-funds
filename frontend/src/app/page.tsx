@@ -8,6 +8,7 @@ import { ratio, sumDecimals } from "@/lib/decimal";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ProviderMark } from "@/components/finance/provider-mark";
+import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
+import { mockPerformance } from "@/lib/mocks/performance";
 import { providerNameEntries } from "@/lib/providers";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
@@ -35,8 +37,9 @@ const SEVERITY: Connection["status"][] = [
 
 /** Resumen: key figures, asset classes and providers with their connection state. */
 export default async function OverviewPage(): Promise<React.JSX.Element> {
-  const [t, tp, ta, locale, hidden, api] = [
+  const [t, tc, tp, ta, locale, hidden, api] = [
     await getTranslations("overview"),
+    await getTranslations("overview.performance"),
     await getTranslations("portfolio"),
     await getTranslations("assetClass"),
     (await getLocale()) as Locale,
@@ -206,6 +209,33 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           </CardHeader>
         </Card>
       </section>
+
+      <PerformanceChart
+        points={mockPerformance(
+          summary.total_value.amount,
+          summary.as_of.slice(0, 10),
+        )}
+        locale={locale}
+        hidden={hidden}
+        labels={{
+          title: tc("title"),
+          rangeGroup: tc("rangeGroup"),
+          ranges: {
+            "1w": tc("range.1w"),
+            "1m": tc("range.1m"),
+            "3m": tc("range.3m"),
+            "6m": tc("range.6m"),
+            "1y": tc("range.1y"),
+            all: tc("range.all"),
+          },
+          series: tc("series"),
+          pause: tc("pause"),
+          play: tc("play"),
+          replay: tc("replay"),
+          summary: tc("summary"),
+          summaryHidden: tc("summaryHidden"),
+        }}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
