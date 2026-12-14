@@ -1,9 +1,29 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
 
 const PREFIX = "enc:";
 
+/**
+ * Looks in the process environment first, then in the repository's root `.env`, which Next does
+ * not load. Only IBAN variables are read from there, so its other secrets stay out of this process.
+ */
+function env(name: string): string | undefined {
+  const own = process.env[name];
+  if (own) return own;
+  try {
+    const root = parseEnv(
+      readFileSync(join(process.cwd(), "..", ".env"), "utf8"),
+    );
+    return /(^|_)IBAN(_KEY)?$/.test(name) ? root[name] : undefined;
+  } catch {
+    return undefined; // no root .env
+  }
+}
+
 function key(): Buffer {
-  const raw = Buffer.from(process.env.IBAN_KEY ?? "", "base64");
+  const raw = Buffer.from(env("IBAN_KEY") ?? "", "base64");
   if (raw.length !== 32)
     throw new Error("IBAN_KEY must be 32 bytes encoded as base64");
   return raw;
@@ -32,7 +52,7 @@ export function encryptIban(iban: string): string {
  */
 export function ibanOf(providerId: string): string | null {
   const name = `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_IBAN`;
-  const raw = process.env[name]?.trim();
+  const raw = env(name)?.trim();
   if (!raw) return null;
   if (!raw.startsWith(PREFIX)) return raw.replace(/\s/g, "");
   try {
