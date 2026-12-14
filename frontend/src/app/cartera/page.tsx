@@ -50,7 +50,7 @@ import {
 } from "./query";
 import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
-import { PiggyBank, Wallet, Info } from "lucide-react";
+import { PiggyBank, TriangleAlert, Wallet } from "lucide-react";
 import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
@@ -499,7 +499,10 @@ export default async function CarteraPage({
                                     tip={t("noSri")}
                                     className="ml-1.5 align-middle"
                                   >
-                                    <Info aria-hidden className="size-3.5" />
+                                    <TriangleAlert
+                                      aria-hidden
+                                      className="text-muted-foreground group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
+                                    />
                                   </HoverTip>
                                 )}
                               </span>
