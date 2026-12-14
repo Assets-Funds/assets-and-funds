@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { Instrument } from "@/lib/api/generated";
 
 /**
  * Yahoo Finance page to check the current price of an instrument. Looks the ISIN up (exact across
@@ -16,6 +17,36 @@ export function yahooFinanceUrl(instrument: {
   if (instrument.symbol)
     return `https://finance.yahoo.com/quote/${encodeURIComponent(instrument.symbol)}`;
   return undefined;
+}
+
+/**
+ * Public page of an instrument at the provider that holds it, or `undefined` when the API data is
+ * not enough to build one: MyInvestor funds by ISIN and US stocks and ETFs at Trading 212.
+ *
+ * @param providerId - Provider id, in the mock or the backend spelling.
+ * @param instrument - Kind and identifiers of the instrument.
+ */
+export function providerInstrumentUrl(
+  providerId: string,
+  instrument: Pick<Instrument, "isin" | "symbol" | "kind">,
+): string | undefined {
+  switch (providerId.replaceAll("-", "")) {
+    case "myinvestor":
+      // `name` is the site's own search box: it also takes ISINs, but it is not documented
+      return instrument.kind === "fund" && instrument.isin
+        ? `https://myinvestor.es/inversion/fondos-inversion/buscador/?name=${encodeURIComponent(instrument.isin)}`
+        : undefined;
+    case "trading212": {
+      // shortcut: US listings only; the API tickers of other markets do not say which page they
+      // have. Cover them when the backend sends the short name and the market.
+      const ticker = /^([A-Z0-9]+)_US_EQ$/.exec(instrument.symbol ?? "")?.[1];
+      return ticker
+        ? `https://www.trading212.com/trading-instruments/invest/${ticker}.US`
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
 }
 
 /**

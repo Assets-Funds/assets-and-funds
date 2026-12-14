@@ -76,6 +76,7 @@
       "balance": "Non-interest balance"
     },
     "yahooLink": "See the current price on Yahoo Finance (opens in a new tab)",
+    "providerLink": "See its page at {provider} (opens in a new tab)",
     "pagination": {
       "positions": "Positions pagination",
       "cash": "Cash accounts pagination",
@@ -394,7 +395,7 @@
   "contact": {
     "eyebrow": "Contact",
     "title": "Let's talk",
-    "intro": "Have a question, a suggestion, or found a bug? Reach out through any of these channels.",
+    "intro": "Have a question, a suggestion, or found a bug? Write to me with this form.",
     "linkedin": {
       "name": "LinkedIn",
       "text": "The best way for general enquiries and proposals."
@@ -403,7 +404,17 @@
       "name": "GitHub",
       "text": "For technical feedback, ideas and code issues."
     },
-    "note": "Please do not send passwords, access keys or bank details through these channels: I never need them."
+    "note": "Please do not send passwords, access keys or bank details through these channels: I never need them.",
+    "otherChannels": "You can also find me on",
+    "form": {
+      "name": "Name",
+      "email": "Your email",
+      "subject": "Subject",
+      "message": "Message",
+      "send": "Send message",
+      "hint": "Your mail program has opened with the message ready to send.",
+      "unconfigured": "The form is not configured yet."
+    }
   },
   "terms": {
     "eyebrow": "Legal",

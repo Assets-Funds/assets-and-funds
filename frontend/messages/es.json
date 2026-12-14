@@ -76,6 +76,7 @@
       "balance": "Saldo sin remunerar"
     },
     "yahooLink": "Ver el precio actual en Yahoo Finance (se abre en una pestaña nueva)",
+    "providerLink": "Ver la ficha en {provider} (se abre en una pestaña nueva)",
     "pagination": {
       "positions": "Paginación de posiciones",
       "cash": "Paginación de cuentas de efectivo",
@@ -394,7 +395,7 @@
   "contact": {
     "eyebrow": "Contacto",
     "title": "Hablemos",
-    "intro": "¿Tiene una duda, una sugerencia o ha encontrado un error? Escríbame por cualquiera de estos canales.",
+    "intro": "¿Tiene una duda, una sugerencia o ha encontrado un error? Escríbame con este formulario.",
     "linkedin": {
       "name": "LinkedIn",
       "text": "La mejor vía para consultas generales y propuestas."
@@ -403,7 +404,17 @@
       "name": "GitHub",
       "text": "Para comentarios técnicos, ideas y fallos del código."
     },
-    "note": "Por favor, no envíe por estos canales contraseñas, claves de acceso ni datos bancarios: nunca los necesito."
+    "note": "Por favor, no envíe por estos canales contraseñas, claves de acceso ni datos bancarios: nunca los necesito.",
+    "otherChannels": "También puede encontrarme en",
+    "form": {
+      "name": "Nombre",
+      "email": "Su correo",
+      "subject": "Asunto",
+      "message": "Mensaje",
+      "send": "Enviar mensaje",
+      "hint": "Se ha abierto su programa de correo con el mensaje listo para enviar.",
+      "unconfigured": "El formulario aún no está configurado."
+    }
   },
   "terms": {
     "eyebrow": "Legal",

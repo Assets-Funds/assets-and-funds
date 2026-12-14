@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ContactForm } from "@/components/finance/contact-form";
 import { getTranslations } from "next-intl/server";
 import { GithubIcon, LinkedinIcon } from "@/components/layout/brand-icons";
 
@@ -37,34 +37,42 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
           {t("intro")}
         </p>
       </header>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {CHANNELS.map(({ key, href, handle, Icon }) => (
-          <li key={key}>
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group bg-muted/40 hover:bg-muted focus-visible:ring-ring flex h-full flex-col gap-4 p-6 no-underline transition-colors duration-150 outline-none focus-visible:ring-2"
-            >
-              <span className="flex items-center justify-between">
-                <span className="bg-primary/15 text-primary inline-flex size-12 items-center justify-center">
-                  <Icon className="size-6" />
+      <ContactForm
+        to={process.env.CONTACT_EMAIL}
+        labels={{
+          name: t("form.name"),
+          email: t("form.email"),
+          subject: t("form.subject"),
+          message: t("form.message"),
+          send: t("form.send"),
+          hint: t("form.hint"),
+          unconfigured: t("form.unconfigured"),
+        }}
+      />
+      <section aria-labelledby="other-channels" className="flex flex-col gap-3">
+        <h2 id="other-channels" className="text-muted-foreground text-sm">
+          {t("otherChannels")}
+        </h2>
+        <ul className="flex flex-wrap gap-3">
+          {CHANNELS.map(({ key, href, handle, Icon }) => (
+            <li key={key}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-muted/40 hover:bg-muted focus-visible:ring-ring flex items-center gap-3 px-4 py-3 text-sm no-underline transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <Icon className="size-5" />
+                <span>
+                  <span className="font-medium">{t(`${key}.name`)}</span>
+                  <span className="text-muted-foreground ml-2">{handle}</span>
                 </span>
-                <ArrowUpRight
-                  aria-hidden
-                  className="text-muted-foreground group-hover:text-foreground size-5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                />
-              </span>
-              <span className="flex flex-col gap-1">
-                <span className="font-serif text-2xl">{t(`${key}.name`)}</span>
-                <span className="text-muted-foreground text-sm">{handle}</span>
-              </span>
-              <span className="text-sm">{t(`${key}.text`)}</span>
-              <span className="sr-only">({tp("opensNewTab")})</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+                <span className="sr-only">({tp("opensNewTab")})</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className="text-muted-foreground text-sm">{t("note")}</p>
     </main>
   );

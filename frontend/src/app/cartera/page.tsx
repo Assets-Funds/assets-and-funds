@@ -27,6 +27,7 @@ import type {
 } from "@/lib/api/generated";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
+import { providerInstrumentUrl, yahooFinanceUrl } from "@/lib/instruments";
 import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
@@ -58,6 +59,7 @@ import {
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
+import { InstrumentLink } from "@/components/finance/instrument-link";
 import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
 import { PiggyBank, TriangleAlert, Wallet } from "lucide-react";
@@ -89,6 +91,27 @@ function IsinText({
   ) : (
     (instrument.symbol ?? t("noIsin"))
   );
+}
+
+/** Link to the page of the instrument at its provider, or to Yahoo Finance when it has none. */
+function PositionLink({
+  position: { instrument, provider_id },
+  provider,
+  t,
+}: {
+  position: Position;
+  provider: string;
+  t: T;
+}): React.ReactNode {
+  const page = providerInstrumentUrl(provider_id, instrument);
+  const url = page ?? yahooFinanceUrl(instrument);
+  return url ? (
+    <InstrumentLink
+      url={url}
+      label={page ? t("providerLink", { provider }) : t("yahooLink")}
+      name={instrument.name}
+    />
+  ) : null;
 }
 
 function SourceCell({
@@ -756,7 +779,13 @@ export default async function CarteraPage({
                               {p.instrument.kind === "stock" ? (
                                 <StockName
                                   instrument={p.instrument}
-                                  linkLabel={t("yahooLink")}
+                                  link={
+                                    <PositionLink
+                                      position={p}
+                                      provider={providerName(p.provider_id)}
+                                      t={t}
+                                    />
+                                  }
                                 >
                                   <span className="text-muted-foreground block font-normal">
                                     <IsinText instrument={p.instrument} t={t} />
@@ -765,6 +794,11 @@ export default async function CarteraPage({
                               ) : (
                                 <>
                                   {p.instrument.name}
+                                  <PositionLink
+                                    position={p}
+                                    provider={providerName(p.provider_id)}
+                                    t={t}
+                                  />
                                   <span className="text-muted-foreground block font-normal">
                                     <IsinText instrument={p.instrument} t={t} />
                                     {p.instrument.sri === null
