@@ -66,6 +66,38 @@ ANSWERS: dict[str, object] = {
             "orderDate": "2026-12-11T00:00:00.000+0000",
         },
     ],  # fmt: skip
+    "/broker/v2/stock-orders": [
+        {
+            "id": "S1",
+            "toolName": "NVIDIA",
+            "operation": "VENTA RV CONTADO",
+            "status": "REJECTED",
+            "shares": 1,
+            "amount": 125,
+            "currency": "EUR",
+            "orderDate": "2026-11-15T00:00:00.000Z",
+        },
+        {
+            "id": "S2",
+            "toolName": "NVIDIA",
+            "operation": "COMPRA RV CONTADO",
+            "status": "COMPLETE",
+            "shares": 2,
+            "amount": 0,
+            "currency": "EUR",
+            "orderDate": "2026-11-13T00:00:00.000Z",
+        },
+        {
+            "id": "S3",
+            "toolName": "NVIDIA",
+            "operation": "CANCELACION EJERCICIO DERECHOS SUSCRIP.",
+            "status": "COMPLETE",
+            "shares": 1,
+            "amount": 0,
+            "currency": "EUR",
+            "orderDate": "2026-11-13T00:00:00.000Z",
+        },
+    ],  # fmt: skip
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -78,6 +110,11 @@ ANSWERS: dict[str, object] = {
         }
     },
 }
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("assets_and_funds.adapters.myinvestor.INTERVAL", 0.0)
 
 
 def adapter(seen: list[httpx.Request] | None = None, status: int = 200) -> MyInvestorAdapter:
@@ -126,12 +163,23 @@ async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() 
 
 
 async def test_orders_map_side_kind_and_status_and_leave_open_ones_without_a_price() -> None:
-    bought, switched = await adapter().get_orders(CREDS)
+    bought, switched, *_ = await adapter().get_orders(CREDS)
     assert (bought.side, bought.kind, bought.status, bought.quantity, bought.price) == (
         "buy", "market", "completed", Decimal("13.797"), Decimal("10.8719"),
     )  # fmt: skip
     assert (switched.side, switched.kind, switched.status) == ("sell", "fund-switch", "in-progress")
     assert (switched.quantity, switched.price) == (None, None)
+
+
+async def test_stock_orders_are_asked_per_held_isin_and_rights_operations_are_left_out() -> None:
+    seen: list[httpx.Request] = []
+    orders = await adapter(seen).get_orders(CREDS)
+    stocks = [o for o in orders if o.key.startswith("S")]
+    assert [(o.key, o.side, o.status, o.quantity) for o in stocks] == [
+        ("S1", "sell", "cancelled", Decimal(1)), ("S2", "buy", "completed", Decimal(2)),
+    ]  # fmt: skip
+    asked = [r.url.params["isin"] for r in seen if r.url.path == "/broker/v2/stock-orders"]
+    assert asked == ["NL0000000002", "IE0000000003"]  # the fund is not asked for
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:
