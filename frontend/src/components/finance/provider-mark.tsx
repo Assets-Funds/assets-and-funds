@@ -24,15 +24,15 @@ export async function ProviderMark({
         <Image
           src={logo}
           alt=""
-          width={24}
+          width={72}
           height={24}
           unoptimized
-          className="size-6 object-contain"
+          className="h-6 w-18 shrink-0 rounded-xs bg-white object-contain"
         />
       ) : (
         <span
           aria-hidden
-          className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center text-[10px] font-semibold"
+          className="bg-muted text-muted-foreground flex h-6 w-18 shrink-0 items-center justify-center text-[10px] font-semibold tracking-wide"
         >
           {monogram(name)}
         </span>

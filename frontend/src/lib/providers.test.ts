@@ -18,9 +18,12 @@ describe("providers", () => {
 
   it("finds a local logo only when the file exists and the id is safe", () => {
     const dir = mkdtempSync(join(tmpdir(), "logos-"));
-    writeFileSync(join(dir, "bbva.svg"), "<svg/>");
-    expect(providerLogo("bbva", dir)).toBe("/providers/bbva.svg");
+    writeFileSync(join(dir, "tradingview.png"), "x");
+    expect(providerLogo("trading-view", dir)).toBe(
+      "/providers/tradingview.png",
+    );
+    expect(providerLogo("tradingview", dir)).toBe("/providers/tradingview.png");
     expect(providerLogo("santander", dir)).toBeUndefined();
-    expect(providerLogo("../bbva", dir)).toBeUndefined();
+    expect(providerLogo("../tradingview", dir)).toBeUndefined();
   });
 });

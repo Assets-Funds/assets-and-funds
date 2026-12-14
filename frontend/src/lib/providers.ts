@@ -37,9 +37,9 @@ export function monogram(name: string): string {
 }
 
 /**
- * URL of the local logo `public/providers/<id>.svg`, or `undefined` if the file
- * is not there. Logos are dropped in by hand (see README): none ships with the
- * repo because brand assets need a licence we do not hold.
+ * URL of the local logo `public/providers/<id>.png` (id without hyphens, so the mock's
+ * `trading-212` and the backend's `trading212` share one file), or `undefined` if the
+ * file is not there. All logos share one 3:1 canvas so rows line up.
  *
  * @param providerId - Provider id.
  * @param dir - Folder to look in; only tests change it.
@@ -50,7 +50,6 @@ export function providerLogo(
 ): string | undefined {
   // the id comes from the API: keep it from walking out of the folder
   if (!/^[a-z0-9-]+$/.test(providerId)) return undefined;
-  return existsSync(join(dir, `${providerId}.svg`))
-    ? `/providers/${providerId}.svg`
-    : undefined;
+  const file = `${providerId.replaceAll("-", "")}.png`;
+  return existsSync(join(dir, file)) ? `/providers/${file}` : undefined;
 }
