@@ -9,8 +9,6 @@ export const POSITION_FIELDS = [
   "name",
   "kind",
   "provider",
-  "quantity",
-  "price",
   "value",
   "weight",
   "gain",

@@ -36,12 +36,7 @@ import { parseCashRates, withKnownRates } from "@/lib/rates";
 import { ratio, sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
-import {
-  formatDateTime,
-  formatQuantity,
-  formatPercent,
-  type Locale,
-} from "@/lib/format";
+import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 
 import {
   BACKEND_POSITION_FIELDS,
@@ -214,8 +209,6 @@ export default async function CarteraPage({
   const positionColumns: Record<string, SortColumn<Position>> = {
     name: { kind: "text", get: (p) => p.instrument.name },
     provider: { kind: "text", get: (p) => providerName(p.provider_id) },
-    quantity: { kind: "number", get: (p) => p.quantity },
-    price: { kind: "number", get: (p) => p.price.amount },
     value: { kind: "number", get: (p) => p.value_eur.amount },
     weight: {
       kind: "number",
@@ -442,20 +435,6 @@ export default async function CarteraPage({
                   text
                 />
                 <SortHead
-                  field="quantity"
-                  label={t("cols.quantity")}
-                  query={query}
-                  t={t}
-                  className="text-right"
-                />
-                <SortHead
-                  field="price"
-                  label={t("cols.price")}
-                  query={query}
-                  t={t}
-                  className="text-right"
-                />
-                <SortHead
                   field="value"
                   label={t("cols.value")}
                   query={query}
@@ -487,7 +466,7 @@ export default async function CarteraPage({
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8}>{t("empty")}</TableCell>
+                  <TableCell colSpan={6}>{t("empty")}</TableCell>
                 </TableRow>
               )}
               {KIND_ORDER.map((kind) => {
@@ -501,7 +480,7 @@ export default async function CarteraPage({
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead
                         scope="colgroup"
-                        colSpan={3}
+                        colSpan={2}
                         className="h-14 px-3 font-serif text-lg"
                       >
                         <KindIcon
@@ -514,7 +493,7 @@ export default async function CarteraPage({
                         </span>
                       </TableHead>
                       <TableCell
-                        colSpan={5}
+                        colSpan={4}
                         className="px-3 text-right font-medium"
                       >
                         <Amount
@@ -583,24 +562,7 @@ export default async function CarteraPage({
                             name={names.get(p.provider_id) ?? p.provider_id}
                           />
                         </TableCell>
-                        <TableCell className="text-muted-foreground text-right tabular-nums">
-                          <span
-                            key={hidden ? "masked" : "shown"}
-                            className="privacy-fade"
-                          >
-                            {hidden
-                              ? "••••"
-                              : formatQuantity(p.quantity, locale)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-right">
-                          <Amount
-                            value={p.price}
-                            locale={locale}
-                            hidden={hidden}
-                          />
-                        </TableCell>
-                        {/* the figure the row is about: larger and bolder, while quantity and price recede */}
+                        {/* the figure the row is about: larger and bolder than the rest */}
                         <TableCell className="text-foreground text-right text-base font-semibold">
                           <Amount
                             value={p.value_eur}
