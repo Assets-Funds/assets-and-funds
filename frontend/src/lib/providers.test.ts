@@ -24,6 +24,7 @@ describe("providers", () => {
     const found = {
       light: "/providers/tradingview.svg",
       dark: "/providers/tradingview-dark.svg",
+      scale: 1,
       width: 32,
       height: 32,
     };

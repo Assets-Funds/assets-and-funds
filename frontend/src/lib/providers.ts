@@ -42,6 +42,8 @@ export type ProviderLogo = {
   dark: string;
   width: number;
   height: number;
+  /** Share of the 1.5 × text-height cap this logo may use; wide wordmarks need less to weigh the same as an icon. */
+  scale: number;
 };
 
 /** Logos that keep their own wide proportions; every other logo is a 1:1 icon. */
@@ -68,8 +70,8 @@ export function providerLogo(
         light: `/providers/${base}.svg`,
         dark: `/providers/${base}-dark.svg`,
         ...(WIDE_LOGOS.has(base)
-          ? { width: 107, height: 32 }
-          : { width: 32, height: 32 }),
+          ? { width: 107, height: 32, scale: 0.62 }
+          : { width: 32, height: 32, scale: 1 }),
       }
     : undefined;
 }

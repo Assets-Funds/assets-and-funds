@@ -31,16 +31,22 @@ export function SidebarToggle({
       type="button"
       variant="ghost"
       size="icon"
-      className="hidden lg:inline-flex"
+      className="group/toggle hidden transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:transition-none lg:inline-flex"
       aria-expanded={!collapsed}
       aria-controls="sidebar"
       aria-label={collapsed ? labels.show : labels.hide}
       onClick={toggle}
     >
       {collapsed ? (
-        <PanelLeftOpen aria-hidden />
+        <PanelLeftOpen
+          aria-hidden
+          className="transition-transform duration-200 group-hover/toggle:translate-x-0.5 motion-reduce:transition-none"
+        />
       ) : (
-        <PanelLeftClose aria-hidden />
+        <PanelLeftClose
+          aria-hidden
+          className="transition-transform duration-200 group-hover/toggle:-translate-x-0.5 motion-reduce:transition-none"
+        />
       )}
     </Button>
   );

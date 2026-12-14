@@ -20,7 +20,10 @@ export async function ProviderMark({
   const site = providerSite(providerId);
   // never taller than 1.5 times the text it sits next to, whatever the font size around it
   const size = logo
-    ? { height: "1.5em", width: `${(1.5 * logo.width) / logo.height}em` }
+    ? {
+        height: `${1.5 * logo.scale}em`,
+        width: `${(1.5 * logo.scale * logo.width) / logo.height}em`,
+      }
     : undefined;
   const content = (
     <>
