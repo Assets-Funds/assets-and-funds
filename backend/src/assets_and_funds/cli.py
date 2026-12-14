@@ -41,6 +41,8 @@ psd2_app = typer.Typer(no_args_is_help=True, help="Bank accounts through PSD2.")
 app.add_typer(psd2_app, name="psd2")
 prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
 app.add_typer(prices_app, name="prices")
+myinvestor_app = typer.Typer(no_args_is_help=True, help="MyInvestor through its web API.")
+app.add_typer(myinvestor_app, name="myinvestor")
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
@@ -255,6 +257,38 @@ def reauth(connection_id: str, fields: Fields = []) -> None:  # noqa: B006
         connection.status, connection.reason, connection.enabled = "ok", None, True
 
     _run(action)
+
+
+@myinvestor_app.command("refresh")
+def myinvestor_refresh() -> None:
+    """Store a fresh web token (hidden prompt) and read MyInvestor right away.
+
+    The token lives 15 minutes and cannot be renewed by A&F (the login needs a browser
+    reCAPTCHA), so log in at myinvestor.es, copy the bearer token and run this at once.
+    """
+
+    async def action(repo: ConnectionRepository) -> str:
+        found = [
+            c
+            for c in await repo.list()
+            if (c.provider_id, c.channel) == ("myinvestor", "private-api")
+        ]
+        box = load_box(get_settings())
+        old = box.open(found[0].secret) if found and found[0].secret else {}
+        account = old.get("securities_account_id") or SecretStr(
+            typer.prompt("securities_account_id (the number in the web's URLs)")
+        )
+        token = SecretStr(typer.prompt("token", hide_input=True))
+        secret = box.seal({"token": token, "securities_account_id": account})
+        if found:
+            found[0].secret = secret
+            found[0].status, found[0].reason, found[0].enabled = "ok", None, True
+            return found[0].id
+        return (await repo.add("myinvestor", "MyInvestor", "private-api", secret)).id
+
+    connection_id = _run(action)
+    # shortcut: shells out to the same code as `aaf sync`; a failed read still exits 0.
+    sync(connection_id)
 
 
 @connections_app.command("disable")
