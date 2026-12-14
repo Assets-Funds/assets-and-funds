@@ -58,6 +58,14 @@
   /* Mock type scale: text-sm is 13px and text-xs 11px on purpose. */
   --text-sm: 13px;
   --text-xs: 11px;
+  --color-chart-amber: var(--chart-amber);
+  --color-chart-down: var(--chart-down);
+  --color-chart-up: var(--chart-up);
+  --color-card-shadow: var(--card-shadow);
+  --color-card-raised: var(--card-raised);
+  --color-panel: var(--panel);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface: var(--surface);
 }
 
 :root {
@@ -111,6 +119,14 @@
   --border-strong: oklch(0.148 0.004 228.8);
   --ring-soft: oklch(0.5 0.134 242.749 / 18%);
   --overlay: oklch(0.148 0.004 228.8 / 55%);
+  --surface: #f8fafc;
+  --surface-soft: #fcfdfe;
+  --panel: #ffffff;
+  --card-raised: #ffffff;
+  --card-shadow: rgba(0, 0, 0, 0.22);
+  --chart-up: #1a9e6a;
+  --chart-down: #d0433f;
+  --chart-amber: #b8862f;
 }
 
 .dark {
@@ -162,6 +178,14 @@
   --border-strong: oklch(0.987 0.002 197.1);
   --ring-soft: oklch(0.685 0.169 237.323 / 25%);
   --overlay: oklch(0 0 0 / 65%);
+  --surface: #0a0e16;
+  --surface-soft: #070a12;
+  --panel: #0e121b;
+  --card-raised: #10141e;
+  --card-shadow: rgba(0, 0, 0, 0.8);
+  --chart-up: #34c28a;
+  --chart-down: #e06a6a;
+  --chart-amber: #e8b45a;
 }
 
 @layer base {
