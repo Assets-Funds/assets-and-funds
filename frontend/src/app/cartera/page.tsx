@@ -40,7 +40,7 @@ import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
 import { mergeRetentions } from "@/lib/cash";
-import { parseCashRates, withKnownRates } from "@/lib/rates";
+import { parseCashRates, weightedRate, withKnownRates } from "@/lib/rates";
 import { ratio, sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
@@ -851,6 +851,13 @@ export default async function CarteraPage({
                     hidden={hidden}
                   />
                 </dd>
+                {c.key === "interest" && weightedRate(c.rows) !== null && (
+                  <p className="text-muted-foreground text-sm">
+                    {t("cashSummary.averageRate", {
+                      rate: formatPercent(weightedRate(c.rows) ?? "0", locale),
+                    })}
+                  </p>
+                )}
               </div>
             ))}
           </dl>

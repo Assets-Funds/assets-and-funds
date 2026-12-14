@@ -87,7 +87,8 @@
     "cashSummary": {
       "total": "Total cash",
       "interest": "Interest-bearing",
-      "balance": "Non-interest"
+      "balance": "Non-interest",
+      "averageRate": "Average return {rate}"
     },
     "mixHint": "Hover or click a legend item to see the assets behind it.",
     "mixItems": "Largest positions",

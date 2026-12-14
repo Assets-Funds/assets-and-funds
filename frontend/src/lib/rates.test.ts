@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "@/lib/api/generated";
-import { parseCashRates, withKnownRates } from "./rates";
+import { parseCashRates, weightedRate, withKnownRates } from "./rates";
 
 describe("cash rates", () => {
   it("parses percentages into fractions and skips junk", () => {
@@ -27,5 +27,20 @@ describe("cash rates", () => {
       "0.01",
       null,
     ]);
+  });
+});
+
+describe("weightedRate", () => {
+  const acc = (balance: string, rate: string | null) => ({
+    balance_eur: { amount: balance },
+    interest_rate: { effective: rate },
+  });
+  it("weights each rate by its balance", () => {
+    expect(weightedRate([acc("300", "0.04"), acc("100", "0.02")])).toBe(
+      "0.035000",
+    );
+  });
+  it("returns null without balance", () => {
+    expect(weightedRate([acc("0", "0.04"), acc("10", null)])).toBeNull();
   });
 });

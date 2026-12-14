@@ -87,7 +87,8 @@
     "cashSummary": {
       "total": "Efectivo total",
       "interest": "Remunerado",
-      "balance": "Sin remunerar"
+      "balance": "Sin remunerar",
+      "averageRate": "Rentabilidad media {rate}"
     },
     "mixHint": "Pase el cursor o pulse un elemento de la leyenda para ver los activos que lo forman.",
     "mixItems": "Mayores posiciones",

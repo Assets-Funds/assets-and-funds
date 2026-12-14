@@ -37,3 +37,27 @@ export function withKnownRates(
       : a;
   });
 }
+
+/**
+ * Average interest rate of some cash accounts, weighted by their balance.
+ *
+ * @param accounts - Accounts with the EUR balance and the effective rate (a fraction, or `null`).
+ * @returns The rate as a fraction string, or `null` when no account has a balance or a rate.
+ */
+export function weightedRate(
+  accounts: readonly {
+    balance_eur: { amount: string };
+    interest_rate: { effective: string | null };
+  }[],
+): string | null {
+  // shortcut: floats are fine here, it is a displayed percentage and not an amount of money
+  const rated = accounts.filter((a) => a.interest_rate.effective !== null);
+  const total = rated.reduce((n, a) => n + Number(a.balance_eur.amount), 0);
+  if (total <= 0) return null;
+  const earned = rated.reduce(
+    (n, a) =>
+      n + Number(a.balance_eur.amount) * Number(a.interest_rate.effective),
+    0,
+  );
+  return (earned / total).toFixed(6);
+}
