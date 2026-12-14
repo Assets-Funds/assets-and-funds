@@ -27,6 +27,7 @@ import type {
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { HoverTip } from "@/components/ui/hover-tip";
 import { Pagination } from "@/components/finance/pagination";
 import { mergeRetentions } from "@/lib/cash";
 import { parseCashRates, withKnownRates } from "@/lib/rates";
@@ -80,10 +81,11 @@ function SourceCell({
   );
   return (
     <div className="flex flex-col items-start gap-1">
-      <span>{formatDateTime(asOf, locale)}</span>
-      <span className="text-muted-foreground">
-        {t(`channel.${source.channel}`)}
-      </span>
+      <HoverTip tip={formatDateTime(asOf, locale)}>
+        <span className="underline decoration-dotted underline-offset-4">
+          {t(`channel.${source.channel}`)}
+        </span>
+      </HoverTip>
       {conn && conn.status !== "ok" && (
         <Badge variant="outline" className={STATUS_TONE[conn.status]}>
           {t(`status.${conn.status}`)}
@@ -493,23 +495,12 @@ export default async function CarteraPage({
                                   .filter(Boolean)
                                   .join(" · ")}
                                 {p.instrument.sri === null && (
-                                  <span
-                                    tabIndex={0}
-                                    role="note"
-                                    aria-label={t("noSri")}
-                                    className="group/tip relative ml-1.5 inline-flex align-middle outline-none"
+                                  <HoverTip
+                                    tip={t("noSri")}
+                                    className="ml-1.5 align-middle"
                                   >
-                                    <Info
-                                      aria-hidden
-                                      className="group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
-                                    />
-                                    <span
-                                      aria-hidden
-                                      className="bg-foreground text-background pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 px-2 py-1 text-xs whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100"
-                                    >
-                                      {t("noSri")}
-                                    </span>
-                                  </span>
+                                    <Info aria-hidden className="size-3.5" />
+                                  </HoverTip>
                                 )}
                               </span>
                             </>
