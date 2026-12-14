@@ -462,7 +462,8 @@
     "linkedin": "Andrés Herencia on LinkedIn",
     "contact": "Contact",
     "terms": "Terms and conditions",
-    "legal": "Legal"
+    "legal": "Legal",
+    "privacy": "Privacy policy"
   },
   "contact": {
     "eyebrow": "Contact",
@@ -596,5 +597,48 @@
     "confirm": "Close my account for good",
     "working": "One moment…",
     "wrongPassword": "The password is not correct."
+  },
+  "policy": {
+    "eyebrow": "Legal",
+    "title": "Privacy policy",
+    "intro": "This policy explains what data Assets & Funds processes, why, and what rights you have over it.",
+    "updated": "Last updated: 14 December 2026",
+    "index": "Index",
+    "sections": {
+      "controller": {
+        "title": "Who processes your data",
+        "text": "The controller is Andrés Herencia, author of Assets & Funds. You can write to them from the contact page about anything concerning your data."
+      },
+      "collected": {
+        "title": "What data is processed",
+        "text": "Your account data (name, email and password, which is stored as a hash) and the financial data you connect or import: balances, positions, transactions and IBANs from your institutions."
+      },
+      "purpose": {
+        "title": "What it is used for",
+        "text": "Only to show your wealth on a single screen and keep you signed in. It is not used for advertising, commercial profiling or automated decisions."
+      },
+      "sharing": {
+        "title": "Who it is shared with",
+        "text": "It is not sold or handed to third parties. Only the institutions you connect are queried, with your own credentials, and market data is requested without sending your positions."
+      },
+      "security": {
+        "title": "How it is protected",
+        "text": "Access requires a signed-in session. Full IBANs are stored encrypted on the server and only requested when you open the details of an account. Privacy mode hides amounts on screen."
+      },
+      "cookies": {
+        "title": "Cookies and storage",
+        "text": "Only necessary cookies and local storage are used: the session, language, theme, privacy mode and the sidebar state. There are no advertising or tracking cookies."
+      },
+      "retention": {
+        "title": "How long it is kept",
+        "text": "For as long as you keep your account. If you delete it or ask us to, your account and financial data are erased, except what the law requires to be kept."
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": "You can access, correct and erase your data, restrict or object to its processing, and ask for portability. If you think they have not been respected, you can complain to the Spanish Data Protection Agency."
+      }
+    },
+    "questions": "Questions about this policy?",
+    "contactLink": "Contact me."
   }
 }

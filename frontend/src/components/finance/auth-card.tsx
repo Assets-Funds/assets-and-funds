@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EyeOff, LayoutDashboard, Layers } from "lucide-react";
 import { AuthPerformance } from "@/components/finance/auth-performance";
@@ -22,10 +23,11 @@ export async function AuthCard({
   subtitle: string;
   children: React.ReactNode;
 }): Promise<React.JSX.Element> {
-  const [t, tp, tf, locale] = [
+  const [t, tp, tf, tl, locale] = [
     await getTranslations("auth"),
     await getTranslations("auth.performance"),
     await getTranslations("auth.features"),
+    await getTranslations("footer"),
     (await getLocale()) as Locale,
   ];
   const features = (["overview", "portfolio", "privacy"] as const).map(
@@ -59,6 +61,20 @@ export async function AuthCard({
             {children}
           </div>
         </div>
+        <nav
+          aria-label={tl("legal")}
+          className="text-muted-foreground flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs"
+        >
+          <Link href="/privacidad" className="hover:text-foreground underline">
+            {tl("privacy")}
+          </Link>
+          <Link href="/terminos" className="hover:text-foreground underline">
+            {tl("terms")}
+          </Link>
+          <Link href="/contacto" className="hover:text-foreground underline">
+            {tl("contact")}
+          </Link>
+        </nav>
       </div>
       <aside className="bg-card hidden flex-col justify-center gap-10 border-l p-10 lg:flex xl:p-14">
         <h2 className="max-w-xl font-serif text-4xl leading-tight text-balance">

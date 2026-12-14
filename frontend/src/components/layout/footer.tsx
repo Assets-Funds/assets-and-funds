@@ -26,6 +26,9 @@ export async function Footer(): Promise<React.JSX.Element> {
             <Link href="/contacto" className="hover:underline">
               {t("contact")}
             </Link>
+            <Link href="/privacidad" className="hover:underline">
+              {t("privacy")}
+            </Link>
             <Link href="/terminos" className="hover:underline">
               {t("terms")}
             </Link>

@@ -15,7 +15,7 @@ El acceso lo gestiona [Better Auth](https://www.better-auth.com) (correo y contr
 
 `/perfil` permite cambiar el nombre, subir o quitar la foto (se recorta en cuadrado y se guarda reducida, como data URL, en `auth.user.image`), cerrar sesión y cerrar la cuenta (pide la contraseña y borra el usuario; las claves foráneas `ON DELETE CASCADE` eliminan también sus conexiones, posiciones, movimientos, documentos e histórico).
 
-- `src/proxy.ts`: sin cookie de sesión, redirige a `/acceso` (comprobación optimista).
+- `src/proxy.ts`: sin cookie de sesión, redirige a `/acceso` (comprobación optimista), salvo `/acceso`, `/registro` y las páginas legales `/privacidad`, `/terminos` y `/contacto`, enlazadas desde el acceso.
 - `getApiClient()` valida la sesión contra la base de datos antes de leer nada (también con `API_MODE=mock`) y, con `http`, envía su token al backend como `Authorization: Bearer`; el backend solo devuelve los datos de ese usuario.
 
 Variables de servidor (en `frontend/.env.local`, ignorado por git; nunca se suben):

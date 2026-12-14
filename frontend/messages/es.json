@@ -462,7 +462,8 @@
     "linkedin": "LinkedIn de Andrés Herencia",
     "contact": "Contacto",
     "terms": "Términos y condiciones",
-    "legal": "Información legal"
+    "legal": "Información legal",
+    "privacy": "Política de privacidad"
   },
   "contact": {
     "eyebrow": "Contacto",
@@ -596,5 +597,48 @@
     "confirm": "Cerrar mi cuenta definitivamente",
     "working": "Un momento…",
     "wrongPassword": "La contraseña no es correcta."
+  },
+  "policy": {
+    "eyebrow": "Legal",
+    "title": "Política de privacidad",
+    "intro": "Esta política explica qué datos trata Assets & Funds, para qué y qué derechos tiene usted sobre ellos.",
+    "updated": "Última actualización: 14 de diciembre de 2026",
+    "index": "Índice",
+    "sections": {
+      "controller": {
+        "title": "Quién trata sus datos",
+        "text": "El responsable es Andrés Herencia, autor de Assets & Funds. Puede escribirle desde la página de contacto para cualquier cuestión sobre sus datos."
+      },
+      "collected": {
+        "title": "Qué datos se tratan",
+        "text": "Los de su cuenta (nombre, correo y contraseña, que se guarda cifrada con un hash) y los datos financieros que usted conecta o importa: saldos, posiciones, movimientos e IBAN de sus entidades."
+      },
+      "purpose": {
+        "title": "Para qué se usan",
+        "text": "Únicamente para mostrarle su patrimonio en una sola pantalla y mantener su sesión. No se usan para publicidad, perfiles comerciales ni decisiones automatizadas."
+      },
+      "sharing": {
+        "title": "Con quién se comparten",
+        "text": "No se venden ni se ceden a terceros. Solo se consultan las entidades que usted conecta, con sus propias credenciales, y los datos de mercado se piden sin enviar sus posiciones."
+      },
+      "security": {
+        "title": "Cómo se protegen",
+        "text": "El acceso exige sesión iniciada. Los IBAN completos se guardan cifrados en el servidor y solo se piden al abrir los detalles de una cuenta. El modo privacidad oculta los importes en pantalla."
+      },
+      "cookies": {
+        "title": "Cookies y almacenamiento",
+        "text": "Solo se usan cookies y almacenamiento local necesarios: la sesión, el idioma, el tema, el modo privacidad y el estado del menú lateral. No hay cookies publicitarias ni de seguimiento."
+      },
+      "retention": {
+        "title": "Cuánto tiempo se conservan",
+        "text": "Mientras mantenga su cuenta. Si la elimina o lo solicita, se borran su cuenta y sus datos financieros, salvo lo que la ley obligue a conservar."
+      },
+      "rights": {
+        "title": "Sus derechos",
+        "text": "Puede acceder a sus datos, rectificarlos, suprimirlos, limitar su tratamiento, oponerse a él y pedir su portabilidad. Si considera que no se han respetado, puede reclamar ante la Agencia Española de Protección de Datos."
+      }
+    },
+    "questions": "¿Tiene preguntas sobre esta política?",
+    "contactLink": "Contacte conmigo."
   }
 }
