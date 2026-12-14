@@ -140,6 +140,10 @@ export function InteractivePie({
             ]; // pop out along the bisector
             const common = {
               fill: COLORS[i % COLORS.length],
+              // card-colored edge keeps neighbouring slices apart even when their colors are close
+              stroke: "var(--card)",
+              strokeWidth: 1.5,
+              strokeLinejoin: "round" as const,
               className:
                 "transition-[transform,opacity] duration-200 motion-reduce:transition-none",
               style: {
