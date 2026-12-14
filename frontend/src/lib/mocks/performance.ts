@@ -24,14 +24,16 @@ function fromCents(cents: number): string {
  * @param endValue - Decimal string of the last day's value.
  * @param endDate - ISO date of the last day.
  * @param days - Number of days in the series.
+ * @param seed - Changes the shape of the curve.
  * @shortcut Mock until the API serves a history endpoint; swap for the generated client then.
  */
 export function mockPerformance(
   endValue: string,
   endDate: string,
   days = 548,
+  seed = 20260213,
 ): PerformancePoint[] {
-  const next = rng(20260213);
+  const next = rng(seed);
   const rel: number[] = [1];
   for (let i = 1; i < days; i++) {
     const shock = i > 330 && i < 360 ? -0.006 : 0; // a month-long drawdown

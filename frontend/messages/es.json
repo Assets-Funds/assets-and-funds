@@ -499,6 +499,12 @@
       "userExists": "Ya existe una cuenta con ese correo.",
       "weakPassword": "La contraseña debe tener al menos 10 caracteres.",
       "generic": "No se pudo completar la operación. Inténtalo de nuevo."
+    },
+    "performance": {
+      "series": "Cartera de ejemplo",
+      "sample": "Datos inventados, solo ilustrativos.",
+      "summary": "Gráfico de ejemplo: una cartera ficticia pasa de {start} a {end}, variación {change}.",
+      "summaryHidden": ""
     }
   }
 }

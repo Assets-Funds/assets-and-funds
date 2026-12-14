@@ -148,7 +148,7 @@ export function PerformanceChart({
       <CardContent>
         {series.length > 1 && (
           // a new key restarts the animation from zero (range change or replay)
-          <Plot
+          <PerformancePlot
             key={`${range}-${run}`}
             series={series}
             locale={locale}
@@ -164,7 +164,14 @@ export function PerformanceChart({
   );
 }
 
-function Plot({
+/**
+ * The animated plot on its own: figure, line, legend. `PerformanceChart` wraps it with a card and
+ * ranges; the sign-in page uses it bare with made-up values.
+ *
+ * @param play - Starts the animation when true.
+ * @param controls - Shows the pause and replay buttons.
+ */
+export function PerformancePlot({
   series,
   locale,
   hidden,
@@ -172,6 +179,7 @@ function Plot({
   labels,
   play,
   onReplay,
+  controls = true,
 }: {
   series: readonly PerformancePoint[];
   locale: Locale;
@@ -180,6 +188,7 @@ function Plot({
   labels: PerformanceLabels;
   play: boolean;
   onReplay: () => void;
+  controls?: boolean;
 }): React.JSX.Element {
   const n = series.length;
   const reduced = useReducedMotion();
@@ -522,26 +531,28 @@ function Plot({
             {formatDate(point.date, locale)}
           </time>
         </span>
-        <span className="flex items-center gap-1">
-          {!done && (
+        {controls && (
+          <span className="flex items-center gap-1">
+            {!done && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={phase === "playing" ? labels.pause : labels.play}
+                onClick={togglePause}
+              >
+                {phase === "playing" ? <Pause /> : <Play />}
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={phase === "playing" ? labels.pause : labels.play}
-              onClick={togglePause}
+              aria-label={labels.replay}
+              onClick={onReplay}
             >
-              {phase === "playing" ? <Pause /> : <Play />}
+              <RotateCcw />
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={labels.replay}
-            onClick={onReplay}
-          >
-            <RotateCcw />
-          </Button>
-        </span>
+          </span>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,7 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { AuthPerformance } from "@/components/finance/auth-performance";
 import { Card, CardContent } from "@/components/ui/card";
+import type { Locale } from "@/lib/format";
 
 /**
  * Two-column card for sign-in and sign-up (shadcn `login-04`, in the app's own style):
@@ -6,10 +9,10 @@ import { Card, CardContent } from "@/components/ui/card";
  *
  * @param title - Page heading.
  * @param subtitle - One line under the heading.
- * @param image - Public path of the side picture; without it the panel shows the brand.
+ * @param image - Public path of the side picture; without it the panel plays the sample performance animation.
  * @param children - The form.
  */
-export function AuthCard({
+export async function AuthCard({
   title,
   subtitle,
   image,
@@ -19,7 +22,9 @@ export function AuthCard({
   subtitle: string;
   image?: string;
   children: React.ReactNode;
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const t = await getTranslations("auth.performance");
+  const locale = (await getLocale()) as Locale;
   return (
     <main
       id="main"
@@ -39,7 +44,9 @@ export function AuthCard({
             </header>
             {children}
           </div>
-          <div className="bg-muted relative hidden items-center justify-center md:flex">
+          <div
+            className={`relative hidden items-center justify-center md:flex ${image ? "bg-muted" : "bg-card border-l"}`}
+          >
             {image ? (
               // eslint-disable-next-line @next/next/no-img-element -- static decorative picture
               <img
@@ -48,12 +55,12 @@ export function AuthCard({
                 className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
               />
             ) : (
-              <span
-                aria-hidden
-                className="text-muted-foreground font-serif text-5xl tracking-tight"
-              >
-                A&amp;F
-              </span>
+              <AuthPerformance
+                locale={locale}
+                series={t("series")}
+                sample={t("sample")}
+                summary={t.raw("summary")}
+              />
             )}
           </div>
         </CardContent>

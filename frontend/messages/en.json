@@ -499,6 +499,12 @@
       "userExists": "An account with that email already exists.",
       "weakPassword": "The password must be at least 10 characters.",
       "generic": "Could not complete the request. Try again."
+    },
+    "performance": {
+      "series": "Sample portfolio",
+      "sample": "Made-up data, for illustration only.",
+      "summary": "Sample chart: a fictitious portfolio goes from {start} to {end}, change {change}.",
+      "summaryHidden": ""
     }
   }
 }
