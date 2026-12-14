@@ -32,6 +32,9 @@ ANSWERS: dict[str, object] = {
         }
     ],  # fmt: skip
     "/cperf-server/api/v2/securities-accounts/self-basic": [{"accountId": "42"}],
+    "/cperf-server/api/v2/customers/self/documents/fiscal": [
+        {"documentUuid": "u-1", "name": "INFORMACION FISCAL 2024"}
+    ],
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -50,7 +53,7 @@ def adapter(seen: list[httpx.Request] | None = None, status: int = 200) -> MyInv
     def handler(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
-        if request.url.path.endswith("/x-ray"):
+        if request.url.path.endswith("/x-ray") or "/signedes/" in request.url.path:
             return httpx.Response(status, content=PDF, headers={"content-type": "application/pdf"})
         body = ANSWERS[request.url.path]
         return httpx.Response(status, json={"payload": {"data": body}})
@@ -77,13 +80,14 @@ async def test_positions_map_funds_shares_and_etfs() -> None:
     )
 
 
-async def test_the_xray_is_downloaded_untouched() -> None:
+async def test_the_xray_and_the_tax_reports_are_downloaded_untouched() -> None:
     seen: list[httpx.Request] = []
-    [doc] = await adapter(seen).get_documents(CREDS)
-    assert (doc.kind, doc.period, doc.media_type, doc.content) == (
+    xray, tax = await adapter(seen).get_documents(CREDS)
+    assert (xray.kind, xray.period, xray.media_type, xray.content) == (
         "morningstar-xray", "2026-12-14", "application/pdf", PDF,
     )  # fmt: skip
-    assert seen[-1].url.path == "/cperf-server/api/v2/documents/securities/42/x-ray"
+    assert (tax.kind, tax.period, tax.content) == ("tax-report", "2024", PDF)
+    assert seen[-1].url.path == "/cperf-server/api/v2/customers/self/documents/signedes/u-1"
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:
@@ -140,6 +144,7 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         mine = {"Authorization": f"Bearer {owner}"}
         listed = client.get("/documents?kind=morningstar-xray", headers=mine).json()
         assert (listed["total"], listed["items"][0]["size_bytes"]) == (1, len(PDF))
+        assert client.get("/documents?kind=tax-report", headers=mine).json()["total"] == 1
         doc_id = listed["items"][0]["id"]
         assert client.get(f"/documents/{doc_id}/file", headers=mine).content == PDF
         theirs = {"Authorization": f"Bearer {stranger}"}

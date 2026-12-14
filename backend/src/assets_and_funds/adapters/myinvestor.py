@@ -28,6 +28,8 @@ CASH = "/cperf-server/api/v2/cash-accounts/self"
 SECURITIES = "/cperf-server/api/v2/securities-accounts/"
 SECURITIES_LIST = SECURITIES + "self-basic"
 XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
+FISCAL = "/cperf-server/api/v2/customers/self/documents/fiscal"
+SIGNED = "/cperf-server/api/v2/customers/self/documents/signedes/{}"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
 WEB_HEADERS = {
@@ -58,6 +60,11 @@ class _Investment(BaseModel):
 
 class _Account(BaseModel):
     accountId: str  # noqa: N815
+
+
+class _Fiscal(BaseModel):
+    documentUuid: str  # noqa: N815
+    name: str  # e.g. "INFORMACION FISCAL 2024": the year closes the name
 
 
 class _Group(BaseModel):
@@ -175,18 +182,24 @@ class MyInvestorAdapter:
         ]
 
     async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:
-        """Download the Morningstar X-Ray of each securities account, as the bank generates it."""
-        api = self._client(credentials, SECURITIES_LIST)
+        """Download the X-Ray of each securities account and the yearly tax reports."""
+        api = self._client(credentials, SECURITIES_LIST, FISCAL)
         try:
             ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
+            fiscal = _parse(list[_Fiscal], await api.get(FISCAL))
         finally:
             await api.aclose()
-        paths = [XRAY.format(i) for i in ids]
+        paths = [XRAY.format(i) for i in ids] + [SIGNED.format(f.documentUuid) for f in fiscal]
         api = self._client(credentials, *paths)
         try:
             pdfs = [await api.get_bytes(path) for path in paths]
         finally:
             await api.aclose()
         # shortcut: one X-Ray per day and connection (a second securities account would replace it).
-        period = self._now().date().isoformat()
-        return [DocumentRead("morningstar-xray", period, "application/pdf", pdf) for pdf in pdfs]
+        today = self._now().date().isoformat()
+        periods = [today] * len(ids) + [f.name.split()[-1] for f in fiscal]
+        kinds = ["morningstar-xray"] * len(ids) + ["tax-report"] * len(fiscal)
+        return [
+            DocumentRead(k, p, "application/pdf", pdf)
+            for k, p, pdf in zip(kinds, periods, pdfs, strict=True)
+        ]
