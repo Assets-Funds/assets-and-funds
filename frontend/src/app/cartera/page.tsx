@@ -679,11 +679,11 @@ export default async function CarteraPage({
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead
                         scope="colgroup"
-                        className="h-14 px-1.5 font-serif text-sm whitespace-normal sm:px-3 sm:text-lg"
+                        className="h-14 px-1.5 font-serif text-lg whitespace-normal sm:px-3"
                       >
                         <KindIcon
                           kind={kind}
-                          className="text-primary -mt-1 mr-3 hidden size-5 sm:inline"
+                          className="text-primary -mt-1 mr-3 inline size-5"
                         />
                         {t(`kind.${kind}`)}
                         <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
@@ -975,12 +975,12 @@ export default async function CarteraPage({
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead
                           scope="colgroup"
-                          className="h-14 px-1.5 font-serif text-sm whitespace-normal sm:px-3 sm:text-lg"
+                          className="h-14 px-1.5 font-serif text-lg whitespace-normal sm:px-3"
                         >
                           <group.Icon
                             aria-hidden
                             strokeWidth={1.5}
-                            className="text-primary -mt-1 mr-3 hidden size-5 sm:inline"
+                            className="text-primary -mt-1 mr-3 inline size-5"
                           />
                           {t(`cashKind.${group.key}`)}
                           <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
