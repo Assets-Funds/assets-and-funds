@@ -27,7 +27,9 @@ import type {
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import { Pagination } from "@/components/finance/pagination";
 import { mergeRetentions } from "@/lib/cash";
+import { parseCashRates, withKnownRates } from "@/lib/rates";
 import { sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
@@ -41,6 +43,7 @@ import {
 import {
   BACKEND_POSITION_FIELDS,
   carteraHref,
+  paginate,
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
@@ -230,10 +233,27 @@ export default async function CarteraPage({
     positionColumns,
     locale,
   );
-  const merged = mergeRetentions(accounts.items);
+  // pages follow the display order (grouped by type), so a page never mixes the groups' order
+  const positionPage = paginate(
+    KIND_ORDER.flatMap((k) =>
+      positionRows.filter((p) => p.instrument.kind === k),
+    ),
+    query.pagina,
+  );
+  const merged = mergeRetentions(
+    withKnownRates(accounts.items, parseCashRates(process.env.CASH_RATES)),
+  );
   const cashRows = query.cuentas
     ? sortRows(merged.accounts, query.cuentas, cashColumns, locale)
     : merged.accounts;
+  const cashPage = paginate(
+    CASH_GROUPS.flatMap((g) =>
+      cashRows.filter(
+        (a) => Number(a.interest_rate.effective ?? 0) > 0 === g.interest, // comparison only
+      ),
+    ),
+    query.pc,
+  );
 
   return (
     <main
@@ -401,9 +421,10 @@ export default async function CarteraPage({
                 </TableRow>
               )}
               {KIND_ORDER.map((kind) => {
-                const rows = positionRows.filter(
+                const all = positionRows.filter(
                   (p) => p.instrument.kind === kind,
                 );
+                const rows = all.filter((p) => positionPage.rows.includes(p));
                 if (rows.length === 0) return null;
                 return (
                   <Fragment key={kind}>
@@ -419,7 +440,7 @@ export default async function CarteraPage({
                         />
                         {t(`kind.${kind}`)}
                         <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
-                          {rows.length}
+                          {all.length}
                         </span>
                       </TableHead>
                       <TableCell
@@ -429,7 +450,7 @@ export default async function CarteraPage({
                         <Amount
                           value={{
                             amount: sumDecimals(
-                              rows.map((p) => p.value_eur.amount),
+                              all.map((p) => p.value_eur.amount),
                             ),
                             currency: "EUR",
                           }}
@@ -544,6 +565,29 @@ export default async function CarteraPage({
               })}
             </TableBody>
           </Table>
+          <Pagination
+            label={t("pagination.positions")}
+            pages={positionPage.pages}
+            status={t("pagination.status", {
+              page: positionPage.page,
+              pages: positionPage.pages,
+              total: positionRows.length,
+            })}
+            texts={{
+              previous: t("pagination.previous"),
+              next: t("pagination.next"),
+            }}
+            previous={
+              positionPage.page > 1
+                ? carteraHref(query, { pagina: positionPage.page - 1 })
+                : undefined
+            }
+            next={
+              positionPage.page < positionPage.pages
+                ? carteraHref(query, { pagina: positionPage.page + 1 })
+                : undefined
+            }
+          />
         </CardContent>
       </Card>
 
@@ -607,11 +651,12 @@ export default async function CarteraPage({
                 </TableRow>
               )}
               {CASH_GROUPS.map((group) => {
-                const rows = cashRows.filter(
+                const all = cashRows.filter(
                   (a) =>
                     Number(a.interest_rate.effective ?? 0) > 0 ===
                     group.interest, // comparison only, not money maths
                 );
+                const rows = all.filter((a) => cashPage.rows.includes(a));
                 if (rows.length === 0) return null;
                 return (
                   <Fragment key={group.key}>
@@ -628,7 +673,7 @@ export default async function CarteraPage({
                         />
                         {t(`cashKind.${group.key}`)}
                         <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
-                          {rows.length}
+                          {all.length}
                         </span>
                       </TableHead>
                       <TableCell
@@ -638,7 +683,7 @@ export default async function CarteraPage({
                         <Amount
                           value={{
                             amount: sumDecimals(
-                              rows.map((a) => a.balance_eur.amount),
+                              all.map((a) => a.balance_eur.amount),
                             ),
                             currency: "EUR",
                           }}
@@ -729,6 +774,29 @@ export default async function CarteraPage({
               })}
             </TableBody>
           </Table>
+          <Pagination
+            label={t("pagination.cash")}
+            pages={cashPage.pages}
+            status={t("pagination.status", {
+              page: cashPage.page,
+              pages: cashPage.pages,
+              total: cashRows.length,
+            })}
+            texts={{
+              previous: t("pagination.previous"),
+              next: t("pagination.next"),
+            }}
+            previous={
+              cashPage.page > 1
+                ? carteraHref(query, { pc: cashPage.page - 1 })
+                : undefined
+            }
+            next={
+              cashPage.page < cashPage.pages
+                ? carteraHref(query, { pc: cashPage.page + 1 })
+                : undefined
+            }
+          />
         </CardContent>
       </Card>
     </main>

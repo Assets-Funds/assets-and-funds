@@ -31,3 +31,8 @@ Hitos 0 y 3 del plan, el cliente HTTP del hito 8 (lectura), el marco del hito 2 
 Con el modo privacidad activo el HTML llega sin importes ni cantidades (cookie `privacy`). El idioma va en la cookie `locale` y el tema lo guarda `next-themes`.
 
 `bun run generate` regenera `src/lib/api/generated/` desde `../backend/openapi.json`; hay que repetirlo cuando ese fichero cambie.
+
+## Cartera: paginación y tipos de interés
+
+- Posiciones y cuentas de efectivo muestran como máximo 15 filas por página (`?pagina=` y `?pc=`); las páginas siguen el orden agrupado.
+- El backend aún no informa el tipo de las cuentas: `CASH_RATES` (`.env.local`, no se versiona) lo completa, p. ej. `CASH_RATES=trading212=4.25,myinvestor=0.3`. Solo se aplica si el backend no da un tipo mayor que 0.

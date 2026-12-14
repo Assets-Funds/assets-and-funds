@@ -31,6 +31,27 @@ export const CASH_FIELDS = [
   "as_of",
 ] as const;
 const DEFAULT_ORDER = "-value";
+/** Rows per page, in both Positions and Cash accounts. */
+export const PAGE_SIZE = 15;
+
+/**
+ * One page of `items` (1-based); a page past the end falls back to the last one.
+ *
+ * @param items - All rows, already in display order.
+ * @param page - Requested page.
+ */
+export function paginate<T>(
+  items: readonly T[],
+  page: number,
+): { rows: readonly T[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), pages);
+  return {
+    rows: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
+    page: current,
+    pages,
+  };
+}
 
 function validOrder(
   raw: string | undefined,
@@ -50,6 +71,8 @@ const schema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   orden: z.string().optional().catch(undefined),
   cuentas: z.string().optional().catch(undefined),
+  pagina: z.coerce.number().int().min(1).optional().catch(undefined),
+  pc: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 
 /** Portfolio filters as they live in the URL. */
@@ -63,6 +86,10 @@ export type CarteraQuery = {
   orden: string;
   /** Cash account sort; `undefined` keeps the backend order. */
   cuentas?: string;
+  /** Positions page, from 1. */
+  pagina: number;
+  /** Cash accounts page, from 1. */
+  pc: number;
 };
 
 /**
@@ -82,11 +109,15 @@ export function parseCarteraQuery(
     q: first(raw.q) || undefined,
     orden: first(raw.orden),
     cuentas: first(raw.cuentas),
+    pagina: first(raw.pagina),
+    pc: first(raw.pc),
   });
   return {
     ...p,
     orden: validOrder(p.orden, POSITION_FIELDS) ?? DEFAULT_ORDER,
     cuentas: validOrder(p.cuentas, CASH_FIELDS),
+    pagina: p.pagina ?? 1,
+    pc: p.pc ?? 1,
   };
 }
 
@@ -98,7 +129,16 @@ export function carteraHref(
   query: CarteraQuery,
   changes: Partial<CarteraQuery> = {},
 ): string {
+  // a change to what a table shows sends that table back to its first page
   const next = { ...query, ...changes };
+  const resets = (keys: readonly string[]): boolean =>
+    keys.some((k) => k in changes);
+  if (
+    !("pagina" in changes) &&
+    resets(["clase", "tipo", "entidad", "q", "orden"])
+  )
+    next.pagina = 1;
+  if (!("pc" in changes) && resets(["entidad", "q", "cuentas"])) next.pc = 1;
   const params = new URLSearchParams();
   if (next.clase) params.set("clase", next.clase);
   if (next.tipo) params.set("tipo", next.tipo);
@@ -106,6 +146,8 @@ export function carteraHref(
   if (next.q) params.set("q", next.q);
   if (next.orden !== DEFAULT_ORDER) params.set("orden", next.orden);
   if (next.cuentas) params.set("cuentas", next.cuentas);
+  if (next.pagina > 1) params.set("pagina", String(next.pagina));
+  if (next.pc > 1) params.set("pc", String(next.pc));
   const s = params.toString();
   return s ? `/cartera?${s}` : "/cartera";
 }

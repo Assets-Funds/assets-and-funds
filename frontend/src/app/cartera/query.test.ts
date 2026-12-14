@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carteraHref, parseCarteraQuery } from "./query";
+import { carteraHref, paginate, parseCarteraQuery } from "./query";
 
 describe("cartera query", () => {
   it("drops invalid values", () => {
@@ -9,12 +9,9 @@ describe("cartera query", () => {
       orden: "evil",
       q: " ab ",
     });
-    expect(q).toEqual({
-      clase: undefined,
-      entidad: undefined,
-      q: "ab",
-      orden: "-value",
-    });
+    expect(q).toMatchObject({ q: "ab", orden: "-value", pagina: 1, pc: 1 });
+    expect(q.clase).toBeUndefined();
+    expect(q.entidad).toBeUndefined();
   });
   it("round-trips through the URL and omits defaults", () => {
     const q = parseCarteraQuery({
@@ -45,5 +42,24 @@ describe("cartera query", () => {
     expect(parseCarteraQuery({ orden: "-as_of" }).orden).toBe("-as_of");
     expect(parseCarteraQuery({ cuentas: "-weight" }).cuentas).toBeUndefined();
     expect(carteraHref(q)).toBe("/cartera?orden=provider&cuentas=-rate");
+  });
+});
+
+describe("pagination", () => {
+  it("shows at most PAGE_SIZE rows and clamps the page", () => {
+    const items = Array.from({ length: 31 }, (_, i) => i);
+    expect(paginate(items, 1).rows).toHaveLength(15);
+    expect(paginate(items, 3)).toMatchObject({ page: 3, pages: 3 });
+    expect(paginate(items, 3).rows).toHaveLength(1);
+    expect(paginate(items, 99).page).toBe(3);
+    expect(paginate([], 1)).toMatchObject({ page: 1, pages: 1 });
+  });
+
+  it("keeps the page in links and resets it when a filter changes", () => {
+    const q = parseCarteraQuery({ pagina: "2", pc: "3" });
+    expect(q).toMatchObject({ pagina: 2, pc: 3 });
+    expect(carteraHref(q)).toBe("/cartera?pagina=2&pc=3");
+    expect(carteraHref(q, { q: "x" })).toBe("/cartera?q=x");
+    expect(parseCarteraQuery({ pagina: "abc" }).pagina).toBe(1);
   });
 });

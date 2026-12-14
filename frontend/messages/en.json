@@ -72,7 +72,14 @@
       "interest": "Interest-bearing accounts",
       "balance": "Non-interest balance"
     },
-    "yahooLink": "See the current price on Yahoo Finance (opens in a new tab)"
+    "yahooLink": "See the current price on Yahoo Finance (opens in a new tab)",
+    "pagination": {
+      "positions": "Positions pagination",
+      "cash": "Cash accounts pagination",
+      "previous": "← Previous",
+      "next": "Next →",
+      "status": "Page {page} of {pages} ({total} in total)"
+    }
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",
