@@ -1,4 +1,4 @@
-"""MyInvestor private web API: cash, positions, orders and documents with a bearer token the user pastes.
+"""MyInvestor private web API: cash, positions, orders and documents, with a pasted bearer token.
 
 Unofficial and read-only (``GET`` only, exact-path allowlist). The token is the one the bank's
 own web app uses: it expires in minutes to hours and is never refreshed here, so a read after
