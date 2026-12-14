@@ -43,6 +43,7 @@ import {
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
+import { KindIcon } from "@/components/finance/kind-icon";
 import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
@@ -391,7 +392,7 @@ export default async function CarteraPage({
                 />
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={9}>{t("empty")}</TableCell>
@@ -408,14 +409,21 @@ export default async function CarteraPage({
                       <TableHead
                         scope="colgroup"
                         colSpan={4}
-                        className="font-serif text-base"
+                        className="h-14 px-3 font-serif text-lg"
                       >
+                        <KindIcon
+                          kind={kind}
+                          className="text-primary -mt-1 mr-3 inline size-5"
+                        />
                         {t(`kind.${kind}`)}
                         <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
                           {rows.length}
                         </span>
                       </TableHead>
-                      <TableCell colSpan={5} className="text-right font-medium">
+                      <TableCell
+                        colSpan={5}
+                        className="px-3 text-right font-medium"
+                      >
                         <Amount
                           value={{
                             amount: sumDecimals(
@@ -452,7 +460,15 @@ export default async function CarteraPage({
                               .join(" · ")}
                           </span>
                         </TableHead>
-                        <TableCell>{t(`kind.${p.instrument.kind}`)}</TableCell>
+                        <TableCell>
+                          <span className="inline-flex items-center gap-2">
+                            <KindIcon
+                              kind={p.instrument.kind}
+                              className="text-muted-foreground size-4 shrink-0"
+                            />
+                            {t(`kind.${p.instrument.kind}`)}
+                          </span>
+                        </TableCell>
                         <TableCell>
                           <ProviderMark
                             providerId={p.provider_id}
