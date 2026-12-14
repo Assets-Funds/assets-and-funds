@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
-import { ProviderLead } from "@/components/finance/provider-mark";
+import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
@@ -169,7 +169,6 @@ function MovementsTable({
             t={t}
           />
           <TableHead scope="col">{t("cols.concept")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <SortHead
             field="amount"
             label={t("cols.amount")}
@@ -193,19 +192,23 @@ function MovementsTable({
               {formatDate(m.booking_date, locale)}
             </TableCell>
             <TableCell className="max-w-md whitespace-normal">
-              {m.status === "pending" && (
-                <Badge className="bg-warning-soft text-warning mr-2">
-                  {t("movementStatus.pending")}
-                </Badge>
-              )}
-              {m.concept}
-              {m.counterparty && (
-                <span className="text-muted-foreground block text-xs">
-                  {m.counterparty}
-                </span>
-              )}
+              <ProviderLead
+                providerId={m.provider_id}
+                name={names.get(m.provider_id) ?? m.provider_id}
+              >
+                {m.status === "pending" && (
+                  <Badge className="bg-warning-soft text-warning mr-2">
+                    {t("movementStatus.pending")}
+                  </Badge>
+                )}
+                {m.concept}
+                {m.counterparty && (
+                  <span className="text-muted-foreground block text-xs">
+                    {m.counterparty}
+                  </span>
+                )}
+              </ProviderLead>
             </TableCell>
-            <TableCell>{names.get(m.provider_id) ?? m.provider_id}</TableCell>
             <TableCell className="text-right">
               <Delta
                 gain={{ amount: m.amount, percent: null }}
@@ -405,7 +408,12 @@ function WithholdingsTable({
             <TableCell className="whitespace-nowrap">
               {formatDate(w.date, locale)}
             </TableCell>
-            <TableCell>{names.get(w.provider_id) ?? w.provider_id}</TableCell>
+            <TableCell>
+              <ProviderMark
+                providerId={w.provider_id}
+                name={names.get(w.provider_id) ?? w.provider_id}
+              />
+            </TableCell>
             <TableCell>{t(`withholdingKind.${w.kind}`)}</TableCell>
             <TableCell>{w.country ?? NO_VALUE}</TableCell>
             <TableCell className="text-right tabular-nums">
@@ -449,7 +457,6 @@ function GainsTable({
         <TableRow>
           <TableHead scope="col">{t("cols.date")}</TableHead>
           <TableHead scope="col">{t("cols.instrument")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <TableHead scope="col">{t("cols.method")}</TableHead>
           <TableHead scope="col" className="text-right">
             {t("cols.gain")}
@@ -463,9 +470,13 @@ function GainsTable({
               {formatDate(g.date, locale)}
             </TableCell>
             <TableCell className="max-w-xs whitespace-normal">
-              {g.instrument.name}
+              <ProviderLead
+                providerId={g.provider_id}
+                name={names.get(g.provider_id) ?? g.provider_id}
+              >
+                {g.instrument.name}
+              </ProviderLead>
             </TableCell>
-            <TableCell>{names.get(g.provider_id) ?? g.provider_id}</TableCell>
             <TableCell>{t(`gainMethod.${g.method}`)}</TableCell>
             <TableCell className="text-right">
               <Delta
