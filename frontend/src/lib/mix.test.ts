@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Position } from "@/lib/api/generated";
-import { mixByKind } from "./mix";
+import { allocationWithCashAsFixedIncome, mixByKind } from "./mix";
 
 const pos = (cls: string, kind: string, eur: string): Position =>
   ({
@@ -28,5 +28,36 @@ describe("mixByKind", () => {
 
   it("returns nothing when there is no variable or fixed income", () => {
     expect(mixByKind([pos("cash", "other", "5")])).toEqual([]);
+  });
+});
+
+describe("cash as renta fija", () => {
+  it("adds cash to the fixed income group as its own child", () => {
+    const groups = mixByKind(
+      [pos("equity", "etf", "600"), pos("fixed-income", "fund", "100")],
+      "300",
+    );
+    const fixed = groups.find((g) => g.key === "fixed-income");
+    expect(fixed?.weight).toBe("0.400000");
+    expect(fixed?.children.map((c) => [c.key, c.weight])).toEqual([
+      ["cash", "0.300000"],
+      ["fund", "0.100000"],
+    ]);
+  });
+
+  it("folds cash into fixed income in the allocation", () => {
+    const m = (amount: string): { amount: string; currency: string } => ({
+      amount,
+      currency: "EUR",
+    });
+    const rows = allocationWithCashAsFixedIncome([
+      { asset_class: "equity", value: m("70"), weight: "0.7" },
+      { asset_class: "fixed-income", value: m("10"), weight: "0.1" },
+      { asset_class: "cash", value: m("20"), weight: "0.2" },
+    ]);
+    expect(rows.map((r) => [r.key, r.value.amount, Number(r.weight)])).toEqual([
+      ["equity", "70.000000000000", 0.7],
+      ["fixed-income", "30.000000000000", 0.3],
+    ]);
   });
 });

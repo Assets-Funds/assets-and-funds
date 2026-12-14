@@ -11,7 +11,7 @@ import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
-import { mixByKind } from "@/lib/mix";
+import { allocationWithCashAsFixedIncome, mixByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
@@ -54,7 +54,9 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const [summary, connections] = result.data;
   // the mix is optional: if positions fail, the rest of the summary still shows
   const positions = await attempt(api.getPositions());
-  const mix = positions.ok ? mixByKind(positions.data.items) : [];
+  const mix = positions.ok
+    ? mixByKind(positions.data.items, summary.cash_total.amount)
+    : [];
   const names = new Map(
     connections.items.map((c) => [c.provider_id, c.provider_name]),
   );
@@ -173,16 +175,16 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             <PieChart
               locale={locale}
               label={t("allocation")}
-              slices={[...summary.allocation]
-                .sort((a, b) => Number(b.weight) - Number(a.weight)) // ordering only, not money maths
-                .map((a) => ({
-                  key: a.asset_class,
-                  label: ta(a.asset_class),
+              slices={allocationWithCashAsFixedIncome(summary.allocation).map(
+                (a) => ({
+                  key: a.key,
+                  label: ta(a.key),
                   weight: a.weight,
                   value: (
                     <Amount value={a.value} locale={locale} hidden={hidden} />
                   ),
-                }))}
+                }),
+              )}
             />
           </CardContent>
         </Card>
@@ -209,7 +211,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                   ),
                   children: g.children.map((c) => ({
                     key: c.key,
-                    label: tp(`kind.${c.key}`),
+                    label: c.key === "cash" ? ta("cash") : tp(`kind.${c.key}`),
                     weight: c.weight,
                     value: (
                       <Amount

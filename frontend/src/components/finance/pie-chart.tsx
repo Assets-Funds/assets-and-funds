@@ -1,13 +1,12 @@
 import { formatPercent, type Locale } from "@/lib/format";
 
+// Brand blue (--primary) and tints of it: the corporate palette, readable in light and dark.
 const COLORS = [
-  "var(--chart-5)",
-  "var(--chart-2)",
-  "var(--chart-1)",
-  "var(--chart-4)",
-  "var(--chart-3)",
-  "var(--primary-deep)",
-  "var(--muted-foreground)",
+  "var(--primary)",
+  "color-mix(in oklab, var(--primary) 62%, white)",
+  "color-mix(in oklab, var(--primary) 38%, white)",
+  "color-mix(in oklab, var(--primary) 78%, black)",
+  "color-mix(in oklab, var(--primary) 22%, white)",
 ] as const;
 
 /** One slice: `weight` is a decimal fraction from the backend, used only for geometry. */
