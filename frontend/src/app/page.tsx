@@ -143,7 +143,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         aria-label={t("title")}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <Card>
+        <Card className="justify-center">
           <CardHeader>
             <p className="text-muted-foreground text-xs tracking-widest uppercase">
               {t("total")}
@@ -157,7 +157,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="justify-center">
           <CardHeader>
             <p className="text-muted-foreground text-xs tracking-widest uppercase">
               {t("gain")}
@@ -171,7 +171,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="justify-center">
           <CardHeader>
             <p className="text-muted-foreground text-xs tracking-widest uppercase">
               {t("change")}
@@ -186,7 +186,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="justify-center">
           <CardHeader>
             <p className="text-muted-foreground text-xs tracking-widest uppercase">
               {t("cash")}
