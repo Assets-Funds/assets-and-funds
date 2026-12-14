@@ -20,6 +20,7 @@ import notifications from "./fixtures/notifications.json";
 import orders from "./fixtures/orders.json";
 import positions from "./fixtures/positions.json";
 import realizedGains from "./fixtures/realized-gains.json";
+import { mockPerformance } from "./performance";
 import summary from "./fixtures/summary.json";
 import withholdings from "./fixtures/withholdings.json";
 
@@ -189,6 +190,17 @@ export const mockClient: ApiClient = {
   },
 
   getSummary: async () => fixtures.summary,
+  getNetWorthHistory: async () => ({
+    points: mockPerformance(
+      fixtures.summary.total_value.amount,
+      fixtures.summary.as_of.slice(0, 10),
+    ).map((p) => ({
+      date: p.date,
+      value: { amount: p.value, currency: "EUR" },
+    })),
+    change: null,
+    warnings: [],
+  }),
   getNotifications: async () => fixtures.notifications,
   getConnections: async () => fixtures.connections,
   // mock: any token is accepted and nothing is kept

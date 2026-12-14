@@ -20,7 +20,6 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
-import { mockPerformance } from "@/lib/mocks/performance";
 import { providerNameEntries } from "@/lib/providers";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
@@ -50,6 +49,14 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const result = await attempt(
     Promise.all([api.getSummary(), api.getConnections()]),
   );
+  // the chart is optional: without a series the rest of the summary still shows
+  const history = await attempt(api.getNetWorthHistory());
+  const series = history.ok
+    ? history.data.points.map((p) => ({
+        date: p.date,
+        value: p.value.amount,
+      }))
+    : [];
   if (!result.ok) {
     return (
       <main
@@ -229,10 +236,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
       </section>
 
       <PerformanceChart
-        points={mockPerformance(
-          summary.total_value.amount,
-          summary.as_of.slice(0, 10),
-        )}
+        points={series}
         locale={locale}
         hidden={hidden}
         labels={{

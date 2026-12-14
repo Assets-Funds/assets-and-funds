@@ -13,7 +13,7 @@ import {
 } from "./performance";
 
 const points: PerformancePoint[] = Array.from({ length: 400 }, (_, i) => ({
-  date: `d${i}`,
+  date: new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10),
   value: String(100 + i),
 }));
 
@@ -22,6 +22,15 @@ describe("performance", () => {
     expect(sliceRange(points, "1w")).toHaveLength(8);
     expect(sliceRange(points, "1y")).toHaveLength(366);
     expect(sliceRange(points, "all")).toHaveLength(400);
+  });
+
+  it("slices a sparse series by date", () => {
+    const monthly = ["2026-01-31", "2026-02-28", "2026-03-31"].map((date) => ({
+      date,
+      value: "1",
+    }));
+    expect(sliceRange(monthly, "1m")).toHaveLength(2);
+    expect(sliceRange(monthly, "1w")).toHaveLength(2);
   });
 
   it("eases from 0 to 1", () => {

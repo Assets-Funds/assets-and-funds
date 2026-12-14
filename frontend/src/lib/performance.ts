@@ -15,13 +15,22 @@ export type Domain = { min: number; max: number };
 /**
  * Keeps the last `range` of days, plus the day before so the first one has a start value.
  *
- * @param points - Daily series, oldest first.
+ * @param points - Series, oldest first; daily or sparser.
  */
 export function sliceRange(
   points: readonly PerformancePoint[],
   range: PerformanceRange,
 ): readonly PerformancePoint[] {
-  return range === "all" ? points : points.slice(-(DAYS[range] + 1));
+  const last = points.at(-1);
+  if (range === "all" || !last) return points;
+  // by date, not by count: a sparse series (month-ends) must not stretch a short range
+  const cutoff = new Date(
+    Date.parse(`${last.date}T00:00:00Z`) - DAYS[range] * 86_400_000,
+  )
+    .toISOString()
+    .slice(0, 10);
+  const inRange = points.filter((p) => p.date >= cutoff);
+  return inRange.length > 1 ? inRange : points.slice(-2);
 }
 
 /** Cubic ease in and out, `t` from 0 to 1. */

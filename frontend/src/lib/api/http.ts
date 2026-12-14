@@ -12,6 +12,7 @@ import {
   zProblem,
   zRealizedGainPage,
   zSessionUpdate,
+  zNetWorthHistory,
   zSummary,
   zWithholdingPage,
 } from "./generated/zod.gen";
@@ -95,6 +96,7 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
 
   return {
     getSummary: () => get("/summary", zSummary),
+    getNetWorthHistory: () => get("/net-worth/history", zNetWorthHistory),
     getNotifications: () => get("/notifications", zNotificationList),
     getConnections: () => get("/connections", zConnectionList),
     getAccounts: (query) => get("/accounts", zAccountList, query),

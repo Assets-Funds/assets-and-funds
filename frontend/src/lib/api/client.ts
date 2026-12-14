@@ -10,6 +10,7 @@ import type {
   GetRealizedGainsData,
   GetWithholdingsData,
   MovementPage,
+  NetWorthHistory,
   NotificationList,
   OrderPage,
   PositionPage,
@@ -27,6 +28,7 @@ import { mockClient } from "@/lib/mocks/client";
 /** Everything the screens read from the backend; mock and HTTP implementations satisfy it. */
 export type ApiClient = {
   getSummary(): Promise<Summary>;
+  getNetWorthHistory(): Promise<NetWorthHistory>;
   getNotifications(): Promise<NotificationList>;
   getConnections(): Promise<ConnectionList>;
   getAccounts(
@@ -63,6 +65,7 @@ const down = (): Promise<never> =>
 /** Mock `down` scenario: every call fails like an unreachable backend. */
 const downClient: ApiClient = {
   getSummary: down,
+  getNetWorthHistory: down,
   getNotifications: down,
   getConnections: down,
   getAccounts: down,
