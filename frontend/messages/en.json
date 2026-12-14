@@ -70,7 +70,8 @@
     "cashKind": {
       "interest": "Interest-bearing accounts",
       "balance": "Non-interest balance"
-    }
+    },
+    "yahooLink": "See the current price on Yahoo Finance (opens in a new tab)"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

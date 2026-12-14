@@ -70,7 +70,8 @@
     "cashKind": {
       "interest": "Cuentas remuneradas",
       "balance": "Saldo sin remunerar"
-    }
+    },
+    "yahooLink": "Ver el precio actual en Yahoo Finance (se abre en una pestaña nueva)"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",

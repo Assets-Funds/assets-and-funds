@@ -43,6 +43,7 @@ import {
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
+import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
 import { PiggyBank, Wallet } from "lucide-react";
 import { Fragment } from "react";
@@ -451,21 +452,32 @@ export default async function CarteraPage({
                           scope="row"
                           className="max-w-xs font-medium whitespace-normal"
                         >
-                          {p.instrument.name}
-                          <span className="text-muted-foreground block font-normal">
-                            {[
-                              p.instrument.isin ??
-                                p.instrument.symbol ??
-                                t("noIsin"),
-                              p.instrument.kind === "stock"
-                                ? null
-                                : p.instrument.sri === null
-                                  ? t("noSri")
-                                  : t("sri", { value: p.instrument.sri }),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
+                          {p.instrument.kind === "stock" ? (
+                            <StockName
+                              instrument={p.instrument}
+                              linkLabel={t("yahooLink")}
+                            >
+                              <span className="text-muted-foreground block font-normal">
+                                {p.instrument.isin ??
+                                  p.instrument.symbol ??
+                                  t("noIsin")}
+                              </span>
+                            </StockName>
+                          ) : (
+                            <>
+                              {p.instrument.name}
+                              <span className="text-muted-foreground block font-normal">
+                                {[
+                                  p.instrument.isin ??
+                                    p.instrument.symbol ??
+                                    t("noIsin"),
+                                  p.instrument.sri === null
+                                    ? t("noSri")
+                                    : t("sri", { value: p.instrument.sri }),
+                                ].join(" · ")}
+                              </span>
+                            </>
+                          )}
                         </TableHead>
                         <TableCell>
                           <span className="inline-flex items-center gap-2">
