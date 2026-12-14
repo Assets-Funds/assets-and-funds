@@ -87,7 +87,7 @@ export function PriceHistoryChart({
   }, [locale, range]);
 
   return (
-    <div className="w-full max-w-xl">
+    <div className="w-full max-w-3xl">
       <div
         role="group"
         aria-label={labels.rangeGroup}
