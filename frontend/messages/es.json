@@ -66,6 +66,10 @@
     },
     "weight": {
       "inKind": "de {kind}"
+    },
+    "cashKind": {
+      "interest": "Cuentas remuneradas",
+      "balance": "Saldo sin remunerar"
     }
   },
   "psd2": {

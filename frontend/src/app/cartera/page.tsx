@@ -44,6 +44,7 @@ import {
   type CarteraQuery,
 } from "./query";
 import { KindIcon } from "@/components/finance/kind-icon";
+import { PiggyBank, Wallet } from "lucide-react";
 import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
@@ -127,6 +128,12 @@ function SortHead({
 }
 
 /** Product types in the order the positions table groups them. */
+/** Cash accounts split by whether they pay interest; "saldo" is a plain 0 % balance. */
+const CASH_GROUPS = [
+  { key: "interest", interest: true, Icon: PiggyBank },
+  { key: "balance", interest: false, Icon: Wallet },
+] as const;
+
 const KIND_ORDER = ["stock", "etf", "fund", "other"] as const;
 
 export default async function CarteraPage({
@@ -592,71 +599,119 @@ export default async function CarteraPage({
                 />
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {accounts.items.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5}>{t("noCash")}</TableCell>
                 </TableRow>
               )}
-              {cashRows.map((a) => (
-                <TableRow key={a.id}>
-                  <TableHead
-                    scope="row"
-                    className="font-medium whitespace-normal"
-                  >
-                    {a.name}
-                    {a.iban_masked && (
-                      <span className="text-muted-foreground block font-mono font-normal">
-                        {a.iban_masked}
-                      </span>
-                    )}
-                  </TableHead>
-                  <TableCell>
-                    <ProviderMark
-                      providerId={a.provider_id}
-                      name={names.get(a.provider_id) ?? a.provider_id}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right whitespace-normal">
-                    <Amount value={a.balance} locale={locale} hidden={hidden} />
-                    {a.balance.currency !== a.balance_eur.currency && (
-                      <span className="text-muted-foreground block">
+              {CASH_GROUPS.map((group) => {
+                const rows = cashRows.filter(
+                  (a) =>
+                    Number(a.interest_rate.effective ?? 0) > 0 ===
+                    group.interest, // comparison only, not money maths
+                );
+                if (rows.length === 0) return null;
+                return (
+                  <Fragment key={group.key}>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead
+                        scope="colgroup"
+                        colSpan={3}
+                        className="h-14 px-3 font-serif text-lg"
+                      >
+                        <group.Icon
+                          aria-hidden
+                          strokeWidth={1.5}
+                          className="text-primary -mt-1 mr-3 inline size-5"
+                        />
+                        {t(`cashKind.${group.key}`)}
+                        <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
+                          {rows.length}
+                        </span>
+                      </TableHead>
+                      <TableCell
+                        colSpan={2}
+                        className="px-3 text-right font-medium"
+                      >
                         <Amount
-                          value={a.balance_eur}
+                          value={{
+                            amount: sumDecimals(
+                              rows.map((a) => a.balance_eur.amount),
+                            ),
+                            currency: "EUR",
+                          }}
                           locale={locale}
                           hidden={hidden}
                         />
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {a.interest_rate.effective !== null
-                      ? formatPercent(a.interest_rate.effective, locale)
-                      : t("rateNone")}
-                    {a.interest_rate.configured !== null &&
-                      a.interest_rate.configured !==
-                        a.interest_rate.effective && (
-                        <span className="text-muted-foreground block">
-                          {t("rateConfigured", {
-                            value: formatPercent(
-                              a.interest_rate.configured,
-                              locale,
-                            ),
-                          })}
-                        </span>
-                      )}
-                  </TableCell>
-                  <TableCell>
-                    <SourceCell
-                      source={a.source}
-                      asOf={a.as_of}
-                      connections={connections.items}
-                      locale={locale}
-                      t={t}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
+                      </TableCell>
+                    </TableRow>
+                    {rows.map((a) => (
+                      <TableRow key={a.id}>
+                        <TableHead
+                          scope="row"
+                          className="font-medium whitespace-normal"
+                        >
+                          {a.name}
+                          {a.iban_masked && (
+                            <span className="text-muted-foreground block font-mono font-normal">
+                              {a.iban_masked}
+                            </span>
+                          )}
+                        </TableHead>
+                        <TableCell>
+                          <ProviderMark
+                            providerId={a.provider_id}
+                            name={names.get(a.provider_id) ?? a.provider_id}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right whitespace-normal">
+                          <Amount
+                            value={a.balance}
+                            locale={locale}
+                            hidden={hidden}
+                          />
+                          {a.balance.currency !== a.balance_eur.currency && (
+                            <span className="text-muted-foreground block">
+                              <Amount
+                                value={a.balance_eur}
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {a.interest_rate.effective !== null
+                            ? formatPercent(a.interest_rate.effective, locale)
+                            : t("rateNone")}
+                          {a.interest_rate.configured !== null &&
+                            a.interest_rate.configured !==
+                              a.interest_rate.effective && (
+                              <span className="text-muted-foreground block">
+                                {t("rateConfigured", {
+                                  value: formatPercent(
+                                    a.interest_rate.configured,
+                                    locale,
+                                  ),
+                                })}
+                              </span>
+                            )}
+                        </TableCell>
+                        <TableCell>
+                          <SourceCell
+                            source={a.source}
+                            asOf={a.as_of}
+                            connections={connections.items}
+                            locale={locale}
+                            t={t}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </Fragment>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

@@ -66,6 +66,10 @@
     },
     "weight": {
       "inKind": "of {kind}"
+    },
+    "cashKind": {
+      "interest": "Interest-bearing accounts",
+      "balance": "Non-interest balance"
     }
   },
   "psd2": {
