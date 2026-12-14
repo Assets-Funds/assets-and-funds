@@ -666,9 +666,9 @@ export default async function CarteraPage({
                           hide: t("hideDetails"),
                         }}
                         detail={
-                          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-                            <div className="flex flex-col gap-1">
-                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                          <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+                            <div className="flex items-baseline gap-2">
+                              <dt className="text-muted-foreground">
                                 {t("cols.quantity")}
                               </dt>
                               <dd className="tabular-nums">
@@ -682,8 +682,8 @@ export default async function CarteraPage({
                                 </span>
                               </dd>
                             </div>
-                            <div className="flex flex-col gap-1">
-                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                            <div className="flex items-baseline gap-2">
+                              <dt className="text-muted-foreground">
                                 {t("cols.price")}
                               </dt>
                               <dd>
@@ -694,8 +694,8 @@ export default async function CarteraPage({
                                 />
                               </dd>
                             </div>
-                            <div className="flex flex-col gap-1">
-                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                            <div className="flex items-baseline gap-2">
+                              <dt className="text-muted-foreground">
                                 {t("cols.asOf")}
                               </dt>
                               <dd>

@@ -45,7 +45,7 @@ export function ExpandableRow({
       </TableRow>
       {open && (
         <TableRow className="bg-muted/30 hover:bg-muted/30">
-          <TableCell colSpan={columns} className="px-3 py-4">
+          <TableCell colSpan={columns} className="px-3 py-2">
             {detail}
           </TableCell>
         </TableRow>
