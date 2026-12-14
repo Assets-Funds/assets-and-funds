@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
 
@@ -83,43 +89,50 @@ export function AuthForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      {mode === "signUp" && (
-        <label className="flex flex-col gap-1 text-sm">
-          {labels.name}
-          <Input name="name" autoComplete="name" required />
-        </label>
-      )}
-      <label className="flex flex-col gap-1 text-sm">
-        {labels.email}
-        <Input name="email" type="email" autoComplete="email" required />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {labels.password}
-        <Input
-          name="password"
-          type="password"
-          autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-          minLength={mode === "signUp" ? 10 : undefined}
-          required
-        />
+    <form onSubmit={onSubmit}>
+      <FieldGroup>
         {mode === "signUp" && (
-          <span className="text-muted-foreground text-xs">
-            {labels.passwordHint}
-          </span>
+          <Field>
+            <FieldLabel htmlFor="name">{labels.name}</FieldLabel>
+            <Input id="name" name="name" autoComplete="name" required />
+          </Field>
         )}
-      </label>
-      {error && (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{labels.errors[error]}</AlertDescription>
-        </Alert>
-      )}
-      <Button type="submit" disabled={pending}>
-        {pending ? labels.working : labels.submit}
-      </Button>
-      <Link href={switchHref} className="text-center text-sm">
-        {labels.switchLabel}
-      </Link>
+        <Field>
+          <FieldLabel htmlFor="email">{labels.email}</FieldLabel>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="password">{labels.password}</FieldLabel>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={
+              mode === "signIn" ? "current-password" : "new-password"
+            }
+            minLength={mode === "signUp" ? 10 : undefined}
+            required
+          />
+          {mode === "signUp" && (
+            <FieldDescription>{labels.passwordHint}</FieldDescription>
+          )}
+        </Field>
+        {error && <FieldError>{labels.errors[error]}</FieldError>}
+        <Field>
+          <Button type="submit" disabled={pending}>
+            {pending ? labels.working : labels.submit}
+          </Button>
+        </Field>
+        <FieldDescription className="text-center">
+          <Link href={switchHref}>{labels.switchLabel}</Link>
+        </FieldDescription>
+      </FieldGroup>
     </form>
   );
 }

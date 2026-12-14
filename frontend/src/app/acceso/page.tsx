@@ -1,19 +1,12 @@
 import { getTranslations } from "next-intl/server";
+import { AuthCard } from "@/components/finance/auth-card";
 import { AuthForm } from "@/components/finance/auth-form";
 
 /** Public page: signIn with email and password. */
 export default async function SignInPage(): Promise<React.JSX.Element> {
   const t = await getTranslations("auth");
   return (
-    <main
-      id="main"
-      className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 p-6"
-    >
-      <header className="flex flex-col gap-1">
-        <p className="font-serif text-2xl tracking-tight">Assets &amp; Funds</p>
-        <h1 className="text-xl font-medium">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
-      </header>
+    <AuthCard title={t("title")} subtitle={t("subtitle")}>
       <AuthForm
         mode="signIn"
         switchHref="/registro"
@@ -33,6 +26,6 @@ export default async function SignInPage(): Promise<React.JSX.Element> {
           },
         }}
       />
-    </main>
+    </AuthCard>
   );
 }
