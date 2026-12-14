@@ -94,8 +94,8 @@ export function ProviderLead({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="flex items-start gap-3">
-      <span className="flex min-h-6 w-12 shrink-0 items-center">
+    <div className="flex items-start gap-2 sm:gap-3">
+      <span className="flex min-h-6 w-10 shrink-0 items-center sm:w-12">
         <ProviderMark providerId={providerId} name={name} />
       </span>
       <span className="min-w-0">{children}</span>

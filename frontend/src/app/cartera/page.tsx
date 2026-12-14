@@ -598,16 +598,16 @@ export default async function CarteraPage({
             )}
           </dl>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table className="min-w-[48rem] table-fixed">
+        <CardContent className="overflow-x-auto px-2 sm:px-(--card-spacing)">
+          <Table className="table-fixed sm:min-w-[48rem]">
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
             <colgroup>
-              <col className="w-[40%]" />
-              <col className="w-[20%]" />
-              <col className="w-[20%]" />
-              <col className="w-[20%]" />
+              <col className="w-[62%] sm:w-[40%]" />
+              <col className="w-[30%] sm:w-[20%]" />
+              <col className="hidden sm:table-column sm:w-[20%]" />
+              <col className="w-[8%] sm:w-[20%]" />
             </colgroup>
-            <TableHeader className="[&_th]:px-3">
+            <TableHeader className="[&_th]:px-1.5 sm:[&_th]:px-3">
               <TableRow>
                 <SortHead
                   field="name"
@@ -644,7 +644,7 @@ export default async function CarteraPage({
                   label={t("cols.gain")}
                   query={query}
                   t={t}
-                  className="text-right"
+                  className="hidden text-right sm:table-cell"
                   filter={
                     <ColumnFilter
                       label={t("filters.byResult")}
@@ -655,11 +655,13 @@ export default async function CarteraPage({
                   }
                 />
                 <TableHead scope="col" className="text-right">
-                  {t("cols.details")}
+                  <span className="sr-only sm:not-sr-only">
+                    {t("cols.details")}
+                  </span>
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
+            <TableBody className="[&_td]:px-1.5 [&_td]:py-3 sm:[&_td]:px-3 sm:[&_td]:py-4 [&_th]:px-1.5 sm:[&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4}>{t("empty")}</TableCell>
@@ -676,11 +678,11 @@ export default async function CarteraPage({
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead
                         scope="colgroup"
-                        className="h-14 px-3 font-serif text-lg"
+                        className="h-14 px-1.5 font-serif text-sm whitespace-normal sm:px-3 sm:text-lg"
                       >
                         <KindIcon
                           kind={kind}
-                          className="text-primary -mt-1 mr-3 inline size-5"
+                          className="text-primary -mt-1 mr-3 hidden size-5 sm:inline"
                         />
                         {t(`kind.${kind}`)}
                         <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
@@ -691,14 +693,22 @@ export default async function CarteraPage({
                         const sub = gainOf(all);
                         return (
                           <>
-                            <TableCell className="px-3 text-right text-base font-semibold">
+                            <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                               <Amount
                                 value={{ amount: sub.value, currency: "EUR" }}
                                 locale={locale}
                                 hidden={hidden}
                               />
+                              <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
+                                <Delta
+                                  gain={sub.gain}
+                                  stacked
+                                  locale={locale}
+                                  hidden={hidden}
+                                />
+                              </span>
                             </TableCell>
-                            <TableCell className="px-3 text-right">
+                            <TableCell className="hidden px-1.5 text-right sm:table-cell sm:px-3">
                               <Delta
                                 gain={sub.gain}
                                 stacked
@@ -800,14 +810,22 @@ export default async function CarteraPage({
                               </ProviderLead>
                             </TableHead>
                             {/* the figure the row is about: larger and bolder than the rest */}
-                            <TableCell className="text-foreground text-right text-base font-semibold">
+                            <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
                               <Amount
                                 value={p.value_eur}
                                 locale={locale}
                                 hidden={hidden}
                               />
+                              <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
+                                <Delta
+                                  gain={p.unrealized_gain}
+                                  stacked
+                                  locale={locale}
+                                  hidden={hidden}
+                                />
+                              </span>
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="hidden text-right sm:table-cell">
                               <Delta
                                 gain={p.unrealized_gain}
                                 stacked
@@ -896,15 +914,15 @@ export default async function CarteraPage({
             ))}
           </dl>
           <div className="overflow-x-auto">
-            <Table className="min-w-[48rem] table-fixed">
+            <Table className="table-fixed sm:min-w-[48rem]">
               <TableCaption className="sr-only">{t("cash")}</TableCaption>
               <colgroup>
-                <col className="w-[40%]" />
-                <col className="w-[20%]" />
-                <col className="w-[20%]" />
-                <col className="w-[20%]" />
+                <col className="w-[42%] sm:w-[40%]" />
+                <col className="w-[27%] sm:w-[20%]" />
+                <col className="w-[22%] sm:w-[20%]" />
+                <col className="w-[9%] sm:w-[20%]" />
               </colgroup>
-              <TableHeader className="[&_th]:px-3">
+              <TableHeader className="[&_th]:px-1.5 sm:[&_th]:px-3">
                 <TableRow>
                   <SortHead
                     field="name"
@@ -931,11 +949,13 @@ export default async function CarteraPage({
                     className="text-right"
                   />
                   <TableHead scope="col" className="text-right">
-                    {t("cols.details")}
+                    <span className="sr-only sm:not-sr-only">
+                      {t("cols.details")}
+                    </span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
+              <TableBody className="[&_td]:px-1.5 [&_td]:py-3 sm:[&_td]:px-3 sm:[&_td]:py-4 [&_th]:px-1.5 sm:[&_th]:px-3">
                 {accounts.items.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4}>{t("noCash")}</TableCell>
@@ -954,19 +974,19 @@ export default async function CarteraPage({
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead
                           scope="colgroup"
-                          className="h-14 px-3 font-serif text-lg"
+                          className="h-14 px-1.5 font-serif text-sm whitespace-normal sm:px-3 sm:text-lg"
                         >
                           <group.Icon
                             aria-hidden
                             strokeWidth={1.5}
-                            className="text-primary -mt-1 mr-3 inline size-5"
+                            className="text-primary -mt-1 mr-3 hidden size-5 sm:inline"
                           />
                           {t(`cashKind.${group.key}`)}
                           <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
                             {all.length}
                           </span>
                         </TableHead>
-                        <TableCell className="px-3 text-right text-base font-semibold">
+                        <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                           <Amount
                             value={{
                               amount: sumDecimals(
@@ -1048,7 +1068,7 @@ export default async function CarteraPage({
                                   )}
                                 </ProviderLead>
                               </TableHead>
-                              <TableCell className="text-foreground text-right text-base font-semibold whitespace-normal">
+                              <TableCell className="text-foreground text-right text-sm font-semibold whitespace-normal sm:text-base">
                                 <Amount
                                   value={a.balance}
                                   locale={locale}
@@ -1065,7 +1085,7 @@ export default async function CarteraPage({
                                   </span>
                                 )}
                               </TableCell>
-                              <TableCell className="text-right tabular-nums">
+                              <TableCell className="text-right whitespace-normal tabular-nums">
                                 {a.interest_rate.effective !== null
                                   ? formatPercent(
                                       a.interest_rate.effective,

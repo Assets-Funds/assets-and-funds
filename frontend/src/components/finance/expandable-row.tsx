@@ -28,13 +28,13 @@ export function ExpandableRow({
     <>
       <TableRow className={open ? "border-b-0" : undefined}>
         {cells}
-        <TableCell className="text-right">
+        <TableCell className="px-0 text-right sm:px-3">
           <button
             type="button"
             aria-expanded={open}
             aria-label={open ? labels.hide : labels.show}
             onClick={() => setOpen(!open)}
-            className="hover:bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center transition-colors duration-150 outline-none focus-visible:ring-2"
+            className="hover:bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center transition-colors duration-150 outline-none focus-visible:ring-2 sm:size-8"
           >
             <ChevronDown
               aria-hidden
@@ -45,7 +45,7 @@ export function ExpandableRow({
       </TableRow>
       {open && (
         <TableRow className="bg-muted/30 hover:bg-muted/30">
-          <TableCell colSpan={columns} className="px-3 py-2">
+          <TableCell colSpan={columns} className="px-1.5 py-2 sm:px-3">
             {detail}
           </TableCell>
         </TableRow>
