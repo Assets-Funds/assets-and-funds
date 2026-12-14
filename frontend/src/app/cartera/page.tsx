@@ -775,7 +775,7 @@ export default async function CarteraPage({
                           hide: t("hideDetails"),
                         }}
                         detail={
-                          <div className="grid gap-4 lg:grid-cols-[minmax(0,40rem)_minmax(12rem,15rem)] lg:gap-10">
+                          <div className="grid gap-4 lg:grid-cols-[minmax(0,44rem)_minmax(14rem,18rem)] lg:items-center lg:justify-center lg:gap-12">
                             <dl className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-sm lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
                               <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                 <dt className="text-muted-foreground">
@@ -839,6 +839,8 @@ export default async function CarteraPage({
                                 name={p.instrument.name}
                                 locale={locale}
                                 labels={priceLabels}
+                                hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
                               />
                             )}
                           </div>

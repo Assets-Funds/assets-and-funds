@@ -6,6 +6,8 @@ import { motion, useInView, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { AxisTag } from "@/components/ui/chart-overlay";
 import { LiveFigure } from "@/components/ui/live-figure";
+import { Masked } from "@/components/finance/amount";
+import { maskMoney, type Locale } from "@/lib/format";
 
 /* SMA Chart, rebuilt through the ssych-component skill (2026-09-29).
    What changed against the version before it (in git history), and why:
@@ -104,6 +106,10 @@ export interface SmaChartProps {
   window: string;
   /** accessible description of the whole chart */
   label: string;
+  /** privacy mode: masks every price and the axis, keeps the curve and the percentage */
+  hidden?: boolean;
+  /** accessible text of a masked figure */
+  hiddenLabel?: string;
   className?: string;
 }
 
@@ -122,6 +128,8 @@ export function SmaChart({
   format,
   window,
   label,
+  hidden = false,
+  hiddenLabel = "",
   className,
 }: SmaChartProps) {
   const reduced = useReducedMotion();
@@ -168,6 +176,7 @@ export function SmaChart({
   const up = change >= 0;
   const hue = up ? GREEN : RED;
   const sign = up ? "+" : "−";
+  const mask = maskMoney(currency, locale as Locale);
   const axis = money(locale, currency, max - min < 5 ? 2 : 0);
 
   const onMove = (e: React.PointerEvent) => {
@@ -206,14 +215,22 @@ export function SmaChart({
       <div role="status">
         <LiveFigure intent={hover == null ? null : "scrub"}>
           <p className="text-foreground/90 m-0 text-[26px] leading-none font-semibold tracking-[-0.02em]">
-            {fmt.formatToParts(at(price, shown)).map((part, i) =>
-              part.type === "decimal" || part.type === "fraction" ? (
-                <span key={i} className="text-foreground/35">
-                  {part.value}
-                </span>
-              ) : (
-                part.value
-              ),
+            {hidden ? (
+              <Masked
+                filler={mask.filler}
+                symbol={mask.symbol}
+                label={hiddenLabel}
+              />
+            ) : (
+              fmt.formatToParts(at(price, shown)).map((part, i) =>
+                part.type === "decimal" || part.type === "fraction" ? (
+                  <span key={i} className="text-foreground/35">
+                    {part.value}
+                  </span>
+                ) : (
+                  part.value
+                ),
+              )
             )}
           </p>
           <p
@@ -221,8 +238,13 @@ export function SmaChart({
             style={{ color: hue }}
           >
             <span>
+              {hidden ? null : (
+                <>
+                  {sign}
+                  {fmt.format(Math.abs(change))} ·{" "}
+                </>
+              )}
               {sign}
-              {fmt.format(Math.abs(change))} · {sign}
               {Math.abs(pct).toFixed(1)}%
             </span>
             <span className="text-foreground/45 font-normal">
@@ -241,7 +263,11 @@ export function SmaChart({
           <button
             key={a.key}
             type="button"
-            aria-label={`${a.label} ${at(avg[a.key], shown).toFixed(2)}`}
+            aria-label={
+              hidden
+                ? a.label
+                : `${a.label} ${at(avg[a.key], shown).toFixed(2)}`
+            }
             onPointerEnter={() => setHot(a.key)}
             onFocus={() => setHot(a.key)}
             onBlur={() => setHot(null)}
@@ -256,9 +282,13 @@ export function SmaChart({
               style={{ background: a.hue }}
             />
             {a.label}
-            <span className="text-foreground/90 inline-block font-medium">
-              {at(avg[a.key], shown).toFixed(2)}
-            </span>
+            {hidden ? (
+              <Masked filler={mask.filler} label={hiddenLabel} />
+            ) : (
+              <span className="text-foreground/90 inline-block font-medium">
+                {at(avg[a.key], shown).toFixed(2)}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -309,18 +339,20 @@ export function SmaChart({
               animate={{ y1: y(v), y2: y(v) }}
               transition={morph}
             />
-            <motion.text
-              x={W - PAD.r + 8}
-              fontSize={9}
-              fill="var(--foreground)"
-              fillOpacity={0.45}
-              className="tabular-nums"
-              initial={false}
-              animate={{ attrY: y(v) + 3 }}
-              transition={morph}
-            >
-              {axis.format(v)}
-            </motion.text>
+            {!hidden && (
+              <motion.text
+                x={W - PAD.r + 8}
+                fontSize={9}
+                fill="var(--foreground)"
+                fillOpacity={0.45}
+                className="tabular-nums"
+                initial={false}
+                animate={{ attrY: y(v) + 3 }}
+                transition={morph}
+              >
+                {axis.format(v)}
+              </motion.text>
+            )}
           </g>
         ))}
 
@@ -397,9 +429,11 @@ export function SmaChart({
               r={2.6}
               fill="var(--foreground)"
             />
-            <AxisTag x={W - PAD.r + 2} y={tagY} width={PAD.r - 4}>
-              {fmt.format(at(price, hover))}
-            </AxisTag>
+            {!hidden && (
+              <AxisTag x={W - PAD.r + 2} y={tagY} width={PAD.r - 4}>
+                {fmt.format(at(price, hover))}
+              </AxisTag>
+            )}
           </g>
         )}
       </svg>
