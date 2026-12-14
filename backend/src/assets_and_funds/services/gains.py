@@ -59,14 +59,21 @@ def fifo(orders: Iterable[BrokerOrder]) -> list[Sale]:
         for o in group:
             quantity = o.quantity or Decimal(0)
             if o.side == "buy":
-                lots.append(_Lot(o.id, quantity, o.cash / quantity, o.kind == "fund-switch"))
+                lots.append(
+                    _Lot(o.id, quantity, _value(o, quantity) / quantity, o.kind == "fund-switch")
+                )
             elif o.kind != "fund-switch":
                 sales.append(_sell(o, quantity, lots))
     return sales
 
 
+def _value(order: BrokerOrder, quantity: Decimal) -> Decimal:
+    """Amount of an order: shares by price when known, since the provider amount is unreliable."""
+    return quantity * order.price if order.price else order.cash
+
+
 def _sell(order: BrokerOrder, quantity: Decimal, lots: list[_Lot]) -> Sale:
-    unit_proceeds = order.cash / quantity
+    unit_proceeds = _value(order, quantity) / quantity
     left, uses, incomplete = quantity, [], False
     while left > 0 and lots:
         lot = lots[0]

@@ -55,3 +55,10 @@ def test_the_same_day_counts_purchases_before_sales_and_open_orders_are_ignored(
     open_.status = "in-progress"
     [sale] = fifo([_o("s", 5, "sell", "1", "11"), _o("b", 5, "buy", "1", "10"), open_])
     assert (sale.gain, sale.incomplete) == (Decimal(1), False)
+
+
+def test_shares_by_price_win_over_the_provider_amount() -> None:
+    buy, sell = _o("b", 3, "buy", "2", "999"), _o("s", 9, "sell", "2", "999")
+    buy.price, sell.price = Decimal(100), Decimal(106)
+    [sale] = fifo([buy, sell])
+    assert sale.gain == Decimal(12)
