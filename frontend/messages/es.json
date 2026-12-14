@@ -20,7 +20,8 @@
       "balance": "Saldo",
       "rate": "Interés",
       "kind": "Tipo",
-      "retention": "Retenciones"
+      "retention": "Retenciones",
+      "details": "Detalles"
     },
     "noIsin": "Sin ISIN",
     "noSri": "Sin SRI",
@@ -95,7 +96,9 @@
     "mixFilter": "Ver solo este tipo",
     "mixClear": "Quitar selección",
     "mixCount": "{count, plural, one {# posición} other {# posiciones}}",
-    "mixMore": "y {count} más"
+    "mixMore": "y {count} más",
+    "showDetails": "Ver detalles",
+    "hideDetails": "Ocultar detalles"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",

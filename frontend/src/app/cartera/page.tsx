@@ -26,12 +26,14 @@ import type {
 } from "@/lib/api/generated";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
+import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
 import {
   ColumnFilter,
   type FilterOption,
 } from "@/components/finance/column-filter";
+import { ExpandableRow } from "@/components/finance/expandable-row";
 import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
@@ -40,7 +42,12 @@ import { parseCashRates, withKnownRates } from "@/lib/rates";
 import { ratio, sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
-import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
+import {
+  formatDateTime,
+  formatPercent,
+  formatQuantity,
+  type Locale,
+} from "@/lib/format";
 
 import {
   BACKEND_POSITION_FIELDS,
@@ -219,9 +226,7 @@ export default async function CarteraPage({
     query.activo ||
     query.resultado,
   );
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
   const providerName = (id: string): string => names.get(id) ?? id;
   const instrumentOptions: FilterOption[] = [
     {
@@ -546,12 +551,9 @@ export default async function CarteraPage({
                     />
                   }
                 />
-                <SortHead
-                  field="as_of"
-                  label={t("cols.asOf")}
-                  query={query}
-                  t={t}
-                />
+                <TableHead scope="col" className="text-right">
+                  {t("cols.details")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
@@ -600,91 +602,135 @@ export default async function CarteraPage({
                       </TableCell>
                     </TableRow>
                     {rows.map((p) => (
-                      <TableRow
-                        key={`${p.account_id}-${p.instrument.isin ?? p.instrument.symbol}`}
-                      >
-                        <TableHead
-                          scope="row"
-                          className="max-w-xs font-medium whitespace-normal"
-                        >
-                          {p.instrument.kind === "stock" ? (
-                            <StockName
-                              instrument={p.instrument}
-                              linkLabel={t("yahooLink")}
+                      <ExpandableRow
+                        key={positionKey(p)}
+                        columns={6}
+                        labels={{
+                          show: t("showDetails"),
+                          hide: t("hideDetails"),
+                        }}
+                        detail={
+                          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+                            <div className="flex flex-col gap-1">
+                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                                {t("cols.quantity")}
+                              </dt>
+                              <dd className="tabular-nums">
+                                <span
+                                  key={hidden ? "masked" : "shown"}
+                                  className="privacy-fade"
+                                >
+                                  {hidden
+                                    ? "••••"
+                                    : formatQuantity(p.quantity, locale)}
+                                </span>
+                              </dd>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                                {t("cols.price")}
+                              </dt>
+                              <dd>
+                                <Amount
+                                  value={p.price}
+                                  locale={locale}
+                                  hidden={hidden}
+                                />
+                              </dd>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                                {t("cols.asOf")}
+                              </dt>
+                              <dd>
+                                <SourceCell
+                                  source={p.source}
+                                  asOf={p.as_of}
+                                  connections={connections.items}
+                                  locale={locale}
+                                  t={t}
+                                />
+                              </dd>
+                            </div>
+                          </dl>
+                        }
+                        cells={
+                          <>
+                            <TableHead
+                              scope="row"
+                              className="max-w-xs font-medium whitespace-normal"
                             >
-                              <span className="text-muted-foreground block font-normal">
-                                {p.instrument.isin ??
-                                  p.instrument.symbol ??
-                                  t("noIsin")}
-                              </span>
-                            </StockName>
-                          ) : (
-                            <>
-                              {p.instrument.name}
-                              <span className="text-muted-foreground block font-normal">
-                                {[
-                                  p.instrument.isin ??
-                                    p.instrument.symbol ??
-                                    t("noIsin"),
-                                  p.instrument.sri === null
-                                    ? null
-                                    : t("sri", { value: p.instrument.sri }),
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                                {p.instrument.sri === null && (
-                                  <HoverTip
-                                    tip={t("noSri")}
-                                    className="ml-1.5 align-middle"
-                                  >
-                                    <TriangleAlert
-                                      aria-hidden
-                                      className="text-muted-foreground group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
-                                    />
-                                  </HoverTip>
-                                )}
-                              </span>
-                            </>
-                          )}
-                        </TableHead>
-                        <TableCell>
-                          <ProviderMark
-                            providerId={p.provider_id}
-                            name={names.get(p.provider_id) ?? p.provider_id}
-                          />
-                        </TableCell>
-                        {/* the figure the row is about: larger and bolder than the rest */}
-                        <TableCell className="text-foreground text-right text-base font-semibold">
-                          <Amount
-                            value={p.value_eur}
-                            locale={locale}
-                            hidden={hidden}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right whitespace-normal tabular-nums">
-                          {(() => {
-                            const w = weights.get(positionKey(p));
-                            return w ? formatPercent(w, locale) : null;
-                          })()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Delta
-                            gain={p.unrealized_gain}
-                            stacked
-                            locale={locale}
-                            hidden={hidden}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <SourceCell
-                            source={p.source}
-                            asOf={p.as_of}
-                            connections={connections.items}
-                            locale={locale}
-                            t={t}
-                          />
-                        </TableCell>
-                      </TableRow>
+                              {p.instrument.kind === "stock" ? (
+                                <StockName
+                                  instrument={p.instrument}
+                                  linkLabel={t("yahooLink")}
+                                >
+                                  <span className="text-muted-foreground block font-normal">
+                                    {p.instrument.isin ??
+                                      p.instrument.symbol ??
+                                      t("noIsin")}
+                                  </span>
+                                </StockName>
+                              ) : (
+                                <>
+                                  {p.instrument.name}
+                                  <span className="text-muted-foreground block font-normal">
+                                    {[
+                                      p.instrument.isin ??
+                                        p.instrument.symbol ??
+                                        t("noIsin"),
+                                      p.instrument.sri === null
+                                        ? null
+                                        : t("sri", { value: p.instrument.sri }),
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                    {p.instrument.sri === null && (
+                                      <HoverTip
+                                        tip={t("noSri")}
+                                        className="ml-1.5 align-middle"
+                                      >
+                                        <TriangleAlert
+                                          aria-hidden
+                                          className="text-muted-foreground group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
+                                        />
+                                      </HoverTip>
+                                    )}
+                                  </span>
+                                </>
+                              )}
+                            </TableHead>
+                            <TableCell>
+                              <ProviderMark
+                                providerId={p.provider_id}
+                                name={names.get(p.provider_id) ?? p.provider_id}
+                              />
+                            </TableCell>
+                            {/* the figure the row is about: larger and bolder than the rest */}
+                            <TableCell className="text-foreground text-right text-base font-semibold">
+                              <Amount
+                                value={p.value_eur}
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </TableCell>
+                            <TableCell className="text-right whitespace-normal tabular-nums">
+                              {(() => {
+                                const w = weights.get(positionKey(p));
+                                return w ? formatPercent(w, locale) : null;
+                              })()}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Delta
+                                gain={p.unrealized_gain}
+                                stacked
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </TableCell>
+                          </>
+                        }
+                      />
                     ))}
                   </Fragment>
                 );

@@ -20,7 +20,8 @@
       "balance": "Balance",
       "rate": "Interest",
       "kind": "Type",
-      "retention": "Retentions"
+      "retention": "Retentions",
+      "details": "Details"
     },
     "noIsin": "No ISIN",
     "noSri": "No SRI",
@@ -95,7 +96,9 @@
     "mixFilter": "Show only this type",
     "mixClear": "Clear selection",
     "mixCount": "{count, plural, one {# position} other {# positions}}",
-    "mixMore": "and {count} more"
+    "mixMore": "and {count} more",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

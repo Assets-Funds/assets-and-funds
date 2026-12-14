@@ -75,3 +75,27 @@ export function providerLogo(
       }
     : undefined;
 }
+
+/** Brand spellings the backend does not always send (it may return the id in lower case). */
+const BRAND_NAMES: Readonly<Record<string, string>> = {
+  myinvestor: "MyInvestor",
+  bbva: "BBVA",
+  santander: "Santander",
+  trading212: "Trading 212",
+  "trading-212": "Trading 212",
+};
+
+/**
+ * Display name of every connection's provider, with the brand spelling where it is known.
+ *
+ * @param connections - Connections with their provider id and the name the backend gave.
+ * @returns `[providerId, name]` pairs, ready for `new Map`.
+ */
+export function providerNameEntries(
+  connections: readonly { provider_id: string; provider_name: string }[],
+): [string, string][] {
+  return connections.map((c) => [
+    c.provider_id,
+    BRAND_NAMES[c.provider_id] ?? c.provider_name,
+  ]);
+}

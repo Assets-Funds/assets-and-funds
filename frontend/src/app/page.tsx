@@ -13,6 +13,7 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, mixByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
+import { providerNameEntries } from "@/lib/providers";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
   ok: "bg-positive-soft text-positive",
@@ -57,9 +58,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const mix = positions.ok
     ? mixByKind(positions.data.items, summary.cash_total.amount)
     : [];
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const warned = new Map(summary.warnings.map((w) => [w.provider_id, w]));
   // worst status among a provider's connections

@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getApiClient } from "@/lib/api/client";
+import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import type {
   CashMovement,
@@ -496,9 +497,7 @@ export default async function OperacionesPage({
   }
   const [view, connections] = result.data;
   const { page } = view;
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
   const ctx: Ctx = { t, locale, hidden, names };
   const filtered = Boolean(
     query.entidad || query.desde || query.hasta || query.estado || query.q,

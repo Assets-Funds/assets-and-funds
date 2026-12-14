@@ -2,6 +2,7 @@ import { BellOff } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { getApiClient } from "@/lib/api/client";
+import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { formatDateTime, type Locale } from "@/lib/format";
 import {
@@ -44,9 +45,7 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
     );
   }
   const [list, connections] = result.data;
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
 
   const items: NotificationView[] = list.items.map((n) => {
     const provider =

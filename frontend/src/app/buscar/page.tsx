@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getApiClient } from "@/lib/api/client";
+import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { formatDate, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
@@ -126,9 +127,7 @@ export default async function BuscarPage({
   if (!result.ok) return shell(<ApiErrorState error={result.error} />);
   const [positions, accounts, orders, movements, documents, connections] =
     result.data;
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const enc = encodeURIComponent(q);
   const empty =

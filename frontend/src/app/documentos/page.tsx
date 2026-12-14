@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getApiClient } from "@/lib/api/client";
+import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { formatBytes, formatDateTime, type Locale } from "@/lib/format";
 import {
@@ -71,9 +72,7 @@ export default async function DocumentosPage({
     );
   }
   const [page, connections] = result.data;
-  const names = new Map(
-    connections.items.map((c) => [c.provider_id, c.provider_name]),
-  );
+  const names = new Map(providerNameEntries(connections.items));
   const filtered = Boolean(query.tipo || query.entidad);
   const pages = Math.max(1, Math.ceil(page.total / PAGE_SIZE));
   const asc = query.orden === "created_at";
