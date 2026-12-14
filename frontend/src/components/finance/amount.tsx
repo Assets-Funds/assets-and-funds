@@ -26,7 +26,7 @@ export function Masked({
       aria-label={label}
       className="privacy-fade whitespace-nowrap tabular-nums"
     >
-      <span aria-hidden className="select-none">
+      <span aria-hidden className="tracking-widest select-none">
         {filler}
       </span>
       {symbol !== undefined && <span aria-hidden>{` ${symbol}`}</span>}

@@ -130,11 +130,11 @@ export function formatBytes(bytes: number, locale: Locale): string {
 }
 
 /** Fixed run of squares shown in place of real amounts and quantities in privacy mode. */
-const FILLER = "▪▪▪▪▪▪";
+const FILLER = "▪▪▪▪▪";
 
 /**
  * Parts of a privacy-mode amount: a fixed run of squares (never derived from the real
- * figure) and the currency symbol, so the UI shows `▪▪▪▪▪▪ €` in any locale.
+ * figure) and the currency symbol, so the UI shows `▪▪▪▪▪ €` in any locale.
  *
  * @param currency - ISO 4217 code.
  * @param locale - Active locale.

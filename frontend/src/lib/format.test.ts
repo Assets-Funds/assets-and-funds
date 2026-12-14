@@ -53,15 +53,15 @@ describe("formatBytes", () => {
 describe("maskMoney", () => {
   it("gives squares and the currency symbol", () => {
     expect(maskMoney("EUR", "es-ES")).toEqual({
-      filler: "▪▪▪▪▪▪",
+      filler: "▪▪▪▪▪",
       symbol: "€",
     });
     expect(maskMoney("EUR", "en-GB")).toEqual({
-      filler: "▪▪▪▪▪▪",
+      filler: "▪▪▪▪▪",
       symbol: "€",
     });
   });
   it("masks quantities with the same made-up figure", () => {
-    expect(maskQuantity()).toBe("▪▪▪▪▪▪");
+    expect(maskQuantity()).toBe("▪▪▪▪▪");
   });
 });

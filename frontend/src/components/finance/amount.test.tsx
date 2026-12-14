@@ -28,15 +28,15 @@ describe("privacy mode", () => {
     );
     expect(html).not.toMatch(/1,234/);
     expect(html).toContain(
-      '<span aria-hidden="true" class="select-none">▪▪▪▪▪▪</span>',
+      '<span aria-hidden="true" class="tracking-widest select-none">▪▪▪▪▪</span>',
     );
     expect(html).toContain(" €");
     expect(html).toContain(`aria-label="${label}"`);
     expect(html).toContain("5.00%");
   });
   it("shows bare squares (quantities) without a currency", () => {
-    const html = renderToStaticMarkup(<Masked filler="▪▪▪▪▪▪" label={label} />);
-    expect(html).toContain("▪▪▪▪▪▪");
+    const html = renderToStaticMarkup(<Masked filler="▪▪▪▪▪" label={label} />);
+    expect(html).toContain("▪▪▪▪▪");
     expect(html).not.toContain("€");
   });
 });
