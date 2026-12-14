@@ -43,7 +43,7 @@ import {
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
-import { computeWeights, positionKey } from "./weights";
+import { computeKindWeights, positionKey } from "./weights";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -165,7 +165,7 @@ export default async function CarteraPage({
     );
   }
   const [fetched, tabCounts, everything, accounts, connections] = result.data;
-  const weights = computeWeights(everything.items);
+  const weights = computeKindWeights(everything.items);
   const kinds = ["stock", "etf", "fund", "other"] as const;
   // shortcut: the kind filter is applied to the fetched page (the backend has no such filter); upgrade when /positions gets `kind`
   const positions = query.tipo
@@ -199,7 +199,7 @@ export default async function CarteraPage({
     value: { kind: "number", get: (p) => p.value_eur.amount },
     weight: {
       kind: "number",
-      get: (p) => weights.get(positionKey(p))?.inClass ?? null,
+      get: (p) => weights.get(positionKey(p)) ?? null,
     },
     gain: { kind: "number", get: (p) => p.unrealized_gain.amount.amount },
     as_of: { kind: "date", get: (p) => p.as_of },
@@ -440,29 +440,13 @@ export default async function CarteraPage({
                       const w = weights.get(positionKey(p));
                       return w ? (
                         <>
-                          <span>
-                            {formatPercent(w.inClass, locale)}{" "}
-                            <span className="text-muted-foreground">
-                              {t("weight.inClass", {
-                                class: ta(
-                                  p.instrument.asset_class,
-                                ).toLocaleLowerCase(locale),
-                              })}
-                            </span>
-                          </span>
-                          <span className="block">
-                            {formatPercent(w.inKind, locale)}{" "}
-                            <span className="text-muted-foreground">
-                              {t("weight.inKind", {
-                                kind: t(
-                                  `kind.${p.instrument.kind}`,
-                                ).toLocaleLowerCase(locale),
-                              })}
-                            </span>
-                          </span>
-                          <span className="text-muted-foreground block">
-                            {formatPercent(w.portfolio, locale)}{" "}
-                            {t("weight.portfolio")}
+                          {formatPercent(w, locale)}{" "}
+                          <span className="text-muted-foreground">
+                            {t("weight.inKind", {
+                              kind: t(
+                                `kind.${p.instrument.kind}`,
+                              ).toLocaleLowerCase(locale),
+                            })}
                           </span>
                         </>
                       ) : null;

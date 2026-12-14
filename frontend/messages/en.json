@@ -65,9 +65,7 @@
       "other": "Other"
     },
     "weight": {
-      "inClass": "of {class}",
-      "inKind": "of {kind}",
-      "portfolio": "of portfolio"
+      "inKind": "of {kind}"
     }
   },
   "psd2": {

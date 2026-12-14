@@ -65,9 +65,7 @@
       "other": "Otros"
     },
     "weight": {
-      "inClass": "de {class}",
-      "inKind": "de {kind}",
-      "portfolio": "de la cartera"
+      "inKind": "de {kind}"
     }
   },
   "psd2": {
