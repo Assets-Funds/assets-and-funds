@@ -43,6 +43,7 @@ import {
   parseCarteraQuery,
   type CarteraQuery,
 } from "./query";
+import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
@@ -123,6 +124,9 @@ function SortHead({
     </TableHead>
   );
 }
+
+/** Product types in the order the positions table groups them. */
+const KIND_ORDER = ["stock", "etf", "fund", "other"] as const;
 
 export default async function CarteraPage({
   searchParams,
@@ -393,83 +397,123 @@ export default async function CarteraPage({
                   <TableCell colSpan={9}>{t("empty")}</TableCell>
                 </TableRow>
               )}
-              {positionRows.map((p) => (
-                <TableRow
-                  key={`${p.account_id}-${p.instrument.isin ?? p.instrument.symbol}`}
-                >
-                  <TableHead
-                    scope="row"
-                    className="max-w-xs font-medium whitespace-normal"
-                  >
-                    {p.instrument.name}
-                    <span className="text-muted-foreground block font-normal">
-                      {[
-                        p.instrument.isin ?? p.instrument.symbol ?? t("noIsin"),
-                        p.instrument.kind === "stock"
-                          ? null
-                          : p.instrument.sri === null
-                            ? t("noSri")
-                            : t("sri", { value: p.instrument.sri }),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </TableHead>
-                  <TableCell>{t(`kind.${p.instrument.kind}`)}</TableCell>
-                  <TableCell>
-                    <ProviderMark
-                      providerId={p.provider_id}
-                      name={names.get(p.provider_id) ?? p.provider_id}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {hidden ? "••••" : formatQuantity(p.quantity, locale)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Amount value={p.price} locale={locale} hidden={hidden} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Amount
-                      value={p.value_eur}
-                      locale={locale}
-                      hidden={hidden}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right whitespace-normal tabular-nums">
-                    {(() => {
-                      const w = weights.get(positionKey(p));
-                      return w ? (
-                        <>
-                          {formatPercent(w, locale)}{" "}
-                          <span className="text-muted-foreground">
-                            {t("weight.inKind", {
-                              kind: t(
-                                `kind.${p.instrument.kind}`,
-                              ).toLocaleLowerCase(locale),
-                            })}
+              {KIND_ORDER.map((kind) => {
+                const rows = positionRows.filter(
+                  (p) => p.instrument.kind === kind,
+                );
+                if (rows.length === 0) return null;
+                return (
+                  <Fragment key={kind}>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead
+                        scope="colgroup"
+                        colSpan={4}
+                        className="font-serif text-base"
+                      >
+                        {t(`kind.${kind}`)}
+                        <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
+                          {rows.length}
+                        </span>
+                      </TableHead>
+                      <TableCell colSpan={5} className="text-right font-medium">
+                        <Amount
+                          value={{
+                            amount: sumDecimals(
+                              rows.map((p) => p.value_eur.amount),
+                            ),
+                            currency: "EUR",
+                          }}
+                          locale={locale}
+                          hidden={hidden}
+                        />
+                      </TableCell>
+                    </TableRow>
+                    {rows.map((p) => (
+                      <TableRow
+                        key={`${p.account_id}-${p.instrument.isin ?? p.instrument.symbol}`}
+                      >
+                        <TableHead
+                          scope="row"
+                          className="max-w-xs font-medium whitespace-normal"
+                        >
+                          {p.instrument.name}
+                          <span className="text-muted-foreground block font-normal">
+                            {[
+                              p.instrument.isin ??
+                                p.instrument.symbol ??
+                                t("noIsin"),
+                              p.instrument.kind === "stock"
+                                ? null
+                                : p.instrument.sri === null
+                                  ? t("noSri")
+                                  : t("sri", { value: p.instrument.sri }),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
-                        </>
-                      ) : null;
-                    })()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Delta
-                      gain={p.unrealized_gain}
-                      locale={locale}
-                      hidden={hidden}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <SourceCell
-                      source={p.source}
-                      asOf={p.as_of}
-                      connections={connections.items}
-                      locale={locale}
-                      t={t}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
+                        </TableHead>
+                        <TableCell>{t(`kind.${p.instrument.kind}`)}</TableCell>
+                        <TableCell>
+                          <ProviderMark
+                            providerId={p.provider_id}
+                            name={names.get(p.provider_id) ?? p.provider_id}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {hidden ? "••••" : formatQuantity(p.quantity, locale)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Amount
+                            value={p.price}
+                            locale={locale}
+                            hidden={hidden}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Amount
+                            value={p.value_eur}
+                            locale={locale}
+                            hidden={hidden}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right whitespace-normal tabular-nums">
+                          {(() => {
+                            const w = weights.get(positionKey(p));
+                            return w ? (
+                              <>
+                                {formatPercent(w, locale)}{" "}
+                                <span className="text-muted-foreground">
+                                  {t("weight.inKind", {
+                                    kind: t(
+                                      `kind.${p.instrument.kind}`,
+                                    ).toLocaleLowerCase(locale),
+                                  })}
+                                </span>
+                              </>
+                            ) : null;
+                          })()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Delta
+                            gain={p.unrealized_gain}
+                            locale={locale}
+                            hidden={hidden}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <SourceCell
+                            source={p.source}
+                            asOf={p.as_of}
+                            connections={connections.items}
+                            locale={locale}
+                            t={t}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </Fragment>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
