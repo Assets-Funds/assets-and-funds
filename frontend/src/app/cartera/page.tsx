@@ -775,9 +775,9 @@ export default async function CarteraPage({
                           hide: t("hideDetails"),
                         }}
                         detail={
-                          <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
-                            <dl className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-sm lg:grid-cols-1">
-                              <div className="flex items-baseline justify-between gap-2">
+                          <div className="grid gap-4 lg:grid-cols-[minmax(0,40rem)_minmax(12rem,15rem)] lg:gap-10">
+                            <dl className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-sm lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
+                              <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                 <dt className="text-muted-foreground">
                                   {t("cols.weight")}
                                 </dt>
@@ -788,7 +788,7 @@ export default async function CarteraPage({
                                   })()}
                                 </dd>
                               </div>
-                              <div className="flex items-baseline justify-between gap-2">
+                              <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                 <dt className="text-muted-foreground">
                                   {t("cols.quantity")}
                                 </dt>
@@ -805,7 +805,7 @@ export default async function CarteraPage({
                                   )}
                                 </dd>
                               </div>
-                              <div className="flex items-baseline justify-between gap-2">
+                              <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                 <dt className="text-muted-foreground">
                                   {t("cols.price")}
                                 </dt>
@@ -818,7 +818,7 @@ export default async function CarteraPage({
                                   />
                                 </dd>
                               </div>
-                              <div className="flex items-baseline justify-between gap-2">
+                              <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                 <dt className="text-muted-foreground">
                                   {t("cols.asOf")}
                                 </dt>
