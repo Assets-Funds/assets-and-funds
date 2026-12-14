@@ -1,9 +1,11 @@
+import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
+import { ProviderLead } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
@@ -225,6 +227,13 @@ const ORDER_TONE: Record<Order["status"], string> = {
   cancelled: "bg-muted text-muted-foreground",
 };
 
+const SIDE_TONE: Record<Order["side"], string> = {
+  buy: "text-positive",
+  "transfer-in": "text-positive",
+  sell: "text-negative",
+  "transfer-out": "text-negative",
+};
+
 function OrdersTable({
   items,
   ctx,
@@ -240,7 +249,6 @@ function OrdersTable({
         <TableRow>
           <TableHead scope="col">{t("cols.date")}</TableHead>
           <TableHead scope="col">{t("cols.instrument")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <TableHead scope="col">{t("cols.type")}</TableHead>
           <TableHead scope="col">{t("cols.status")}</TableHead>
           <TableHead scope="col" className="text-right">
@@ -259,39 +267,65 @@ function OrdersTable({
       </TableHeader>
       <TableBody>
         {items.map((o) => (
-          <TableRow key={o.id}>
+          <TableRow
+            key={o.id}
+            className={o.status === "cancelled" ? "opacity-60" : undefined}
+          >
             <TableCell className="whitespace-nowrap">
               {o.executed_at
                 ? formatDate(o.executed_at.slice(0, 10), locale)
                 : NO_VALUE}
             </TableCell>
             <TableCell className="max-w-xs whitespace-normal">
-              {o.instrument.name}
-              <span className="text-muted-foreground block text-xs">
-                {o.instrument.isin ? (
-                  <CopyIsin
-                    value={o.instrument.isin}
-                    labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
-                  />
-                ) : (
-                  (o.instrument.symbol ?? t("noIsin"))
-                )}
-              </span>
+              <ProviderLead
+                providerId={o.provider_id}
+                name={names.get(o.provider_id) ?? o.provider_id}
+              >
+                <span className="font-medium">{o.instrument.name}</span>
+                <span className="text-muted-foreground block text-xs">
+                  {o.instrument.isin ? (
+                    <CopyIsin
+                      value={o.instrument.isin}
+                      labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+                    />
+                  ) : (
+                    (o.instrument.symbol ?? t("noIsin"))
+                  )}
+                </span>
+              </ProviderLead>
             </TableCell>
-            <TableCell>{names.get(o.provider_id) ?? o.provider_id}</TableCell>
             <TableCell>
-              {t(`side.${o.side}`)}
+              {/* icon + word + colour: the side never relies on colour alone */}
+              <span
+                className={`inline-flex items-center gap-1 font-semibold ${SIDE_TONE[o.side]}`}
+              >
+                {o.side === "buy" || o.side === "transfer-in" ? (
+                  <ArrowDownLeft aria-hidden className="size-4" />
+                ) : (
+                  <ArrowUpRight aria-hidden className="size-4" />
+                )}
+                {t(`side.${o.side}`)}
+              </span>
               <span className="text-muted-foreground block text-xs">
                 {t(`orderKind.${o.kind}`)}
               </span>
             </TableCell>
             <TableCell>
-              <Badge className={ORDER_TONE[o.status]}>
-                {t(`orderStatus.${o.status}`)}
-              </Badge>
+              {/* done is the normal case: only what needs attention gets a badge */}
+              {o.status === "completed" ? (
+                <span className="text-muted-foreground text-xs">
+                  {t(`orderStatus.${o.status}`)}
+                </span>
+              ) : (
+                <Badge className={ORDER_TONE[o.status]}>
+                  {t(`orderStatus.${o.status}`)}
+                </Badge>
+              )}
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              {hidden ? (
+              {o.status !== "completed" ? (
+                NO_VALUE
+              ) : hidden ? (
                 <Masked filler={maskQuantity()} label={hiddenLabel} />
               ) : (
                 <span className="privacy-fade">
@@ -319,7 +353,10 @@ function OrdersTable({
                 hiddenLabel={hiddenLabel}
               />
             </TableCell>
-            <TableCell className="text-right">
+            {/* the figure the row is about: larger and bolder than the rest */}
+            <TableCell
+              className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+            >
               <Amount
                 value={o.net}
                 locale={locale}
@@ -447,6 +484,18 @@ function GainsTable({
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function Note({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <p
+      role="note"
+      className="bg-warning-soft text-warning flex items-start gap-2 p-2 text-sm"
+    >
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -644,6 +693,7 @@ export default async function OperacionesPage({
               name="q"
               defaultValue={query.q ?? ""}
               maxLength={100}
+              placeholder={t(`filters.placeholder.${query.vista}`)}
               className="w-64"
             />
           </label>
@@ -673,21 +723,9 @@ export default async function OperacionesPage({
           <p className="text-muted-foreground text-sm">
             {t("count", { count: page.total })}
           </p>
-          {hasPending && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("pendingNote")}
-            </p>
-          )}
-          {hasInProgress && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("inProgressNote")}
-            </p>
-          )}
-          {hasIncomplete && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("incompleteNote")}
-            </p>
-          )}
+          {hasPending && <Note>{t("pendingNote")}</Note>}
+          {hasInProgress && <Note>{t("inProgressNote")}</Note>}
+          {hasIncomplete && <Note>{t("incompleteNote")}</Note>}
           {view.vista === "retenciones" && view.page.items.length > 0 && (
             <YearTotals
               t={t}

@@ -357,6 +357,10 @@
         "ordenes": "Buscar por instrumento o ISIN",
         "movimientos": "Buscar por concepto"
       },
+      "placeholder": {
+        "ordenes": "p. ej. MSCI o IE00BYX5MD61",
+        "movimientos": "p. ej. nómina"
+      },
       "submit": "Filtrar",
       "clear": "Quitar filtros"
     },
