@@ -33,7 +33,9 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
           {t("eyebrow")}
         </p>
         <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-xl text-lg">{t("intro")}</p>
+        <p className="text-muted-foreground max-w-3xl text-base text-balance">
+          {t("intro")}
+        </p>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2">
         {CHANNELS.map(({ key, href, handle, Icon }) => (

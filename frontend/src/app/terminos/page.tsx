@@ -24,7 +24,9 @@ export default async function TermsPage(): Promise<React.JSX.Element> {
           {t("eyebrow")}
         </p>
         <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-2xl text-lg">{t("intro")}</p>
+        <p className="text-muted-foreground max-w-3xl text-base text-balance">
+          {t("intro")}
+        </p>
         <p className="text-muted-foreground text-sm">{t("updated")}</p>
       </header>
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
