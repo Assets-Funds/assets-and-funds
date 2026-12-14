@@ -522,6 +522,24 @@
       "sample": "Datos inventados, solo ilustrativos.",
       "summary": "Gráfico de ejemplo: una cartera ficticia pasa de {start} a {end}, variación {change}.",
       "summaryHidden": ""
+    },
+    "tagline": "Gestión eficaz de patrimonio. Todo desde un solo sitio.",
+    "features": {
+      "group": "Funciones principales",
+      "pause": "Pausar el carrusel",
+      "play": "Reanudar el carrusel",
+      "overview": {
+        "title": "Todo tu patrimonio, consolidado",
+        "body": "Cuentas, fondos y brókers de distintos proveedores en una sola vista, con su valor total y su evolución."
+      },
+      "portfolio": {
+        "title": "Cartera y operaciones",
+        "body": "Cada posición y cada movimiento, con filtros para encontrar lo que buscas en segundos."
+      },
+      "privacy": {
+        "title": "Privacidad cuando la necesitas",
+        "body": "El modo incógnito oculta los importes con un clic, para consultar en público sin enseñar tus cifras."
+      }
     }
   },
   "profile": {

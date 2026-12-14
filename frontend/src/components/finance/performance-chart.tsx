@@ -62,7 +62,7 @@ function subscribeReduced(onChange: () => void): () => void {
 }
 
 /** True when the visitor asked the system for less motion. */
-function useReducedMotion(): boolean {
+export function useReducedMotion(): boolean {
   return useSyncExternalStore(
     subscribeReduced,
     () => window.matchMedia(REDUCED).matches,

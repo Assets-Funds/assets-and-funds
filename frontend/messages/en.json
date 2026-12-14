@@ -522,6 +522,24 @@
       "sample": "Made-up data, for illustration only.",
       "summary": "Sample chart: a fictitious portfolio goes from {start} to {end}, change {change}.",
       "summaryHidden": ""
+    },
+    "tagline": "Effective wealth management. Everything in one place.",
+    "features": {
+      "group": "Main features",
+      "pause": "Pause the carousel",
+      "play": "Resume the carousel",
+      "overview": {
+        "title": "All your wealth, consolidated",
+        "body": "Accounts, funds and brokers from different providers in one view, with their total value and performance."
+      },
+      "portfolio": {
+        "title": "Portfolio and transactions",
+        "body": "Every position and every movement, with filters to find what you need in seconds."
+      },
+      "privacy": {
+        "title": "Privacy when you need it",
+        "body": "Incognito mode hides amounts with one click, so you can check in public without showing your figures."
+      }
     }
   },
   "profile": {
