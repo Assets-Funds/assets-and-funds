@@ -14,15 +14,14 @@ CONSENT_CRITICAL_DAYS = 3
 def derive(connections: Sequence[Connection], now: datetime) -> list[Notification]:
     """Return the alerts of the enabled connections, newest first.
 
-    ``created_at`` is when the state began where we know it (the consent window, the last good
-    read). shortcut: a failure has no stored start, so it uses the last good read; add a
-    ``status_since`` column if the exact time matters.
+    ``created_at`` is when the state began where we know it: ``status_since``, the consent
+    window or the last good read (connections that predate ``status_since`` have none).
     """
     found: list[Notification] = []
     for c in connections:
         if not c.enabled:
             continue
-        since = c.last_success_at or c.created_at
+        since = c.status_since or c.last_success_at or c.created_at
         code: str | None = None
         if c.status == "needs-reauth":
             code = "needs-reauth"

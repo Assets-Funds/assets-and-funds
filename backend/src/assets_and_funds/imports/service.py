@@ -73,5 +73,6 @@ async def import_file(
         await repo.save_cash(connection_id, parsed.cash)
     if parsed.positions:
         await repo.save_positions(connection_id, connection.channel, parsed.positions, record.id)
-    connection.status, connection.reason, connection.last_success_at = "ok", None, now
+    connection.set_state("ok", None, now)
+    connection.last_success_at = now
     return ImportResult("imported", fmt.format_id, len(parsed.positions), len(parsed.cash))

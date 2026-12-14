@@ -459,6 +459,7 @@ async def connections(
                 channel=cast(Channel, c.channel),
                 status=c.status,
                 reason=c.reason,
+                status_since=c.status_since,
                 last_success_at=c.last_success_at,
                 consent_expires_at=c.consent_expires_at,
                 file_formats=(

@@ -16,6 +16,7 @@ class Connection(BaseModel):
     channel: Channel
     status: Literal["ok", "needs-reauth", "degraded", "error"]
     reason: str | None
+    status_since: AwareDatetime | None
     last_success_at: AwareDatetime | None
     consent_expires_at: AwareDatetime | None
     file_formats: list[str]

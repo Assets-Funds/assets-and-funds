@@ -88,14 +88,15 @@ async def sync_connection(
             status, reason = _FAILURES[type(exc)]
             # Our own messages carry the path and status code, never credentials or payloads.
             get_logger().warning(f"Read failed ({type(exc).__name__}): {exc}")
-            connection.status, connection.reason = status, reason
+            connection.set_state(status, reason, now)
             run.status, run.error_code, run.finished_at = "failed", reason, now
             return "failed"
         repo = PortfolioRepository(session)
         await repo.save_cash(connection_id, _available(cash, movements))
         await repo.save_movements(connection_id, movements)
         await repo.save_positions(connection_id, connection.channel, positions)
-        connection.status, connection.reason, connection.last_success_at = "ok", None, now
+        connection.set_state("ok", None, now)
+        connection.last_success_at = now
         run.status, run.finished_at = "ok", now
         if isinstance(adapter, OrderSource):
             await _save_orders(repo, adapter, credentials, connection_id)
