@@ -35,6 +35,7 @@ export const zConnection = z.object({
         'error'
     ]),
     reason: z.string().nullable(),
+    status_since: z.iso.datetime().nullable(),
     last_success_at: z.iso.datetime().nullable(),
     consent_expires_at: z.iso.datetime().nullable(),
     file_formats: z.array(z.string())

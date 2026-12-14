@@ -176,6 +176,8 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Commits:** `feat(orders): load provider orders` · `feat(reconciliation): link orders and cash movements` · `feat(withholdings): extract withheld taxes` · `feat(gains): compute fifo realized gains`
 - **Terminado cuando:** el FIFO propio reproduce las plusvalías de MyInvestor en un caso real anonimizado, o la diferencia queda explicada, y un historial incompleto se marca `incomplete`. La regla de los dos meses solo se avisa, no se aplica (fase 2, §6.2).
 
+- **Estado (14 dic 2026):** el tipo de movimiento se deduce del concepto (`services/classifier.py`, palabras clave en español sin verificar contra un banco real; lo que el adaptador ya marca no se toca) y la conexión guarda `status_since`, desde cuándo tiene su estado. `change_ytd` ya existía como variación del patrimonio con aportaciones, no rentabilidad ponderada por tiempo. Las órdenes de MyInvestor se guardan y se sirven en `/orders`.
+
 ### H9 — Radiografía A&F, nivel 1 (M)
 - **Hace:** composición de fondos y acciones, taxonomía única, corrección manual y `/xray` con reparto por activo, región, sector, divisa, entidad, costes y concentración. El nivel 2 (valores compartidos y solapamiento) queda para la v2.
 - **Commits:** `feat(reference): load instrument breakdowns` · `feat(xray): compute weighted exposures with coverage`
