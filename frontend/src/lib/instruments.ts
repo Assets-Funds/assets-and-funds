@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import type { Instrument } from "@/lib/api/generated";
 
 /**
@@ -47,22 +45,4 @@ export function providerInstrumentUrl(
     default:
       return undefined;
   }
-}
-
-/**
- * Local logo of a company, if `public/companies/<ISIN>.svg` exists. Logos are served from our own
- * files on purpose: asking a third-party logo service would tell it what the user holds.
- *
- * @param isin - ISIN of the instrument, from the API.
- * @param dir - Folder to look in (overridable for tests).
- */
-export function companyLogo(
-  isin: string | null,
-  dir: string = join(process.cwd(), "public", "companies"),
-): string | undefined {
-  // the ISIN comes from the API: keep it from walking out of the folder
-  if (!isin || !/^[A-Z0-9]{12}$/.test(isin)) return undefined;
-  return existsSync(join(dir, `${isin}.svg`))
-    ? `/companies/${isin}.svg`
-    : undefined;
 }

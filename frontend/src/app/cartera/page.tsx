@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
-import { ProviderMark } from "@/components/finance/provider-mark";
+import { ProviderLead } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,6 @@ import {
   type CarteraQuery,
 } from "./query";
 import { InstrumentLink } from "@/components/finance/instrument-link";
-import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
 import { PiggyBank, Wallet } from "lucide-react";
 import { Fragment } from "react";
@@ -603,12 +602,11 @@ export default async function CarteraPage({
           <Table className="min-w-[48rem] table-fixed">
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
             <colgroup>
-              <col className="w-[30%]" />
-              <col className="w-[14%]" />
-              <col className="w-[14%]" />
-              <col className="w-[14%]" />
-              <col className="w-[14%]" />
-              <col className="w-[14%]" />
+              <col className="w-[36%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
             </colgroup>
             <TableHeader className="[&_th]:px-3">
               <TableRow>
@@ -619,12 +617,20 @@ export default async function CarteraPage({
                   t={t}
                   text
                   filter={
-                    <ColumnFilter
-                      label={t("filters.byInstrument")}
-                      options={instrumentOptions}
-                      selected={query.activo ?? ""}
-                      active={Boolean(query.activo)}
-                    />
+                    <>
+                      <ColumnFilter
+                        label={t("filters.byInstrument")}
+                        options={instrumentOptions}
+                        selected={query.activo ?? ""}
+                        active={Boolean(query.activo)}
+                      />
+                      <ColumnFilter
+                        label={t("filters.byProvider")}
+                        options={providerOptions}
+                        selected={query.entidad ?? ""}
+                        active={Boolean(query.entidad)}
+                      />
+                    </>
                   }
                 />
                 <SortHead
@@ -656,21 +662,6 @@ export default async function CarteraPage({
                   t={t}
                   className="text-right"
                 />
-                <SortHead
-                  field="provider"
-                  label={t("cols.provider")}
-                  query={query}
-                  t={t}
-                  text
-                  filter={
-                    <ColumnFilter
-                      label={t("filters.byProvider")}
-                      options={providerOptions}
-                      selected={query.entidad ?? ""}
-                      active={Boolean(query.entidad)}
-                    />
-                  }
-                />
                 <TableHead scope="col" className="text-right">
                   {t("cols.details")}
                 </TableHead>
@@ -679,7 +670,7 @@ export default async function CarteraPage({
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6}>{t("empty")}</TableCell>
+                  <TableCell colSpan={5}>{t("empty")}</TableCell>
                 </TableRow>
               )}
               {KIND_ORDER.map((kind) => {
@@ -725,7 +716,6 @@ export default async function CarteraPage({
                             </TableCell>
                             <TableCell />
                             <TableCell />
-                            <TableCell />
                           </>
                         );
                       })()}
@@ -733,7 +723,7 @@ export default async function CarteraPage({
                     {rows.map((p) => (
                       <ExpandableRow
                         key={positionKey(p)}
-                        columns={6}
+                        columns={5}
                         labels={{
                           show: t("showDetails"),
                           hide: t("hideDetails"),
@@ -789,36 +779,23 @@ export default async function CarteraPage({
                               scope="row"
                               className="max-w-xs font-medium whitespace-normal"
                             >
-                              {p.instrument.kind === "stock" ? (
-                                <StockName
-                                  instrument={p.instrument}
-                                  link={
-                                    <PositionLink
-                                      position={p}
-                                      provider={providerName(p.provider_id)}
-                                      t={t}
-                                    />
-                                  }
-                                >
-                                  <span className="text-muted-foreground block font-normal">
-                                    <IsinText instrument={p.instrument} t={t} />
-                                  </span>
-                                </StockName>
-                              ) : (
-                                <>
-                                  {p.instrument.sri === null ? (
-                                    <HoverTip
-                                      delayed
-                                      tip={t("noSri")}
-                                      className="block"
-                                    >
-                                      {positionTitle(p)}
-                                    </HoverTip>
-                                  ) : (
-                                    positionTitle(p)
-                                  )}
-                                </>
-                              )}
+                              <ProviderLead
+                                providerId={p.provider_id}
+                                name={providerName(p.provider_id)}
+                              >
+                                {p.instrument.sri === null &&
+                                p.instrument.kind !== "stock" ? (
+                                  <HoverTip
+                                    delayed
+                                    tip={t("noSri")}
+                                    className="block"
+                                  >
+                                    {positionTitle(p)}
+                                  </HoverTip>
+                                ) : (
+                                  positionTitle(p)
+                                )}
+                              </ProviderLead>
                             </TableHead>
                             {/* the figure the row is about: larger and bolder than the rest */}
                             <TableCell className="text-foreground text-right text-base font-semibold">
@@ -841,12 +818,6 @@ export default async function CarteraPage({
                                 const w = weights.get(positionKey(p));
                                 return w ? formatPercent(w, locale) : null;
                               })()}
-                            </TableCell>
-                            <TableCell>
-                              <ProviderMark
-                                providerId={p.provider_id}
-                                name={names.get(p.provider_id) ?? p.provider_id}
-                              />
                             </TableCell>
                           </>
                         }
@@ -932,26 +903,17 @@ export default async function CarteraPage({
             <Table className="min-w-[48rem] table-fixed">
               <TableCaption className="sr-only">{t("cash")}</TableCaption>
               <colgroup>
-                <col className="w-[28%]" />
-                <col className="w-[14.4%]" />
-                <col className="w-[14.4%]" />
-                <col className="w-[14.4%]" />
-                <col className="w-[14.4%]" />
-                <col className="w-[14.4%]" />
+                <col className="w-[36%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
+                <col className="w-[16%]" />
               </colgroup>
               <TableHeader className="[&_th]:px-3">
                 <TableRow>
                   <SortHead
                     field="name"
                     label={t("cols.account")}
-                    query={query}
-                    t={t}
-                    text
-                    param="cuentas"
-                  />
-                  <SortHead
-                    field="provider"
-                    label={t("cols.provider")}
                     query={query}
                     t={t}
                     text
@@ -988,7 +950,7 @@ export default async function CarteraPage({
               <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
                 {accounts.items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6}>{t("noCash")}</TableCell>
+                    <TableCell colSpan={5}>{t("noCash")}</TableCell>
                   </TableRow>
                 )}
                 {CASH_GROUPS.map((group) => {
@@ -1004,7 +966,6 @@ export default async function CarteraPage({
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead
                           scope="colgroup"
-                          colSpan={3}
                           className="h-14 px-3 font-serif text-lg"
                         >
                           <group.Icon
@@ -1018,7 +979,7 @@ export default async function CarteraPage({
                           </span>
                         </TableHead>
                         <TableCell
-                          colSpan={3}
+                          colSpan={4}
                           className="px-3 text-right font-medium"
                         >
                           <Amount
@@ -1039,19 +1000,18 @@ export default async function CarteraPage({
                             scope="row"
                             className="font-medium whitespace-normal"
                           >
-                            {a.name}
-                            {a.iban_masked && (
-                              <span className="text-muted-foreground block font-mono font-normal">
-                                {a.iban_masked}
-                              </span>
-                            )}
-                          </TableHead>
-                          <TableCell>
-                            <ProviderMark
+                            <ProviderLead
                               providerId={a.provider_id}
                               name={names.get(a.provider_id) ?? a.provider_id}
-                            />
-                          </TableCell>
+                            >
+                              {a.name}
+                              {a.iban_masked && (
+                                <span className="text-muted-foreground block font-mono font-normal">
+                                  {a.iban_masked}
+                                </span>
+                              )}
+                            </ProviderLead>
+                          </TableHead>
                           <TableCell className="text-foreground text-right text-base font-semibold whitespace-normal">
                             <Amount
                               value={a.balance}

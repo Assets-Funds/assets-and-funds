@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  companyLogo,
-  providerInstrumentUrl,
-  yahooFinanceUrl,
-} from "./instruments";
+import { providerInstrumentUrl, yahooFinanceUrl } from "./instruments";
 
 describe("yahooFinanceUrl", () => {
   it("prefers the ISIN and falls back to the ticker", () => {
@@ -48,12 +44,5 @@ describe("providerInstrumentUrl", () => {
         providerInstrumentUrl("trading212", { ...stock, symbol }),
       ).toBeUndefined();
     expect(providerInstrumentUrl("revolut", stock)).toBeUndefined();
-  });
-});
-
-describe("companyLogo", () => {
-  it("refuses ids that are not an ISIN", () => {
-    expect(companyLogo("../secret")).toBeUndefined();
-    expect(companyLogo(null)).toBeUndefined();
   });
 });

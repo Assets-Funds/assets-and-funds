@@ -76,3 +76,29 @@ export async function ProviderMark({
     <span className="inline-flex items-center gap-2">{content}</span>
   );
 }
+
+/**
+ * A provider logo on the left of a row's main text, so a table needs no provider column.
+ *
+ * @param providerId - Provider id from the API.
+ * @param name - Display name.
+ * @param children - The row's own text, shown to the right of the logo.
+ */
+export function ProviderLead({
+  providerId,
+  name,
+  children,
+}: {
+  providerId: string;
+  name: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="flex min-h-6 w-12 shrink-0 items-center">
+        <ProviderMark providerId={providerId} name={name} />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </div>
+  );
+}
