@@ -1830,6 +1830,8 @@
                   "enum": [
                     "morningstar-xray",
                     "tax-report",
+                    "cost-report",
+                    "mifid-report",
                     "statement"
                   ],
                   "type": "string"
@@ -3001,6 +3003,8 @@
             "enum": [
               "morningstar-xray",
               "tax-report",
+              "cost-report",
+              "mifid-report",
               "statement"
             ],
             "title": "Kind"

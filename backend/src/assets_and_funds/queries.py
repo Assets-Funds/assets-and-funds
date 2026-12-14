@@ -7,6 +7,7 @@ from fastapi import Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from assets_and_funds.schemas.common import AssetClass, ProviderId
+from assets_and_funds.schemas.xray import DocumentKind
 
 
 class DateRange(BaseModel):
@@ -59,7 +60,7 @@ class OrderFilters(ListFilters):
 class DocumentFilters(ListFilters):
     """Document filters."""
 
-    kind: Literal["morningstar-xray", "tax-report", "statement"] | None = None
+    kind: DocumentKind | None = None
 
 
 class ReportOptions(Scope):

@@ -35,6 +35,11 @@ ANSWERS: dict[str, object] = {
     "/cperf-server/api/v2/customers/self/documents/fiscal": [
         {"documentUuid": "u-1", "name": "INFORMACION FISCAL 2024"}
     ],
+    "/cperf-server/api/v2/cash-accounts/self/documents": [
+        {"documentUuid": "u-2", "name": "Informe de costes y gastos MIFID 2025.pdf"},
+        {"documentUuid": "u-3", "name": "Costes y gastos 2025.pdf"},
+        {"documentUuid": "u-4", "name": "Contrato 2025.pdf"},
+    ],
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -80,14 +85,18 @@ async def test_positions_map_funds_shares_and_etfs() -> None:
     )
 
 
-async def test_the_xray_and_the_tax_reports_are_downloaded_untouched() -> None:
+async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() -> None:
     seen: list[httpx.Request] = []
-    xray, tax = await adapter(seen).get_documents(CREDS)
+    xray, tax, mifid, costs = await adapter(seen).get_documents(CREDS)
     assert (xray.kind, xray.period, xray.media_type, xray.content) == (
         "morningstar-xray", "2026-12-14", "application/pdf", PDF,
     )  # fmt: skip
     assert (tax.kind, tax.period, tax.content) == ("tax-report", "2024", PDF)
-    assert seen[-1].url.path == "/cperf-server/api/v2/customers/self/documents/signedes/u-1"
+    assert [(d.kind, d.period) for d in (mifid, costs)] == [
+        ("mifid-report", "2025"), ("cost-report", "2025"),
+    ]  # fmt: skip
+    signed = [r.url.path.rsplit("/", 1)[-1] for r in seen if "/signedes/" in r.url.path]
+    assert signed == ["u-1", "u-2", "u-3"]  # the contract is neither of them: never downloaded
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:

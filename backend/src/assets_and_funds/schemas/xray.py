@@ -66,7 +66,7 @@ class PortfolioXRay(BaseModel):
     warnings: list[ConnectionWarning]
 
 
-DocumentKind = Literal["morningstar-xray", "tax-report", "statement"]
+DocumentKind = Literal["morningstar-xray", "tax-report", "cost-report", "mifid-report", "statement"]
 
 
 class Document(BaseModel):

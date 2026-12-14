@@ -6,6 +6,7 @@ it expires fails with ``needs-reauth`` until ``aaf connections reauth`` stores a
 The user's password is never asked for or stored.
 """
 
+import re
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -22,6 +23,7 @@ from assets_and_funds.adapters.base import (
 from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import ParseError, ReauthRequired
 from assets_and_funds.schemas.common import InstrumentKind
+from assets_and_funds.schemas.xray import DocumentKind
 
 BASE_URL = "https://api.myinvestor.es"
 CASH = "/cperf-server/api/v2/cash-accounts/self"
@@ -29,6 +31,7 @@ SECURITIES = "/cperf-server/api/v2/securities-accounts/"
 SECURITIES_LIST = SECURITIES + "self-basic"
 XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
 FISCAL = "/cperf-server/api/v2/customers/self/documents/fiscal"
+REPORTS = "/cperf-server/api/v2/cash-accounts/self/documents"
 SIGNED = "/cperf-server/api/v2/customers/self/documents/signedes/{}"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
@@ -67,6 +70,11 @@ class _Fiscal(BaseModel):
     name: str  # e.g. "INFORMACION FISCAL 2024": the year closes the name
 
 
+class _Report(BaseModel):
+    documentUuid: str  # noqa: N815
+    name: str  # "Informe de costes y gastos MIFID 2024.pdf" or "Costes y gastos 2024"
+
+
 class _Group(BaseModel):
     investmentList: list[_Investment]  # noqa: N815
 
@@ -85,6 +93,16 @@ def _parse[T](model: type[T], payload: object) -> T:
         raise ParseError(f"MyInvestor response changed: {fields}") from None
     except KeyError, TypeError:
         raise ParseError("MyInvestor response changed: payload.data") from None
+
+
+def _report(report: _Report) -> tuple[DocumentKind, str] | None:
+    """Kind and year of a costs report, or ``None`` for any other document of that list."""
+    year = re.search(r"\b(20\d{2})\b", report.name)
+    name = report.name.lower()
+    if not year or "costes y gastos" not in name:
+        return None
+    kind: DocumentKind = "mifid-report" if "mifid" in name else "cost-report"
+    return kind, year[1]
 
 
 def _kind(group: str, investment: _Investment) -> InstrumentKind:
@@ -182,14 +200,23 @@ class MyInvestorAdapter:
         ]
 
     async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:
-        """Download the X-Ray of each securities account and the yearly tax reports."""
-        api = self._client(credentials, SECURITIES_LIST, FISCAL)
+        """Download the X-Ray, the yearly tax reports and the costs and charges reports."""
+        api = self._client(credentials, SECURITIES_LIST, FISCAL, REPORTS)
         try:
             ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
             fiscal = _parse(list[_Fiscal], await api.get(FISCAL))
+            reports = [
+                (r.documentUuid, *found)
+                for r in _parse(list[_Report], await api.get(REPORTS))
+                if (found := _report(r))
+            ]
         finally:
             await api.aclose()
-        paths = [XRAY.format(i) for i in ids] + [SIGNED.format(f.documentUuid) for f in fiscal]
+        paths = (
+            [XRAY.format(i) for i in ids]
+            + [SIGNED.format(f.documentUuid) for f in fiscal]
+            + [SIGNED.format(uuid) for uuid, _, _ in reports]
+        )
         api = self._client(credentials, *paths)
         try:
             pdfs = [await api.get_bytes(path) for path in paths]
@@ -197,8 +224,12 @@ class MyInvestorAdapter:
             await api.aclose()
         # shortcut: one X-Ray per day and connection (a second securities account would replace it).
         today = self._now().date().isoformat()
-        periods = [today] * len(ids) + [f.name.split()[-1] for f in fiscal]
-        kinds = ["morningstar-xray"] * len(ids) + ["tax-report"] * len(fiscal)
+        periods = (
+            [today] * len(ids) + [f.name.split()[-1] for f in fiscal] + [y for *_, y in reports]
+        )
+        xrays: list[DocumentKind] = ["morningstar-xray"] * len(ids)
+        taxes: list[DocumentKind] = ["tax-report"] * len(fiscal)
+        kinds = xrays + taxes + [k for _, k, _ in reports]
         return [
             DocumentRead(k, p, "application/pdf", pdf)
             for k, p, pdf in zip(kinds, periods, pdfs, strict=True)
