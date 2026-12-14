@@ -966,10 +966,7 @@ export default async function CarteraPage({
                             {all.length}
                           </span>
                         </TableHead>
-                        <TableCell
-                          colSpan={3}
-                          className="px-3 text-right font-medium"
-                        >
+                        <TableCell className="px-3 text-right text-base font-semibold">
                           <Amount
                             value={{
                               amount: sumDecimals(
@@ -981,6 +978,8 @@ export default async function CarteraPage({
                             hidden={hidden}
                           />
                         </TableCell>
+                        <TableCell />
+                        <TableCell />
                       </TableRow>
                       {rows.map((a) => (
                         <ExpandableRow
