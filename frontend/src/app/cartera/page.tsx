@@ -544,8 +544,16 @@ export default async function CarteraPage({
           </dl>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-[48rem] table-fixed">
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
+            <colgroup>
+              <col className="w-[30%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+            </colgroup>
             <TableHeader className="[&_th]:px-3">
               <TableRow>
                 <SortHead
