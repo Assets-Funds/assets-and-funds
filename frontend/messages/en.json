@@ -48,7 +48,8 @@
       "submit": "Filter",
       "clear": "Clear filters",
       "kind": "Type",
-      "allKinds": "All types"
+      "allKinds": "All types",
+      "searchPlaceholder": "Name or ISIN, e.g. “MSCI World”"
     },
     "tabs": {
       "label": "Asset class",
@@ -70,7 +71,7 @@
     }
   },
   "psd2": {
-    "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation.",
+    "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",
     "more": "More information"
   },
   "assetClass": {

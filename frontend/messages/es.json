@@ -48,7 +48,8 @@
       "submit": "Filtrar",
       "clear": "Quitar filtros",
       "kind": "Tipo",
-      "allKinds": "Todos los tipos"
+      "allKinds": "Todos los tipos",
+      "searchPlaceholder": "Nombre o ISIN, p. ej. «MSCI World»"
     },
     "tabs": {
       "label": "Clase de activo",
@@ -70,7 +71,7 @@
     }
   },
   "psd2": {
-    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada.",
+    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
     "more": "Más información"
   },
   "assetClass": {
