@@ -78,6 +78,7 @@ class Connection(Base):
     channel: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="ok")
     reason: Mapped[str | None]
+    status_since: Mapped[datetime | None]  # when ``status`` last changed
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_success_at: Mapped[datetime | None]
     consent_expires_at: Mapped[datetime | None]
@@ -87,6 +88,12 @@ class Connection(Base):
         ForeignKey("auth.user.id", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(default=_now)
+
+    def set_state(self, status: str, reason: str | None, now: datetime) -> None:
+        """Set the status and its reason; ``status_since`` moves only when the status changes."""
+        if status != self.status or self.status_since is None:
+            self.status_since = now
+        self.status, self.reason = status, reason
 
 
 class Account(Base):
@@ -139,6 +146,27 @@ class Movement(Base):
     counterparty: Mapped[str | None]
     kind: Mapped[str] = mapped_column(String(10))
     status: Mapped[str] = mapped_column(String(10))
+
+
+class BrokerOrder(Base):
+    """An order read from a provider. ``key`` makes a re-read idempotent; the status is updated."""
+
+    __tablename__ = "broker_order"
+    __table_args__ = (UniqueConstraint("connection_id", "key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
+    key: Mapped[str]
+    isin: Mapped[str] = mapped_column(String(12))
+    name: Mapped[str]
+    side: Mapped[str] = mapped_column(String(4))
+    kind: Mapped[str] = mapped_column(String(12))
+    status: Mapped[str] = mapped_column(String(12))
+    quantity: Mapped[Decimal | None]
+    price: Mapped[Decimal | None]
+    cash: Mapped[Decimal]
+    currency: Mapped[str] = mapped_column(String(3))
+    ordered_on: Mapped[date] = mapped_column(Date)
 
 
 class PriceSource(Base):

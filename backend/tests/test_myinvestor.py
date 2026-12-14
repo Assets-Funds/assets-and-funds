@@ -40,6 +40,64 @@ ANSWERS: dict[str, object] = {
         {"documentUuid": "u-3", "name": "Costes y gastos 2025.pdf"},
         {"documentUuid": "u-4", "name": "Contrato 2025.pdf"},
     ],
+    "/cperf-server/api/v3/securities-accounts/42/orders": [
+        {
+            "reference": "R1",
+            "isin": "IE0000000001",
+            "fundName": "Fund",
+            "currency": "EUR",
+            "operationType": "INVESTMENT_FUNDS_SUBSCRIPTION",
+            "status": "COMPLETE",
+            "cash": 150,
+            "shares": 13.797,
+            "amountBuyVL": 10.8719,
+            "orderDate": "2026-12-10T00:00:00.000+0000",
+        },
+        {
+            "reference": "R2",
+            "isin": "IE0000000001",
+            "fundName": "Fund",
+            "currency": "EUR",
+            "operationType": "INTERNAL_TRANSFER_REIMBURSEMENT",
+            "status": "IN_PROGRESS",
+            "cash": 250,
+            "shares": 0,
+            "amountBuyVL": None,
+            "orderDate": "2026-12-11T00:00:00.000+0000",
+        },
+    ],  # fmt: skip
+    "/broker/v2/stock-orders": [
+        {
+            "id": "S1",
+            "toolName": "NVIDIA",
+            "operation": "VENTA RV CONTADO",
+            "status": "REJECTED",
+            "shares": 1,
+            "amount": 125,
+            "currency": "EUR",
+            "orderDate": "2026-11-15T00:00:00.000Z",
+        },
+        {
+            "id": "S2",
+            "toolName": "NVIDIA",
+            "operation": "COMPRA RV CONTADO",
+            "status": "COMPLETE",
+            "shares": 2,
+            "amount": 0,
+            "currency": "EUR",
+            "orderDate": "2026-11-13T00:00:00.000Z",
+        },
+        {
+            "id": "S3",
+            "toolName": "NVIDIA",
+            "operation": "CANCELACION EJERCICIO DERECHOS SUSCRIP.",
+            "status": "COMPLETE",
+            "shares": 1,
+            "amount": 0,
+            "currency": "EUR",
+            "orderDate": "2026-11-13T00:00:00.000Z",
+        },
+    ],  # fmt: skip
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -52,6 +110,11 @@ ANSWERS: dict[str, object] = {
         }
     },
 }
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("assets_and_funds.adapters.myinvestor.INTERVAL", 0.0)
 
 
 def adapter(seen: list[httpx.Request] | None = None, status: int = 200) -> MyInvestorAdapter:
@@ -97,6 +160,26 @@ async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() 
     ]  # fmt: skip
     signed = [r.url.path.rsplit("/", 1)[-1] for r in seen if "/signedes/" in r.url.path]
     assert signed == ["u-1", "u-2", "u-3"]  # the contract is neither of them: never downloaded
+
+
+async def test_orders_map_side_kind_and_status_and_leave_open_ones_without_a_price() -> None:
+    bought, switched, *_ = await adapter().get_orders(CREDS)
+    assert (bought.side, bought.kind, bought.status, bought.quantity, bought.price) == (
+        "buy", "market", "completed", Decimal("13.797"), Decimal("10.8719"),
+    )  # fmt: skip
+    assert (switched.side, switched.kind, switched.status) == ("sell", "fund-switch", "in-progress")
+    assert (switched.quantity, switched.price) == (None, None)
+
+
+async def test_stock_orders_are_asked_per_held_isin_and_rights_operations_are_left_out() -> None:
+    seen: list[httpx.Request] = []
+    orders = await adapter(seen).get_orders(CREDS)
+    stocks = [o for o in orders if o.key.startswith("S")]
+    assert [(o.key, o.side, o.status, o.quantity) for o in stocks] == [
+        ("S1", "sell", "cancelled", Decimal(1)), ("S2", "buy", "completed", Decimal(2)),
+    ]  # fmt: skip
+    asked = [r.url.params["isin"] for r in seen if r.url.path == "/broker/v2/stock-orders"]
+    assert asked == ["NL0000000002", "IE0000000003"]  # the fund is not asked for
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:
@@ -156,6 +239,19 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         assert client.get("/documents?kind=tax-report", headers=mine).json()["total"] == 1
         doc_id = listed["items"][0]["id"]
         assert client.get(f"/documents/{doc_id}/file", headers=mine).content == PDF
+        orders = client.get("/orders", headers=mine).json()
+        assert orders["total"] == 4  # re-reading updates the known orders, never doubles them
+        assert orders["items"][0]["instrument"]["isin"] and orders["items"][0]["source"] == {
+            "provider": "myinvestor", "channel": "private-api",
+        }  # fmt: skip
+        open_ = client.get("/orders?status=in-progress", headers=mine).json()
+        assert [o["side"] for o in open_["items"]] == ["sell"] and open_["items"][0][
+            "price"
+        ] is None
+        assert (
+            client.get("/orders", headers={"Authorization": f"Bearer {stranger}"}).json()["total"]
+            == 0
+        )
         theirs = {"Authorization": f"Bearer {stranger}"}
         assert client.get("/documents", headers=theirs).json()["total"] == 0
         assert client.get(f"/documents/{doc_id}/file", headers=theirs).status_code == 404

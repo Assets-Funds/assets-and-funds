@@ -58,7 +58,8 @@ async def post_connection_session(
         if connection is None or connection.user_id != user or connection.channel != "private-api":
             raise ApiError(404, "not-found", "No private-API connection with that id")
         connection.secret = box.seal({"token": body.token})
-        connection.status, connection.reason, connection.enabled = "ok", None, True
+        connection.set_state("ok", None, datetime.now(UTC))
+        connection.enabled = True
     outcome = await sync_connection(
         engine,
         request.app.state.registry,

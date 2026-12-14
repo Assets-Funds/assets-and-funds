@@ -30,9 +30,9 @@ async def get_movements(
 
 
 @router.get("/orders", operation_id="get_orders")
-async def get_orders(filters: OrderQuery) -> OrderPage:
+async def get_orders(filters: OrderQuery, session: Session, user: CurrentUser) -> OrderPage:
     """Orders, including those still in progress."""
-    return OrderPage(items=[], page=filters.page, page_size=filters.page_size, total=0)
+    return await views.orders(session, user, filters)
 
 
 @router.get("/withholdings", operation_id="get_withholdings")

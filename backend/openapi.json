@@ -2833,6 +2833,18 @@
             ],
             "title": "Reason"
           },
+          "status_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Since"
+          },
           "last_success_at": {
             "anyOf": [
               {
@@ -2873,6 +2885,7 @@
           "channel",
           "status",
           "reason",
+          "status_since",
           "last_success_at",
           "consent_expires_at",
           "file_formats"

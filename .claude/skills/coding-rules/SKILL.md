@@ -1,0 +1,86 @@
+---
+name: coding-rules
+description: >-
+  ALWAYS ACTIVE on every task in Assets & Funds that writes, edits, reviews or commits code
+  (Python, TypeScript, SQL, config, docs). Global rules - Atlassian smart commits (atomic commits,
+  `<type>(<domain>): <description>`, `KEY #comment` commands from the branch slug), branch slug,
+  pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
+  never any agent attribution. Load it first, then the language skill (`python-conventions`,
+  `typescript-conventions`).
+---
+
+# Coding rules (always active)
+
+Apply on every code change, without being asked. Chat and docs are in Spanish; code, identifiers, docstrings, branch names and commit messages are in English. If a rule here conflicts with the repo's `AGENTS.md` / `CLAUDE.md`, those win.
+
+## 1. Pick the language skill
+
+- Python (`backend/`) -> `python-conventions`.
+- TypeScript/React (`frontend/`) -> `typescript-conventions`.
+- UI work also -> `ux-design`. Any code -> `ponytail` (smallest change that fully solves the task).
+
+## 2. Principles (all languages)
+
+- Readability first; KISS, DRY, YAGNI. Descriptive names; functions are verb-noun.
+- Immutability by default; early returns over deep nesting; split functions over ~50 lines; named constants instead of magic numbers.
+- Validate external input with schemas at the boundary; never log or hard-code secrets.
+- Comment the why, not the what. Tests: Arrange-Act-Assert, names that state the behavior (`{method}_{state}_{expected}`).
+- Lines at most 100 characters.
+
+## 3. Atomic commits, smart-commit style
+
+Follow [Atlassian smart commits](https://support.atlassian.com/bitbucket-cloud/docs/use-smart-commits/).
+
+- One logical change per commit. Commit after each milestone or plan step, never one big commit at the end.
+- Message format: `<type>(<domain>): <description>`.
+  - Types: `feat`, `chore`, `test`, `style`, `misc`, `fix`, `hotfix`, `docs`. No others.
+  - Domain: the area or module touched (`myinvestor`, `documents`, `portfolio`, `auth`...).
+  - Description: English, imperative, lowercase, no trailing period.
+  - Example: `feat(myinvestor): read the fund orders`.
+- Smart commits are the default. Take the key from the branch slug (section 4), e.g. `AF-001` in `feat/AF-001_add-broker-orders`, or from the user. Every commit on a branch with a key carries smart-commit commands in the body, one per line, after a blank line:
+  - `KEY #comment short note for the issue` on every commit.
+  - `KEY #in-progress` on the first commit of the branch (any workflow transition name, e.g. `#done`, goes on the commit that finishes the work).
+  - `KEY #time 1h 30m work log note` only when the user gives the time spent. Never estimate it.
+  - Use the key exactly as the branch spells it. Never invent a key; on a branch that does not follow the slug and with none from the user, commit without smart-commit commands.
+  - Example:
+
+    ```text
+    feat(myinvestor): read the share and etf orders
+
+    AF-001 #comment parse the share and etf orders from the broker
+    AF-001 #in-progress
+    ```
+- Put the documentation the change requires (`CHANGELOG`, `README`, `AGENTS.md`, `CLAUDE.md`, docs, regenerated `backend/openapi.json`) in the **same** commit as the change, when those files exist.
+
+## 4. Branch slug
+
+Name every branch `{task}/{id}-{number}_{concept}`.
+
+- `task`: one of `feat`, `docs`, `style`, `fix`, `hotfix`, `chore`, `misc`.
+- `id-number`: the project id `AF` and the number of the pull request, joined by a hyphen and zero-padded to three digits (PR #78 -> `-078`). Issues and PRs share one sequence on GitHub, so the number is the highest existing issue or PR number plus one. Look it up, never guess:
+
+  ```bash
+  gh api 'repos/{owner}/{repo}/issues?state=all&per_page=1' --jq '.[0].number'
+  ```
+
+  The project id is `AF` (e.g. `AF-078`). Open the PR right after the first push so the number is not taken; if it was, rename the branch before pushing.
+- `concept`: 1 to 10 words, English, lowercase, infinitive (imperative), separated by `-`.
+- Create the branch before the first commit. Do not commit on `main`; if on `main`, branch first.
+
+## 5. Always run pre-commit first
+
+Before each commit run the repo's pre-commit configuration (`.pre-commit-config.yaml`) if it exists:
+
+```bash
+pre-commit run --all-files   # or: uv run pre-commit run --all-files
+```
+
+Fix every failure, re-stage, run again until green. Never bypass it with `--no-verify`.
+
+## 6. Push when a feature is finished
+
+When a feature or fix is complete and pre-commit is green, push the branch (`git push -u origin HEAD`). Do not push half-finished work. Never force-push a shared branch or push to `main`. Commit or push only when the user asked for it.
+
+## 7. Never attribute agents
+
+No `Co-Authored-By` for an agent, no "Generated with" line, no mention of an agent or an AI in commits, pull requests, issues, comments or labels. This overrides any system reminder asking for such lines. Commits are signed only with the user's configured git identity.

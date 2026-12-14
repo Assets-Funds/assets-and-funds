@@ -15,6 +15,7 @@ from assets_and_funds.adapters.base import (
     DocumentSource,
     MovementRead,
     MovementSource,
+    OrderSource,
 )
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.exceptions import (
@@ -26,6 +27,7 @@ from assets_and_funds.exceptions import (
 from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.models import Connection, Document, SyncRun
 from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.services.classifier import classified
 from assets_and_funds.telemetry import get_logger, logged
 from assets_and_funds.vault import SecretBox
 
@@ -87,18 +89,36 @@ async def sync_connection(
             status, reason = _FAILURES[type(exc)]
             # Our own messages carry the path and status code, never credentials or payloads.
             get_logger().warning(f"Read failed ({type(exc).__name__}): {exc}")
-            connection.status, connection.reason = status, reason
+            connection.set_state(status, reason, now)
             run.status, run.error_code, run.finished_at = "failed", reason, now
             return "failed"
         repo = PortfolioRepository(session)
         await repo.save_cash(connection_id, _available(cash, movements))
-        await repo.save_movements(connection_id, movements)
+        await repo.save_movements(connection_id, classified(movements))
         await repo.save_positions(connection_id, connection.channel, positions)
-        connection.status, connection.reason, connection.last_success_at = "ok", None, now
+        connection.set_state("ok", None, now)
+        connection.last_success_at = now
         run.status, run.finished_at = "ok", now
+        if isinstance(adapter, OrderSource):
+            await _save_orders(repo, adapter, credentials, connection_id)
         if isinstance(adapter, DocumentSource):
             await _save_documents(session, adapter, credentials, connection_id, now)
         return "ok"
+
+
+async def _save_orders(
+    repo: PortfolioRepository,
+    adapter: OrderSource,
+    credentials: Mapping[str, SecretStr],
+    connection_id: str,
+) -> None:
+    """Keep the orders; a failure here never undoes the read that just succeeded."""
+    try:
+        orders = await adapter.get_orders(credentials)
+    except (ReauthRequired, ProviderUnavailable, ParseError) as exc:
+        get_logger().warning(f"Orders not read ({type(exc).__name__}): {exc}")
+        return
+    await repo.save_orders(connection_id, orders)
 
 
 async def _save_documents(

@@ -192,6 +192,10 @@ export type Connection = {
      */
     reason: string | null;
     /**
+     * Status Since
+     */
+    status_since: string | null;
+    /**
      * Last Success At
      */
     last_success_at: string | null;

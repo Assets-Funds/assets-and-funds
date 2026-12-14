@@ -43,3 +43,18 @@ def test_consent_warns_two_weeks_ahead_gets_critical_and_expires_into_reauth() -
     assert _codes(_c(status="needs-reauth", consent_expires_at=NOW - timedelta(days=1))) == [
         ("needs-reauth", "critical")
     ]
+
+
+def test_a_failure_dates_from_when_the_status_changed_not_from_the_last_good_read() -> None:
+    since = NOW - timedelta(hours=3)
+    [note] = derive([_c(status="error", status_since=since)], NOW)
+    assert note.created_at == since
+
+
+def test_the_status_since_moves_only_when_the_status_changes() -> None:
+    c = _c(status="ok", status_since=None)
+    c.set_state("ok", None, NOW)
+    assert c.status_since == NOW  # the first time it is set
+    c.set_state("error", "provider-unavailable", NOW + timedelta(hours=1))
+    c.set_state("error", "provider-unavailable", NOW + timedelta(hours=2))
+    assert c.status_since == NOW + timedelta(hours=1)

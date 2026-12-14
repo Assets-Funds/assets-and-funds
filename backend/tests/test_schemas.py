@@ -48,6 +48,7 @@ def test_naive_datetimes_are_refused() -> None:
         "channel": "psd2",
         "status": "ok",
         "reason": None,
+        "status_since": None,
         "consent_expires_at": None,
         "file_formats": [],
     }

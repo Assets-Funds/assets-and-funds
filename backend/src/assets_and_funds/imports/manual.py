@@ -16,7 +16,8 @@ async def _manual_connection(session: AsyncSession, connection_id: str, now: dat
     connection = await ConnectionRepository(session).get(connection_id)
     if connection.channel not in FILE_CHANNELS:
         raise ParseError(f"connection reads through {connection.channel}, not by hand")
-    connection.status, connection.reason, connection.last_success_at = "ok", None, now
+    connection.set_state("ok", None, now)
+    connection.last_success_at = now
 
 
 async def set_position(

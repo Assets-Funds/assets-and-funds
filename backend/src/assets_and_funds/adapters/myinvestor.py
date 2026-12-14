@@ -1,4 +1,4 @@
-"""MyInvestor private web API: cash and positions with a bearer token the user pastes.
+"""MyInvestor private web API: cash, positions, orders and documents, with a pasted bearer token.
 
 Unofficial and read-only (``GET`` only, exact-path allowlist). The token is the one the bank's
 own web app uses: it expires in minutes to hours and is never refreshed here, so a read after
@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
@@ -17,6 +18,7 @@ from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
 from assets_and_funds.adapters.base import (
     CashBalance,
     DocumentRead,
+    OrderRead,
     PositionRead,
     ProviderAdapterManifest,
 )
@@ -32,6 +34,8 @@ SECURITIES_LIST = SECURITIES + "self-basic"
 XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
 FISCAL = "/cperf-server/api/v2/customers/self/documents/fiscal"
 REPORTS = "/cperf-server/api/v2/cash-accounts/self/documents"
+ORDERS = "/cperf-server/api/v3/securities-accounts/{}/orders"
+STOCK_ORDERS = "/broker/v2/stock-orders"
 SIGNED = "/cperf-server/api/v2/customers/self/documents/signedes/{}"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
@@ -75,6 +79,30 @@ class _Report(BaseModel):
     name: str  # "Informe de costes y gastos MIFID 2024.pdf" or "Costes y gastos 2024"
 
 
+class _Order(BaseModel):
+    reference: str
+    isin: str
+    fundName: str  # noqa: N815
+    operationType: str  # noqa: N815 - INVESTMENT_FUNDS_* or INTERNAL_TRANSFER_*, then _SUBSCRIPTION/_REIMBURSEMENT
+    status: Literal["COMPLETE", "IN_PROGRESS", "CANCEL"]
+    cash: Decimal
+    shares: Decimal
+    amountBuyVL: Decimal | None  # noqa: N815 - unit value of the execution
+    currency: str
+    orderDate: datetime  # noqa: N815
+
+
+class _StockOrder(BaseModel):
+    id: str
+    toolName: str  # noqa: N815
+    operation: str  # "COMPRA RV CONTADO", "VENTA RV CONTADO", or a rights operation
+    status: str
+    shares: Decimal
+    amount: Decimal  # not reliable: 0 on executed purchases
+    currency: str
+    orderDate: datetime  # noqa: N815
+
+
 class _Group(BaseModel):
     investmentList: list[_Investment]  # noqa: N815
 
@@ -95,6 +123,18 @@ def _parse[T](model: type[T], payload: object) -> T:
         raise ParseError("MyInvestor response changed: payload.data") from None
 
 
+_STOCK_STATUS: dict[str, Literal["completed", "cancelled"]] = {
+    "COMPLETE": "completed",
+    "CANCEL": "cancelled",
+    "REJECTED": "cancelled",
+}
+_STATUS: dict[str, Literal["completed", "in-progress", "cancelled"]] = {
+    "COMPLETE": "completed",
+    "IN_PROGRESS": "in-progress",
+    "CANCEL": "cancelled",
+}
+
+
 def _report(report: _Report) -> tuple[DocumentKind, str] | None:
     """Kind and year of a costs report, or ``None`` for any other document of that list."""
     year = re.search(r"\b(20\d{2})\b", report.name)
@@ -103,6 +143,43 @@ def _report(report: _Report) -> tuple[DocumentKind, str] | None:
         return None
     kind: DocumentKind = "mifid-report" if "mifid" in name else "cost-report"
     return kind, year[1]
+
+
+def _broker_isins(securities: _Securities) -> list[str]:
+    group = securities.securitiesAccountInvestments.get("BROKER")
+    return [i.isin for i in group.investmentList] if group else []
+
+
+def _stock_orders(raws: list[tuple[str, object]]) -> list[OrderRead]:
+    """Buys and sells of shares and ETFs; rights operations are not orders and are left out.
+
+    shortcut: the list can only be asked per ISIN, so a position already sold out is not asked for.
+    """
+    orders: dict[str, OrderRead] = {}
+    for isin, raw in raws:
+        for o in _parse(list[_StockOrder], raw):
+            if o.operation not in ("COMPRA RV CONTADO", "VENTA RV CONTADO"):
+                continue
+            try:
+                status = _STOCK_STATUS[o.status]
+            except KeyError:
+                raise ParseError(
+                    f"MyInvestor response changed: stock order status {o.status}"
+                ) from None
+            orders[o.id] = OrderRead(
+                key=o.id,
+                isin=isin,
+                name=o.toolName,
+                side="buy" if o.operation.startswith("COMPRA") else "sell",
+                kind="market",
+                status=status,
+                quantity=o.shares,
+                price=None,
+                cash=o.amount,
+                currency=o.currency,
+                ordered_on=o.orderDate.date(),
+            )
+    return list(orders.values())
 
 
 def _kind(group: str, investment: _Investment) -> InstrumentKind:
@@ -197,6 +274,56 @@ class MyInvestorAdapter:
             for raw in raws
             for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items()
             for i in g.investmentList
+        ]
+
+    async def get_orders(self, credentials: Mapping[str, SecretStr]) -> list[OrderRead]:
+        """Read the fund, share and ETF orders, completed, in progress and cancelled."""
+        api = self._client(credentials, SECURITIES_LIST)
+        try:
+            ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
+        finally:
+            await api.aclose()
+        paths = [ORDERS.format(i) for i in ids]
+        api = self._client(credentials, *paths)
+        try:
+            raws: list[object] = [await api.get(path) for path in paths]
+        finally:
+            await api.aclose()
+        shares = [SECURITIES + i for i in ids]
+        stocks = [STOCK_ORDERS] * len(shares)
+        api = self._client(credentials, *shares, *stocks)
+        try:
+            held = [
+                (i, held_isin)
+                for i, path in zip(ids, shares, strict=True)
+                for held_isin in _broker_isins(_parse(_Securities, await api.get(path)))
+            ]
+            stock_raws = [
+                (isin, await api.get(STOCK_ORDERS, isin=isin, stockAccountId=i, type="ALL"))
+                for i, isin in held
+            ]
+        finally:
+            await api.aclose()
+        return [*self._fund_orders(raws), *_stock_orders(stock_raws)]
+
+    @staticmethod
+    def _fund_orders(raws: list[object]) -> list[OrderRead]:
+        return [
+            OrderRead(
+                key=o.reference,
+                isin=o.isin,
+                name=o.fundName,
+                side="sell" if o.operationType.endswith("REIMBURSEMENT") else "buy",
+                kind="fund-switch" if o.operationType.startswith("INTERNAL_TRANSFER") else "market",
+                status=_STATUS[o.status],
+                quantity=o.shares or None,
+                price=o.amountBuyVL,
+                cash=o.cash,
+                currency=o.currency,
+                ordered_on=o.orderDate.date(),
+            )
+            for raw in raws
+            for o in _parse(list[_Order], raw)
         ]
 
     async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:

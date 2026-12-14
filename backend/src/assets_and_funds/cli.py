@@ -258,7 +258,8 @@ def reauth(connection_id: str, fields: Fields = []) -> None:  # noqa: B006
     async def action(repo: ConnectionRepository) -> None:
         connection = await repo.get(connection_id)
         connection.secret = _seal(fields)
-        connection.status, connection.reason, connection.enabled = "ok", None, True
+        connection.set_state("ok", None, datetime.now(UTC))
+        connection.enabled = True
 
     _run(action)
 
@@ -282,7 +283,8 @@ def myinvestor_refresh() -> None:
         secret = box.seal({"token": token})
         if found:
             found[0].secret = secret
-            found[0].status, found[0].reason, found[0].enabled = "ok", None, True
+            found[0].set_state("ok", None, datetime.now(UTC))
+            found[0].enabled = True
             return found[0].id
         return (await repo.add("myinvestor", "MyInvestor", "private-api", secret)).id
 
