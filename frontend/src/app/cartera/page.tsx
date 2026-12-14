@@ -28,12 +28,12 @@ import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
-import { PieChart } from "@/components/finance/pie-chart";
+import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
 import { Pagination } from "@/components/finance/pagination";
 import { mergeRetentions } from "@/lib/cash";
 import { parseCashRates, withKnownRates } from "@/lib/rates";
-import { sumDecimals } from "@/lib/decimal";
+import { ratio, sumDecimals } from "@/lib/decimal";
 import { sortRows, type SortColumn } from "@/lib/sort";
 import { getPrivacy } from "@/lib/preferences";
 import {
@@ -350,22 +350,59 @@ export default async function CarteraPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <PieChart
-              horizontal
+            <InteractivePie
               locale={locale}
               label={t("mixTitle")}
-              slices={valueByKind(everything.items).map((k) => ({
-                key: k.key,
-                label: t(`kind.${k.key}`),
-                weight: k.weight,
-                value: (
-                  <Amount
-                    value={{ amount: k.value, currency: "EUR" }}
-                    locale={locale}
-                    hidden={hidden}
-                  />
-                ),
-              }))}
+              labels={{
+                hint: t("mixHint"),
+                items: t("mixItems"),
+                filter: t("mixFilter"),
+                clear: t("mixClear"),
+              }}
+              slices={valueByKind(everything.items).map((k) => {
+                const rows = everything.items
+                  .filter((p) => p.instrument.kind === k.key)
+                  .sort(
+                    (x, y) =>
+                      Number(y.value_eur.amount) - Number(x.value_eur.amount), // ordering only
+                  );
+                const total = sumDecimals(
+                  everything.items.map((p) => p.value_eur.amount),
+                );
+                return {
+                  key: k.key,
+                  label: t(`kind.${k.key}`),
+                  weight: k.weight,
+                  meta: t("mixCount", { count: rows.length }),
+                  // the key comes from instrument.kind, a valid `tipo`
+                  href: carteraHref(query, {
+                    tipo: k.key as CarteraQuery["tipo"],
+                  }),
+                  more:
+                    rows.length > 5
+                      ? t("mixMore", { count: rows.length - 5 })
+                      : undefined,
+                  value: (
+                    <Amount
+                      value={{ amount: k.value, currency: "EUR" }}
+                      locale={locale}
+                      hidden={hidden}
+                    />
+                  ),
+                  items: rows.slice(0, 5).map((p) => ({
+                    key: positionKey(p),
+                    label: p.instrument.name,
+                    weight: ratio(p.value_eur.amount, total),
+                    value: (
+                      <Amount
+                        value={p.value_eur}
+                        locale={locale}
+                        hidden={hidden}
+                      />
+                    ),
+                  })),
+                };
+              })}
             />
           </CardContent>
         </Card>

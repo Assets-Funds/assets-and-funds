@@ -82,7 +82,13 @@
       "total": "Efectivo total",
       "interest": "Remunerado",
       "balance": "Sin remunerar"
-    }
+    },
+    "mixHint": "Pase el cursor o pulse sobre un tramo para ver los activos que lo forman.",
+    "mixItems": "Mayores posiciones",
+    "mixFilter": "Ver solo este tipo",
+    "mixClear": "Quitar selección",
+    "mixCount": "{count, plural, one {# posición} other {# posiciones}}",
+    "mixMore": "y {count} más"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",

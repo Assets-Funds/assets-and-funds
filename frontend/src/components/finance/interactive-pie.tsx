@@ -1,0 +1,250 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { formatPercent, type Locale } from "@/lib/format";
+import { COLORS } from "./pie-chart";
+
+/** One asset inside a slice. `weight` is its share of the whole pie (decimal fraction). */
+export type PieItem = {
+  key: string;
+  label: string;
+  weight: string;
+  value: React.ReactNode;
+};
+
+/** A slice with the detail shown when it is selected. */
+export type InteractiveSlice = {
+  key: string;
+  label: string;
+  /** Share of the whole pie, a decimal fraction used only for geometry and display. */
+  weight: string;
+  value: React.ReactNode;
+  /** Short line under the name, for example "3 positions". */
+  meta: string;
+  /** Largest assets of the slice, already limited by the caller. */
+  items: readonly PieItem[];
+  /** Text of the "and N more" line, when the caller left some assets out. */
+  more?: string;
+  /** Link that filters the page to this slice. */
+  href?: string;
+};
+
+type Labels = {
+  /** Hint shown while nothing is selected. */
+  hint: string;
+  /** Heading of the asset list. */
+  items: string;
+  /** Text of the filter link. */
+  filter: string;
+  /** Text of the button that clears the selection. */
+  clear: string;
+};
+
+const R = 44;
+
+function point(angle: number, r: number): [number, number] {
+  return [50 + r * Math.cos(angle), 50 + r * Math.sin(angle)];
+}
+
+function wedge(a0: number, a1: number): string {
+  const [x0, y0] = point(a0, R);
+  const [x1, y1] = point(a1, R);
+  return `M50 50 L${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1} Z`;
+}
+
+/**
+ * Pie chart that answers back: hovering or focusing a slice pops it out and dims the rest, a
+ * click or Enter pins it, and a detail panel lists the assets behind it. The legend is made of
+ * the same controls, large enough to read and to hit, with a bar that shows the share at a
+ * glance. Colour is never the only cue: every slice and row carries its name and percentage.
+ *
+ * @param slices - Slices in display order (biggest first).
+ * @param locale - Active locale, for percentages.
+ * @param label - Accessible name of the chart.
+ * @param labels - Translated texts of the controls.
+ */
+export function InteractivePie({
+  slices,
+  locale,
+  label,
+  labels,
+}: {
+  slices: readonly InteractiveSlice[];
+  locale: Locale;
+  label: string;
+  labels: Labels;
+}): React.JSX.Element {
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const activeKey = hovered ?? pinned;
+  const active = slices.find((s) => s.key === activeKey);
+  const toggle = (key: string): void =>
+    setPinned((cur) => (cur === key ? null : key));
+
+  const wedges = slices.map((s, i) => {
+    const before = slices
+      .slice(0, i)
+      .reduce((n, x) => n + Math.min(1, Math.max(0, Number(x.weight))), 0);
+    const share = Math.min(1, Math.max(0, Number(s.weight)));
+    const a0 = -Math.PI / 2 + before * 2 * Math.PI;
+    const a1 = a0 + share * 2 * Math.PI;
+    return { s, i, a0, a1, mid: (a0 + a1) / 2, full: share > 0.9999 };
+  });
+
+  const control = (s: InteractiveSlice): React.HTMLAttributes<Element> => ({
+    onMouseEnter: () => setHovered(s.key),
+    onMouseLeave: () => setHovered(null),
+    onFocus: () => setHovered(s.key),
+    onBlur: () => setHovered(null),
+    onClick: () => toggle(s.key),
+  });
+
+  return (
+    <div
+      className="grid items-center gap-8 lg:grid-cols-[auto_1fr]"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setPinned(null);
+      }}
+    >
+      <svg
+        viewBox="-4 -4 108 108"
+        role="group"
+        aria-label={label}
+        className="mx-auto size-64 shrink-0 sm:size-72"
+      >
+        {wedges.map(({ s, i, a0, a1, mid, full }) => {
+          const on = s.key === activeKey;
+          const [dx, dy] = point(mid, on ? 3.5 : 0).map((n) => n - 50) as [
+            number,
+            number,
+          ]; // pop out along the bisector
+          const common = {
+            ...control(s),
+            tabIndex: 0,
+            role: "button",
+            "aria-pressed": pinned === s.key,
+            "aria-label": `${s.label}, ${formatPercent(s.weight, locale)}`,
+            fill: COLORS[i % COLORS.length],
+            className:
+              "stroke-card cursor-pointer outline-none transition-[transform,opacity] duration-200 focus-visible:stroke-foreground motion-reduce:transition-none",
+            strokeWidth: 0.8,
+            style: {
+              transform: `translate(${dx}px, ${dy}px)`,
+              opacity: activeKey && !on ? 0.45 : 1,
+            },
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle(s.key);
+              }
+            },
+          };
+          return full ? (
+            <circle key={s.key} cx="50" cy="50" r={R} {...common} />
+          ) : (
+            <path key={s.key} d={wedge(a0, a1)} {...common} />
+          );
+        })}
+      </svg>
+
+      <div className="flex min-w-0 flex-col gap-6">
+        <ul className="flex flex-col gap-1">
+          {slices.map((s, i) => {
+            const on = s.key === activeKey;
+            return (
+              <li key={s.key}>
+                <button
+                  type="button"
+                  aria-pressed={pinned === s.key}
+                  {...control(s)}
+                  className={`hover:bg-muted focus-visible:ring-ring flex w-full flex-col gap-1.5 p-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 ${on ? "bg-muted" : ""}`}
+                >
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="size-4 shrink-0"
+                      style={{ background: COLORS[i % COLORS.length] }}
+                    />
+                    <span className="grow text-base font-medium">
+                      {s.label}
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {s.value}
+                    </span>
+                    <span className="w-16 text-right text-base font-semibold tabular-nums">
+                      {formatPercent(s.weight, locale)}
+                    </span>
+                  </span>
+                  <span aria-hidden className="bg-muted block h-1.5">
+                    <span
+                      className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
+                      style={{
+                        width: `${Math.round(Number(s.weight) * 100)}%`,
+                        background: COLORS[i % COLORS.length],
+                      }}
+                    />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div
+          aria-live="polite"
+          className="bg-muted/40 flex min-h-40 flex-col gap-3 p-4"
+        >
+          {active ? (
+            <>
+              <div className="flex items-baseline justify-between gap-4">
+                <div>
+                  <p className="font-serif text-xl">{active.label}</p>
+                  <p className="text-muted-foreground text-sm">{active.meta}</p>
+                </div>
+                <p className="text-lg font-semibold tabular-nums">
+                  {active.value} · {formatPercent(active.weight, locale)}
+                </p>
+              </div>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                <li className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                  {labels.items}
+                </li>
+                {active.items.map((it) => (
+                  <li key={it.key} className="flex items-baseline gap-3">
+                    <span className="grow truncate">{it.label}</span>
+                    <span className="tabular-nums">{it.value}</span>
+                    <span className="text-muted-foreground w-14 text-right tabular-nums">
+                      {formatPercent(it.weight, locale)}
+                    </span>
+                  </li>
+                ))}
+                {active.more && (
+                  <li className="text-muted-foreground">{active.more}</li>
+                )}
+              </ul>
+              <div className="flex gap-4 text-sm">
+                {active.href && (
+                  <Link href={active.href} className="font-medium underline">
+                    {active.href && labels.filter}
+                  </Link>
+                )}
+                {pinned && (
+                  <button
+                    type="button"
+                    onClick={() => setPinned(null)}
+                    className="text-muted-foreground hover:text-foreground underline"
+                  >
+                    {labels.clear}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-muted-foreground text-sm">{labels.hint}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

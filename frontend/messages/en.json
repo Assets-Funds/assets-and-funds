@@ -82,7 +82,13 @@
       "total": "Total cash",
       "interest": "Interest-bearing",
       "balance": "Non-interest"
-    }
+    },
+    "mixHint": "Hover or click a slice to see the assets behind it.",
+    "mixItems": "Largest positions",
+    "mixFilter": "Show only this type",
+    "mixClear": "Clear selection",
+    "mixCount": "{count, plural, one {# position} other {# positions}}",
+    "mixMore": "and {count} more"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

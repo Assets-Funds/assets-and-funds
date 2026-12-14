@@ -1,7 +1,8 @@
 import { formatPercent, type Locale } from "@/lib/format";
 
 // Brand blue (--primary) and tints of it: the corporate palette, readable in light and dark.
-const COLORS = [
+/** Slice colours shared by the pie charts. */
+export const COLORS = [
   "var(--primary)",
   "color-mix(in oklab, var(--primary) 62%, white)",
   "color-mix(in oklab, var(--primary) 38%, white)",
