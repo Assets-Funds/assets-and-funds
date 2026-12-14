@@ -110,6 +110,9 @@ ANSWERS: dict[str, object] = {
             "orderDate": "2026-11-13T00:00:00.000Z",
         },
     ],  # fmt: skip
+    "/cperf-server/api/v2/securities-accounts/42/investment-summary/funds/IE0000000001/added-values": {  # noqa: E501
+        "investmentAddedValue": 3000,  # 308.949 shares that cost 3000 with the switches
+    },
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -158,6 +161,8 @@ async def test_positions_map_funds_shares_and_etfs() -> None:
         Decimal("10.8717"),
         11,
     )
+    assert fund.average_cost == Decimal(3000) / Decimal("308.949")
+    assert [p.average_cost for p in positions[1:]] == [Decimal(10), Decimal(10)]  # not funds
 
 
 async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() -> None:

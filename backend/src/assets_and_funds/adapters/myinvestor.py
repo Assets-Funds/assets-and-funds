@@ -8,6 +8,7 @@ The user's password is never asked for or stored.
 
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
@@ -36,6 +37,7 @@ FISCAL = "/cperf-server/api/v2/customers/self/documents/fiscal"
 REPORTS = "/cperf-server/api/v2/cash-accounts/self/documents"
 ORDERS = "/cperf-server/api/v3/securities-accounts/{}/orders"
 STOCK_ORDERS = "/broker/v2/stock-orders"
+ADDED_VALUES = SECURITIES + "{}/investment-summary/funds/{}/added-values"
 SIGNED = "/cperf-server/api/v2/customers/self/documents/signedes/{}"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
@@ -63,6 +65,10 @@ class _Investment(BaseModel):
     liquidationValueDate: datetime  # noqa: N815
     liquidationValueCurrency: str  # noqa: N815
     brokerProductType: str | None = None  # noqa: N815 - "ETF" for ETFs, "RV" for shares
+
+
+class _AddedValues(BaseModel):
+    investmentAddedValue: Decimal  # noqa: N815 - what the held shares cost, switches included
 
 
 class _Account(BaseModel):
@@ -256,24 +262,53 @@ class MyInvestorAdapter:
         finally:
             await api.aclose()
         now = self._now()
+        positions: list[PositionRead] = []
+        for account, raw in zip(ids, raws, strict=True):
+            for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items():
+                for i in g.investmentList:
+                    kind = _kind(group, i)
+                    positions.append(
+                        PositionRead(
+                            isin=i.isin,
+                            symbol=None,
+                            name=i.investmentName,
+                            kind=kind,
+                            # shortcut: everything counts as equity; refine with X-ray (H9).
+                            asset_class="equity",
+                            currency=i.liquidationValueCurrency,
+                            quantity=i.shares,
+                            average_cost=i.averageCost,
+                            price=i.liquidationValue,
+                            price_date=i.liquidationValueDate,
+                            as_of=now,
+                            account=account if kind == "fund" else None,
+                        )
+                    )
+        return await self._with_real_cost(credentials, positions)
+
+    async def _with_real_cost(
+        self, credentials: Mapping[str, SecretStr], positions: list[PositionRead]
+    ) -> list[PositionRead]:
+        """Replace the cost of each fund by what its shares really cost, switches included.
+
+        The summary cost forgets what a switch carried over; the added values list each lot with
+        its original cost, and their sum is the return MyInvestor shows.
+        """
+        funds = [p for p in positions if p.account and p.isin and p.quantity]
+        paths = [ADDED_VALUES.format(p.account, p.isin) for p in funds]
+        if not paths:
+            return positions
+        api = self._client(credentials, *paths)
+        try:
+            costs = {
+                p.isin: _parse(_AddedValues, await api.get(path)).investmentAddedValue
+                for p, path in zip(funds, paths, strict=True)
+            }
+        finally:
+            await api.aclose()
         return [
-            PositionRead(
-                isin=i.isin,
-                symbol=None,
-                name=i.investmentName,
-                kind=_kind(group, i),
-                # shortcut: everything counts as equity; refine with the X-ray data (H9).
-                asset_class="equity",
-                currency=i.liquidationValueCurrency,
-                quantity=i.shares,
-                average_cost=i.averageCost,
-                price=i.liquidationValue,
-                price_date=i.liquidationValueDate,
-                as_of=now,
-            )
-            for raw in raws
-            for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items()
-            for i in g.investmentList
+            replace(p, average_cost=costs[p.isin] / p.quantity) if p.isin in costs else p
+            for p in positions
         ]
 
     async def get_orders(self, credentials: Mapping[str, SecretStr]) -> list[OrderRead]:
