@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, SecretStr
 
 from assets_and_funds.schemas.common import Channel, Page, ProviderId
 
@@ -40,3 +40,15 @@ class Notification(BaseModel):
 
 class NotificationList(Page[Notification]):
     """Notifications, newest first."""
+
+
+class SessionToken(BaseModel):
+    """The bearer token copied from the provider's web app."""
+
+    token: SecretStr
+
+
+class SessionUpdate(BaseModel):
+    """What the read after storing the token ended in."""
+
+    outcome: Literal["ok", "skipped", "locked", "failed"]

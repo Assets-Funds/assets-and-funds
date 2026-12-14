@@ -2241,6 +2241,84 @@
         }
       }
     },
+    "/connections/{connection_id}/session": {
+      "post": {
+        "tags": [
+          "connections"
+        ],
+        "summary": "Post Connection Session",
+        "description": "Store a fresh web token of a private-API connection and read it at once.\n\nThe only write in the API and it never reaches a provider: the token is the user's own,\nkept encrypted. The bank's login needs a browser reCAPTCHA, so the user brings the token.",
+        "operationId": "post_connection_session",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUpdate"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/callbacks/psd2": {
       "get": {
         "tags": [
@@ -3945,6 +4023,42 @@
         ],
         "title": "RealizedGainPage",
         "description": "Realized gains with totals per year over the whole filter."
+      },
+      "SessionToken": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "format": "password",
+            "title": "Token",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "SessionToken",
+        "description": "The bearer token copied from the provider's web app."
+      },
+      "SessionUpdate": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "skipped",
+              "locked",
+              "failed"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "SessionUpdate",
+        "description": "What the read after storing the token ended in."
       },
       "Source": {
         "properties": {

@@ -83,3 +83,44 @@ async def test_a_changed_format_is_a_parse_error() -> None:
     ANSWERS_BAD = httpx.MockTransport(lambda r: httpx.Response(200, json={"nope": 1}))
     with pytest.raises(ParseError):
         await MyInvestorAdapter(transport=ANSWERS_BAD).get_cash(CREDS)
+
+
+@pytest.mark.usefixtures("database")
+async def test_the_session_endpoint_stores_the_token_and_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi.testclient import TestClient
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from assets_and_funds.adapters.registry import Registry
+    from assets_and_funds.config import get_settings
+    from assets_and_funds.db import make_engine
+    from assets_and_funds.main import create_app
+    from assets_and_funds.repositories.connections import ConnectionRepository
+    from assets_and_funds.vault import generate_key
+    from tests.test_views import _no_job, add_user
+
+    monkeypatch.setenv("AAF_MASTER_KEY", generate_key())
+    get_settings.cache_clear()
+    owner, stranger = await add_user("mi@example.test"), await add_user("other@example.test")
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        row = await ConnectionRepository(session).add(
+            "myinvestor", "MyInvestor", "private-api", None
+        )
+        row.user_id = "id-mi@example.test"
+        row_id = row.id
+    registry = Registry()
+    registry.register(adapter())
+    app = create_app()
+    app.state.registry = registry
+    app.router.lifespan_context = _no_job
+    url = f"/connections/{row_id}/session"
+    with TestClient(app, base_url="http://localhost") as client:
+        denied = client.post(
+            url, json={"token": "t"}, headers={"Authorization": f"Bearer {stranger}"}
+        )
+        assert denied.status_code == 404
+        ok = client.post(url, json={"token": "t"}, headers={"Authorization": f"Bearer {owner}"})
+        assert ok.json() == {"outcome": "ok"}
+    await engine.dispose()

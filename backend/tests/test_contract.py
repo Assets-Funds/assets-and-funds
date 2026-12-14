@@ -26,20 +26,24 @@ def db_client(database: None) -> TestClient:
     return TestClient(fresh, base_url="http://localhost", raise_server_exceptions=False)
 
 
+SESSION = "/connections/{connection_id}/session"  # the only write: our own stored token
 EXPECTED = {
     "/summary", "/net-worth/history", "/positions", "/accounts", "/movements", "/orders",
     "/withholdings", "/realized-gains", "/xray", "/xray/report", "/documents",
     "/documents/{document_id}/file", "/connections", "/notifications", "/callbacks/psd2",
-    "/health",
+    "/health", SESSION,
 }  # fmt: skip
-EMPTY_OK = sorted(EXPECTED - {"/xray/report", "/documents/{document_id}/file", "/callbacks/psd2"})
+EMPTY_OK = sorted(
+    EXPECTED - {"/xray/report", "/documents/{document_id}/file", "/callbacks/psd2", SESSION}
+)
 
 
 def test_api_is_read_only() -> None:
     routes = [r for r in app.routes if isinstance(r, APIRoute)]
-    assert all(r.methods == {"GET"} for r in routes)
+    assert all(r.methods == {"GET"} for r in routes if r.path != SESSION)
     paths = app.openapi()["paths"]
-    assert all(set(ops) == {"get"} for ops in paths.values())
+    assert all(set(ops) == {"get"} for path, ops in paths.items() if path != SESSION)
+    assert set(paths[SESSION]) == {"post"}  # it stores a token here, it never writes to a provider
 
 
 def test_every_screen_endpoint_exists_and_nothing_else() -> None:
@@ -48,8 +52,8 @@ def test_every_screen_endpoint_exists_and_nothing_else() -> None:
 
 def test_every_operation_has_an_id_and_a_tag() -> None:
     for ops in app.openapi()["paths"].values():
-        op = ops["get"]
-        assert op["operationId"].startswith("get_")
+        method, op = next(iter(ops.items()))
+        assert op["operationId"].startswith(f"{method}_")
         assert op["tags"]
         assert op["description"]
 
@@ -97,7 +101,8 @@ PRIVATE = sorted(EXPECTED - {"/health", "/callbacks/psd2"})
 @pytest.mark.parametrize("path", PRIVATE)
 def test_private_routes_need_a_session(path: str) -> None:
     app.dependency_overrides.clear()
-    response = client.get(path.replace("{document_id}", "x"))
+    url = path.replace("{document_id}", "x").replace("{connection_id}", "x")
+    response = client.post(url, json={"token": "t"}) if path == SESSION else client.get(url)
     assert (response.status_code, response.json()["code"]) == (401, "unauthenticated")
 
 
