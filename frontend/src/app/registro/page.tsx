@@ -17,6 +17,7 @@ export default async function SignUpPage(): Promise<React.JSX.Element> {
           passwordHint: t("passwordHint"),
           submit: t("signUp"),
           working: t("working"),
+          or: t("or"),
           switchLabel: t("toSignIn"),
           errors: {
             invalidCredentials: t("errors.invalidCredentials"),
