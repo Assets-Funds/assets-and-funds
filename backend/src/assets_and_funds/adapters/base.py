@@ -88,6 +88,25 @@ class MovementSource(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class DocumentRead:
+    """A third-party file, kept byte for byte."""
+
+    kind: str
+    period: str
+    media_type: str
+    content: bytes
+
+
+@runtime_checkable
+class DocumentSource(Protocol):
+    """An adapter that can also download the provider's own documents."""
+
+    async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:
+        """Download the documents the provider offers today."""
+        ...
+
+
 class ProviderAdapter(Protocol):
     """Read methods only: an adapter exposes no way to write to a provider."""
 

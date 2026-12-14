@@ -221,3 +221,19 @@ class FxRate(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     currency: Mapped[str] = mapped_column(String(3), primary_key=True)
     rate: Mapped[Decimal]
+
+
+class Document(Base):
+    """A file downloaded from a provider, kept untouched. One per connection, kind and period."""
+
+    __tablename__ = "document"
+    __table_args__ = (UniqueConstraint("connection_id", "kind", "period"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    period: Mapped[str] = mapped_column(String(10))
+    media_type: Mapped[str] = mapped_column(String(100))
+    # shortcut: the bytes live in PostgreSQL (about 100 kB each); move to files if they grow.
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(default=_now)

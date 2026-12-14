@@ -1,15 +1,21 @@
 """Read one connection and store the result, without losing the last good data on failure."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import func, select
+from pydantic import SecretStr
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from assets_and_funds.adapters.base import CashBalance, MovementRead, MovementSource
+from assets_and_funds.adapters.base import (
+    CashBalance,
+    DocumentSource,
+    MovementRead,
+    MovementSource,
+)
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.exceptions import (
     ParseError,
@@ -18,7 +24,7 @@ from assets_and_funds.exceptions import (
     SecretsError,
 )
 from assets_and_funds.imports.service import FILE_CHANNELS
-from assets_and_funds.models import Connection, SyncRun
+from assets_and_funds.models import Connection, Document, SyncRun
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.telemetry import get_logger, logged
 from assets_and_funds.vault import SecretBox
@@ -90,7 +96,42 @@ async def sync_connection(
         await repo.save_positions(connection_id, connection.channel, positions)
         connection.status, connection.reason, connection.last_success_at = "ok", None, now
         run.status, run.finished_at = "ok", now
+        if isinstance(adapter, DocumentSource):
+            await _save_documents(session, adapter, credentials, connection_id, now)
         return "ok"
+
+
+async def _save_documents(
+    session: AsyncSession,
+    adapter: DocumentSource,
+    credentials: Mapping[str, SecretStr],
+    connection_id: str,
+    now: datetime,
+) -> None:
+    """Keep today's documents; a failure here never undoes the read that just succeeded."""
+    try:
+        files = await adapter.get_documents(credentials)
+    except (ReauthRequired, ProviderUnavailable, ParseError) as exc:
+        get_logger().warning(f"Documents not downloaded ({type(exc).__name__}): {exc}")
+        return
+    for f in files:
+        await session.execute(
+            delete(Document).where(
+                Document.connection_id == connection_id,
+                Document.kind == f.kind,
+                Document.period == f.period,
+            )
+        )
+        session.add(
+            Document(
+                connection_id=connection_id,
+                kind=f.kind,
+                period=f.period,
+                media_type=f.media_type,
+                content=f.content,
+                created_at=now,
+            )
+        )
 
 
 def _available(cash: list[CashBalance], movements: list[MovementRead]) -> list[CashBalance]:

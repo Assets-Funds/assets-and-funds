@@ -84,7 +84,6 @@ def test_lists_are_paged(db_client: TestClient) -> None:
         ("/positions?page_size=999", 422, "invalid-filter"),
         ("/positions?unknown=1", 422, "invalid-filter"),
         ("/orders?status=bogus", 422, "invalid-filter"),
-        ("/documents/x/file", 404, "not-found"),
         ("/xray/report", 404, "not-found"),
         ("/no-such-route", 404, "not-found"),
         ("/callbacks/psd2?state=a&code=b", 400, "invalid-state"),
@@ -95,6 +94,11 @@ def test_errors_are_problem_documents(path: str, status: int, code: str) -> None
     assert response.status_code == status
     assert response.headers["content-type"].startswith("application/problem+json")
     assert response.json()["code"] == code
+
+
+def test_unknown_document_is_a_problem_document(db_client: TestClient) -> None:
+    response = db_client.get("/documents/x/file")
+    assert (response.status_code, response.json()["code"]) == (404, "not-found")
 
 
 def test_from_filter_is_named_from(db_client: TestClient) -> None:

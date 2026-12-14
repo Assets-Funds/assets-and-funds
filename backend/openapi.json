@@ -1684,7 +1684,7 @@
           "documents"
         ],
         "summary": "Get Documents",
-        "description": "Third-party documents. The screen asks only for ``kind=morningstar-xray``.",
+        "description": "Third-party documents, newest first. The screen asks only for ``kind=morningstar-xray``.",
         "operationId": "get_documents",
         "security": [
           {

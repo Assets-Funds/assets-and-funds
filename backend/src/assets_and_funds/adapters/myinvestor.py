@@ -13,7 +13,12 @@ from decimal import Decimal
 import httpx
 from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
 
-from assets_and_funds.adapters.base import CashBalance, PositionRead, ProviderAdapterManifest
+from assets_and_funds.adapters.base import (
+    CashBalance,
+    DocumentRead,
+    PositionRead,
+    ProviderAdapterManifest,
+)
 from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import ParseError, ReauthRequired
 from assets_and_funds.schemas.common import InstrumentKind
@@ -22,6 +27,7 @@ BASE_URL = "https://api.myinvestor.es"
 CASH = "/cperf-server/api/v2/cash-accounts/self"
 SECURITIES = "/cperf-server/api/v2/securities-accounts/"
 SECURITIES_LIST = SECURITIES + "self-basic"
+XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
 INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
 # shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
 WEB_HEADERS = {
@@ -167,3 +173,20 @@ class MyInvestorAdapter:
             for group, g in _parse(_Securities, raw).securitiesAccountInvestments.items()
             for i in g.investmentList
         ]
+
+    async def get_documents(self, credentials: Mapping[str, SecretStr]) -> list[DocumentRead]:
+        """Download the Morningstar X-Ray of each securities account, as the bank generates it."""
+        api = self._client(credentials, SECURITIES_LIST)
+        try:
+            ids = [a.accountId for a in _parse(list[_Account], await api.get(SECURITIES_LIST))]
+        finally:
+            await api.aclose()
+        paths = [XRAY.format(i) for i in ids]
+        api = self._client(credentials, *paths)
+        try:
+            pdfs = [await api.get_bytes(path) for path in paths]
+        finally:
+            await api.aclose()
+        # shortcut: one X-Ray per day and connection (a second securities account would replace it).
+        period = self._now().date().isoformat()
+        return [DocumentRead("morningstar-xray", period, "application/pdf", pdf) for pdf in pdfs]

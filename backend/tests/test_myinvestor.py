@@ -10,6 +10,7 @@ from assets_and_funds.exceptions import ParseError, ReauthRequired
 
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
 CREDS = {"token": SecretStr("Bearer abc")}
+PDF = b"%PDF-1.7 synthetic"
 
 
 def _inv(isin: str, shares: str, value: str, **extra: object) -> dict[str, object]:
@@ -49,6 +50,8 @@ def adapter(seen: list[httpx.Request] | None = None, status: int = 200) -> MyInv
     def handler(request: httpx.Request) -> httpx.Response:
         if seen is not None:
             seen.append(request)
+        if request.url.path.endswith("/x-ray"):
+            return httpx.Response(status, content=PDF, headers={"content-type": "application/pdf"})
         body = ANSWERS[request.url.path]
         return httpx.Response(status, json={"payload": {"data": body}})
 
@@ -72,6 +75,15 @@ async def test_positions_map_funds_shares_and_etfs() -> None:
         Decimal("10.8717"),
         11,
     )
+
+
+async def test_the_xray_is_downloaded_untouched() -> None:
+    seen: list[httpx.Request] = []
+    [doc] = await adapter(seen).get_documents(CREDS)
+    assert (doc.kind, doc.period, doc.media_type, doc.content) == (
+        "morningstar-xray", "2026-12-14", "application/pdf", PDF,
+    )  # fmt: skip
+    assert seen[-1].url.path == "/cperf-server/api/v2/documents/securities/42/x-ray"
 
 
 async def test_an_expired_token_asks_for_reauth() -> None:
@@ -123,4 +135,14 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         assert denied.status_code == 404
         ok = client.post(url, json={"token": "t"}, headers={"Authorization": f"Bearer {owner}"})
         assert ok.json() == {"outcome": "ok"}
+        again = client.post(url, json={"token": "t"}, headers={"Authorization": f"Bearer {owner}"})
+        assert again.json() == {"outcome": "ok"}  # the same day replaces the X-Ray, never doubles
+        mine = {"Authorization": f"Bearer {owner}"}
+        listed = client.get("/documents?kind=morningstar-xray", headers=mine).json()
+        assert (listed["total"], listed["items"][0]["size_bytes"]) == (1, len(PDF))
+        doc_id = listed["items"][0]["id"]
+        assert client.get(f"/documents/{doc_id}/file", headers=mine).content == PDF
+        theirs = {"Authorization": f"Bearer {stranger}"}
+        assert client.get("/documents", headers=theirs).json()["total"] == 0
+        assert client.get(f"/documents/{doc_id}/file", headers=theirs).status_code == 404
     await engine.dispose()

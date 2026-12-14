@@ -65,6 +65,10 @@ class ReadOnlyClient:
         """Read ``path`` and return its body as text (CSV and the like). Same errors as ``get``."""
         return (await self._fetch(path, params)).text
 
+    async def get_bytes(self, path: str, **params: str) -> bytes:
+        """Read ``path`` and return its body untouched (PDFs). Same errors as ``get``."""
+        return (await self._fetch(path, params)).content
+
     async def _fetch(self, path: str, params: dict[str, str]) -> httpx.Response:
         """Send the GET with the allowlist, rate limit and retries.
 

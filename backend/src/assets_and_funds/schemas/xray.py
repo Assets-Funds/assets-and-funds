@@ -66,12 +66,15 @@ class PortfolioXRay(BaseModel):
     warnings: list[ConnectionWarning]
 
 
+DocumentKind = Literal["morningstar-xray", "tax-report", "statement"]
+
+
 class Document(BaseModel):
     """A third-party document, stored untouched."""
 
     id: str
     provider_id: ProviderId
-    kind: Literal["morningstar-xray", "tax-report", "statement"]
+    kind: DocumentKind
     period: str | None
     created_at: AwareDatetime
     size_bytes: int
