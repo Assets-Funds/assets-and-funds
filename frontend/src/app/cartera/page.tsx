@@ -49,7 +49,7 @@ import {
 } from "./query";
 import { StockName } from "@/components/finance/stock-name";
 import { KindIcon } from "@/components/finance/kind-icon";
-import { PiggyBank, Wallet } from "lucide-react";
+import { PiggyBank, Wallet, Info } from "lucide-react";
 import { Fragment } from "react";
 import { computeKindWeights, positionKey } from "./weights";
 
@@ -487,9 +487,30 @@ export default async function CarteraPage({
                                     p.instrument.symbol ??
                                     t("noIsin"),
                                   p.instrument.sri === null
-                                    ? t("noSri")
+                                    ? null
                                     : t("sri", { value: p.instrument.sri }),
-                                ].join(" · ")}
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                                {p.instrument.sri === null && (
+                                  <span
+                                    tabIndex={0}
+                                    role="note"
+                                    aria-label={t("noSri")}
+                                    className="group/tip relative ml-1.5 inline-flex align-middle outline-none"
+                                  >
+                                    <Info
+                                      aria-hidden
+                                      className="group-hover/tip:text-foreground group-focus-visible/tip:text-foreground size-3.5 transition-colors duration-150"
+                                    />
+                                    <span
+                                      aria-hidden
+                                      className="bg-foreground text-background pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 px-2 py-1 text-xs whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100"
+                                    >
+                                      {t("noSri")}
+                                    </span>
+                                  </span>
+                                )}
                               </span>
                             </>
                           )}
