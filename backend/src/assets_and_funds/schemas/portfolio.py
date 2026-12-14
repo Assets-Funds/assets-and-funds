@@ -1,12 +1,14 @@
 """Summary, net-worth history, positions and cash accounts."""
 
 from datetime import date
+from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
 from assets_and_funds.schemas.common import (
     AssetClass,
     ConnectionWarning,
+    CurrencyCode,
     DecimalStr,
     Gain,
     InstrumentKind,
@@ -15,6 +17,8 @@ from assets_and_funds.schemas.common import (
     ProviderId,
     Source,
 )
+
+PriceRange = Literal["1d", "1w", "1m", "3m", "6m", "1y", "max"]
 
 
 class AllocationItem(BaseModel):
@@ -130,3 +134,19 @@ class Account(BaseModel):
 
 class AccountList(Page[Account]):
     """Cash accounts."""
+
+
+class PricePoint(BaseModel):
+    """One close of an instrument."""
+
+    at: AwareDatetime
+    close: DecimalStr
+
+
+class PriceHistory(BaseModel):
+    """Closes of an instrument in the currency of its listing, oldest first."""
+
+    symbol: str
+    currency: CurrencyCode
+    range: PriceRange
+    points: list[PricePoint]

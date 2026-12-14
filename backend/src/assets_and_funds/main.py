@@ -17,6 +17,7 @@ from assets_and_funds.routers import (
     connections,
     documents,
     health,
+    instruments,
     portfolio,
     summary,
     xray,
@@ -44,7 +45,17 @@ def create_app() -> FastAPI:
     app.state.engine = make_engine()
     app.state.registry = default_registry()
     register_handlers(app)
-    for module in (summary, portfolio, activity, xray, documents, connections, callbacks, health):
+    for module in (
+        summary,
+        portfolio,
+        instruments,
+        activity,
+        xray,
+        documents,
+        connections,
+        callbacks,
+        health,
+    ):
         app.include_router(module.router)
     return app
 

@@ -9,7 +9,7 @@ from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import ParseError
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.models import Position
-from assets_and_funds.reference.prices import Quote, parse_quote
+from assets_and_funds.reference.prices import Quote, parse_quote, parse_series
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.prices import PriceRepository
 
@@ -65,3 +65,15 @@ async def test_apply_reprices_only_matching_currency() -> None:
         [p] = (await session.scalars(select(Position))).all()
         assert p.price == Decimal(12)
     await engine.dispose()
+
+
+def test_series_keeps_every_close_in_order() -> None:
+    currency, points = parse_series("X", chart([55.0, None, 56.5]))
+    assert currency == "EUR"
+    assert [p.close for p in points] == [Decimal("55.0000"), Decimal("56.5000")]
+    assert points[0].at < points[1].at
+
+
+def test_series_without_closes_is_a_parse_error() -> None:
+    with pytest.raises(ParseError, match="no series for X"):
+        parse_series("X", chart([None]))

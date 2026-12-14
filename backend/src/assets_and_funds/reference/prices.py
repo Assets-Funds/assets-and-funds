@@ -26,6 +26,26 @@ class Quote:
 
 
 @dataclass(frozen=True)
+class SeriesPoint:
+    """One close of a price series."""
+
+    at: datetime
+    close: Decimal
+
+
+# Range name → (Yahoo ``range``, Yahoo ``interval``): fine bars for short spans, coarse for long.
+SERIES_RANGES: dict[str, tuple[str, str]] = {
+    "1d": ("1d", "5m"),
+    "1w": ("5d", "30m"),
+    "1m": ("1mo", "1d"),
+    "3m": ("3mo", "1d"),
+    "6m": ("6mo", "1d"),
+    "1y": ("1y", "1d"),
+    "max": ("max", "1wk"),
+}
+
+
+@dataclass(frozen=True)
 class Candidate:
     """A listing the search found for an ISIN."""
 
@@ -70,6 +90,37 @@ def parse_quote(symbol: str, data: dict[str, object]) -> Quote:
 async def fetch_quote(api: ReadOnlyClient, symbol: str) -> Quote:
     """Read the last close of ``symbol``."""
     return parse_quote(symbol, await api.get(CHART + symbol, range="5d", interval="1d"))
+
+
+def parse_series(symbol: str, data: dict[str, object]) -> tuple[str, list[SeriesPoint]]:
+    """Take the currency and every non-empty close from a chart answer, oldest first.
+
+    Raises:
+        ParseError: If the answer has no close or a different shape.
+    """
+    try:
+        result = data["chart"]["result"][0]  # type: ignore[index]
+        points = [
+            SeriesPoint(datetime.fromtimestamp(t, UTC), Decimal(str(c)).quantize(Decimal("0.0001")))
+            for t, c in zip(
+                result["timestamp"], result["indicators"]["quote"][0]["close"], strict=True
+            )
+            if c is not None
+        ]
+        currency = result["meta"]["currency"]
+    except KeyError, IndexError, TypeError, ValueError, ArithmeticError:
+        raise ParseError(f"no series for {symbol}") from None
+    if not points:
+        raise ParseError(f"no series for {symbol}")
+    return currency, points
+
+
+async def fetch_series(
+    api: ReadOnlyClient, symbol: str, span: str
+) -> tuple[str, list[SeriesPoint]]:
+    """Read the closes of ``symbol`` over ``span``, one of ``SERIES_RANGES``."""
+    yahoo_range, interval = SERIES_RANGES[span]
+    return parse_series(symbol, await api.get(CHART + symbol, range=yahoo_range, interval=interval))
 
 
 async def search(api: ReadOnlyClient, isin: str) -> list[Candidate]:

@@ -587,6 +587,94 @@
         }
       }
     },
+    "/instruments/{isin}/prices": {
+      "get": {
+        "tags": [
+          "instruments"
+        ],
+        "summary": "Get Instrument Prices",
+        "description": "Closes of the instrument over ``range``, read from its mapped Yahoo symbol.",
+        "operationId": "get_instrument_prices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "isin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{12}$",
+              "title": "Isin"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1d",
+                "1w",
+                "1m",
+                "3m",
+                "6m",
+                "1y",
+                "max"
+              ],
+              "type": "string",
+              "default": "1y",
+              "title": "Range"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/movements": {
       "get": {
         "tags": [
@@ -3841,6 +3929,72 @@
         ],
         "title": "PositionPage",
         "description": "Positions page, with subtotals computed over the whole filter, not just the page."
+      },
+      "PriceHistory": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "range": {
+            "type": "string",
+            "enum": [
+              "1d",
+              "1w",
+              "1m",
+              "3m",
+              "6m",
+              "1y",
+              "max"
+            ],
+            "title": "Range"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "currency",
+          "range",
+          "points"
+        ],
+        "title": "PriceHistory",
+        "description": "Closes of an instrument in the currency of its listing, oldest first."
+      },
+      "PricePoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "close": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Close",
+            "examples": [
+              "1234.56"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "close"
+        ],
+        "title": "PricePoint",
+        "description": "One close of an instrument."
       },
       "Problem": {
         "properties": {

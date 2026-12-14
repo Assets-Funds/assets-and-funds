@@ -30,11 +30,19 @@ SESSION = "/connections/{connection_id}/session"  # the only write: our own stor
 EXPECTED = {
     "/summary", "/net-worth/history", "/positions", "/accounts", "/movements", "/orders",
     "/withholdings", "/realized-gains", "/xray", "/xray/report", "/documents",
-    "/documents/{document_id}/file", "/connections", "/notifications", "/callbacks/psd2",
+    "/documents/{document_id}/file", "/instruments/{isin}/prices", "/connections",
+    "/notifications", "/callbacks/psd2",
     "/health", SESSION,
 }  # fmt: skip
 EMPTY_OK = sorted(
-    EXPECTED - {"/xray/report", "/documents/{document_id}/file", "/callbacks/psd2", SESSION}
+    EXPECTED
+    - {
+        "/xray/report",
+        "/documents/{document_id}/file",
+        "/instruments/{isin}/prices",
+        "/callbacks/psd2",
+        SESSION,
+    }
 )
 
 
