@@ -1,5 +1,6 @@
 "use client";
 
+import { MousePointerClick } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { formatPercent, type Locale } from "@/lib/format";
@@ -189,7 +190,7 @@ export function InteractivePie({
 
         <div
           aria-live="polite"
-          className="bg-muted/40 flex min-h-40 flex-col gap-3 p-4"
+          className="bg-muted/40 flex flex-col gap-3 px-4 py-3"
         >
           {active ? (
             <>
@@ -237,7 +238,10 @@ export function InteractivePie({
               </div>
             </>
           ) : (
-            <p className="text-muted-foreground text-sm">{labels.hint}</p>
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <MousePointerClick aria-hidden className="size-4 shrink-0" />
+              {labels.hint}
+            </p>
           )}
         </div>
       </div>
