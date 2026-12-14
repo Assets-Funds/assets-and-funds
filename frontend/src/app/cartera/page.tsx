@@ -446,6 +446,17 @@ export default async function CarteraPage({
     >
       <h1 className="font-serif text-4xl">{t("title")}</h1>
 
+      <nav
+        aria-label={t("jump.label")}
+        className="-mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm"
+      >
+        {everything.items.length > 0 && (
+          <a href="#desglose">{t("jump.breakdown")}</a>
+        )}
+        <a href="#posiciones">{t("jump.positions")}</a>
+        <a href="#efectivo">{t("jump.cash")}</a>
+      </nav>
+
       <form
         method="get"
         action="/cartera"
@@ -499,7 +510,7 @@ export default async function CarteraPage({
       />
 
       {everything.items.length > 0 && (
-        <Card>
+        <Card id="desglose" className="scroll-mt-20">
           <CardHeader>
             <CardTitle className="font-serif text-2xl">
               {t("mixTitle")}
@@ -566,7 +577,7 @@ export default async function CarteraPage({
         </Card>
       )}
 
-      <Card>
+      <Card id="posiciones" className="scroll-mt-20">
         <CardHeader>
           <CardTitle className="font-serif text-2xl">
             {t("positions")}
@@ -869,7 +880,7 @@ export default async function CarteraPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="efectivo" className="scroll-mt-20">
         <CardHeader>
           <CardTitle className="font-serif text-2xl">{t("cash")}</CardTitle>
         </CardHeader>

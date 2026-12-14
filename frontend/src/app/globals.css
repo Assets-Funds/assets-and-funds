@@ -177,6 +177,11 @@
   html {
     @apply font-sans;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
 /* Light/dark switch: the toggle adds `theme-fade` to <html> for 400 ms so colours cross-fade. */
