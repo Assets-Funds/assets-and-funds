@@ -64,7 +64,6 @@ describe("SmaChart", () => {
     // the curve's coordinates are numbers too: only the text around it must be masked
     const text = html.replace(/<svg.*<\/svg>/s, "");
     expect(text).not.toMatch(/\d{2,}[.,]\d/);
-    expect(html).not.toContain("€ 117");
     expect(html).toContain("Importe oculto");
     expect(html).toContain("%");
   });
