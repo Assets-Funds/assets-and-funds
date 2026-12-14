@@ -386,6 +386,62 @@
   "footer": {
     "rights": "Todos los derechos reservados - Copyright 2026 - Andrés Herencia",
     "github": "GitHub de Andrés Herencia",
-    "linkedin": "LinkedIn de Andrés Herencia"
+    "linkedin": "LinkedIn de Andrés Herencia",
+    "contact": "Contacto",
+    "terms": "Términos y condiciones",
+    "legal": "Información legal"
+  },
+  "contact": {
+    "eyebrow": "Contacto",
+    "title": "Hablemos",
+    "intro": "¿Tiene una duda, una sugerencia o ha encontrado un error? Escríbame por cualquiera de estos canales.",
+    "linkedin": {
+      "name": "LinkedIn",
+      "text": "La mejor vía para consultas generales y propuestas."
+    },
+    "github": {
+      "name": "GitHub",
+      "text": "Para comentarios técnicos, ideas y fallos del código."
+    },
+    "note": "Por favor, no envíe por estos canales contraseñas, claves de acceso ni datos bancarios: nunca los necesito."
+  },
+  "terms": {
+    "eyebrow": "Legal",
+    "title": "Términos y condiciones de uso",
+    "intro": "Estas condiciones explican qué es Assets & Funds, para qué sirve y qué puede esperar de ella. Al usarla, usted las acepta.",
+    "updated": "Última actualización: 14 de diciembre de 2026",
+    "index": "Índice",
+    "sections": {
+      "purpose": {
+        "title": "Qué es Assets & Funds",
+        "text": "Assets & Funds reúne en una sola pantalla las posiciones, el efectivo y los movimientos de sus bancos, neobancos y brókeres. En esta versión es de solo lectura: no realiza operaciones, transferencias ni pagos en su nombre."
+      },
+      "notAdvice": {
+        "title": "No es asesoramiento financiero",
+        "text": "La información que muestra es solo informativa. No constituye asesoramiento de inversión, fiscal ni legal, ni una recomendación de comprar o vender ningún producto. Las decisiones que tome con ella son de su exclusiva responsabilidad."
+      },
+      "data": {
+        "title": "Sus datos y su privacidad",
+        "text": "Sus datos financieros se usan únicamente para mostrárselos a usted. No se venden ni se comparten con terceros, y el modo privacidad permite ocultar los importes en pantalla. Usted puede dejar de usar la aplicación y retirar sus conexiones en cualquier momento."
+      },
+      "thirdParties": {
+        "title": "Proveedores y fuentes externas",
+        "text": "Los datos proceden de bancos, brókeres y ficheros que usted importa. Cada proveedor tiene sus propias condiciones, y la disponibilidad de sus conexiones puede cambiar o interrumpirse sin previo aviso."
+      },
+      "accuracy": {
+        "title": "Exactitud de la información",
+        "text": "Se procura que las cifras sean correctas, pero pueden diferir de las de su entidad por retrasos, saldos retenidos o diferencias entre fuentes. Ante cualquier discrepancia, prevalece siempre la información oficial de su entidad."
+      },
+      "liability": {
+        "title": "Limitación de responsabilidad",
+        "text": "La aplicación se ofrece tal cual, sin garantías de disponibilidad ni de ausencia de errores. En la medida que permita la ley, el autor no responde de pérdidas derivadas de su uso o de la imposibilidad de usarla."
+      },
+      "changes": {
+        "title": "Cambios en estas condiciones",
+        "text": "Estas condiciones pueden actualizarse cuando cambie la aplicación. La fecha de la última actualización figura al principio de esta página, y seguir usándola implica aceptar la versión vigente."
+      }
+    },
+    "questions": "¿Tiene preguntas sobre estas condiciones?",
+    "contactLink": "Contacte conmigo."
   }
 }

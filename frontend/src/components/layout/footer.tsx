@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { GithubIcon, LinkedinIcon } from "./brand-icons";
 
@@ -19,7 +20,17 @@ export async function Footer(): Promise<React.JSX.Element> {
   const t = await getTranslations("footer");
   return (
     <footer className="text-muted-foreground mt-auto flex flex-col items-center justify-between gap-3 px-6 py-6 text-sm sm:flex-row">
-      <p>{t("rights")}</p>
+      <div className="flex flex-col items-center gap-2 sm:items-start">
+        <p>{t("rights")}</p>
+        <nav aria-label={t("legal")} className="flex gap-4">
+          <Link href="/contacto" className="hover:text-foreground underline">
+            {t("contact")}
+          </Link>
+          <Link href="/terminos" className="hover:text-foreground underline">
+            {t("terms")}
+          </Link>
+        </nav>
+      </div>
       <ul className="flex items-center gap-1">
         {LINKS.map(({ key, href, Icon }) => (
           <li key={key}>

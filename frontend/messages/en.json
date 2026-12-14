@@ -386,6 +386,62 @@
   "footer": {
     "rights": "All rights reserved - Copyright 2026 - Andrés Herencia",
     "github": "Andrés Herencia on GitHub",
-    "linkedin": "Andrés Herencia on LinkedIn"
+    "linkedin": "Andrés Herencia on LinkedIn",
+    "contact": "Contact",
+    "terms": "Terms and conditions",
+    "legal": "Legal"
+  },
+  "contact": {
+    "eyebrow": "Contact",
+    "title": "Let's talk",
+    "intro": "Have a question, a suggestion, or found a bug? Reach out through any of these channels.",
+    "linkedin": {
+      "name": "LinkedIn",
+      "text": "The best way for general enquiries and proposals."
+    },
+    "github": {
+      "name": "GitHub",
+      "text": "For technical feedback, ideas and code issues."
+    },
+    "note": "Please do not send passwords, access keys or bank details through these channels: I never need them."
+  },
+  "terms": {
+    "eyebrow": "Legal",
+    "title": "Terms and conditions of use",
+    "intro": "These terms explain what Assets & Funds is, what it is for and what you can expect from it. By using it, you accept them.",
+    "updated": "Last updated: 14 December 2026",
+    "index": "Contents",
+    "sections": {
+      "purpose": {
+        "title": "What Assets & Funds is",
+        "text": "Assets & Funds brings the positions, cash and transactions from your banks, neobanks and brokers onto one screen. This version is read-only: it does not place orders, transfers or payments on your behalf."
+      },
+      "notAdvice": {
+        "title": "Not financial advice",
+        "text": "The information shown is for information only. It is not investment, tax or legal advice, nor a recommendation to buy or sell any product. Any decision you make with it is entirely your own responsibility."
+      },
+      "data": {
+        "title": "Your data and privacy",
+        "text": "Your financial data is used only to show it to you. It is not sold or shared with third parties, and privacy mode lets you hide amounts on screen. You may stop using the app and remove your connections at any time."
+      },
+      "thirdParties": {
+        "title": "Providers and external sources",
+        "text": "Data comes from banks, brokers and files you import. Each provider has its own terms, and the availability of their connections may change or stop without notice."
+      },
+      "accuracy": {
+        "title": "Accuracy of the information",
+        "text": "Every effort is made for the figures to be correct, but they may differ from your institution's because of delays, held balances or differences between sources. If anything disagrees, your institution's official information always prevails."
+      },
+      "liability": {
+        "title": "Limitation of liability",
+        "text": "The app is provided as is, with no guarantee of availability or of being free from errors. To the extent the law allows, the author is not liable for losses arising from its use or from being unable to use it."
+      },
+      "changes": {
+        "title": "Changes to these terms",
+        "text": "These terms may be updated as the app changes. The date of the last update is at the top of this page, and continuing to use the app means you accept the current version."
+      }
+    },
+    "questions": "Questions about these terms?",
+    "contactLink": "Get in touch."
   }
 }
