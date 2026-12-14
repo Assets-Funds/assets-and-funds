@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   InteractivePie,
@@ -170,6 +171,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
 
       {summary.warnings.length > 0 && (
         <Alert>
+          <TriangleAlert aria-hidden />
           <AlertDescription>
             {t("warningsIncluded", {
               providers: summary.warnings
