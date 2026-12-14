@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
-import { NavLink } from "./nav-link";
+import { MobileNav } from "./mobile-nav";
 import { SidebarToggle } from "./sidebar-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -19,17 +19,24 @@ export async function Topbar(): Promise<React.JSX.Element> {
     await getSidebarCollapsed(),
   ];
   return (
-    <header className="bg-background flex items-center justify-between gap-2 border-b px-4 py-2">
+    <header className="bg-background relative flex items-center justify-between gap-2 border-b px-4 py-2">
       <SidebarToggle
         initialCollapsed={collapsed}
         labels={{ hide: t("hideSidebar"), show: t("showSidebar") }}
       />
-      <nav aria-label={t("navigation")} className="flex gap-1 lg:hidden">
-        <NavLink href="/">{t("overview")}</NavLink>
-        <NavLink href="/cartera">{t("portfolio")}</NavLink>
-        <NavLink href="/operaciones">{t("operations")}</NavLink>
-        <NavLink href="/documentos">{t("documents")}</NavLink>
-      </nav>
+      <MobileNav
+        items={[
+          { href: "/", label: t("overview") },
+          { href: "/cartera", label: t("portfolio") },
+          { href: "/operaciones", label: t("operations") },
+          { href: "/documentos", label: t("documents") },
+        ]}
+        labels={{
+          open: t("openMenu"),
+          close: t("closeMenu"),
+          navigation: t("navigation"),
+        }}
+      />
       <div className="ml-auto flex items-center gap-1">
         <SearchDialog
           labels={{

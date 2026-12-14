@@ -49,7 +49,7 @@
       "clear": "Quitar filtros",
       "kind": "Tipo",
       "allKinds": "Todos los tipos",
-      "searchPlaceholder": "Nombre o ISIN, p. ej. «MSCI World»"
+      "searchPlaceholder": "Nombre o ISIN, p. ej. MSCI"
     },
     "tabs": {
       "label": "Clase de activo",
@@ -95,7 +95,9 @@
     "operations": "Operaciones",
     "documents": "Documentos",
     "hideSidebar": "Ocultar el menú lateral",
-    "showSidebar": "Mostrar el menú lateral"
+    "showSidebar": "Mostrar el menú lateral",
+    "openMenu": "Abrir el menú de navegación",
+    "closeMenu": "Cerrar el menú de navegación"
   },
   "notifications": {
     "button": "Notificaciones",

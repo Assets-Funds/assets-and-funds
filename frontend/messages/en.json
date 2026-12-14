@@ -49,7 +49,7 @@
       "clear": "Clear filters",
       "kind": "Type",
       "allKinds": "All types",
-      "searchPlaceholder": "Name or ISIN, e.g. “MSCI World”"
+      "searchPlaceholder": "Name or ISIN, e.g. MSCI"
     },
     "tabs": {
       "label": "Asset class",
@@ -95,7 +95,9 @@
     "operations": "Operations",
     "documents": "Documents",
     "hideSidebar": "Hide the side menu",
-    "showSidebar": "Show the side menu"
+    "showSidebar": "Show the side menu",
+    "openMenu": "Open the navigation menu",
+    "closeMenu": "Close the navigation menu"
   },
   "notifications": {
     "button": "Notifications",
