@@ -16,14 +16,19 @@ describe("providers", () => {
     expect(providerSite("nobody")).toBeUndefined();
   });
 
-  it("finds a local logo only when the file exists and the id is safe", () => {
+  it("finds light and dark logos only when both exist and the id is safe", () => {
     const dir = mkdtempSync(join(tmpdir(), "logos-"));
-    writeFileSync(join(dir, "tradingview.png"), "x");
-    expect(providerLogo("trading-view", dir)).toBe(
-      "/providers/tradingview.png",
-    );
-    expect(providerLogo("tradingview", dir)).toBe("/providers/tradingview.png");
-    expect(providerLogo("santander", dir)).toBeUndefined();
+    writeFileSync(join(dir, "tradingview.svg"), "x");
+    expect(providerLogo("tradingview", dir)).toBeUndefined();
+    writeFileSync(join(dir, "tradingview-dark.svg"), "x");
+    const found = {
+      light: "/providers/tradingview.svg",
+      dark: "/providers/tradingview-dark.svg",
+      width: 128,
+      height: 32,
+    };
+    expect(providerLogo("trading-view", dir)).toEqual(found);
+    expect(providerLogo("tradingview", dir)).toEqual(found);
     expect(providerLogo("../tradingview", dir)).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { monogram, providerLogo, providerSite } from "@/lib/providers";
 
 /**
- * Provider name with its logo (local file) or, failing that, a monogram.
+ * Provider name with its logo (local files, one per theme) or, failing that, a monogram.
  * Links to the provider's website when known; the link opens in a new tab.
  *
  * @param providerId - Provider id from the API.
@@ -21,14 +21,24 @@ export async function ProviderMark({
   const content = (
     <>
       {logo ? (
-        <Image
-          src={logo}
-          alt={name}
-          width={72}
-          height={24}
-          unoptimized
-          className="h-6 w-18 shrink-0 rounded-xs bg-white object-contain"
-        />
+        <>
+          <Image
+            src={logo.light}
+            alt={name}
+            width={logo.width}
+            height={logo.height}
+            unoptimized
+            className="max-w-none shrink-0 dark:hidden"
+          />
+          <Image
+            src={logo.dark}
+            alt={name}
+            width={logo.width}
+            height={logo.height}
+            unoptimized
+            className="hidden max-w-none shrink-0 dark:block"
+          />
+        </>
       ) : (
         <span
           aria-hidden
