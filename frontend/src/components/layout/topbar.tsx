@@ -2,22 +2,28 @@ import { Eye, EyeOff, Languages } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { togglePrivacy, toggleLocale } from "@/app/actions";
 import { Button } from "@/components/ui/button";
-import { getPrivacy } from "@/lib/preferences";
+import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { NavLink } from "./nav-link";
+import { SidebarToggle } from "./sidebar-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Header with privacy, language and theme buttons; below `lg` it also carries the navigation. */
 export async function Topbar(): Promise<React.JSX.Element> {
-  const [t, ts, locale, privacy] = [
+  const [t, ts, locale, privacy, collapsed] = [
     await getTranslations("header"),
     await getTranslations("search"),
     await getLocale(),
     await getPrivacy(),
+    await getSidebarCollapsed(),
   ];
   return (
     <header className="bg-background flex items-center justify-between gap-2 border-b px-4 py-2">
+      <SidebarToggle
+        initialCollapsed={collapsed}
+        labels={{ hide: t("hideSidebar"), show: t("showSidebar") }}
+      />
       <nav aria-label={t("navigation")} className="flex gap-1 lg:hidden">
         <NavLink href="/">{t("overview")}</NavLink>
         <NavLink href="/cartera">{t("portfolio")}</NavLink>

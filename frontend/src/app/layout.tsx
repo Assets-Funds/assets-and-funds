@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { Topbar } from "@/components/layout/topbar";
+import { getSidebarCollapsed } from "@/lib/preferences";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -32,9 +33,11 @@ export default async function RootLayout({
 }: LayoutProps<"/">): Promise<React.JSX.Element> {
   const locale = await getLocale();
   const t = await getTranslations("nav");
+  const collapsed = await getSidebarCollapsed();
   return (
     <html
       lang={locale}
+      data-sidebar={collapsed ? "collapsed" : "open"}
       suppressHydrationWarning
       className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >

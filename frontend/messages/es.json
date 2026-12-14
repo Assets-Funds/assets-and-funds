@@ -70,7 +70,8 @@
     }
   },
   "psd2": {
-    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada."
+    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco: el banco limita las lecturas automáticas y el saldo incluye los movimientos pendientes de forma aproximada.",
+    "more": "Más información"
   },
   "assetClass": {
     "cash": "Efectivo",
@@ -89,7 +90,9 @@
     "theme": "Cambiar entre tema claro y oscuro",
     "overview": "Resumen",
     "operations": "Operaciones",
-    "documents": "Documentos"
+    "documents": "Documentos",
+    "hideSidebar": "Ocultar el menú lateral",
+    "showSidebar": "Mostrar el menú lateral"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -318,5 +321,18 @@
       "open": "Buscar",
       "close": "Cerrar"
     }
+  },
+  "psd2Help": {
+    "title": "Por qué un saldo PSD2 puede diferir del de su banco",
+    "intro": "Algunas entidades se leen a través de PSD2, la norma europea que obliga a los bancos a compartir sus datos con aplicaciones autorizadas. Es una lectura de solo consulta, y tiene límites que el banco impone por ley.",
+    "whyTitle": "Qué puede hacer que el saldo no coincida",
+    "limit": "Límite de lecturas: sin que usted esté presente, el banco solo permite unas pocas lecturas automáticas al día (normalmente cuatro), así que el dato puede tener unas horas.",
+    "pending": "Movimientos pendientes: el banco los comunica de forma desigual. A. & F. los incluye de forma aproximada, y el importe definitivo puede cambiar al contabilizarse.",
+    "consent": "Consentimiento: cada cierto tiempo el banco pide renovar el acceso. Si caduca, el saldo queda con la última lectura válida y se avisa en la conexión.",
+    "whatTitle": "Qué hacer",
+    "what": "Compare siempre con la fecha y hora de la lectura que se indica en el aviso. Si necesita la cifra exacta, la de su banco es la que manda.",
+    "sourcesTitle": "Dónde está documentado",
+    "directive": "Directiva (UE) 2015/2366 sobre servicios de pago (PSD2), en EUR-Lex",
+    "back": "Volver al resumen"
   }
 }

@@ -70,7 +70,8 @@
     }
   },
   "psd2": {
-    "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation."
+    "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows: the bank limits automatic readings and pending movements are added only as an approximation.",
+    "more": "More information"
   },
   "assetClass": {
     "cash": "Cash",
@@ -89,7 +90,9 @@
     "theme": "Switch between light and dark theme",
     "overview": "Overview",
     "operations": "Operations",
-    "documents": "Documents"
+    "documents": "Documents",
+    "hideSidebar": "Hide the side menu",
+    "showSidebar": "Show the side menu"
   },
   "notifications": {
     "button": "Notifications",
@@ -318,5 +321,18 @@
       "open": "Search",
       "close": "Close"
     }
+  },
+  "psd2Help": {
+    "title": "Why a PSD2 balance may differ from your bank's",
+    "intro": "Some providers are read through PSD2, the European rule that requires banks to share their data with authorised apps. It is a read-only connection, and it has limits that the bank sets by law.",
+    "whyTitle": "What can make the balance differ",
+    "limit": "Reading limit: when you are not present, the bank allows only a few automatic readings a day (usually four), so the figure can be a few hours old.",
+    "pending": "Pending movements: banks report them unevenly. A. & F. includes them approximately, and the final amount can change once they are booked.",
+    "consent": "Consent: the bank asks you to renew access from time to time. If it lapses, the balance keeps the last valid reading and the connection shows a warning.",
+    "whatTitle": "What to do",
+    "what": "Always compare against the date and time of the reading shown in the notice. If you need the exact figure, your bank's is the one that counts.",
+    "sourcesTitle": "Where it is documented",
+    "directive": "Directive (EU) 2015/2366 on payment services (PSD2), on EUR-Lex",
+    "back": "Back to the summary"
   }
 }
