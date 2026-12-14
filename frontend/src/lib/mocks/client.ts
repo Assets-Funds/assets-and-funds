@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import type { ApiClient } from "@/lib/api/client";
 import type { Account, Position } from "@/lib/api/generated";
 import {
@@ -21,6 +22,7 @@ import orders from "./fixtures/orders.json";
 import positions from "./fixtures/positions.json";
 import realizedGains from "./fixtures/realized-gains.json";
 import { mockPerformance } from "./performance";
+import { mockPriceHistory } from "./prices";
 import summary from "./fixtures/summary.json";
 import withholdings from "./fixtures/withholdings.json";
 
@@ -201,6 +203,25 @@ export const mockClient: ApiClient = {
     change: null,
     warnings: [],
   }),
+  getInstrumentPrices: async (isin, range) => {
+    const held = fixtures.positions.items.find(
+      (p) => p.instrument.isin === isin,
+    );
+    if (!held?.price)
+      throw new ApiError({
+        kind: "problem",
+        status: 404,
+        code: "not-found",
+        detail: null,
+      });
+    return mockPriceHistory(
+      isin,
+      range,
+      held.price.amount,
+      held.price.currency,
+      Date.parse(fixtures.summary.as_of),
+    );
+  },
   getNotifications: async () => fixtures.notifications,
   getConnections: async () => fixtures.connections,
   // mock: any token is accepted and nothing is kept

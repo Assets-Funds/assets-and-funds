@@ -10,6 +10,7 @@ import type {
   GetRealizedGainsData,
   GetWithholdingsData,
   MovementPage,
+  PriceHistory,
   NetWorthHistory,
   NotificationList,
   OrderPage,
@@ -29,6 +30,11 @@ import { mockClient } from "@/lib/mocks/client";
 export type ApiClient = {
   getSummary(): Promise<Summary>;
   getNetWorthHistory(): Promise<NetWorthHistory>;
+  /** Closes of one instrument over a range; fails with `not-found` when it has no price source. */
+  getInstrumentPrices(
+    isin: string,
+    range: PriceHistory["range"],
+  ): Promise<PriceHistory>;
   getNotifications(): Promise<NotificationList>;
   getConnections(): Promise<ConnectionList>;
   getAccounts(
@@ -66,6 +72,7 @@ const down = (): Promise<never> =>
 const downClient: ApiClient = {
   getSummary: down,
   getNetWorthHistory: down,
+  getInstrumentPrices: down,
   getNotifications: down,
   getConnections: down,
   getAccounts: down,

@@ -786,6 +786,46 @@ export type PositionPage = {
 };
 
 /**
+ * PriceHistory
+ *
+ * Closes of an instrument in the currency of its listing, oldest first.
+ */
+export type PriceHistory = {
+    /**
+     * Symbol
+     */
+    symbol: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Range
+     */
+    range: '1d' | '1w' | '1m' | '3m' | '6m' | '1y' | 'max';
+    /**
+     * Points
+     */
+    points: Array<PricePoint>;
+};
+
+/**
+ * PricePoint
+ *
+ * One close of an instrument.
+ */
+export type PricePoint = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Close
+     */
+    close: string;
+};
+
+/**
  * Problem
  *
  * ``application/problem+json`` error. ``code`` is stable and translatable.
@@ -1311,6 +1351,49 @@ export type GetAccountsResponses = {
 };
 
 export type GetAccountsResponse = GetAccountsResponses[keyof GetAccountsResponses];
+
+export type GetInstrumentPricesData = {
+    body?: never;
+    path: {
+        /**
+         * Isin
+         */
+        isin: string;
+    };
+    query?: {
+        /**
+         * Range
+         */
+        range?: '1d' | '1w' | '1m' | '3m' | '6m' | '1y' | 'max';
+    };
+    url: '/instruments/{isin}/prices';
+};
+
+export type GetInstrumentPricesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type GetInstrumentPricesError = GetInstrumentPricesErrors[keyof GetInstrumentPricesErrors];
+
+export type GetInstrumentPricesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PriceHistory;
+};
+
+export type GetInstrumentPricesResponse = GetInstrumentPricesResponses[keyof GetInstrumentPricesResponses];
 
 export type GetMovementsData = {
     body?: never;

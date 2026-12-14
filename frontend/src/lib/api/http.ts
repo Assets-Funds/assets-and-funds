@@ -8,6 +8,7 @@ import {
   zMovementPage,
   zNotificationList,
   zOrderPage,
+  zPriceHistory,
   zPositionPage,
   zProblem,
   zRealizedGainPage,
@@ -97,6 +98,10 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
   return {
     getSummary: () => get("/summary", zSummary),
     getNetWorthHistory: () => get("/net-worth/history", zNetWorthHistory),
+    getInstrumentPrices: (isin, range) =>
+      get(`/instruments/${encodeURIComponent(isin)}/prices`, zPriceHistory, {
+        range,
+      }),
     getNotifications: () => get("/notifications", zNotificationList),
     getConnections: () => get("/connections", zConnectionList),
     getAccounts: (query) => get("/accounts", zAccountList, query),

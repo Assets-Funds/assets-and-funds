@@ -299,6 +299,36 @@ export const zNotificationList = z.object({
 });
 
 /**
+ * PricePoint
+ *
+ * One close of an instrument.
+ */
+export const zPricePoint = z.object({
+    at: z.iso.datetime(),
+    close: z.string().regex(/^-?\d+(\.\d+)?$/)
+});
+
+/**
+ * PriceHistory
+ *
+ * Closes of an instrument in the currency of its listing, oldest first.
+ */
+export const zPriceHistory = z.object({
+    symbol: z.string(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    range: z.enum([
+        '1d',
+        '1w',
+        '1m',
+        '3m',
+        '6m',
+        '1y',
+        'max'
+    ]),
+    points: z.array(zPricePoint)
+});
+
+/**
  * Problem
  *
  * ``application/problem+json`` error. ``code`` is stable and translatable.
@@ -741,6 +771,27 @@ export const zGetAccountsQuery = z.object({
  * Successful Response
  */
 export const zGetAccountsResponse = zAccountList;
+
+export const zGetInstrumentPricesPath = z.object({
+    isin: z.string().regex(/^[A-Z0-9]{12}$/)
+});
+
+export const zGetInstrumentPricesQuery = z.object({
+    range: z.enum([
+        '1d',
+        '1w',
+        '1m',
+        '3m',
+        '6m',
+        '1y',
+        'max'
+    ]).optional().default('1y')
+});
+
+/**
+ * Successful Response
+ */
+export const zGetInstrumentPricesResponse = zPriceHistory;
 
 export const zGetMovementsQuery = z.object({
     provider: z.string().regex(/^[a-z0-9-]+$/).nullish(),
