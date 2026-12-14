@@ -53,6 +53,10 @@ strict = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 plugins = ["pydantic.mypy"]
 
+[[tool.mypy.overrides]]
+module = ["openpyxl", "xlrd"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

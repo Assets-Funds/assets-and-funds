@@ -32,8 +32,18 @@ from assets_and_funds.services.history import (
 )
 
 FIRST = date(2025, 12, 1)
-STOCK_HINTS = ("ALIBABA", "CARRIER", "IBERDROLA", "REPSOL", "BAYER", "FERROVIAL", "AMAZON")
-STOCK_HINTS += ("KRATOS", "NVIDIA", "COPPER")
+STOCK_HINTS = (
+    "ALIBABA",
+    "CARRIER",
+    "IBERDROLA",
+    "REPSOL",
+    "BAYER",
+    "FERROVIAL",
+    "AMAZON",
+    "KRATOS",
+    "NVIDIA",
+    "COPPER",
+)
 
 
 def dmy(text: str) -> date:
@@ -53,7 +63,7 @@ def read_csv(path: Path) -> list[list[str]]:
 def bbva(path: Path) -> list[tuple[date, Decimal]]:
     """Running balance per row, oldest first (the file lists newest first)."""
     sheet = openpyxl.load_workbook(path, data_only=True).active
-    rows = [r for r in sheet.iter_rows(min_row=6, values_only=True) if r[2]]  # type: ignore[union-attr]
+    rows = [r for r in sheet.iter_rows(min_row=6, values_only=True) if r[2]]
     return [(dmy(r[2]), Decimal(str(r[7]))) for r in reversed(rows)]
 
 
@@ -207,7 +217,7 @@ def main() -> None:
     t212 = trading212(args.downloads, live, days)
     bb = bbva(next(args.downloads.glob("*movimientos.xlsx")))
     sa = santander(next(args.downloads.glob("transactions_*.xls")))
-    points = []
+    points: list[dict[str, Any]] = []
     for day in [*days, today]:
         by_provider = {
             "myinvestor": mi[day][0],
@@ -226,7 +236,7 @@ def main() -> None:
         )
     # today is already a real daily snapshot: compare with it, do not backfill it
     check = points.pop()
-    total = sum(Decimal(v) for v in check["by_provider"].values())
+    total = sum((Decimal(v) for v in check["by_provider"].values()), Decimal(0))
     print(f"reconstructed {today}: {total} (compare with the live total)", file=sys.stderr)
     json.dump(points, sys.stdout, indent=1)
 
