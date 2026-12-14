@@ -203,6 +203,29 @@ html.theme-fade *::after {
   animation: privacy-fade 250ms ease-out;
 }
 
+/* a bell that swings from its top and settles */
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
 @keyframes icon-spin {
   from {
     opacity: 0;
@@ -214,7 +237,8 @@ html.theme-fade *::after {
   html.theme-fade,
   html.theme-fade *,
   .privacy-fade,
-  [class*="icon-spin"] {
+  [class*="icon-spin"],
+  [class*="bell-ring"] {
     transition: none !important;
     animation: none !important;
   }

@@ -78,6 +78,7 @@ export function NotificationsPanel({
           <Button
             variant="ghost"
             size="icon"
+            className="group/bell"
             aria-label={
               unread
                 ? `${labels.button} (${labels.unread}: ${unread})`
@@ -87,7 +88,10 @@ export function NotificationsPanel({
         }
       >
         <span className="relative">
-          <Bell aria-hidden />
+          <Bell
+            aria-hidden
+            className={`origin-top group-hover/bell:animate-[bell-ring_700ms_ease-in-out] ${unread > 0 ? "animate-[bell-ring_700ms_ease-in-out_2]" : ""}`}
+          />
           {unread > 0 && (
             <span
               className="bg-negative absolute -top-1 -right-1 size-2 rounded-full"

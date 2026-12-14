@@ -477,7 +477,7 @@ export default async function CarteraPage({
                             name={names.get(p.provider_id) ?? p.provider_id}
                           />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className="text-muted-foreground text-right tabular-nums">
                           <span
                             key={hidden ? "masked" : "shown"}
                             className="privacy-fade"
@@ -487,14 +487,15 @@ export default async function CarteraPage({
                               : formatQuantity(p.quantity, locale)}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-muted-foreground text-right">
                           <Amount
                             value={p.price}
                             locale={locale}
                             hidden={hidden}
                           />
                         </TableCell>
-                        <TableCell className="text-right">
+                        {/* the figure the row is about: larger and bolder, while quantity and price recede */}
+                        <TableCell className="text-foreground text-right text-base font-semibold">
                           <Amount
                             value={p.value_eur}
                             locale={locale}
@@ -660,14 +661,14 @@ export default async function CarteraPage({
                             name={names.get(a.provider_id) ?? a.provider_id}
                           />
                         </TableCell>
-                        <TableCell className="text-right whitespace-normal">
+                        <TableCell className="text-foreground text-right text-base font-semibold whitespace-normal">
                           <Amount
                             value={a.balance}
                             locale={locale}
                             hidden={hidden}
                           />
                           {a.balance.currency !== a.balance_eur.currency && (
-                            <span className="text-muted-foreground block">
+                            <span className="text-muted-foreground block text-sm font-normal">
                               <Amount
                                 value={a.balance_eur}
                                 locale={locale}
