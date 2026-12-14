@@ -845,7 +845,10 @@ export default async function CarteraPage({
                 ),
               })),
             ].map((c) => (
-              <div key={c.key} className="bg-muted/40 flex flex-col gap-1 p-4">
+              <div
+                key={c.key}
+                className="bg-muted/40 flex flex-col justify-center gap-1 p-4"
+              >
                 <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   {t(`cashSummary.${c.key}`)}
                 </dt>
