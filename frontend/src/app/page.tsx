@@ -291,45 +291,53 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="flex flex-col gap-4">
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {summary.by_provider.map((p) => {
                 const status = statusOf(p.provider_id);
                 const warning = warned.get(p.provider_id);
                 return (
                   <li
                     key={p.provider_id}
-                    className="flex flex-col gap-1 text-sm"
+                    className="bg-muted/40 flex flex-col gap-3 p-4 text-sm"
                   >
-                    <div className="flex justify-between gap-2">
-                      <span className="font-medium">
-                        <ProviderMark
-                          providerId={p.provider_id}
-                          name={name(p.provider_id)}
-                        />
-                      </span>
-                      <span className="tabular-nums">
+                    <div className="flex min-h-8 items-center justify-between gap-2 text-base font-medium">
+                      <ProviderMark
+                        providerId={p.provider_id}
+                        name={name(p.provider_id)}
+                      />
+                      <Badge variant="outline" className={STATUS_TONE[status]}>
+                        {tp(`status.${status}`)}
+                      </Badge>
+                    </div>
+                    <p className="flex items-baseline justify-between gap-2 tabular-nums">
+                      <span className="text-xl font-semibold">
                         <Amount
                           value={p.value}
                           locale={locale}
                           hidden={hidden}
-                        />{" "}
-                        · {formatPercent(p.weight, locale)}
+                        />
                       </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline" className={STATUS_TONE[status]}>
-                        {tp(`status.${status}`)}
-                      </Badge>
-                      {warning && (
-                        <span className="text-muted-foreground">
-                          {t(`warning.${warning.code}`, {
-                            date: warning.as_of
-                              ? formatDateTime(warning.as_of, locale)
-                              : "",
-                          })}
-                        </span>
-                      )}
-                    </div>
+                      <span className="text-muted-foreground">
+                        {formatPercent(p.weight, locale)}
+                      </span>
+                    </p>
+                    <span aria-hidden className="bg-muted block h-1.5">
+                      <span
+                        className="bg-primary block h-full"
+                        style={{
+                          width: `${Math.round(Number(p.weight) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    {warning && (
+                      <span className="text-muted-foreground">
+                        {t(`warning.${warning.code}`, {
+                          date: warning.as_of
+                            ? formatDateTime(warning.as_of, locale)
+                            : "",
+                        })}
+                      </span>
+                    )}
                   </li>
                 );
               })}
