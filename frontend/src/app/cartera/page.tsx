@@ -602,11 +602,10 @@ export default async function CarteraPage({
           <Table className="min-w-[48rem] table-fixed">
             <TableCaption className="sr-only">{t("positions")}</TableCaption>
             <colgroup>
-              <col className="w-[36%]" />
-              <col className="w-[16%]" />
-              <col className="w-[16%]" />
-              <col className="w-[16%]" />
-              <col className="w-[16%]" />
+              <col className="w-[40%]" />
+              <col className="w-[20%]" />
+              <col className="w-[20%]" />
+              <col className="w-[20%]" />
             </colgroup>
             <TableHeader className="[&_th]:px-3">
               <TableRow>
@@ -655,13 +654,6 @@ export default async function CarteraPage({
                     />
                   }
                 />
-                <SortHead
-                  field="weight"
-                  label={t("cols.weight")}
-                  query={query}
-                  t={t}
-                  className="text-right"
-                />
                 <TableHead scope="col" className="text-right">
                   {t("cols.details")}
                 </TableHead>
@@ -670,7 +662,7 @@ export default async function CarteraPage({
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5}>{t("empty")}</TableCell>
+                  <TableCell colSpan={4}>{t("empty")}</TableCell>
                 </TableRow>
               )}
               {KIND_ORDER.map((kind) => {
@@ -715,7 +707,6 @@ export default async function CarteraPage({
                               />
                             </TableCell>
                             <TableCell />
-                            <TableCell />
                           </>
                         );
                       })()}
@@ -723,13 +714,24 @@ export default async function CarteraPage({
                     {rows.map((p) => (
                       <ExpandableRow
                         key={positionKey(p)}
-                        columns={5}
+                        columns={4}
                         labels={{
                           show: t("showDetails"),
                           hide: t("hideDetails"),
                         }}
                         detail={
                           <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
+                            <div className="flex items-baseline gap-2">
+                              <dt className="text-muted-foreground">
+                                {t("cols.weight")}
+                              </dt>
+                              <dd className="tabular-nums">
+                                {(() => {
+                                  const w = weights.get(positionKey(p));
+                                  return w ? formatPercent(w, locale) : "—";
+                                })()}
+                              </dd>
+                            </div>
                             <div className="flex items-baseline gap-2">
                               <dt className="text-muted-foreground">
                                 {t("cols.quantity")}
@@ -812,12 +814,6 @@ export default async function CarteraPage({
                                 locale={locale}
                                 hidden={hidden}
                               />
-                            </TableCell>
-                            <TableCell className="text-right whitespace-normal tabular-nums">
-                              {(() => {
-                                const w = weights.get(positionKey(p));
-                                return w ? formatPercent(w, locale) : null;
-                              })()}
                             </TableCell>
                           </>
                         }
