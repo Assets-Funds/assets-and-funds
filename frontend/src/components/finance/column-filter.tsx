@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ListFilter } from "lucide-react";
+import { Check, Landmark, ListFilter } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,21 +17,25 @@ export type FilterOption = { key: string; label: string; href: string };
  * @param options - Choices; the first is usually "all".
  * @param selected - Key of the current choice.
  * @param active - Whether a filter is applied, so the button can say so.
+ * @param icon - Icon of the button; give each filter of one header its own so they can be told apart.
  */
 export function ColumnFilter({
   label,
   options,
   selected,
   active,
+  icon = "filter",
 }: {
   label: string;
   options: readonly FilterOption[];
   selected: string;
   active: boolean;
+  icon?: "filter" | "provider";
 }): React.JSX.Element {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const open = pos !== null;
+  const Icon = icon === "provider" ? Landmark : ListFilter;
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +59,7 @@ export function ColumnFilter({
         ref={button}
         type="button"
         aria-label={label}
+        title={label}
         aria-expanded={open}
         onClick={() => {
           const r = button.current?.getBoundingClientRect();
@@ -62,7 +67,7 @@ export function ColumnFilter({
         }}
         className={`hover:bg-muted focus-visible:ring-ring ml-1 inline-flex size-7 items-center justify-center align-middle transition-colors duration-150 outline-none focus-visible:ring-2 ${active ? "text-primary" : "text-muted-foreground"}`}
       >
-        <ListFilter aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-4" />
       </button>
       {open && (
         <>

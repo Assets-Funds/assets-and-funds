@@ -628,6 +628,7 @@ export default async function CarteraPage({
                         options={providerOptions}
                         selected={query.entidad ?? ""}
                         active={Boolean(query.entidad)}
+                        icon="provider"
                       />
                     </>
                   }
