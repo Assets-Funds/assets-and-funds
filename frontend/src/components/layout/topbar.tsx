@@ -35,6 +35,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
           labels={{
             open: ts("dialog.open"),
             field: ts("field"),
+            placeholder: ts("placeholder"),
             submit: ts("submit"),
             close: ts("dialog.close"),
           }}

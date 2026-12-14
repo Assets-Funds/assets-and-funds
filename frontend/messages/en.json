@@ -319,7 +319,8 @@
     "dialog": {
       "open": "Search",
       "close": "Close"
-    }
+    },
+    "placeholder": "Positions, accounts, orders… e.g. “MSCI”, an ISIN or “dividend”"
   },
   "psd2Help": {
     "title": "Why a PSD2 balance may differ from your bank's",

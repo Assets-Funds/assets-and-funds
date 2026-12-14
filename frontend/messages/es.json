@@ -319,7 +319,8 @@
     "dialog": {
       "open": "Buscar",
       "close": "Cerrar"
-    }
+    },
+    "placeholder": "Posiciones, cuentas, órdenes… p. ej. «MSCI», un ISIN o «dividendo»"
   },
   "psd2Help": {
     "title": "Por qué un saldo PSD2 puede diferir del de su banco",

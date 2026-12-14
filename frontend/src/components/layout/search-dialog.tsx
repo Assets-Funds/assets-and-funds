@@ -14,7 +14,13 @@ import { Input } from "@/components/ui/input";
 export function SearchDialog({
   labels,
 }: {
-  labels: { open: string; field: string; submit: string; close: string };
+  labels: {
+    open: string;
+    field: string;
+    placeholder: string;
+    submit: string;
+    close: string;
+  };
 }): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -57,11 +63,13 @@ export function SearchDialog({
         }}
       >
         <form method="get" action="/buscar" className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="text-muted-foreground flex flex-col gap-1.5 text-xs font-medium tracking-wider uppercase">
             {labels.field}
             <Input
               ref={input}
               type="search"
+              placeholder={labels.placeholder}
+              className="text-foreground text-sm font-normal tracking-normal normal-case"
               name="q"
               required
               maxLength={100}
