@@ -24,8 +24,10 @@ type Query = Record<string, string | number | null | undefined>;
  * Every response is validated with the generated Zod schema; nothing is cached.
  *
  * @param baseUrl - Backend origin, e.g. `http://localhost:8000`.
+ * @param token - Better Auth session token, sent as a bearer credential: the backend
+ *   answers only with the data of that session's user.
  */
-export function createHttpClient(baseUrl: string): ApiClient {
+export function createHttpClient(baseUrl: string, token: string): ApiClient {
   async function get<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -39,7 +41,10 @@ export function createHttpClient(baseUrl: string): ApiClient {
     try {
       res = await fetch(url, {
         cache: "no-store", // financial data is never stored by Next
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (cause) {

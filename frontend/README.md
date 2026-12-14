@@ -9,6 +9,23 @@ bun run test       # Vitest
 bun run lint && bun run format:check && bun run typecheck
 ```
 
+## Usuarios y sesión
+
+El acceso lo gestiona [Better Auth](https://www.better-auth.com) (correo y contraseña, mínimo 10 caracteres). Sus tablas viven en el esquema `auth` del mismo PostgreSQL que usa el backend (las crea la migración `0006` del backend). Páginas: `/acceso` y `/registro`; "Cerrar sesión" está en el menú de ajustes.
+
+- `src/proxy.ts`: sin cookie de sesión, redirige a `/acceso` (comprobación optimista).
+- `getApiClient()` valida la sesión contra la base de datos antes de leer nada (también con `API_MODE=mock`) y, con `http`, envía su token al backend como `Authorization: Bearer`; el backend solo devuelve los datos de ese usuario.
+
+Variables de servidor (en `frontend/.env.local`, ignorado por git; nunca se suben):
+
+```bash
+DATABASE_URL=postgres://aaf:<contraseña de secrets/db_password>@127.0.0.1:5432/aaf
+BETTER_AUTH_SECRET=<openssl rand -hex 32>
+BETTER_AUTH_URL=http://localhost:3000
+```
+
+El PostgreSQL de Compose no publica puerto: para que el frontend, que corre en el equipo, lo alcance hay que publicar `127.0.0.1:5432` en `docker-compose.yml` (no se ha cambiado todavía).
+
 ## Datos: mock o backend real
 
 La variable de servidor `API_MODE` elige el cliente (`mock` por defecto). Todas las peticiones salen del servidor de Next.js, así que no hace falta CORS y las respuestas no se cachean.

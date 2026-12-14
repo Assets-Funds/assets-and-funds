@@ -153,6 +153,10 @@ La escala azul tiene 5 tonos: con más de 5 categorías (11 sectores) se usan **
 
 ---
 
+## 5b. Usuarios y sesión
+
+Better Auth (correo y contraseña) en `src/lib/auth/`, montado en `/api/auth/[...all]`. `src/proxy.ts` redirige a `/acceso` sin cookie de sesión; `requireSession()` valida la sesión contra la base de datos y `getApiClient()` la exige y reenvía su token al backend (`Authorization: Bearer`). Sin sesión el layout no pinta navegación ni lee datos. Textos en el espacio `auth` de `messages/`.
+
 ## 6. Capa de datos
 
 ```ts

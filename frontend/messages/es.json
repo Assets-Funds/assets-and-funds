@@ -142,7 +142,8 @@
     "settings": "Ajustes",
     "privacyShow": "Ver valores",
     "themeLight": "Modo claro",
-    "themeDark": "Modo oscuro"
+    "themeDark": "Modo oscuro",
+    "signOut": "Cerrar sesión"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -460,5 +461,26 @@
     },
     "questions": "¿Tiene preguntas sobre estas condiciones?",
     "contactLink": "Contacte conmigo."
+  },
+  "auth": {
+    "title": "Acceso",
+    "subtitle": "Entra para ver tu patrimonio.",
+    "registerTitle": "Crear cuenta",
+    "registerSubtitle": "Un usuario por persona: solo verás tus propios datos.",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Mínimo 10 caracteres.",
+    "signIn": "Entrar",
+    "signUp": "Crear cuenta",
+    "working": "Un momento…",
+    "toRegister": "¿No tienes cuenta? Créala",
+    "toSignIn": "¿Ya tienes cuenta? Entra",
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "userExists": "Ya existe una cuenta con ese correo.",
+      "weakPassword": "La contraseña debe tener al menos 10 caracteres.",
+      "generic": "No se pudo completar la operación. Inténtalo de nuevo."
+    }
   }
 }

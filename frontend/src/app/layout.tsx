@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Footer } from "@/components/layout/footer";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { Topbar } from "@/components/layout/topbar";
+import { getSession } from "@/lib/auth/session";
 import { getSidebarCollapsed } from "@/lib/preferences";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default async function RootLayout({
   const locale = await getLocale();
   const t = await getTranslations("nav");
   const collapsed = await getSidebarCollapsed();
+  const signedIn = (await getSession()) !== null;
   return (
     <html
       lang={locale}
@@ -47,15 +49,19 @@ export default async function RootLayout({
           <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
             {t("skip")}
           </a>
-          <div className="flex min-h-screen">
-            <Sidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Topbar />
-              <Psd2Notice />
-              {children}
-              <Footer />
+          {signedIn ? (
+            <div className="flex min-h-screen">
+              <Sidebar />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Topbar />
+                <Psd2Notice />
+                {children}
+                <Footer />
+              </div>
             </div>
-          </div>
+          ) : (
+            children // sign-in and sign-up: no navigation, nothing that reads data
+          )}
         </ThemeProvider>
       </body>
     </html>

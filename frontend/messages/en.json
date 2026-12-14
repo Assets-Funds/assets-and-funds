@@ -142,7 +142,8 @@
     "settings": "Settings",
     "privacyShow": "See values",
     "themeLight": "Light mode",
-    "themeDark": "Dark mode"
+    "themeDark": "Dark mode",
+    "signOut": "Sign out"
   },
   "notifications": {
     "button": "Notifications",
@@ -460,5 +461,26 @@
     },
     "questions": "Questions about these terms?",
     "contactLink": "Get in touch."
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Sign in to see your net worth.",
+    "registerTitle": "Create account",
+    "registerSubtitle": "One user per person: you only ever see your own data.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "working": "One moment…",
+    "toRegister": "No account? Create one",
+    "toSignIn": "Already have an account? Sign in",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "userExists": "An account with that email already exists.",
+      "weakPassword": "The password must be at least 10 characters.",
+      "generic": "Could not complete the request. Try again."
+    }
   }
 }

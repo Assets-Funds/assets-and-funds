@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth/server";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -25,4 +27,10 @@ export async function toggleLocale(): Promise<void> {
     sameSite: "lax",
   });
   revalidatePath("/", "layout");
+}
+
+/** Ends the session (database row and cookie) and goes to the sign-in page. */
+export async function signOut(): Promise<void> {
+  await auth.api.signOut({ headers: await headers() });
+  redirect("/acceso");
 }

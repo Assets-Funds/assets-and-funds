@@ -21,7 +21,7 @@ function stub(res: Response | Error): ReturnType<typeof vi.fn> {
   return fn;
 }
 
-const client = createHttpClient("http://backend.test");
+const client = createHttpClient("http://backend.test", "session-token");
 const failure = async (p: Promise<unknown>): Promise<ApiError> =>
   p.then(
     () => {
@@ -45,6 +45,9 @@ describe("http client", () => {
       "http://backend.test/accounts?provider=myinvestor",
     );
     expect(init.cache).toBe("no-store");
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer session-token",
+    );
   });
 
   it("accepts decimal strings with ten decimals", async () => {

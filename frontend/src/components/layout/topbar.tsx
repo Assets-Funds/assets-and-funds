@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Eye, EyeOff, Languages } from "lucide-react";
+import { Eye, EyeOff, Languages, LogOut } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { togglePrivacy, toggleLocale } from "@/app/actions";
+import { signOut, togglePrivacy, toggleLocale } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
@@ -88,6 +88,16 @@ export async function Topbar(): Promise<React.JSX.Element> {
           <ThemeToggle
             labels={{ light: t("themeLight"), dark: t("themeDark") }}
           />
+          <form action={signOut}>
+            <Button
+              type="submit"
+              variant="ghost"
+              className="h-10 w-full justify-start gap-3 px-3"
+            >
+              <LogOut aria-hidden />
+              {t("signOut")}
+            </Button>
+          </form>
         </SettingsMenu>
       </div>
     </header>

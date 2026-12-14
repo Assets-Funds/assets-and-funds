@@ -18,6 +18,7 @@ import type {
   WithholdingPage,
 } from "./generated";
 import { cookies } from "next/headers";
+import { requireSession } from "@/lib/auth/session";
 import { ApiError } from "./errors";
 import { createHttpClient } from "./http";
 import { mockClient } from "@/lib/mocks/client";
@@ -65,11 +66,14 @@ const downClient: ApiClient = {
 };
 
 /**
- * Returns the client for `API_MODE` (server-side env): `mock` (default) or `http`.
+ * Returns the client for `API_MODE` (server-side env): `mock` (default) or `http`. Either way a
+ * live session is required: without one the visitor goes to the sign-in page, so no screen
+ * reads data anonymously.
  * `http` talks to `API_BASE_URL` (default `http://localhost:8000`). Only in `mock` mode,
  * the cookie `scenario=down` makes every call fail, to see the error states.
  */
 export async function getApiClient(): Promise<ApiClient> {
+  const session = await requireSession();
   const mode = process.env.API_MODE ?? "mock";
   if (mode === "mock")
     return (await cookies()).get("scenario")?.value === "down"
@@ -78,6 +82,7 @@ export async function getApiClient(): Promise<ApiClient> {
   if (mode === "http")
     return createHttpClient(
       process.env.API_BASE_URL ?? "http://localhost:8000",
+      session.session.token,
     );
   throw new Error(`Unknown API_MODE "${mode}" (expected "mock" or "http")`);
 }
