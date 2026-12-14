@@ -178,7 +178,6 @@
     "cash": "Cash",
     "cashWeight": "{weight} of net worth",
     "allocation": "Asset classes",
-    "mix": "Equities and fixed income, by type",
     "providers": "Providers",
     "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
     "warning": {
@@ -187,7 +186,8 @@
       "needs-reauth": "Needs re-authentication (last data: {date})",
       "error": "Connection error (last valid data: {date})"
     },
-    "statusOk": "Connected"
+    "statusOk": "Connected",
+    "filterClass": "View only this class"
   },
   "apiError": {
     "title": "The data could not be loaded",

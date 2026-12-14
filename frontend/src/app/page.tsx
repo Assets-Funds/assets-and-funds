@@ -1,5 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { NestedPieChart, PieChart } from "@/components/finance/pie-chart";
+import {
+  InteractivePie,
+  type PieItem,
+} from "@/components/finance/interactive-pie";
+import { positionKey } from "@/app/cartera/weights";
+import { ratio, sumDecimals } from "@/lib/decimal";
 import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ProviderMark } from "@/components/finance/provider-mark";
@@ -11,7 +16,7 @@ import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
-import { allocationWithCashAsFixedIncome, mixByKind } from "@/lib/mix";
+import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
 import { providerNameEntries } from "@/lib/providers";
 
@@ -55,9 +60,48 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const [summary, connections] = result.data;
   // the mix is optional: if positions fail, the rest of the summary still shows
   const positions = await attempt(api.getPositions());
-  const mix = positions.ok
-    ? mixByKind(positions.data.items, summary.cash_total.amount)
-    : [];
+  const held = positions.ok ? positions.data.items : [];
+  const cashEur = summary.cash_total.amount;
+  const pieLabels = {
+    hint: tp("mixHint"),
+    items: tp("mixItems"),
+    amount: tp("mixAmount"),
+    share: tp("mixShare"),
+    clear: tp("mixClear"),
+  };
+  /** Largest positions of a slice, with their share of `total`, as the pie lists them. */
+  const topItems = (
+    rows: readonly (typeof held)[number][],
+    total: string,
+  ): { items: PieItem[]; more?: string } => {
+    const sorted = [...rows].sort(
+      (x, y) => Number(y.value_eur.amount) - Number(x.value_eur.amount), // ordering only
+    );
+    return {
+      items: sorted.slice(0, 5).map((p) => ({
+        key: positionKey(p),
+        label: p.instrument.name,
+        weight: ratio(p.value_eur.amount, total),
+        value: <Amount value={p.value_eur} locale={locale} hidden={hidden} />,
+      })),
+      more:
+        sorted.length > 5
+          ? tp("mixMore", { count: sorted.length - 5 })
+          : undefined,
+    };
+  };
+  const cashItem = (total: string): PieItem => ({
+    key: "cash",
+    label: ta("cash"),
+    weight: ratio(cashEur, total),
+    value: (
+      <Amount value={summary.cash_total} locale={locale} hidden={hidden} />
+    ),
+  });
+  const classes = allocationWithCashAsFixedIncome(summary.allocation);
+  const classesTotal = sumDecimals(classes.map((c) => c.value.amount));
+  const kinds = valueByKind(held, cashEur);
+  const kindsTotal = sumDecimals(kinds.map((k) => k.value));
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const warned = new Map(summary.warnings.map((w) => [w.provider_id, w]));
@@ -171,56 +215,70 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <PieChart
+            <InteractivePie
               locale={locale}
               label={t("allocation")}
-              slices={allocationWithCashAsFixedIncome(summary.allocation).map(
-                (a) => ({
-                  key: a.key,
-                  label: ta(a.key),
-                  weight: a.weight,
+              labels={{ ...pieLabels, filter: t("filterClass") }}
+              slices={classes.map((c) => {
+                const rows = held.filter(
+                  (p) => p.instrument.asset_class === c.key,
+                );
+                const cash = c.key === "fixed-income";
+                const top = topItems(rows, classesTotal);
+                return {
+                  key: c.key,
+                  label: ta(c.key),
+                  weight: c.weight,
+                  meta: tp("mixCount", { count: rows.length }),
+                  href: rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
                   value: (
-                    <Amount value={a.value} locale={locale} hidden={hidden} />
+                    <Amount value={c.value} locale={locale} hidden={hidden} />
                   ),
-                }),
-              )}
+                  items:
+                    cash && Number(cashEur) > 0
+                      ? [...top.items, cashItem(classesTotal)]
+                      : top.items,
+                  more: top.more,
+                };
+              })}
             />
           </CardContent>
         </Card>
 
-        {mix.length > 0 && (
+        {kinds.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="font-serif text-2xl">{t("mix")}</CardTitle>
+              <CardTitle className="font-serif text-2xl">
+                {tp("mixTitle")}
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <NestedPieChart
+              <InteractivePie
                 locale={locale}
-                label={t("mix")}
-                groups={mix.map((g) => ({
-                  key: g.key,
-                  label: ta(g.key),
-                  weight: g.weight,
-                  value: (
-                    <Amount
-                      value={{ amount: g.value, currency: "EUR" }}
-                      locale={locale}
-                      hidden={hidden}
-                    />
-                  ),
-                  children: g.children.map((c) => ({
-                    key: c.key,
-                    label: c.key === "cash" ? ta("cash") : tp(`kind.${c.key}`),
-                    weight: c.weight,
+                label={tp("mixTitle")}
+                labels={{ ...pieLabels, filter: tp("mixFilter") }}
+                slices={kinds.map((k) => {
+                  const rows = held.filter((p) => p.instrument.kind === k.key);
+                  const isCash = k.key === "cash";
+                  const top = topItems(rows, kindsTotal);
+                  return {
+                    key: k.key,
+                    label: isCash ? ta("cash") : tp(`kind.${k.key}`),
+                    weight: k.weight,
+                    meta: isCash ? "" : tp("mixCount", { count: rows.length }),
+                    // the key comes from instrument.kind, a valid `tipo`
+                    href: isCash ? undefined : `/cartera?tipo=${k.key}`,
                     value: (
                       <Amount
-                        value={{ amount: c.value, currency: "EUR" }}
+                        value={{ amount: k.value, currency: "EUR" }}
                         locale={locale}
                         hidden={hidden}
                       />
                     ),
-                  })),
-                }))}
+                    items: isCash ? [cashItem(kindsTotal)] : top.items,
+                    more: top.more,
+                  };
+                })}
               />
             </CardContent>
           </Card>

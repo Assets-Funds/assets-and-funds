@@ -178,7 +178,6 @@
     "cash": "Liquidez",
     "cashWeight": "{weight} del patrimonio",
     "allocation": "Clases de activo",
-    "mix": "Renta variable y renta fija, por tipo",
     "providers": "Entidades",
     "warningsIncluded": "El total incluye datos antiguos o incompletos de {providers}.",
     "warning": {
@@ -187,7 +186,8 @@
       "needs-reauth": "Requiere reautenticación (último dato: {date})",
       "error": "Error de conexión (último dato válido: {date})"
     },
-    "statusOk": "Conectada"
+    "statusOk": "Conectada",
+    "filterClass": "Ver solo esta clase"
   },
   "apiError": {
     "title": "No se han podido cargar los datos",
