@@ -4,7 +4,9 @@ import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
+import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -242,33 +244,25 @@ export default async function CarteraPage({
         )}
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.provider")}
-          <select
+          <Select
             name="entidad"
             defaultValue={query.entidad ?? ""}
-            className="border-input bg-background h-8 border px-2 text-sm"
-          >
-            <option value="">{t("filters.allProviders")}</option>
-            {[...names].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filters.allProviders") },
+              ...[...names].map(([id, name]) => ({ value: id, label: name })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.kind")}
-          <select
+          <Select
             name="tipo"
             defaultValue={query.tipo ?? ""}
-            className="border-input bg-background h-8 border px-2 text-sm"
-          >
-            <option value="">{t("filters.allKinds")}</option>
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {t(`kind.${k}`)}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filters.allKinds") },
+              ...kinds.map((k) => ({ value: k, label: t(`kind.${k}`) })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.search")}
@@ -277,14 +271,13 @@ export default async function CarteraPage({
             name="q"
             defaultValue={query.q ?? ""}
             maxLength={100}
+            placeholder={t("filters.searchPlaceholder")}
             className="w-64"
           />
         </label>
         <Button type="submit">{t("filters.submit")}</Button>
         {filtered && (
-          <Link href="/cartera" className="self-center text-sm">
-            {t("filters.clear")}
-          </Link>
+          <ClearFilters href="/cartera">{t("filters.clear")}</ClearFilters>
         )}
       </form>
 

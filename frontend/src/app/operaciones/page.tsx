@@ -4,7 +4,9 @@ import { Amount } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
 import { Badge } from "@/components/ui/badge";
+import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -553,18 +555,14 @@ export default async function OperacionesPage({
         )}
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.provider")}
-          <select
+          <Select
             name="entidad"
             defaultValue={query.entidad ?? ""}
-            className="border-input bg-background h-8 border px-2 text-sm"
-          >
-            <option value="">{t("filters.allProviders")}</option>
-            {[...names].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filters.allProviders") },
+              ...[...names].map(([id, name]) => ({ value: id, label: name })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.from")}
@@ -577,18 +575,16 @@ export default async function OperacionesPage({
         {query.vista === "ordenes" && (
           <label className="flex flex-col gap-1 text-sm">
             {t("filters.status")}
-            <select
+            <Select
               name="estado"
               defaultValue={query.estado ?? ""}
-              className="border-input bg-background h-8 border px-2 text-sm"
-            >
-              <option value="">{t("filters.allStatuses")}</option>
-              {(["completed", "in-progress", "cancelled"] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`orderStatus.${s}`)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: t("filters.allStatuses") },
+                ...(["completed", "in-progress", "cancelled"] as const).map(
+                  (s) => ({ value: s, label: t(`orderStatus.${s}`) }),
+                ),
+              ]}
+            />
           </label>
         )}
         {hasQ && (
@@ -605,7 +601,7 @@ export default async function OperacionesPage({
         )}
         <Button type="submit">{t("filters.submit")}</Button>
         {filtered && (
-          <Link
+          <ClearFilters
             href={operacionesHref({
               ...query,
               entidad: undefined,
@@ -614,10 +610,9 @@ export default async function OperacionesPage({
               estado: undefined,
               q: undefined,
             })}
-            className="self-center text-sm"
           >
             {t("filters.clear")}
-          </Link>
+          </ClearFilters>
         )}
       </form>
 

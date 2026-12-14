@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApiErrorState } from "@/components/finance/api-error-state";
+import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -92,46 +94,37 @@ export default async function DocumentosPage({
         {asc && <input type="hidden" name="orden" value={query.orden} />}
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.kind")}
-          <select
+          <Select
             name="tipo"
             defaultValue={query.tipo ?? ""}
-            className="border-input bg-background h-8 border px-2 text-sm"
-          >
-            <option value="">{t("filters.allKinds")}</option>
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`kind.${k}`)}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filters.allKinds") },
+              ...KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) })),
+            ]}
+          />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("filters.provider")}
-          <select
+          <Select
             name="entidad"
             defaultValue={query.entidad ?? ""}
-            className="border-input bg-background h-8 border px-2 text-sm"
-          >
-            <option value="">{t("filters.allProviders")}</option>
-            {[...names].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filters.allProviders") },
+              ...[...names].map(([id, name]) => ({ value: id, label: name })),
+            ]}
+          />
         </label>
         <Button type="submit">{t("filters.submit")}</Button>
         {filtered && (
-          <Link
+          <ClearFilters
             href={documentosHref({
               ...query,
               tipo: undefined,
               entidad: undefined,
             })}
-            className="self-center text-sm"
           >
             {t("filters.clear")}
-          </Link>
+          </ClearFilters>
         )}
       </form>
 
