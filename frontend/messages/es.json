@@ -89,9 +89,8 @@
   "header": {
     "navigation": "Navegación principal",
     "portfolio": "Cartera",
-    "privacy": "Modo privacidad",
-    "language": "Cambiar el idioma a inglés",
-    "theme": "Cambiar entre tema claro y oscuro",
+    "privacy": "Incógnito",
+    "language": "Inglés",
     "overview": "Resumen",
     "operations": "Operaciones",
     "documents": "Documentos",
@@ -99,7 +98,10 @@
     "showSidebar": "Mostrar el menú lateral",
     "openMenu": "Abrir el menú de navegación",
     "closeMenu": "Cerrar el menú de navegación",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "privacyShow": "Ver valores",
+    "themeLight": "Modo claro",
+    "themeDark": "Modo oscuro"
   },
   "notifications": {
     "button": "Notificaciones",

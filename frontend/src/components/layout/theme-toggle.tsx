@@ -5,7 +5,11 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
 /** Settings row that switches between light and dark; both icons are in the HTML and CSS picks one, so there is no hydration flash. */
-export function ThemeToggle({ label }: { label: string }): React.JSX.Element {
+export function ThemeToggle({
+  labels,
+}: {
+  labels: { light: string; dark: string };
+}): React.JSX.Element {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button
@@ -27,7 +31,9 @@ export function ThemeToggle({ label }: { label: string }): React.JSX.Element {
         className="animate-[icon-spin_300ms_ease-out] dark:hidden"
         aria-hidden
       />
-      {label}
+      {/* names the mode you switch to; CSS picks the one to show, as with the icons */}
+      <span className="dark:hidden">{labels.dark}</span>
+      <span className="hidden dark:inline">{labels.light}</span>
     </Button>
   );
 }

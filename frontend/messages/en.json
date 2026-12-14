@@ -89,9 +89,8 @@
   "header": {
     "navigation": "Main navigation",
     "portfolio": "Portfolio",
-    "privacy": "Privacy mode",
-    "language": "Switch language to Spanish",
-    "theme": "Switch between light and dark theme",
+    "privacy": "Incognito",
+    "language": "Spanish",
     "overview": "Overview",
     "operations": "Operations",
     "documents": "Documents",
@@ -99,7 +98,10 @@
     "showSidebar": "Show the side menu",
     "openMenu": "Open the navigation menu",
     "closeMenu": "Close the navigation menu",
-    "settings": "Settings"
+    "settings": "Settings",
+    "privacyShow": "See values",
+    "themeLight": "Light mode",
+    "themeDark": "Dark mode"
   },
   "notifications": {
     "button": "Notifications",

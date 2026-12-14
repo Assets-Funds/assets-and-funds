@@ -63,10 +63,10 @@ export async function Topbar(): Promise<React.JSX.Element> {
               type="submit"
               variant="ghost"
               className="h-10 w-full justify-start gap-3 px-3"
-              aria-pressed={privacy}
             >
-              {privacy ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-              {t("privacy")}
+              {/* icon and text name the action, not the current state */}
+              {privacy ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+              {privacy ? t("privacyShow") : t("privacy")}
             </Button>
           </form>
           <form action={toggleLocale}>
@@ -79,7 +79,9 @@ export async function Topbar(): Promise<React.JSX.Element> {
               {t("language")}
             </Button>
           </form>
-          <ThemeToggle label={t("theme")} />
+          <ThemeToggle
+            labels={{ light: t("themeLight"), dark: t("themeDark") }}
+          />
         </SettingsMenu>
       </div>
     </header>

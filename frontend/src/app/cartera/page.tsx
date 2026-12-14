@@ -205,7 +205,6 @@ export default async function CarteraPage({
   // shortcut: fields the backend cannot sort are sorted on the fetched page (positions and accounts come in one page); upgrade with server-side pagination
   const positionColumns: Record<string, SortColumn<Position>> = {
     name: { kind: "text", get: (p) => p.instrument.name },
-    kind: { kind: "text", get: (p) => t(`kind.${p.instrument.kind}`) },
     provider: { kind: "text", get: (p) => providerName(p.provider_id) },
     quantity: { kind: "number", get: (p) => p.quantity },
     price: { kind: "number", get: (p) => p.price.amount },
@@ -344,13 +343,6 @@ export default async function CarteraPage({
                   text
                 />
                 <SortHead
-                  field="kind"
-                  label={t("cols.kind")}
-                  query={query}
-                  t={t}
-                  text
-                />
-                <SortHead
                   field="provider"
                   label={t("cols.provider")}
                   query={query}
@@ -403,7 +395,7 @@ export default async function CarteraPage({
             <TableBody className="[&_td]:px-3 [&_td]:py-4 [&_th]:px-3">
               {positions.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9}>{t("empty")}</TableCell>
+                  <TableCell colSpan={8}>{t("empty")}</TableCell>
                 </TableRow>
               )}
               {KIND_ORDER.map((kind) => {
@@ -416,7 +408,7 @@ export default async function CarteraPage({
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead
                         scope="colgroup"
-                        colSpan={4}
+                        colSpan={3}
                         className="h-14 px-3 font-serif text-lg"
                       >
                         <KindIcon
@@ -479,15 +471,6 @@ export default async function CarteraPage({
                             </>
                           )}
                         </TableHead>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-2">
-                            <KindIcon
-                              kind={p.instrument.kind}
-                              className="text-muted-foreground size-4 shrink-0"
-                            />
-                            {t(`kind.${p.instrument.kind}`)}
-                          </span>
-                        </TableCell>
                         <TableCell>
                           <ProviderMark
                             providerId={p.provider_id}
