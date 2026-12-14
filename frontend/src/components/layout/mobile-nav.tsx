@@ -4,21 +4,26 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { NavIcon } from "./nav-icon";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
  * Navigation for screens narrower than `lg`: a button that opens a dropdown panel under the header
  * (the sidebar is hidden there). It closes with Escape, on outside click and after navigating.
  *
- * @param items - Links with their translated label.
+ * @param items - Links with their translated label, and optional in-page links under them.
  * @param labels - Accessible names of the button, per state, and of the navigation.
  */
 export function MobileNav({
   items,
   labels,
 }: {
-  items: readonly { href: string; label: string }[];
+  items: readonly {
+    href: string;
+    label: string;
+    /** In-page links shown under the item. */
+    sub?: readonly { href: string; label: string }[];
+  }[];
   labels: { open: string; close: string; navigation: string };
 }): React.JSX.Element {
   const pathname = usePathname();
@@ -79,15 +84,27 @@ export function MobileNav({
               ? pathname === "/"
               : pathname.startsWith(item.href);
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={current ? "page" : undefined}
-              className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex items-center gap-3 px-3 py-3 text-base no-underline aria-[current=page]:font-medium"
-            >
-              <NavIcon href={item.href} />
-              {item.label}
-            </Link>
+            <Fragment key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={current ? "page" : undefined}
+                className="text-foreground hover:bg-muted aria-[current=page]:bg-muted flex items-center gap-3 px-3 py-3 text-base no-underline aria-[current=page]:font-medium"
+              >
+                <NavIcon href={item.href} />
+                {item.label}
+              </Link>
+              {item.sub?.map((sub) => (
+                // same page: the pathname does not change, so close the panel by hand
+                <Link
+                  key={sub.href}
+                  href={sub.href}
+                  onClick={() => setOpenedOn(null)}
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground py-2 pr-3 pl-11 text-base no-underline"
+                >
+                  {sub.label}
+                </Link>
+              ))}
+            </Fragment>
           );
         })}
       </nav>

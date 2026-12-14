@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NavLink } from "./nav-link";
+import { portfolioSections } from "./portfolio-sections";
 
 /** Fixed navigation for `lg` and up. */
 export async function Sidebar(): Promise<React.JSX.Element> {
-  const t = await getTranslations("header");
+  const [t, tp] = [
+    await getTranslations("header"),
+    await getTranslations("portfolio"),
+  ];
   return (
     // width animates to 0 from the `data-sidebar` attribute on <html>; `invisible` (switched at the
     // end of the transition) takes the links out of the tab order while it is hidden
@@ -16,6 +21,15 @@ export async function Sidebar(): Promise<React.JSX.Element> {
         <nav aria-label={t("navigation")} className="flex flex-col gap-1">
           <NavLink href="/">{t("overview")}</NavLink>
           <NavLink href="/cartera">{t("portfolio")}</NavLink>
+          {portfolioSections(tp).map((s) => (
+            <Link
+              key={s.href}
+              href={s.href}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground py-1.5 pr-3 pl-11 text-sm no-underline"
+            >
+              {s.label}
+            </Link>
+          ))}
           <NavLink href="/operaciones">{t("operations")}</NavLink>
           <NavLink href="/documentos">{t("documents")}</NavLink>
         </nav>

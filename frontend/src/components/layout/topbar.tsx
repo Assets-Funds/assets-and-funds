@@ -7,14 +7,16 @@ import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { MobileNav } from "./mobile-nav";
+import { portfolioSections } from "./portfolio-sections";
 import { SidebarToggle } from "./sidebar-toggle";
 import { SettingsMenu } from "./settings-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` it also carries the navigation. */
 export async function Topbar(): Promise<React.JSX.Element> {
-  const [t, ts, privacy, collapsed] = [
+  const [t, tp, ts, privacy, collapsed] = [
     await getTranslations("header"),
+    await getTranslations("portfolio"),
     await getTranslations("search"),
     await getPrivacy(),
     await getSidebarCollapsed(),
@@ -28,7 +30,11 @@ export async function Topbar(): Promise<React.JSX.Element> {
       <MobileNav
         items={[
           { href: "/", label: t("overview") },
-          { href: "/cartera", label: t("portfolio") },
+          {
+            href: "/cartera",
+            label: t("portfolio"),
+            sub: portfolioSections(tp),
+          },
           { href: "/operaciones", label: t("operations") },
           { href: "/documentos", label: t("documents") },
         ]}
