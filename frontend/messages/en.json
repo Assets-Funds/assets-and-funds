@@ -98,7 +98,9 @@
     "mixCount": "{count, plural, one {# position} other {# positions}}",
     "mixMore": "and {count} more",
     "showDetails": "Show details",
-    "hideDetails": "Hide details"
+    "hideDetails": "Hide details",
+    "positionsGain": "Total accumulated value",
+    "positionsShown": "Showing {shown} of {total} positions (filter active)"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

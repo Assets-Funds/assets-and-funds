@@ -218,6 +218,20 @@ export default async function CarteraPage({
       amount: sumDecimals(kept.map((p) => p.value_eur.amount)),
     },
   };
+  const gainAmount = sumDecimals(
+    kept.map((p) => p.unrealized_gain.amount.amount),
+  );
+  const totalGain = {
+    amount: { amount: gainAmount, currency: "EUR" as const },
+    // percent of the cost: value minus gain
+    percent: ratio(
+      gainAmount,
+      sumDecimals([
+        positions.total_value.amount,
+        gainAmount.startsWith("-") ? gainAmount.slice(1) : `-${gainAmount}`,
+      ]),
+    ),
+  };
   const filtered = Boolean(
     query.clase ||
     query.tipo ||
@@ -478,14 +492,32 @@ export default async function CarteraPage({
           <CardTitle className="font-serif text-2xl">
             {t("positions")}
           </CardTitle>
-          <p className="text-muted-foreground text-sm">
-            {t("positionsTotal")}:{" "}
-            <Amount
-              value={positions.total_value}
-              locale={locale}
-              hidden={hidden}
-            />
-          </p>
+          <dl className="text-muted-foreground flex flex-wrap items-baseline gap-x-8 gap-y-2 text-sm">
+            <div className="flex items-baseline gap-2">
+              <dt>{t("positionsTotal")}:</dt>
+              <dd className="text-foreground text-base font-semibold">
+                <Amount
+                  value={positions.total_value}
+                  locale={locale}
+                  hidden={hidden}
+                />
+              </dd>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <dt>{t("positionsGain")}:</dt>
+              <dd className="text-base font-semibold">
+                <Delta gain={totalGain} locale={locale} hidden={hidden} />
+              </dd>
+            </div>
+            {filtered && (
+              <div>
+                {t("positionsShown", {
+                  shown: kept.length,
+                  total: everything.items.length,
+                })}
+              </div>
+            )}
+          </dl>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
