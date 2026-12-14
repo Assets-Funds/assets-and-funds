@@ -311,6 +311,7 @@ export const zProblem = z.object({
         'not-found',
         'invalid-filter',
         'invalid-state',
+        'unauthenticated',
         'internal-error'
     ]),
     detail: z.string().nullish()

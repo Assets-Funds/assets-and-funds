@@ -806,7 +806,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'not-found' | 'invalid-filter' | 'invalid-state' | 'internal-error';
+    code: 'not-found' | 'invalid-filter' | 'invalid-state' | 'unauthenticated' | 'internal-error';
     /**
      * Detail
      */
@@ -1070,6 +1070,10 @@ export type GetSummaryData = {
 
 export type GetSummaryErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1115,6 +1119,10 @@ export type GetNetWorthHistoryData = {
 };
 
 export type GetNetWorthHistoryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1186,6 +1194,10 @@ export type GetPositionsData = {
 
 export type GetPositionsErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1251,6 +1263,10 @@ export type GetAccountsData = {
 };
 
 export type GetAccountsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1322,6 +1338,10 @@ export type GetMovementsData = {
 
 export type GetMovementsErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1392,6 +1412,10 @@ export type GetOrdersData = {
 
 export type GetOrdersErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1457,6 +1481,10 @@ export type GetWithholdingsData = {
 };
 
 export type GetWithholdingsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1524,6 +1552,10 @@ export type GetRealizedGainsData = {
 
 export type GetRealizedGainsErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1561,6 +1593,10 @@ export type GetXrayData = {
 };
 
 export type GetXrayErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1607,6 +1643,10 @@ export type GetXrayReportData = {
 };
 
 export type GetXrayReportErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1678,6 +1718,10 @@ export type GetDocumentsData = {
 
 export type GetDocumentsErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1711,6 +1755,10 @@ export type GetDocumentFileData = {
 };
 
 export type GetDocumentFileErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
@@ -1778,6 +1826,10 @@ export type GetConnectionsData = {
 
 export type GetConnectionsErrors = {
     /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
      * Not Found
      */
     404: Problem;
@@ -1843,6 +1895,10 @@ export type GetNotificationsData = {
 };
 
 export type GetNotificationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
     /**
      * Not Found
      */
