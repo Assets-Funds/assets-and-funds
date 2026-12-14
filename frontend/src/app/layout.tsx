@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "next-themes";
+import { ThemeSchedule } from "@/components/layout/theme-schedule";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Footer } from "@/components/layout/footer";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
@@ -44,8 +45,22 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >
+      <head>
+        {/* same rule as `isDarkAt`: avoids a light flash before React loads while the theme is `auto` */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("theme");if(!t||t==="auto"){var h=new Date().getUTCHours();if(h>=20||h<8)document.documentElement.classList.add("dark")}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="auto"
+          themes={["light", "dark", "auto"]}
+          enableSystem={false}
+        >
+          <ThemeSchedule />
           <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
             {t("skip")}
           </a>

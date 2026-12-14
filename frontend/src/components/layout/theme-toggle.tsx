@@ -10,7 +10,7 @@ export function ThemeToggle({
 }: {
   labels: { light: string; dark: string };
 }): React.JSX.Element {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   return (
     <Button
       variant="ghost"
@@ -19,7 +19,8 @@ export function ThemeToggle({
         // `theme-fade` (globals.css) turns colour changes into a short transition, only for this switch
         const root = document.documentElement;
         root.classList.add("theme-fade");
-        setTheme(resolvedTheme === "dark" ? "light" : "dark");
+        // the class on <html> is the truth: the theme itself may be `auto`
+        setTheme(root.classList.contains("dark") ? "light" : "dark");
         window.setTimeout(() => root.classList.remove("theme-fade"), 400);
       }}
     >
