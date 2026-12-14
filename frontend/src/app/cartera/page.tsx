@@ -628,30 +628,8 @@ export default async function CarteraPage({
                   }
                 />
                 <SortHead
-                  field="provider"
-                  label={t("cols.provider")}
-                  query={query}
-                  t={t}
-                  text
-                  filter={
-                    <ColumnFilter
-                      label={t("filters.byProvider")}
-                      options={providerOptions}
-                      selected={query.entidad ?? ""}
-                      active={Boolean(query.entidad)}
-                    />
-                  }
-                />
-                <SortHead
                   field="value"
                   label={t("cols.value")}
-                  query={query}
-                  t={t}
-                  className="text-right"
-                />
-                <SortHead
-                  field="weight"
-                  label={t("cols.weight")}
                   query={query}
                   t={t}
                   className="text-right"
@@ -668,6 +646,28 @@ export default async function CarteraPage({
                       options={gainOptions}
                       selected={query.resultado ?? ""}
                       active={Boolean(query.resultado)}
+                    />
+                  }
+                />
+                <SortHead
+                  field="weight"
+                  label={t("cols.weight")}
+                  query={query}
+                  t={t}
+                  className="text-right"
+                />
+                <SortHead
+                  field="provider"
+                  label={t("cols.provider")}
+                  query={query}
+                  t={t}
+                  text
+                  filter={
+                    <ColumnFilter
+                      label={t("filters.byProvider")}
+                      options={providerOptions}
+                      selected={query.entidad ?? ""}
+                      active={Boolean(query.entidad)}
                     />
                   }
                 />
@@ -693,7 +693,6 @@ export default async function CarteraPage({
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead
                         scope="colgroup"
-                        colSpan={2}
                         className="h-14 px-3 font-serif text-lg"
                       >
                         <KindIcon
@@ -716,7 +715,6 @@ export default async function CarteraPage({
                                 hidden={hidden}
                               />
                             </TableCell>
-                            <TableCell />
                             <TableCell className="px-3 text-right">
                               <Delta
                                 gain={sub.gain}
@@ -725,6 +723,8 @@ export default async function CarteraPage({
                                 hidden={hidden}
                               />
                             </TableCell>
+                            <TableCell />
+                            <TableCell />
                             <TableCell />
                           </>
                         );
@@ -820,16 +820,18 @@ export default async function CarteraPage({
                                 </>
                               )}
                             </TableHead>
-                            <TableCell>
-                              <ProviderMark
-                                providerId={p.provider_id}
-                                name={names.get(p.provider_id) ?? p.provider_id}
-                              />
-                            </TableCell>
                             {/* the figure the row is about: larger and bolder than the rest */}
                             <TableCell className="text-foreground text-right text-base font-semibold">
                               <Amount
                                 value={p.value_eur}
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Delta
+                                gain={p.unrealized_gain}
+                                stacked
                                 locale={locale}
                                 hidden={hidden}
                               />
@@ -840,12 +842,10 @@ export default async function CarteraPage({
                                 return w ? formatPercent(w, locale) : null;
                               })()}
                             </TableCell>
-                            <TableCell className="text-right">
-                              <Delta
-                                gain={p.unrealized_gain}
-                                stacked
-                                locale={locale}
-                                hidden={hidden}
+                            <TableCell>
+                              <ProviderMark
+                                providerId={p.provider_id}
+                                name={names.get(p.provider_id) ?? p.provider_id}
                               />
                             </TableCell>
                           </>
