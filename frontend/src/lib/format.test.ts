@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatMoney,
   formatPercent,
+  maskMoney,
 } from "./format";
 
 const nbsp = " ";
@@ -40,5 +41,12 @@ describe("formatBytes", () => {
     expect(formatBytes(412876, "en-GB")).toContain("412.9");
     expect(formatBytes(1536, "en-GB")).toContain("1.5");
     expect(formatBytes(12, "en-GB")).toContain("12");
+  });
+});
+
+describe("maskMoney", () => {
+  it("hides the figure but keeps the currency symbol", () => {
+    expect(maskMoney("EUR", "es-ES")).toBe("••••\u00a0€"); // Intl uses a non-breaking space
+    expect(maskMoney("EUR", "en-GB")).toBe("€••••");
   });
 });

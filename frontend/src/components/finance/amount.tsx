@@ -1,4 +1,4 @@
-import { formatMoney, type Locale } from "@/lib/format";
+import { formatMoney, maskMoney, type Locale } from "@/lib/format";
 import type { Money } from "@/lib/api/generated";
 
 /**
@@ -22,7 +22,9 @@ export function Amount({
       key={hidden ? "masked" : "shown"}
       className="privacy-fade whitespace-nowrap tabular-nums"
     >
-      {hidden ? "••••" : formatMoney(value.amount, value.currency, locale)}
+      {hidden
+        ? maskMoney(value.currency, locale)
+        : formatMoney(value.amount, value.currency, locale)}
     </span>
   );
 }

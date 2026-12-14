@@ -108,3 +108,24 @@ export function formatBytes(bytes: number, locale: Locale): string {
     maximumFractionDigits: 1,
   }).format(value);
 }
+
+/**
+ * Masks an amount for privacy mode but keeps the currency symbol where the locale puts it
+ * (`•••• €` in Spanish, `€••••` in English).
+ *
+ * @param currency - ISO 4217 code.
+ * @param locale - Active locale.
+ */
+export function maskMoney(currency: string, locale: Locale): string {
+  let masked = false;
+  return new Intl.NumberFormat(locale, { style: "currency", currency })
+    .formatToParts(0)
+    .map((p) => {
+      if (!["integer", "decimal", "fraction", "group"].includes(p.type))
+        return p.value;
+      if (masked) return "";
+      masked = true;
+      return "••••";
+    })
+    .join("");
+}
