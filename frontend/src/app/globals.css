@@ -178,3 +178,44 @@
     @apply font-sans;
   }
 }
+
+/* Light/dark switch: the toggle adds `theme-fade` to <html> for 400 ms so colours cross-fade. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    fill 300ms ease,
+    stroke 300ms ease !important;
+}
+
+/* Privacy mode: figures fade in when they are masked or revealed. */
+@keyframes privacy-fade {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+.privacy-fade {
+  animation: privacy-fade 250ms ease-out;
+}
+
+@keyframes icon-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-fade,
+  html.theme-fade *,
+  .privacy-fade,
+  [class*="icon-spin"] {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -460,7 +460,14 @@ export default async function CarteraPage({
                           />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {hidden ? "••••" : formatQuantity(p.quantity, locale)}
+                          <span
+                            key={hidden ? "masked" : "shown"}
+                            className="privacy-fade"
+                          >
+                            {hidden
+                              ? "••••"
+                              : formatQuantity(p.quantity, locale)}
+                          </span>
                         </TableCell>
                         <TableCell className="text-right">
                           <Amount

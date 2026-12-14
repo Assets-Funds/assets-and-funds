@@ -279,7 +279,9 @@ function OrdersTable({
               </Badge>
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              {hidden ? "••••" : formatQuantity(o.quantity, locale)}
+              <span key={hidden ? "masked" : "shown"} className="privacy-fade">
+                {hidden ? "••••" : formatQuantity(o.quantity, locale)}
+              </span>
             </TableCell>
             <TableCell className="text-right">
               {o.price ? (

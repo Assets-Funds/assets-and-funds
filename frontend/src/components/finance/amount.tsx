@@ -17,7 +17,11 @@ export function Amount({
   hidden?: boolean;
 }): React.JSX.Element {
   return (
-    <span className="whitespace-nowrap tabular-nums">
+    // the key remounts the span when privacy flips, so the figure fades in instead of snapping
+    <span
+      key={hidden ? "masked" : "shown"}
+      className="privacy-fade whitespace-nowrap tabular-nums"
+    >
       {hidden ? "••••" : formatMoney(value.amount, value.currency, locale)}
     </span>
   );
