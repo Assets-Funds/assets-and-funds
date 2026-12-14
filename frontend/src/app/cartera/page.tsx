@@ -1,6 +1,7 @@
 import { CopyIsin } from "@/components/finance/copy-isin";
 import { AccountIban } from "@/components/finance/account-iban";
 import { ibanView } from "@/lib/iban";
+import { ibanOf } from "@/lib/iban-vault";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
@@ -1046,7 +1047,7 @@ export default async function CarteraPage({
                           }}
                           detail={
                             <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">
-                              {a.iban_masked && (
+                              {(ibanOf(a.provider_id) ?? a.iban_masked) && (
                                 <div className="flex items-baseline gap-2">
                                   <dt className="text-muted-foreground">
                                     {t("iban")}
@@ -1054,8 +1055,20 @@ export default async function CarteraPage({
                                   <dd className="font-mono">
                                     <AccountIban
                                       providerId={a.provider_id}
-                                      masked={ibanView(a.iban_masked).shown}
-                                      last4={ibanView(a.iban_masked).copy}
+                                      masked={
+                                        ibanView(
+                                          ibanOf(a.provider_id) ??
+                                            a.iban_masked ??
+                                            "",
+                                        ).shown
+                                      }
+                                      last4={
+                                        ibanView(
+                                          ibanOf(a.provider_id) ??
+                                            a.iban_masked ??
+                                            "",
+                                        ).copy
+                                      }
                                       hidden={hidden}
                                       labels={{
                                         copy: t("copyIban"),
@@ -1116,11 +1129,23 @@ export default async function CarteraPage({
                                   }
                                 >
                                   {a.name}
-                                  {a.iban_masked && (
+                                  {(ibanOf(a.provider_id) ?? a.iban_masked) && (
                                     <span className="text-muted-foreground block font-mono font-normal">
                                       <CopyIsin
-                                        value={ibanView(a.iban_masked).shown}
-                                        text={ibanView(a.iban_masked).copy}
+                                        value={
+                                          ibanView(
+                                            ibanOf(a.provider_id) ??
+                                              a.iban_masked ??
+                                              "",
+                                          ).shown
+                                        }
+                                        text={
+                                          ibanView(
+                                            ibanOf(a.provider_id) ??
+                                              a.iban_masked ??
+                                              "",
+                                          ).copy
+                                        }
                                         labels={{
                                           copy: t("copyIban"),
                                           copied: t("ibanCopied"),
