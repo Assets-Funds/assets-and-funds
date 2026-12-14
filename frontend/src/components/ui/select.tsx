@@ -15,16 +15,19 @@ export type SelectOption = { value: string; label: string };
  * @param name - Field name in the form.
  * @param options - Choices; the first one is usually the empty "all" choice (`value: ""`).
  * @param defaultValue - Initially selected value.
+ * @param onChange - Called with the new value, for selects that act at once instead of in a form.
  */
 export function Select({
   name,
   options,
   defaultValue = "",
+  onChange,
   className,
 }: {
   name: string;
   options: readonly SelectOption[];
   defaultValue?: string;
+  onChange?: (value: string) => void;
   className?: string;
 }): React.JSX.Element {
   return (
@@ -32,6 +35,7 @@ export function Select({
       name={name}
       items={options}
       defaultValue={defaultValue}
+      onValueChange={(v) => onChange?.(String(v))}
     >
       <SelectPrimitive.Trigger
         className={cn(

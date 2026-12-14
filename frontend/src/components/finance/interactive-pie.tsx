@@ -44,6 +44,9 @@ type Labels = {
   hint: string;
   /** Heading of the asset list. */
   items: string;
+  /** Column titles: amount in EUR, share of the whole portfolio. */
+  amount: string;
+  share: string;
   /** Text of the filter link. */
   filter: string;
   /** Text of the button that clears the selection. */
@@ -199,19 +202,24 @@ export function InteractivePie({
                   <p className="font-serif text-xl">{active.label}</p>
                   <p className="text-muted-foreground text-sm">{active.meta}</p>
                 </div>
-                <p className="text-lg font-semibold tabular-nums">
-                  {active.value} · {formatPercent(active.weight, locale)}
+                <p className="flex flex-col items-end gap-1 tabular-nums">
+                  <span className="text-lg font-semibold">{active.value}</span>
+                  <span className="bg-primary/15 text-primary px-2 py-0.5 text-sm font-medium">
+                    {formatPercent(active.weight, locale)} {labels.share}
+                  </span>
                 </p>
               </div>
               <ul className="flex flex-col gap-1.5 text-sm">
-                <li className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                  {labels.items}
+                <li className="text-muted-foreground flex items-baseline gap-3 text-xs font-medium tracking-wider uppercase">
+                  <span className="grow">{labels.items}</span>
+                  <span>{labels.amount}</span>
+                  <span className="w-16 text-right">{labels.share}</span>
                 </li>
                 {active.items.map((it) => (
                   <li key={it.key} className="flex items-baseline gap-3">
                     <span className="grow truncate">{it.label}</span>
-                    <span className="tabular-nums">{it.value}</span>
-                    <span className="text-muted-foreground w-14 text-right tabular-nums">
+                    <span className="font-medium tabular-nums">{it.value}</span>
+                    <span className="text-primary w-16 text-right tabular-nums">
                       {formatPercent(it.weight, locale)}
                     </span>
                   </li>

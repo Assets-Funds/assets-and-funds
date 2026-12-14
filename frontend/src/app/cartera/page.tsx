@@ -33,6 +33,7 @@ import {
   ColumnFilter,
   type FilterOption,
 } from "@/components/finance/column-filter";
+import { TabBar } from "@/components/finance/tab-bar";
 import { ExpandableRow } from "@/components/finance/expandable-row";
 import { InteractivePie } from "@/components/finance/interactive-pie";
 import { valueByKind } from "@/lib/mix";
@@ -337,6 +338,33 @@ export default async function CarteraPage({
     query.pc,
   );
 
+  const tabs = [
+    {
+      key: "all",
+      clase: undefined,
+      tipo: undefined,
+      label: t("tabs.all"),
+      count: tabCounts.total,
+    },
+    ...tabCounts.subtotals
+      // a class that holds every position would repeat "All"
+      .filter((x) => x.count !== tabCounts.total)
+      .map((x) => ({
+        key: x.asset_class,
+        clase: x.asset_class,
+        tipo: undefined,
+        label: ta(x.asset_class),
+        count: x.count,
+      })),
+    ...(["etf", "stock", "fund", "other"] as const).map((k) => ({
+      key: k,
+      clase: undefined,
+      tipo: k,
+      label: t(`kind.${k}`),
+      count: tabCounts.items.filter((p) => p.instrument.kind === k).length,
+    })),
+  ];
+
   return (
     <main
       id="main"
@@ -386,49 +414,15 @@ export default async function CarteraPage({
         )}
       </form>
 
-      <nav
-        aria-label={t("tabs.label")}
-        className="flex flex-wrap gap-1 border-b"
-      >
-        {[
-          {
-            key: "all",
-            clase: undefined,
-            tipo: undefined,
-            label: t("tabs.all"),
-            count: tabCounts.total,
-          },
-          ...tabCounts.subtotals.map((x) => ({
-            key: x.asset_class,
-            clase: x.asset_class,
-            tipo: undefined,
-            label: ta(x.asset_class),
-            count: x.count,
-          })),
-          ...(["etf", "stock", "fund", "other"] as const).map((k) => ({
-            key: k,
-            clase: undefined,
-            tipo: k,
-            label: t(`kind.${k}`),
-            count: tabCounts.items.filter((p) => p.instrument.kind === k)
-              .length,
-          })),
-        ].map((tab) => (
-          <Link
-            key={tab.key}
-            // one selector over both axes: picking a class clears the type and the other way round
-            href={carteraHref(query, { clase: tab.clase, tipo: tab.tipo })}
-            aria-current={
-              query.clase === tab.clase && query.tipo === tab.tipo
-                ? "page"
-                : undefined
-            }
-            className="text-foreground hover:bg-muted aria-[current=page]:border-primary -mb-px border-b-2 border-transparent px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
-          >
-            {tab.label} ({tab.count})
-          </Link>
-        ))}
-      </nav>
+      <TabBar
+        label={t("tabs.label")}
+        tabs={tabs.map((tab) => ({
+          key: tab.key,
+          label: `${tab.label} (${tab.count})`,
+          href: carteraHref(query, { clase: tab.clase, tipo: tab.tipo }),
+          current: query.clase === tab.clase && query.tipo === tab.tipo,
+        }))}
+      />
 
       {everything.items.length > 0 && (
         <Card>
@@ -444,6 +438,8 @@ export default async function CarteraPage({
               labels={{
                 hint: t("mixHint"),
                 items: t("mixItems"),
+                amount: t("mixAmount"),
+                share: t("mixShare"),
                 filter: t("mixFilter"),
                 clear: t("mixClear"),
               }}

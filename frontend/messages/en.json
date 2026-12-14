@@ -98,7 +98,9 @@
     "showDetails": "Show details",
     "hideDetails": "Hide details",
     "positionsGain": "Total accumulated value",
-    "positionsShown": "Showing {shown} of {total} positions (filter active)"
+    "positionsShown": "Showing {shown} of {total} positions (filter active)",
+    "mixAmount": "Amount",
+    "mixShare": "of total"
   },
   "psd2": {
     "notice": "PSD2 reading from {when}. This balance may differ from the one your bank shows.",

@@ -98,7 +98,9 @@
     "showDetails": "Ver detalles",
     "hideDetails": "Ocultar detalles",
     "positionsGain": "Valor acumulado total",
-    "positionsShown": "Mostrando {shown} de {total} posiciones (filtro activo)"
+    "positionsShown": "Mostrando {shown} de {total} posiciones (filtro activo)",
+    "mixAmount": "Importe",
+    "mixShare": "del total"
   },
   "psd2": {
     "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
