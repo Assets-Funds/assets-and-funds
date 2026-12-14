@@ -237,20 +237,30 @@ export default async function CarteraPage({
       amount: sumDecimals(kept.map((p) => p.value_eur.amount)),
     },
   };
-  const gainAmount = sumDecimals(
-    kept.map((p) => p.unrealized_gain.amount.amount),
-  );
-  const totalGain = {
-    amount: { amount: gainAmount, currency: "EUR" as const },
-    // percent of the cost: value minus gain
-    percent: ratio(
-      gainAmount,
-      sumDecimals([
-        positions.total_value.amount,
-        gainAmount.startsWith("-") ? gainAmount.slice(1) : `-${gainAmount}`,
-      ]),
-    ),
+  /** Total value and unrealised gain (amount and percent of the cost) of some positions. */
+  const gainOf = (
+    rows: readonly (typeof kept)[number][],
+  ): { value: string; gain: Position["unrealized_gain"] } => {
+    const value = sumDecimals(rows.map((p) => p.value_eur.amount));
+    const amount = sumDecimals(
+      rows.map((p) => p.unrealized_gain.amount.amount),
+    );
+    return {
+      value,
+      gain: {
+        amount: { amount, currency: "EUR" as const },
+        // percent of the cost: value minus gain
+        percent: ratio(
+          amount,
+          sumDecimals([
+            value,
+            amount.startsWith("-") ? amount.slice(1) : `-${amount}`,
+          ]),
+        ),
+      },
+    };
   };
+  const totalGain = gainOf(kept).gain;
   const filtered = Boolean(
     query.clase ||
     query.tipo ||
@@ -659,21 +669,30 @@ export default async function CarteraPage({
                           {all.length}
                         </span>
                       </TableHead>
-                      <TableCell
-                        colSpan={4}
-                        className="px-3 text-right font-medium"
-                      >
-                        <Amount
-                          value={{
-                            amount: sumDecimals(
-                              all.map((p) => p.value_eur.amount),
-                            ),
-                            currency: "EUR",
-                          }}
-                          locale={locale}
-                          hidden={hidden}
-                        />
-                      </TableCell>
+                      {(() => {
+                        const sub = gainOf(all);
+                        return (
+                          <>
+                            <TableCell className="px-3 text-right text-base font-semibold">
+                              <Amount
+                                value={{ amount: sub.value, currency: "EUR" }}
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </TableCell>
+                            <TableCell />
+                            <TableCell className="px-3 text-right">
+                              <Delta
+                                gain={sub.gain}
+                                stacked
+                                locale={locale}
+                                hidden={hidden}
+                              />
+                            </TableCell>
+                            <TableCell />
+                          </>
+                        );
+                      })()}
                     </TableRow>
                     {rows.map((p) => (
                       <ExpandableRow
