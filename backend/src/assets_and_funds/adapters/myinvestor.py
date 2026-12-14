@@ -1,0 +1,162 @@
+"""MyInvestor private web API: cash and positions with a bearer token the user pastes.
+
+Unofficial and read-only (``GET`` only, exact-path allowlist). The token is the one the bank's
+own web app uses: it expires in minutes to hours and is never refreshed here, so a read after
+it expires fails with ``needs-reauth`` until ``aaf connections reauth`` stores a fresh one.
+The user's password is never asked for or stored.
+"""
+
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import httpx
+from pydantic import BaseModel, SecretStr, TypeAdapter, ValidationError
+
+from assets_and_funds.adapters.base import CashBalance, PositionRead, ProviderAdapterManifest
+from assets_and_funds.adapters.readonly import ReadOnlyClient
+from assets_and_funds.exceptions import ParseError, ReauthRequired
+from assets_and_funds.schemas.common import InstrumentKind
+
+BASE_URL = "https://api.myinvestor.es"
+CASH = "/cperf-server/api/v2/cash-accounts/self"
+SECURITIES = "/cperf-server/api/v2/securities-accounts/"
+INTERVAL = 5.0  # seconds between calls: two reads per sync, nothing to hurry for
+# shortcut: headers copied from the web app; upgrade if the bank starts refusing this version.
+WEB_HEADERS = {
+    "Accept": "application/json",
+    "Origin": "https://newapp.myinvestor.es",
+    "x-myinvestor-app": "version=3.139.0,platform=web",
+}
+
+
+class _Cash(BaseModel):
+    accountId: str  # noqa: N815 - provider field names
+    alias: str | None = None
+    enabledBalance: Decimal  # noqa: N815 - available: the bank's total minus what is withheld
+    currency: str
+    iban: str | None = None
+
+
+class _Investment(BaseModel):
+    isin: str
+    investmentName: str  # noqa: N815
+    shares: Decimal
+    averageCost: Decimal  # noqa: N815
+    liquidationValue: Decimal  # noqa: N815 - price per share or fund unit
+    liquidationValueDate: datetime  # noqa: N815
+    liquidationValueCurrency: str  # noqa: N815
+    brokerProductType: str | None = None  # noqa: N815 - "ETF" for ETFs, "RV" for shares
+
+
+class _Group(BaseModel):
+    investmentList: list[_Investment]  # noqa: N815
+
+
+class _Securities(BaseModel):
+    securitiesAccountInvestments: dict[str, _Group]  # noqa: N815
+
+
+def _parse[T](model: type[T], payload: object) -> T:
+    """Validate the ``payload.data`` of an answer; a changed format becomes ``ParseError``."""
+    try:
+        data = payload["payload"]["data"]  # type: ignore[index]
+        return TypeAdapter(model).validate_python(data)
+    except ValidationError as exc:
+        fields = ", ".join(".".join(map(str, e["loc"])) for e in exc.errors())
+        raise ParseError(f"MyInvestor response changed: {fields}") from None
+    except KeyError, TypeError:
+        raise ParseError("MyInvestor response changed: payload.data") from None
+
+
+def _kind(group: str, investment: _Investment) -> InstrumentKind:
+    if group == "INDEXED_FUND":
+        return "fund"
+    return "etf" if investment.brokerProductType == "ETF" else "stock"
+
+
+class MyInvestorAdapter:
+    """Reads MyInvestor through the web app's own API."""
+
+    manifest = ProviderAdapterManifest(
+        provider_id="myinvestor",
+        provider_name="MyInvestor",
+        channel="private-api",
+        capabilities=frozenset({"cash", "funds", "etfs", "stocks"}),
+        auth="session_with_2fa",
+        credential_fields=("token", "securities_account_id"),
+        realtime=False,
+    )
+
+    def __init__(
+        self,
+        base_url: str = BASE_URL,
+        transport: httpx.AsyncBaseTransport | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        """Create the adapter. ``transport`` and ``now`` are replaced in tests."""
+        self._base_url, self._transport, self._now = base_url, transport, now
+
+    def _client(self, credentials: Mapping[str, SecretStr], *paths: str) -> ReadOnlyClient:
+        try:
+            token = credentials["token"].get_secret_value().removeprefix("Bearer ").strip()
+        except KeyError:
+            raise ReauthRequired("MyInvestor needs a token") from None
+        return ReadOnlyClient(
+            self._base_url,
+            {p: INTERVAL for p in paths},
+            headers={**WEB_HEADERS, "Authorization": f"Bearer {token}"},
+            transport=self._transport,
+        )
+
+    async def get_cash(self, credentials: Mapping[str, SecretStr]) -> list[CashBalance]:
+        """Read the cash accounts; the balance is the available one, retentions already out."""
+        api = self._client(credentials, CASH)
+        try:
+            accounts = _parse(list[_Cash], await api.get(CASH))
+        finally:
+            await api.aclose()
+        now = self._now()
+        return [
+            CashBalance(
+                a.accountId,
+                a.alias or "Mi Cuenta MyInvestor",
+                a.currency,
+                a.enabledBalance,
+                now,
+                f"…{a.iban[-4:]}" if a.iban else None,
+            )
+            for a in accounts
+        ]
+
+    async def get_positions(self, credentials: Mapping[str, SecretStr]) -> list[PositionRead]:
+        """Read funds, shares and ETFs of the securities account with the bank's own prices."""
+        try:
+            path = SECURITIES + credentials["securities_account_id"].get_secret_value().strip()
+        except KeyError:
+            raise ReauthRequired("MyInvestor needs securities_account_id") from None
+        api = self._client(credentials, path)
+        try:
+            raw = await api.get(path)
+        finally:
+            await api.aclose()
+        now = self._now()
+        data = _parse(_Securities, raw)
+        return [
+            PositionRead(
+                isin=i.isin,
+                symbol=None,
+                name=i.investmentName,
+                kind=_kind(group, i),
+                # shortcut: everything counts as equity; refine with the X-ray data (H9).
+                asset_class="equity",
+                currency=i.liquidationValueCurrency,
+                quantity=i.shares,
+                average_cost=i.averageCost,
+                price=i.liquidationValue,
+                price_date=i.liquidationValueDate,
+                as_of=now,
+            )
+            for group, g in data.securitiesAccountInvestments.items()
+            for i in g.investmentList
+        ]
