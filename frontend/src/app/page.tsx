@@ -232,8 +232,8 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           pause: tc("pause"),
           play: tc("play"),
           replay: tc("replay"),
-          summary: tc("summary"),
-          summaryHidden: tc("summaryHidden"),
+          summary: tc.raw("summary") as string,
+          summaryHidden: tc.raw("summaryHidden") as string,
         }}
       />
 
