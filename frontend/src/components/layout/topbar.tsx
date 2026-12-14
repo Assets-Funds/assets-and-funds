@@ -22,7 +22,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
     await getSidebarCollapsed(),
   ];
   return (
-    <header className="bg-background sticky top-0 z-30 flex items-center justify-between gap-2 border-b px-4 py-2">
+    <header className="bg-background sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b px-4">
       <SidebarToggle
         initialCollapsed={collapsed}
         labels={{ hide: t("hideSidebar"), show: t("showSidebar") }}
@@ -48,7 +48,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
       <Link
         href="/"
         aria-label="Assets & Funds"
-        className="font-serif text-xl tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
+        className="font-serif text-xl leading-none tracking-tight no-underline lg:hidden lg:in-data-[sidebar=collapsed]:block"
       >
         A&amp;F
       </Link>

@@ -31,7 +31,7 @@ export function SidebarToggle({
       type="button"
       variant="ghost"
       size="icon"
-      className="group/toggle hidden transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:transition-none lg:inline-flex"
+      className="group/toggle -ml-4 hidden h-full w-14 rounded-none transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:transition-none lg:inline-flex"
       aria-expanded={!collapsed}
       aria-controls="sidebar"
       aria-label={collapsed ? labels.show : labels.hide}
