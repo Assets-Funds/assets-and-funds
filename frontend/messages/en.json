@@ -49,8 +49,6 @@
       "search": "Search by name or ISIN",
       "submit": "Filter",
       "clear": "Clear filters",
-      "kind": "Type",
-      "allKinds": "All types",
       "searchPlaceholder": "Name or ISIN, e.g. MSCI",
       "allInstruments": "All instruments",
       "allResults": "All results",
@@ -61,7 +59,7 @@
       "byResult": "Filter by gain or loss"
     },
     "tabs": {
-      "label": "Asset class",
+      "label": "Filter by type",
       "all": "All"
     },
     "sortBy": "Sort by {column}",

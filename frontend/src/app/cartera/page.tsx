@@ -197,7 +197,6 @@ export default async function CarteraPage({
   }
   const [fetched, tabCounts, everything, accounts, connections] = result.data;
   const weights = computeKindWeights(everything.items);
-  const kinds = ["stock", "etf", "fund", "other"] as const;
   // shortcut: the kind, instrument and gain/loss filters are applied to the fetched page (the backend has none of them); upgrade when /positions gets them
   const instrumentKey = (p: Position): string =>
     p.instrument.isin ?? p.instrument.symbol ?? p.instrument.name;
@@ -371,17 +370,6 @@ export default async function CarteraPage({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          {t("filters.kind")}
-          <Select
-            name="tipo"
-            defaultValue={query.tipo ?? ""}
-            options={[
-              { value: "", label: t("filters.allKinds") },
-              ...kinds.map((k) => ({ value: k, label: t(`kind.${k}`) })),
-            ]}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
           {t("filters.search")}
           <Input
             type="search"
@@ -403,17 +391,38 @@ export default async function CarteraPage({
         className="flex flex-wrap gap-1 border-b"
       >
         {[
-          { key: undefined, label: t("tabs.all"), count: tabCounts.total },
+          {
+            key: "all",
+            clase: undefined,
+            tipo: undefined,
+            label: t("tabs.all"),
+            count: tabCounts.total,
+          },
           ...tabCounts.subtotals.map((x) => ({
             key: x.asset_class,
+            clase: x.asset_class,
+            tipo: undefined,
             label: ta(x.asset_class),
             count: x.count,
           })),
+          ...(["etf", "stock", "fund", "other"] as const).map((k) => ({
+            key: k,
+            clase: undefined,
+            tipo: k,
+            label: t(`kind.${k}`),
+            count: tabCounts.items.filter((p) => p.instrument.kind === k)
+              .length,
+          })),
         ].map((tab) => (
           <Link
-            key={tab.key ?? "all"}
-            href={carteraHref(query, { clase: tab.key })}
-            aria-current={query.clase === tab.key ? "page" : undefined}
+            key={tab.key}
+            // one selector over both axes: picking a class clears the type and the other way round
+            href={carteraHref(query, { clase: tab.clase, tipo: tab.tipo })}
+            aria-current={
+              query.clase === tab.clase && query.tipo === tab.tipo
+                ? "page"
+                : undefined
+            }
             className="text-foreground hover:bg-muted aria-[current=page]:border-primary -mb-px border-b-2 border-transparent px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
           >
             {tab.label} ({tab.count})
