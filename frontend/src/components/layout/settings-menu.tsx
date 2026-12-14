@@ -58,7 +58,7 @@ export function SettingsMenu({
         id="settings-panel"
         role="group"
         aria-label={label}
-        className={`bg-background absolute top-full right-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] origin-top-right flex-col gap-1 border p-2 shadow-md transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none ${
+        className={`bg-background absolute top-full right-0 z-20 mt-2 flex w-52 max-w-[calc(100vw-2rem)] origin-top-right flex-col gap-1 border p-2 shadow-md transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none ${
           open
             ? "visible scale-100 opacity-100"
             : "invisible scale-95 opacity-0"
