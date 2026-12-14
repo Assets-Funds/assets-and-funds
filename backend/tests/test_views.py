@@ -105,7 +105,9 @@ def check(client: TestClient) -> None:
     c = client.get("/connections").json()["items"][0]
     assert (c["provider_name"], c["status"]) == ("Fake", "ok")
     h = client.get("/net-worth/history?from=2026-01-01").json()
-    assert [p["date"] for p in h["points"]] == ["2026-12-11"]
+    # the snapshot, then today as the live valuation
+    assert [p["date"] for p in h["points"]][0] == "2026-12-11"
+    assert h["points"][-1]["value"] == client.get("/summary").json()["total_value"]
 
 
 @pytest.mark.usefixtures("database")

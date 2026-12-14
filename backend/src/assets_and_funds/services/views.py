@@ -129,6 +129,23 @@ async def history(
         else:
             points.append((s.day, s.total_value_eur))
     v = await valuate(session, user_id, now)
+    today = (now or datetime.now(UTC)).date()
+    if (v.positions or v.accounts) and (
+        not f.to or f.to >= today
+    ):  # today is the live valuation, never an older snapshot of it
+        live = (
+            sum(
+                (p.value_eur for p in v.positions if p.connection.provider_id == f.provider),
+                Decimal(0),
+            )
+            + sum(
+                (a.balance_eur for a in v.accounts if a.connection.provider_id == f.provider),
+                Decimal(0),
+            )
+            if f.provider
+            else v.total_eur
+        )
+        points = [(d, x) for d, x in points if d != today] + [(today, live)]
     change = _gain(points[-1][1], points[0][1]) if len(points) > 1 else None
     return NetWorthHistory(
         points=[NetWorthPoint(date=d, value=eur(x)) for d, x in points],
