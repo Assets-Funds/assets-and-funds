@@ -32,19 +32,15 @@ export function Logo({ className }: { className?: string }): React.JSX.Element {
  * is the separator between the app title and the menu options.
  *
  * @param className - Extra classes, e.g. the height that lines the border up with the header.
- * @param onClick - Called on click, e.g. to close the mobile menu when already home.
  */
 export function BrandLink({
   className,
-  onClick,
 }: {
   className?: string;
-  onClick?: () => void;
 }): React.JSX.Element {
   return (
     <Link
       href="/"
-      onClick={onClick}
       className={`flex items-center border-b font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline ${className ?? ""}`}
     >
       Assets &amp; Funds

@@ -9,18 +9,16 @@ import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { MobileNav } from "./mobile-nav";
-import { portfolioSections } from "./portfolio-sections";
 import { Logo } from "./logo";
 import { SidebarToggle } from "./sidebar-toggle";
 import { SettingsMenu } from "./settings-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
-/** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` it also carries the navigation. */
+/** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` the navigation is a bar at the bottom. */
 export async function Topbar(): Promise<React.JSX.Element> {
-  const [t, tp, ts, privacy, collapsed, session] = [
+  const [t, ts, privacy, collapsed, session] = [
     await getTranslations("header"),
-    await getTranslations("portfolio"),
     await getTranslations("search"),
     await getPrivacy(),
     await getSidebarCollapsed(),
@@ -36,19 +34,11 @@ export async function Topbar(): Promise<React.JSX.Element> {
       <MobileNav
         items={[
           { href: "/", label: t("overview") },
-          {
-            href: "/cartera",
-            label: t("portfolio"),
-            sub: portfolioSections(tp),
-          },
+          { href: "/cartera", label: t("portfolio") },
           { href: "/operaciones", label: t("operations") },
           { href: "/documentos", label: t("documents") },
         ]}
-        labels={{
-          open: t("openMenu"),
-          close: t("closeMenu"),
-          navigation: t("navigation"),
-        }}
+        label={t("navigation")}
       />
       {/* the title lives in the menu; the logo stays here so the brand is always visible */}
       <Link href="/" aria-label="Assets & Funds" className="flex items-center">
