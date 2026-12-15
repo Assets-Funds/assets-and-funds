@@ -1,4 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronDown,
+  TriangleAlert,
+} from "lucide-react";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -259,6 +264,179 @@ function Stat({
   );
 }
 
+function OrderSide({ order: o, t }: { order: Order; t: T }): React.JSX.Element {
+  const { Icon } = SIDE[o.side];
+  return (
+    <>
+      <span
+        className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
+      >
+        <Icon aria-hidden className="size-4" />
+        {t(`side.${o.side}`)}
+      </span>
+      <span className="text-muted-foreground block text-xs">
+        {t(`orderKind.${o.kind}`)}
+      </span>
+    </>
+  );
+}
+
+/** Done is the normal case: only what needs attention gets a badge. */
+function OrderStatus({
+  order: o,
+  t,
+}: {
+  order: Order;
+  t: T;
+}): React.JSX.Element {
+  return o.status === "completed" ? (
+    <span className="text-muted-foreground text-xs">
+      {t(`orderStatus.${o.status}`)}
+    </span>
+  ) : (
+    <Badge className={ORDER_TONE[o.status]}>
+      {t(`orderStatus.${o.status}`)}
+    </Badge>
+  );
+}
+
+function OrderInstrument({
+  order: o,
+  ctx,
+}: {
+  order: Order;
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, names } = ctx;
+  return (
+    <ProviderLead
+      providerId={o.provider_id}
+      name={providerName(names, o.provider_id)}
+    >
+      <span className="font-medium">{o.instrument.name}</span>
+      <span className="text-muted-foreground block text-xs">
+        {o.instrument.isin ? (
+          <CopyIsin
+            value={o.instrument.isin}
+            labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+          />
+        ) : (
+          (o.instrument.symbol ?? t("noIsin"))
+        )}
+      </span>
+    </ProviderLead>
+  );
+}
+
+/** Quantity, price and fees of an order. */
+function OrderDetail({
+  order: o,
+  ctx,
+}: {
+  order: Order;
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel } = ctx;
+  return (
+    <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
+      <Stat label={t("cols.quantity")}>
+        {o.status !== "completed" ? (
+          NO_VALUE
+        ) : hidden ? (
+          <Masked filler={maskQuantity()} label={hiddenLabel} />
+        ) : (
+          <span className="privacy-fade">
+            {formatQuantity(o.quantity, locale)}
+          </span>
+        )}
+      </Stat>
+      <Stat label={t("cols.price")}>
+        {o.price ? (
+          <Amount
+            value={o.price}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={hiddenLabel}
+          />
+        ) : (
+          NO_VALUE
+        )}
+      </Stat>
+      <Stat label={t("cols.fees")}>
+        <Amount
+          value={o.fees}
+          locale={locale}
+          hidden={hidden}
+          hiddenLabel={hiddenLabel}
+        />
+      </Stat>
+    </dl>
+  );
+}
+
+/** Orders as cards below `sm`, where the table would be cut: the key facts, then a toggle. */
+function OrdersCards({
+  items,
+  ctx,
+}: {
+  items: readonly Order[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((o) => (
+        <li
+          key={o.id}
+          className={`py-3 ${o.status === "cancelled" ? "opacity-60" : ""}`}
+        >
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {o.executed_at
+                ? formatDate(o.executed_at.slice(0, 10), locale)
+                : NO_VALUE}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <OrderInstrument order={o} ctx={ctx} />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span>
+              <OrderSide order={o} t={t} />
+            </span>
+            <OrderStatus order={o} t={t} />
+            <span
+              className={`font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+            >
+              <Amount
+                value={o.net}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+            </span>
+          </div>
+          <details className="group">
+            <summary className="text-muted-foreground hover:text-foreground mt-2 flex cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
+              <ChevronDown
+                aria-hidden
+                className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              />
+              <span className="group-open:hidden">{t("showDetails")}</span>
+              <span className="hidden group-open:inline">
+                {t("hideDetails")}
+              </span>
+            </summary>
+            <div className="bg-muted/30 mt-2 p-3">
+              <OrderDetail order={o} ctx={ctx} />
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function OrdersTable({
   items,
   ctx,
@@ -266,9 +444,9 @@ function OrdersTable({
   items: readonly Order[];
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  const { t, locale, hidden, hiddenLabel } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.ordenes")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -291,41 +469,7 @@ function OrdersTable({
             columns={6}
             className={o.status === "cancelled" ? "opacity-60" : undefined}
             labels={{ show: t("showDetails"), hide: t("hideDetails") }}
-            detail={
-              <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
-                <Stat label={t("cols.quantity")}>
-                  {o.status !== "completed" ? (
-                    NO_VALUE
-                  ) : hidden ? (
-                    <Masked filler={maskQuantity()} label={hiddenLabel} />
-                  ) : (
-                    <span className="privacy-fade">
-                      {formatQuantity(o.quantity, locale)}
-                    </span>
-                  )}
-                </Stat>
-                <Stat label={t("cols.price")}>
-                  {o.price ? (
-                    <Amount
-                      value={o.price}
-                      locale={locale}
-                      hidden={hidden}
-                      hiddenLabel={hiddenLabel}
-                    />
-                  ) : (
-                    NO_VALUE
-                  )}
-                </Stat>
-                <Stat label={t("cols.fees")}>
-                  <Amount
-                    value={o.fees}
-                    locale={locale}
-                    hidden={hidden}
-                    hiddenLabel={hiddenLabel}
-                  />
-                </Stat>
-              </dl>
-            }
+            detail={<OrderDetail order={o} ctx={ctx} />}
             cells={
               <>
                 <TableCell className="whitespace-nowrap">
@@ -334,51 +478,13 @@ function OrdersTable({
                     : NO_VALUE}
                 </TableCell>
                 <TableCell className="w-full whitespace-normal">
-                  <ProviderLead
-                    providerId={o.provider_id}
-                    name={providerName(names, o.provider_id)}
-                  >
-                    <span className="font-medium">{o.instrument.name}</span>
-                    <span className="text-muted-foreground block text-xs">
-                      {o.instrument.isin ? (
-                        <CopyIsin
-                          value={o.instrument.isin}
-                          labels={{
-                            copy: t("copyIsin"),
-                            copied: t("isinCopied"),
-                          }}
-                        />
-                      ) : (
-                        (o.instrument.symbol ?? t("noIsin"))
-                      )}
-                    </span>
-                  </ProviderLead>
+                  <OrderInstrument order={o} ctx={ctx} />
                 </TableCell>
                 <TableCell>
-                  <span
-                    className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
-                  >
-                    {(() => {
-                      const { Icon } = SIDE[o.side];
-                      return <Icon aria-hidden className="size-4" />;
-                    })()}
-                    {t(`side.${o.side}`)}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {t(`orderKind.${o.kind}`)}
-                  </span>
+                  <OrderSide order={o} t={t} />
                 </TableCell>
                 <TableCell>
-                  {/* done is the normal case: only what needs attention gets a badge */}
-                  {o.status === "completed" ? (
-                    <span className="text-muted-foreground text-xs">
-                      {t(`orderStatus.${o.status}`)}
-                    </span>
-                  ) : (
-                    <Badge className={ORDER_TONE[o.status]}>
-                      {t(`orderStatus.${o.status}`)}
-                    </Badge>
-                  )}
+                  <OrderStatus order={o} t={t} />
                 </TableCell>
                 {/* the figure the row is about: larger and bolder than the rest */}
                 <TableCell
@@ -830,7 +936,10 @@ export default async function OperacionesPage({
           ) : view.vista === "movimientos" ? (
             <MovementsTable items={view.page.items} query={query} ctx={ctx} />
           ) : view.vista === "ordenes" ? (
-            <OrdersTable items={view.page.items} ctx={ctx} />
+            <>
+              <OrdersCards items={view.page.items} ctx={ctx} />
+              <OrdersTable items={view.page.items} ctx={ctx} />
+            </>
           ) : view.vista === "retenciones" ? (
             <WithholdingsTable items={view.page.items} ctx={ctx} />
           ) : (
