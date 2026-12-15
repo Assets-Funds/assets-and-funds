@@ -4,7 +4,8 @@ description: >-
   ALWAYS ACTIVE on every task in Assets & Funds that writes, edits, reviews or commits code
   (Python, TypeScript, SQL, config, docs). Global rules - every plan lives in a GitHub issue whose
   board status follows the branch (Backlog, Ready, In progress, In review, Done), Atlassian smart commits (atomic commits,
-  `<type>(<domain>): <description>`, `KEY #comment` commands from the branch slug), branch slug,  pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
+  `<type>(<domain>): <description>`, `KEY #comment` commands from the branch slug), branch slug,
+  PR title `[AF-XXX] - [{TYPE}] - {Summary}` and PR template,  pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
   never any agent attribution. Load it first, then the language skill (`python-conventions`,
   `typescript-conventions`).
 ---
@@ -109,8 +110,12 @@ the linked issues and sets them to `Done`; do not do it by hand.
 
 - If the plan changes, edit the issue body (`gh issue edit N --body-file plan.md`).
 - The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`, so the workflow finds it.
-- Write the PR title and body following `.github/pull_request_template.md` (`gh pr create
-  --body` skips the template, so fill it in yourself).
+- Title every PR `[AF-XXX] - [{TYPE}] - {Summary}` (a template cannot set the title): the key
+  from the branch slug, the branch `task` in uppercase (`FEAT`, `FIX`, `CHORE`...) and a short
+  English summary in sentence case, imperative, no trailing period. E.g.
+  `[AF-002] - [FEAT] - Change button options for sales`.
+- Write the PR body following `.github/pull_request_template.md` (`gh pr create --body` skips the
+  template, so fill it in yourself).
 - Move the status at each step of the table. Read the ids, never hard-code them:
 
   ```bash
