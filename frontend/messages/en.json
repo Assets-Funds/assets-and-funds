@@ -223,7 +223,7 @@
     "token": {
       "open": "Update {provider}",
       "title": "Update the {provider} token",
-      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header, without \"Bearer\". It lasts 15 minutes and is not stored in the browser.",
+      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header (with or without \"Bearer\"). It lasts 15 minutes and is not stored in the browser.",
       "field": "Token",
       "submit": "Send",
       "close": "Close",

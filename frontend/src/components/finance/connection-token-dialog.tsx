@@ -5,11 +5,13 @@ import { useRef, useState, useTransition } from "react";
 import { updateConnectionToken, type TokenResult } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { applyTokenEdit, maskToken } from "@/lib/token-field";
 
 /**
- * Button and native modal dialog to paste a provider's web token (MyInvestor). The field is
- * emptied as soon as the form is sent; the token lives only in the input, never in state,
- * storage or logs.
+ * Button and native modal dialog to paste a provider's web token (MyInvestor). `ey…` and
+ * `Bearer ey…` are both accepted; the field shows the first five characters and squares for the
+ * rest. The token lives in a ref, never in state, storage or logs, and is emptied as soon as
+ * the form is sent.
  *
  * @param connectionId - Connection to renew.
  * @param highlight - Primary button, for a connection that needs re-authentication.
@@ -36,6 +38,12 @@ export function ConnectionTokenDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [result, setResult] = useState<TokenResult | null>(null);
   const [pending, start] = useTransition();
+  const token = useRef("");
+  const [masked, setMasked] = useState("");
+  const clear = (): void => {
+    token.current = "";
+    setMasked("");
+  };
 
   return (
     <>
@@ -45,6 +53,7 @@ export function ConnectionTokenDialog({
         variant={highlight ? "default" : "outline"}
         onClick={() => {
           setResult(null);
+          clear();
           dialog.current?.showModal();
         }}
       >
@@ -64,13 +73,10 @@ export function ConnectionTokenDialog({
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            const form = e.currentTarget;
-            const field = form.elements.namedItem("token");
-            if (!(field instanceof HTMLInputElement)) return;
-            const token = field.value;
-            form.reset(); // empty before the answer arrives
+            const value = token.current;
+            clear(); // empty before the answer arrives
             start(async () => {
-              setResult(await updateConnectionToken(connectionId, token));
+              setResult(await updateConnectionToken(connectionId, value));
             });
           }}
         >
@@ -79,10 +85,22 @@ export function ConnectionTokenDialog({
           <label className="text-muted-foreground flex flex-col gap-1.5 text-xs font-medium tracking-wider uppercase">
             {labels.field}
             <Input
-              type="password"
+              type="text"
               name="token"
+              value={masked}
+              onChange={(e) => {
+                token.current = applyTokenEdit(
+                  token.current,
+                  masked,
+                  e.currentTarget.value,
+                );
+                setMasked(maskToken(token.current));
+              }}
               autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
               spellCheck={false}
+              data-1p-ignore
               required
               autoFocus
               className="text-foreground text-sm font-normal tracking-normal normal-case"

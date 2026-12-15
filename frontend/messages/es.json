@@ -223,7 +223,7 @@
     "token": {
       "open": "Actualizar {provider}",
       "title": "Actualizar token de {provider}",
-      "help": "Copie el token desde las herramientas de desarrollador de Chrome: Network → cualquier petición a api.myinvestor.es → cabecera Authorization, sin «Bearer». Dura 15 minutos y no se guarda en el navegador.",
+      "help": "Copie el token desde las herramientas de desarrollador de Chrome: Network → cualquier petición a api.myinvestor.es → cabecera Authorization (con o sin «Bearer»). Dura 15 minutos y no se guarda en el navegador.",
       "field": "Token",
       "submit": "Enviar",
       "close": "Cerrar",

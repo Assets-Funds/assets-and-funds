@@ -154,6 +154,14 @@ describe("http client", () => {
     expect(init.cache).toBe("no-store");
   });
 
+  it("waits longer for the token update, which reads the provider first", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    stub(json({ outcome: "ok" }));
+    await client.postConnectionSession("c", "t");
+    expect(timeout).toHaveBeenCalledWith(120_000);
+    timeout.mockRestore();
+  });
+
   it("rejects an outcome the contract does not know", async () => {
     stub(json({ outcome: "maybe" }));
     const e = await failure(client.postConnectionSession("c", "t"));
