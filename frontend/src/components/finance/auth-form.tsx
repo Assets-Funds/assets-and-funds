@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
@@ -21,6 +22,7 @@ export type AuthFormLabels = {
   passwordHint: string;
   submit: string;
   working: string;
+  or: string;
   switchLabel: string;
   errors: Record<
     "invalidCredentials" | "userExists" | "weakPassword" | "generic",
@@ -129,9 +131,13 @@ export function AuthForm({
             {pending ? labels.working : labels.submit}
           </Button>
         </Field>
-        <FieldDescription className="text-center">
-          <Link href={switchHref}>{labels.switchLabel}</Link>
-        </FieldDescription>
+        <FieldSeparator>{labels.or}</FieldSeparator>
+        <Link
+          href={switchHref}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          {labels.switchLabel}
+        </Link>
       </FieldGroup>
     </form>
   );

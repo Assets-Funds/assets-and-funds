@@ -551,6 +551,7 @@
     "signIn": "Entrar",
     "signUp": "Crear cuenta",
     "working": "Un momento…",
+    "or": "o",
     "toRegister": "¿No tienes cuenta? Créala",
     "toSignIn": "¿Ya tienes cuenta? Entra",
     "errors": {

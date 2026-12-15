@@ -59,6 +59,7 @@ class PositionRead:
     price: Decimal
     price_date: datetime
     as_of: datetime
+    account: str | None = None  # provider account id, when a second read needs it
 
 
 @dataclass(frozen=True)

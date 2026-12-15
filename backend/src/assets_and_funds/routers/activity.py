@@ -7,7 +7,6 @@ from assets_and_funds.errors import PRIVATE_RESPONSES
 from assets_and_funds.queries import ListQuery, MovementQuery, OrderQuery
 from assets_and_funds.routers.summary import Session
 from assets_and_funds.schemas.activity import (
-    GainYearTotal,
     MovementPage,
     OrderPage,
     RealizedGainPage,
@@ -45,9 +44,8 @@ async def get_withholdings(filters: ListQuery) -> WithholdingPage:
 
 
 @router.get("/realized-gains", operation_id="get_realized_gains")
-async def get_realized_gains(filters: ListQuery) -> RealizedGainPage:
+async def get_realized_gains(
+    filters: ListQuery, session: Session, user: CurrentUser
+) -> RealizedGainPage:
     """Realized gains, with totals per year. ``incomplete`` marks missing purchase history."""
-    totals: list[GainYearTotal] = []
-    return RealizedGainPage(
-        items=[], page=filters.page, page_size=filters.page_size, total=0, totals_by_year=totals
-    )
+    return await views.realized_gains(session, user, filters)

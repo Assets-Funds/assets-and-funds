@@ -65,6 +65,18 @@ ANSWERS: dict[str, object] = {
             "amountBuyVL": None,
             "orderDate": "2026-12-11T00:00:00.000+0000",
         },
+        {
+            "reference": "R3",
+            "isin": "IE0000000001",
+            "fundName": "Fund",
+            "currency": "EUR",
+            "operationType": "INVESTMENT_FUND_REIMBURSEMENT",
+            "status": "COMPLETE",
+            "cash": 60,
+            "shares": 5,
+            "amountBuyVL": 12,
+            "orderDate": "2026-12-12T00:00:00.000+0000",
+        },
     ],  # fmt: skip
     "/broker/v2/stock-orders": [
         {
@@ -98,6 +110,9 @@ ANSWERS: dict[str, object] = {
             "orderDate": "2026-11-13T00:00:00.000Z",
         },
     ],  # fmt: skip
+    "/cperf-server/api/v2/securities-accounts/42/investment-summary/funds/IE0000000001/added-values": {  # noqa: E501
+        "investmentAddedValue": 3000,  # 308.949 shares that cost 3000 with the switches
+    },
     "/cperf-server/api/v2/securities-accounts/42": {
         "securitiesAccountInvestments": {
             "INDEXED_FUND": {"investmentList": [_inv("IE0000000001", "308.949", "10.8717")]},
@@ -146,6 +161,8 @@ async def test_positions_map_funds_shares_and_etfs() -> None:
         Decimal("10.8717"),
         11,
     )
+    assert fund.average_cost == Decimal(3000) / Decimal("308.949")
+    assert [p.average_cost for p in positions[1:]] == [Decimal(10), Decimal(10)]  # not funds
 
 
 async def test_the_xray_the_tax_and_the_cost_reports_are_downloaded_untouched() -> None:
@@ -240,7 +257,7 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         doc_id = listed["items"][0]["id"]
         assert client.get(f"/documents/{doc_id}/file", headers=mine).content == PDF
         orders = client.get("/orders", headers=mine).json()
-        assert orders["total"] == 4  # re-reading updates the known orders, never doubles them
+        assert orders["total"] == 5  # re-reading updates the known orders, never doubles them
         assert orders["items"][0]["instrument"]["isin"] and orders["items"][0]["source"] == {
             "provider": "myinvestor", "channel": "private-api",
         }  # fmt: skip
@@ -253,6 +270,16 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
             == 0
         )
         theirs = {"Authorization": f"Bearer {stranger}"}
+        gains = client.get("/realized-gains", headers=mine).json()
+        [sale] = gains["items"]
+        # 5 of the 13.797 shares bought for 150 are sold for 60
+        assert (sale["gain"]["amount"], sale["method"], sale["incomplete"]) == (
+            "5.64", "computed-fifo", False,
+        )  # fmt: skip
+        assert [(t["year"], t["gain"]["amount"]) for t in gains["totals_by_year"]] == [
+            (2026, "5.64")
+        ]
+        assert client.get("/realized-gains", headers=theirs).json()["total"] == 0
         assert client.get("/documents", headers=theirs).json()["total"] == 0
         assert client.get(f"/documents/{doc_id}/file", headers=theirs).status_code == 404
     await engine.dispose()
