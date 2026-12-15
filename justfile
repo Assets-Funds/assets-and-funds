@@ -50,6 +50,14 @@ all:
 stop:
     docker compose stop
 
+# Encrypted backup of the database into data/backups (14 copies kept); the Docker db must be up
+backup:
+    cd backend && {{ master_key }} uv run aaf backup create
+
+# Restore a backup into a scratch database and compare its row counts with the live one
+backup-verify file:
+    cd backend && {{ master_key }} uv run aaf backup verify "{{ file }}"
+
 # Ruff (fix + format) and Prettier, writing the changes
 format:
     cd backend && uv run ruff check --fix . && uv run ruff format .

@@ -47,6 +47,18 @@ Después, según lo que necesites:
 
 El frontend queda en <http://localhost:3000>. Crea tu usuario en `/registro`.
 
+## Copias de seguridad
+
+Todo lo que guarda la app (movimientos, posiciones, documentos y ficheros importados) está en PostgreSQL, así que una copia de la base de datos lo cubre. `just backup` la vuelca desde el contenedor `db`, la cifra con la clave maestra y la guarda en `data/backups/` (se conservan las 14 últimas). Sin la clave maestra no se puede abrir: guárdala también fuera de este equipo.
+
+```bash
+just backup                                  # copia ahora
+just backup-verify data/backups/<fichero>    # restaura en una base temporal y compara los totales
+cd backend && uv run aaf backup restore <fichero> <base_nueva>   # restaura en una base nueva y vacía
+```
+
+Para que sea diaria, programa `just backup` con `cron` o `launchd`. Una copia solo vale si se ha restaurado: `backup-verify` falla si alguna tabla no tiene las mismas filas que la base viva (si una sincronización escribe entre la copia y la prueba, repite la prueba con una copia nueva).
+
 ## Desarrollo
 
 ```bash

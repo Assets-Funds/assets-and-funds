@@ -27,6 +27,7 @@ from assets_and_funds.reference import prices as yahoo
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.common import Channel
+from assets_and_funds.services.backup import create_backup, restore_backup, verify_backup
 from assets_and_funds.services.daily import load_ecb_rates, refresh_prices, run_daily
 from assets_and_funds.vault import generate_key, load_box
 
@@ -47,6 +48,9 @@ prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
 app.add_typer(prices_app, name="prices")
 myinvestor_app = typer.Typer(no_args_is_help=True, help="MyInvestor through its web API.")
 app.add_typer(myinvestor_app, name="myinvestor")
+
+backup_app = typer.Typer(no_args_is_help=True, help="Encrypted database backups.")
+app.add_typer(backup_app, name="backup")
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
@@ -486,3 +490,45 @@ def psd2_link(  # noqa: PLR0913
     typer.echo(f"linked {len(linked.accounts)} account(s) until {linked.expires_at:%Y-%m-%d}")
     typer.echo(f"connection {connection_id}")
     typer.echo("If this bank was entered by hand, run `aaf connections disable` on that one.")
+
+
+BACKUP_DIR = Path(__file__).resolve().parents[3] / "data" / "backups"
+
+
+def _guard[T](action: Callable[[], T]) -> T:
+    """Report expected failures without a traceback."""
+    try:
+        return action()
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+
+
+@backup_app.command("create")
+def backup_create(
+    directory: Path = BACKUP_DIR,
+    keep: Annotated[int, typer.Option(help="Copies to keep; older ones are deleted.")] = 14,
+) -> None:
+    """Dump the database through the ``db`` container and store it encrypted."""
+    path = _guard(
+        lambda: create_backup(load_box(get_settings()), directory, datetime.now(UTC), keep)
+    )
+    typer.echo(f"backup written: {path}")
+
+
+@backup_app.command("restore")
+def backup_restore(file: Path, database: str) -> None:
+    """Restore a backup into a new, empty database (never the live one)."""
+    _guard(lambda: restore_backup(load_box(get_settings()), file, database))
+    typer.echo(f"restored into database {database}")
+
+
+@backup_app.command("verify")
+def backup_verify(file: Path) -> None:
+    """Restore a backup into a scratch database and compare its row counts with the live one."""
+    differences = _guard(lambda: verify_backup(load_box(get_settings()), file))
+    if differences:
+        for table, (live, restored) in differences.items():
+            typer.echo(f"{table}: live {live}, backup {restored}", err=True)
+        raise typer.Exit(1)
+    typer.echo("backup restores and every table has the same row count")
