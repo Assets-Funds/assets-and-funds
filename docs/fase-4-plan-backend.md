@@ -16,7 +16,7 @@
 ```text
 H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
               │                                              │                          └─► H9 radiografía ────┤
-              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor ─► H12 VPN
 ```
 
 ---
@@ -189,9 +189,13 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
 
 ### H11 — Copias y servidor propio (M)
-- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor y acceso por VPN.
+- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor.
 - **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
+
+### H12 — Acceso por VPN (S)
+- **Hace:** acceso por VPN al servidor de H11. Separado de H11 el 15 dic 2026: de momento no se añade.
+- **Terminado cuando:** al servidor solo se llega por la VPN y los puertos de la API quedan cerrados fuera de ella.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 
