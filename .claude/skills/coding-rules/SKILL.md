@@ -98,7 +98,9 @@ Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `A
 | Branch created | `Ready` |
 | First commit on the branch | `In progress` |
 | PR opened | `In review` |
-| PR merged into `main` | `Done` |
+
+On merge into `main`, the `close-issues` workflow (`.github/workflows/close-issues.yaml`) closes
+the linked issues and sets them to `Done`; do not do it by hand.
 
 - Create the issue before the branch, with the plan in the body (goal, steps, done criteria), in English, and add it to the board as `Backlog`:
 
@@ -107,7 +109,7 @@ Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `A
   ```
 
 - If the plan changes, edit the issue body (`gh issue edit N --body-file plan.md`).
-- The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`.
+- The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`, so the workflow finds it.
 - Move the status at each step of the table. Read the ids, never hard-code them:
 
   ```bash
