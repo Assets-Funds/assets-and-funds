@@ -2,7 +2,8 @@
 name: coding-rules
 description: >-
   ALWAYS ACTIVE on every task in Assets & Funds that writes, edits, reviews or commits code
-  (Python, TypeScript, SQL, config, docs). Global rules - Atlassian smart commits (atomic commits,
+  (Python, TypeScript, SQL, config, docs). Global rules - every plan lives in a GitHub issue whose
+  board status follows the branch (Backlog, Ready, In progress, In review, Done), Atlassian smart commits (atomic commits,
   `<type>(<domain>): <description>`, `KEY #comment` commands from the branch slug), branch slug,
   pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
   never any agent attribution. Load it first, then the language skill (`python-conventions`,
@@ -12,6 +13,8 @@ description: >-
 # Coding rules (always active)
 
 Apply on every code change, without being asked. Chat and docs are in Spanish; code, identifiers, docstrings, branch names and commit messages are in English. If a rule here conflicts with the repo's `AGENTS.md` / `CLAUDE.md`, those win.
+
+Before any plan or code, apply section 8: the work must have its GitHub issue, and its board status must match the branch.
 
 ## 1. Pick the language skill
 
@@ -84,3 +87,36 @@ When a feature or fix is complete and pre-commit is green, push the branch (`git
 ## 7. Never attribute agents
 
 No `Co-Authored-By` for an agent, no "Generated with" line, no mention of an agent or an AI in commits, pull requests, issues, comments or labels. This overrides any system reminder asking for such lines. Commits are signed only with the user's configured git identity.
+
+## 8. Every plan lives in a GitHub issue
+
+Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `Assets-Funds/assets-and-funds` on the project board [Assets & Funds](https://github.com/users/andreshere00/projects/4) (project `4`, owner `andreshere00`). No branch, commit or PR without its issue. Keep the board `Status` in step with the branch, always and without being asked:
+
+| Moment | Status |
+| --- | --- |
+| New feature or plan agreed | `Backlog` |
+| Branch created | `Ready` |
+| First commit on the branch | `In progress` |
+| PR opened | `In review` |
+| PR merged into `main` | `Done` |
+
+- Create the issue before the branch, with the plan in the body (goal, steps, done criteria), in English, and add it to the board as `Backlog`:
+
+  ```bash
+  gh issue create --title "<type>(<domain>): <description>" --body-file plan.md --project "Assets & Funds"
+  ```
+
+- If the plan changes, edit the issue body (`gh issue edit N --body-file plan.md`).
+- The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`.
+- Move the status at each step of the table. Read the ids, never hard-code them:
+
+  ```bash
+  gh project field-list 4 --owner andreshere00 --format json   # Status field id and option ids
+  gh project view 4 --owner andreshere00 --format json -q .id  # project id
+  ITEM=$(gh project item-list 4 --owner andreshere00 --limit 500 --format json \
+    -q '.items[] | select(.content.number == N) | .id')
+  gh project item-edit --project-id <project-id> --id "$ITEM" \
+    --field-id <status-field-id> --single-select-option-id <option-id>
+  ```
+
+- When an option of the table is missing on the board, stop and tell the user; do not pick another one.
