@@ -100,12 +100,16 @@ export function formatShortDate(
   locale: Locale,
   withYear = false,
 ): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: withYear ? undefined : "numeric",
-    month: "short",
-    year: withYear ? "2-digit" : undefined,
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
+  const instant = new Date(`${date}T00:00:00Z`);
+  const short = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(
+      instant,
+    );
+  if (!withYear) return short({ day: "numeric", month: "short" });
+  // the year is built by hand: ICU versions disagree on its pattern (`Dec ’25` on the
+  // server, `Dec 25` in the browser) and the difference breaks hydration
+  const year = String(instant.getUTCFullYear() % 100).padStart(2, "0");
+  return `${short({ month: "short" })} ${year}`;
 }
 
 /**

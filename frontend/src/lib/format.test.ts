@@ -16,6 +16,7 @@ describe("format", () => {
   it("formats short axis dates in UTC", () => {
     expect(formatShortDate("2026-12-13", "en-GB")).toBe("13 Dec");
     expect(formatShortDate("2026-12-13", "es-ES", true)).toBe("dic 26");
+    expect(formatShortDate("2025-12-13", "en-GB", true)).toBe("Dec 25");
   });
   it("groups four-digit amounts in Spanish and keeps precision", () => {
     expect(formatMoney("1234.50", "EUR", "es-ES")).toBe(`1.234,50${nbsp}€`);
