@@ -156,6 +156,19 @@ async def test_movements_follow_pages_sign_the_amounts_and_keep_identical_pendin
     assert moves[1].key != moves[2].key  # two identical coffees are two movements, none lost
 
 
+def test_positional_reference_gives_the_same_key_as_no_reference() -> None:
+    def key(ref: str | None) -> str:
+        tx = psd2._Transaction.model_validate(
+            _tx(ref, "100.00", "CRDT", "BOOK", "2026-12-10", "Salary")
+        )
+        moved = psd2._movement("u1", tx, {})
+        assert moved is not None
+        return moved.key
+
+    assert key("2026-12-10.3") == key(None)  # the bank sends the position sometimes, not always
+    assert key("e1") == "e1"  # a stable reference stays the key
+
+
 @pytest.mark.usefixtures("database")
 async def test_available_balance_subtracts_pending_and_rereads_replace_them() -> None:
     from sqlalchemy import select
