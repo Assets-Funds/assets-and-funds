@@ -30,6 +30,7 @@ from assets_and_funds.schemas.xray import DocumentKind
 
 BASE_URL = "https://api.myinvestor.es"
 CASH = "/cperf-server/api/v2/cash-accounts/self"
+REMUNERATION = "/cperf-server/api/v2/cash-accounts/{}/remuneration"
 SECURITIES = "/cperf-server/api/v2/securities-accounts/"
 SECURITIES_LIST = SECURITIES + "self-basic"
 XRAY = "/cperf-server/api/v2/documents/securities/{}/x-ray"
@@ -65,6 +66,11 @@ class _Investment(BaseModel):
     liquidationValueDate: datetime  # noqa: N815
     liquidationValueCurrency: str  # noqa: N815
     brokerProductType: str | None = None  # noqa: N815 - "ETF" for ETFs, "RV" for shares
+
+
+class _Remuneration(BaseModel):
+    remunerationPercentage: Decimal  # noqa: N815 - percent per year: 0.3 is 0.3 %
+    calculateTaeAverage: Decimal  # noqa: N815 - percent, 0 while the account holds no balance
 
 
 class _AddedValues(BaseModel):
@@ -201,7 +207,7 @@ class MyInvestorAdapter:
         provider_id="myinvestor",
         provider_name="MyInvestor",
         channel="private-api",
-        capabilities=frozenset({"cash", "funds", "etfs", "stocks"}),
+        capabilities=frozenset({"cash", "cash_interest", "funds", "etfs", "stocks"}),
         auth="session_with_2fa",
         credential_fields=("token",),
         realtime=False,
@@ -235,6 +241,12 @@ class MyInvestorAdapter:
             accounts = _parse(list[_Cash], await api.get(CASH))
         finally:
             await api.aclose()
+        paths = [REMUNERATION.format(a.accountId) for a in accounts]
+        api = self._client(credentials, *paths)
+        try:
+            rates = [_parse(_Remuneration, await api.get(path)) for path in paths]
+        finally:
+            await api.aclose()
         now = self._now()
         return [
             CashBalance(
@@ -244,8 +256,11 @@ class MyInvestorAdapter:
                 a.enabledBalance,
                 now,
                 f"…{a.iban[-4:]}" if a.iban else None,
+                interest_configured=r.remunerationPercentage / 100,
+                # shortcut: an average of 0 means no balance was remunerated, so there is no rate.
+                interest_effective=r.calculateTaeAverage / 100 or None,
             )
-            for a in accounts
+            for a, r in zip(accounts, rates, strict=True)
         ]
 
     async def get_positions(self, credentials: Mapping[str, SecretStr]) -> list[PositionRead]:
