@@ -40,9 +40,12 @@ export async function Topbar(): Promise<React.JSX.Element> {
         ]}
         label={t("navigation")}
       />
-      {/* the title lives in the menu; the logo stays here so the brand is always visible */}
-      <Link href="/" aria-label="Assets & Funds" className="flex items-center">
+      {/* the title lives in the sidebar; it shows here when the sidebar does not */}
+      <Link href="/" className="flex items-center gap-2">
         <Logo className="size-10" />
+        <span className="font-serif text-xl leading-none tracking-tight whitespace-nowrap max-sm:sr-only lg:in-data-[sidebar=open]:sr-only">
+          Assets &amp; Funds
+        </span>
       </Link>
       <div className="ml-auto flex items-center gap-1">
         <SearchDialog
