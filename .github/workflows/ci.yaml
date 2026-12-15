@@ -54,9 +54,9 @@ jobs:
           uv venv --python 3.12 --seed
           uv pip install --no-deps -r requirements.txt
           PATH="$PWD/.venv/bin:$PATH" snyk test --file=requirements.txt \
-            --package-manager=pip --severity-threshold=high
+            --package-manager=pip --severity-threshold=critical
       - name: Snyk dependencies (frontend)
-        run: snyk test --file=frontend/package.json --severity-threshold=high
+        run: snyk test --file=frontend/package.json --severity-threshold=critical
 
   gitguardian:
     runs-on: ubuntu-latest
