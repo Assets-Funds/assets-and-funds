@@ -42,6 +42,8 @@ class CashBalance:
     balance: Decimal
     as_of: datetime
     iban_masked: str | None = None
+    interest_configured: Decimal | None = None  # annual rate as a fraction: 0.003 is 0.3 %
+    interest_effective: Decimal | None = None
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,8 @@ class PortfolioRepository:
                 self._session.add(account)
             account.name, account.iban_masked, account.currency = b.name, b.iban_masked, b.currency
             account.balance, account.balance_as_of = b.balance, b.as_of
+            account.interest_configured = b.interest_configured
+            account.interest_effective = b.interest_effective
 
     async def latest_booking(self, connection_id: str) -> date | None:
         """Return the date of the newest booked movement of a connection."""

@@ -31,6 +31,11 @@ ANSWERS: dict[str, object] = {
             "iban": "ES0000000000000000001234",
         }
     ],  # fmt: skip
+    "/cperf-server/api/v2/cash-accounts/41/remuneration": {
+        "remunerationDate": "2026-11-01T00:00:00.000Z",
+        "remunerationPercentage": 0.3,
+        "calculateTaeAverage": 0,
+    },
     "/cperf-server/api/v2/securities-accounts/self-basic": [{"accountId": "42"}],
     "/cperf-server/api/v2/customers/self/documents/fiscal": [
         {"documentUuid": "u-1", "name": "INFORMACION FISCAL 2024"}
@@ -150,6 +155,11 @@ async def test_cash_is_the_available_balance_and_sends_the_bearer() -> None:
     assert (cash.balance, cash.iban_masked) == (Decimal("493.18"), "…1234")
     assert seen[0].headers["authorization"] == "Bearer abc"
     assert {r.method for r in seen} == {"GET"}
+
+
+async def test_cash_reads_the_remuneration_as_a_fraction() -> None:
+    [cash] = await adapter().get_cash(CREDS)
+    assert (cash.interest_configured, cash.interest_effective) == (Decimal("0.003"), None)
 
 
 async def test_positions_map_funds_shares_and_etfs() -> None:
