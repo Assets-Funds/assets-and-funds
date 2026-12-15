@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SmaChart } from "@/components/ui/sma-chart";
 import type { PriceHistory } from "@/lib/api/generated";
 import type { Locale } from "@/lib/format";
@@ -135,9 +136,15 @@ export function PriceHistoryChart({
             .replace("{name}", name)
             .replace("{window}", labels.windows[range])}
         />
+      ) : state.status === "loading" ? (
+        // about the height of the chart, so the card does not jump when the prices arrive
+        <div role="status">
+          <Skeleton className="h-52 w-full" />
+          <span className="sr-only">{labels.loading}</span>
+        </div>
       ) : (
         <p role="status" className="text-muted-foreground text-sm">
-          {state.status === "failed" ? labels.unavailable : labels.loading}
+          {labels.unavailable}
         </p>
       )}
     </div>
