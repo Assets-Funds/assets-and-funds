@@ -325,10 +325,42 @@ html.theme-fade *::after {
   transform-origin: 12px 12px;
 }
 .nav-icon .doc-check {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1.01; /* past the end, so a round cap leaves no dot */
 }
-:is(a:hover, a:focus-visible) .nav-icon {
+/* hover is sticky on touch screens, so only pointer devices get it; focus works everywhere */
+@media (hover: hover) {
+  a:hover .nav-icon {
+    .dash-top,
+    .dash-bottom {
+      transform: scaleY(0.556);
+    }
+    .dash-top-grow,
+    .dash-bottom-grow {
+      transform: scaleY(1.8);
+    }
+    .pie-slice {
+      transform: translate(1px, -1px) scale(1.15);
+    }
+    .pie-rest {
+      transform: scale(0.88);
+    }
+    /* the arrows swap rows, crossing in the middle */
+    .arrow-down {
+      transform: translateY(10px);
+    }
+    .arrow-up {
+      transform: translateY(-10px);
+    }
+    .doc-lines {
+      opacity: 0;
+    }
+    .doc-check {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+a:focus-visible .nav-icon {
   .dash-top,
   .dash-bottom {
     transform: scaleY(0.556);
