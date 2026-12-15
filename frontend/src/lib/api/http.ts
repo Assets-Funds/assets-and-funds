@@ -19,6 +19,8 @@ import {
 } from "./generated/zod.gen";
 
 const TIMEOUT_MS = 10_000;
+// The token update reads the provider before answering (about 15 s with MyInvestor's pacing).
+const SESSION_TIMEOUT_MS = 120_000;
 
 type Query = Record<string, string | number | null | undefined>;
 
@@ -36,6 +38,7 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     schema: S,
     query: Query = {},
     send?: { method: "POST"; body: unknown },
+    timeoutMs = TIMEOUT_MS,
   ): Promise<z.infer<S>> {
     const url = new URL(path, baseUrl);
     for (const [k, v] of Object.entries(query))
@@ -52,7 +55,7 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
           Authorization: `Bearer ${token}`,
           ...(send ? { "Content-Type": "application/json" } : {}),
         },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (cause) {
       throw new ApiError({ kind: "network" }, { cause });
@@ -118,6 +121,7 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
         zSessionUpdate,
         {},
         { method: "POST", body: { token: tokenValue } },
+        SESSION_TIMEOUT_MS,
       ),
   };
 }
