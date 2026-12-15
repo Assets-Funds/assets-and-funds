@@ -49,8 +49,10 @@ jobs:
       - name: Snyk dependencies (backend)
         run: |
           uv export --project backend --locked --no-hashes --no-emit-project -o requirements.txt
-          uv venv
-          uv pip install -r requirements.txt
+          # Snyk's pip plugin needs pip in the env and does not know Python 3.15 yet; the
+          # versions are already pinned by the lock, so install them as they are
+          uv venv --python 3.12 --seed
+          uv pip install --no-deps -r requirements.txt
           PATH="$PWD/.venv/bin:$PATH" snyk test --file=requirements.txt \
             --package-manager=pip --severity-threshold=high
       - name: Snyk dependencies (frontend)
