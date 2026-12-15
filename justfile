@@ -58,6 +58,17 @@ backup:
 backup-verify file:
     cd backend && {{ master_key }} uv run aaf backup verify "{{ file }}"
 
+# Run the backup every day at 03:00 with a launchd agent (login keychain, Docker must be open)
+backup-schedule:
+    mkdir -p data/backups ~/Library/LaunchAgents
+    sed "s|__REPO__|$(pwd)|g" deploy/com.assets-and-funds.backup.plist > ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+
+# Remove the daily backup agent
+backup-unschedule:
+    launchctl bootout gui/$(id -u)/com.assets-and-funds.backup
+    rm -f ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+
 # Ruff (fix + format) and Prettier, writing the changes
 format:
     cd backend && uv run ruff check --fix . && uv run ruff format .
