@@ -334,10 +334,10 @@ function MovementsTable({
   );
 }
 
-// completed is the normal case and gets no badge
-const ORDER_TONE: Record<Exclude<Order["status"], "completed">, string> = {
+const ORDER_TONE: Record<Order["status"], string> = {
+  completed: "bg-positive-soft text-positive",
   "in-progress": "bg-warning-soft text-warning",
-  cancelled: "bg-muted text-muted-foreground",
+  cancelled: "bg-negative-soft text-negative",
 };
 
 /** Money coming in or going out of the position, as colour and arrow (never colour alone). */
@@ -388,11 +388,7 @@ function OrderStatus({
   order: Order;
   t: T;
 }): React.JSX.Element {
-  return o.status === "completed" ? (
-    <span className="text-muted-foreground text-xs">
-      {t(`orderStatus.${o.status}`)}
-    </span>
-  ) : (
+  return (
     <Badge className={ORDER_TONE[o.status]}>
       {t(`orderStatus.${o.status}`)}
     </Badge>
