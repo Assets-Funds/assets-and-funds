@@ -22,7 +22,8 @@ export function MobileNav({
   return (
     <nav
       aria-label={label}
-      className="bg-background fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t lg:hidden"
+      className="bg-background fixed inset-x-0 bottom-0 z-30 grid h-[calc(4rem+env(safe-area-inset-bottom))] border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+      style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
     >
       {items.map((item) => {
         const current =
