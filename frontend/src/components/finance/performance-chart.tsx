@@ -22,16 +22,20 @@ import {
   type Locale,
 } from "@/lib/format";
 import {
+  addDays,
   change,
   dayIndex,
+  dayOffsets,
   domainsClose,
   easeInOutCubic,
   interpolate,
+  nearestIndex,
   niceTicks,
   RANGES,
   revealedDomain,
   sliceRange,
   smoothDomain,
+  smoothPath,
   type Domain,
   type PerformancePoint,
   type PerformanceRange,
@@ -54,6 +58,7 @@ export type PerformanceLabels = {
 const DEFAULT_DURATION_MS = 5000;
 const UI_STEP_MS = 33; // text and ticks refresh at ~30 fps; the line itself moves every frame
 const MARGIN = { top: 16, right: 64, bottom: 26 } as const;
+const TICK_PX = 4; // length of the axis tick marks
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
 function subscribeReduced(onChange: () => void): () => void {
@@ -181,6 +186,9 @@ export function PerformancePlot({
   const reduced = useReducedMotion();
   // values only place the line; every figure shown comes from the decimal strings
   const values = useMemo(() => series.map((p) => Number(p.value)), [series]);
+  // X follows the calendar: days without data (weekends, gaps) keep their width
+  const days = useMemo(() => dayOffsets(series), [series]);
+  const span = days[n - 1] || 1;
   const fullDomain = useMemo(() => revealedDomain(values, n - 1), [values, n]);
 
   const [phase, setPhase] = useState<Phase>(animate ? "playing" : "done");
@@ -206,7 +214,8 @@ export function PerformancePlot({
   const shown = done ? fullDomain : view.domain;
   const yOf = (v: number, d: Domain): number =>
     plotH - ((v - d.min) / (d.max - d.min)) * plotH;
-  const xOf = (i: number): number => (i / (n - 1)) * plotW;
+  /** X of a fractional index, placed by its date. */
+  const xOf = (pos: number): number => (interpolate(days, pos) / span) * plotW;
 
   useEffect(() => {
     const el = wrap.current;
@@ -227,15 +236,22 @@ export function PerformancePlot({
       guide: boolean,
       label: boolean,
     ) => {
-      const x = (i: number): number => (i / (n - 1)) * plotW;
+      const x = (pos: number): number =>
+        (interpolate(days, pos) / span) * plotW;
       const y = (v: number): number =>
         plotH - ((v - d.min) / (d.max - d.min)) * plotH;
       const last = Math.floor(linePos);
-      let path = "";
-      for (let i = 0; i <= last; i++)
-        path += `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(values[i] ?? 0).toFixed(1)}`;
-      if (linePos > last)
-        path += `L${x(linePos).toFixed(1)} ${y(interpolate(values, linePos)).toFixed(1)}`;
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (let i = 0; i <= last; i++) {
+        xs.push(x(i));
+        ys.push(y(values[i] ?? 0));
+      }
+      if (linePos > last) {
+        xs.push(x(linePos));
+        ys.push(y(interpolate(values, linePos)));
+      }
+      const path = smoothPath(xs, ys);
       lineEl.current?.setAttribute("d", path);
       areaEl.current?.setAttribute(
         "d",
@@ -263,7 +279,7 @@ export function PerformancePlot({
         }
       }
     },
-    [n, plotW, plotH, values, series, locale],
+    [n, plotW, plotH, values, days, span, series, locale],
   );
 
   // the animation: one rAF loop drives a single progress value
@@ -313,7 +329,7 @@ export function PerformancePlot({
     amount: { amount: diff.amount, currency },
     percent: diff.percent,
   };
-  const withYear = n > 180; // a half-year axis repeats months, so it needs the year
+  const withYear = span > 180; // a half-year axis repeats months, so it needs the year
   const compact = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -323,7 +339,11 @@ export function PerformancePlot({
   const yTicks = niceTicks(shown);
   const xSlots =
     width < 480 ? ([0, 2, 4] as const) : ([0, 1, 2, 3, 4] as const);
-  const xTicks = xSlots.map((k) => ({ k, i: Math.round((k * (n - 1)) / 4) }));
+  // evenly spaced in time, so the labels read as a calendar scale
+  const xTicks = xSlots.map((k) => {
+    const day = Math.round((k * span) / 4);
+    return { k, x: (day / span) * plotW, date: addDays(first.date, day) };
+  });
   const lastPoint = series[n - 1] ?? point;
   const summary = (hidden ? labels.summaryHidden : labels.summary)
     .replace("{start}", formatMoney(first.value, currency, locale))
@@ -340,8 +360,7 @@ export function PerformancePlot({
 
   const moveTo = (clientX: number, left: number): void => {
     if (!done) return;
-    const i = Math.round(((clientX - left) / plotW) * (n - 1));
-    setCursor(Math.min(n - 1, Math.max(0, i)));
+    setCursor(nearestIndex(days, ((clientX - left) / plotW) * span));
   };
   const onKeyDown = (e: React.KeyboardEvent): void => {
     if (!done) return;
@@ -429,20 +448,34 @@ export function PerformancePlot({
                 )}
               </g>
             ))}
-            {xTicks.map(({ k, i }) => {
-              const p = series[i];
-              return p ? (
-                <text
-                  key={k}
-                  x={xOf(i)}
-                  y={plotH + 18}
-                  textAnchor={k === 0 ? "start" : k === 4 ? "end" : "middle"}
-                  className="fill-muted-foreground text-xs"
-                >
-                  {formatShortDate(p.date, locale, withYear)}
-                </text>
-              ) : null;
-            })}
+            {/* axes: X along the bottom, Y on the right next to its labels */}
+            <g stroke="var(--muted-foreground)" strokeOpacity={0.6}>
+              <line x1={0} x2={plotW} y1={plotH} y2={plotH} />
+              <line x1={plotW} x2={plotW} y1={0} y2={plotH} />
+              {xTicks.map(({ k, x }) => (
+                <line key={k} x1={x} x2={x} y1={plotH} y2={plotH + TICK_PX} />
+              ))}
+              {yTicks.map((v) => (
+                <line
+                  key={v}
+                  x1={plotW}
+                  x2={plotW + TICK_PX}
+                  y1={yOf(v, shown)}
+                  y2={yOf(v, shown)}
+                />
+              ))}
+            </g>
+            {xTicks.map(({ k, x, date }) => (
+              <text
+                key={k}
+                x={x}
+                y={plotH + 18}
+                textAnchor={k === 0 ? "start" : k === 4 ? "end" : "middle"}
+                className="fill-muted-foreground text-xs"
+              >
+                {formatShortDate(date, locale, withYear)}
+              </text>
+            ))}
             <path ref={areaEl} fill="var(--primary)" fillOpacity={0.08} />
             <path
               ref={lineEl}
@@ -483,7 +516,7 @@ export function PerformancePlot({
             className="bg-card pointer-events-none absolute top-2 z-10 flex min-w-36 flex-col gap-0.5 border p-2 text-xs"
             style={{
               left: xOf(cursor),
-              transform: `translateX(${cursor > (n - 1) * 0.6 ? "calc(-100% - 12px)" : "12px"})`,
+              transform: `translateX(${xOf(cursor) > plotW * 0.6 ? "calc(-100% - 12px)" : "12px"})`,
             }}
           >
             <span className="text-muted-foreground">

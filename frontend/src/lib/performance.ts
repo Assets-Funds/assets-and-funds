@@ -113,3 +113,91 @@ export function change(
   const amount = sumDecimals([to, `-${from}`]);
   return { amount, percent: Number(from) === 0 ? null : ratio(amount, from) };
 }
+
+const DAY_MS = 86_400_000;
+
+/** Days from the first point to each point, so the X axis follows the calendar, not the index. */
+export function dayOffsets(series: readonly PerformancePoint[]): number[] {
+  const start = Date.parse(`${series[0]?.date ?? ""}T00:00:00Z`);
+  return series.map(
+    (p) => (Date.parse(`${p.date}T00:00:00Z`) - start) / DAY_MS,
+  );
+}
+
+/** ISO date `days` after `start` (an ISO date). */
+export function addDays(start: string, days: number): string {
+  const ms = Date.parse(`${start}T00:00:00Z`) + Math.round(days) * DAY_MS;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** Index of the entry of `days` (ascending) closest to `day`. */
+export function nearestIndex(days: readonly number[], day: number): number {
+  let lo = 0;
+  let hi = days.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if ((days[mid] ?? 0) <= day) lo = mid;
+    else hi = mid;
+  }
+  const a = days[lo] ?? 0;
+  const b = days[hi] ?? 0;
+  return Math.abs(day - a) <= Math.abs(b - day) ? lo : hi;
+}
+
+/** Sign of `v` as -1, 0 or 1. */
+function sign(v: number): number {
+  return v > 0 ? 1 : v < 0 ? -1 : 0;
+}
+
+/**
+ * Tangent of each point for a monotone cubic (Steffen, as d3's `curveMonotoneX`): the curve is
+ * smooth but never goes above or below the values of the days around it.
+ */
+function monotoneTangents(
+  xs: readonly number[],
+  ys: readonly number[],
+): number[] {
+  const n = xs.length;
+  const slope = (i: number): number => {
+    const h = (xs[i + 1] ?? 0) - (xs[i] ?? 0);
+    return h > 0 ? ((ys[i + 1] ?? 0) - (ys[i] ?? 0)) / h : 0;
+  };
+  const m = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const h0 = (xs[i] ?? 0) - (xs[i - 1] ?? 0);
+    const h1 = (xs[i + 1] ?? 0) - (xs[i] ?? 0);
+    const s0 = slope(i - 1);
+    const s1 = slope(i);
+    const p = h0 + h1 > 0 ? (s0 * h1 + s1 * h0) / (h0 + h1) : 0;
+    m[i] =
+      (sign(s0) + sign(s1)) *
+      Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p));
+  }
+  if (n > 1) {
+    // ends: the slope that meets the next tangent, as d3 does
+    m[0] = n > 2 ? (3 * slope(0) - (m[1] ?? 0)) / 2 : slope(0);
+    m[n - 1] = n > 2 ? (3 * slope(n - 2) - (m[n - 2] ?? 0)) / 2 : slope(n - 2);
+  }
+  return m;
+}
+
+/** SVG path data of a smooth monotone curve through the points (x ascending). */
+export function smoothPath(
+  xs: readonly number[],
+  ys: readonly number[],
+): string {
+  const n = Math.min(xs.length, ys.length);
+  if (n === 0) return "";
+  const f = (v: number): string => v.toFixed(1);
+  const m = monotoneTangents(xs.slice(0, n), ys.slice(0, n));
+  let d = `M${f(xs[0] ?? 0)} ${f(ys[0] ?? 0)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const x0 = xs[i] ?? 0;
+    const y0 = ys[i] ?? 0;
+    const x1 = xs[i + 1] ?? 0;
+    const y1 = ys[i + 1] ?? 0;
+    const third = (x1 - x0) / 3;
+    d += `C${f(x0 + third)} ${f(y0 + (m[i] ?? 0) * third)} ${f(x1 - third)} ${f(y1 - (m[i + 1] ?? 0) * third)} ${f(x1)} ${f(y1)}`;
+  }
+  return d;
+}

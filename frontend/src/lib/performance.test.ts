@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDays,
   change,
   dayIndex,
   domainsClose,
   easeInOutCubic,
   interpolate,
+  nearestIndex,
   niceTicks,
   revealedDomain,
   sliceRange,
   smoothDomain,
+  smoothPath,
+  dayOffsets,
   type PerformancePoint,
 } from "./performance";
 
@@ -77,5 +81,45 @@ describe("performance", () => {
     });
     expect(change("200", "150").percent).toBe("-0.250000");
     expect(change("0", "5").percent).toBeNull();
+  });
+
+  it("dayOffsets_unevenDates_followsTheCalendar", () => {
+    const sparse = ["2026-01-01", "2026-01-02", "2026-01-31"].map((date) => ({
+      date,
+      value: "1",
+    }));
+
+    expect(dayOffsets(sparse)).toEqual([0, 1, 30]);
+  });
+
+  it("addDays_monthEnd_rollsOver", () => {
+    expect(addDays("2026-01-31", 1)).toBe("2026-02-01");
+  });
+
+  it("nearestIndex_dayBetweenPoints_returnsTheClosest", () => {
+    const days = [0, 1, 30];
+
+    expect(nearestIndex(days, 10)).toBe(1);
+    expect(nearestIndex(days, 20)).toBe(2);
+    expect(nearestIndex(days, -5)).toBe(0);
+    expect(nearestIndex(days, 99)).toBe(2);
+  });
+
+  it("smoothPath_points_passesThroughEveryPoint", () => {
+    const path = smoothPath([0, 10, 40], [5, 0, 20]);
+
+    expect(path.startsWith("M0.0 5.0")).toBe(true);
+    expect(path).toContain(" 10.0 0.0C");
+    expect(path.endsWith(" 40.0 20.0")).toBe(true);
+  });
+
+  it("smoothPath_localMinimum_doesNotOvershoot", () => {
+    // a flat tangent at the bottom keeps the curve from dipping below the lowest day
+    const path = smoothPath([0, 10, 20], [10, 0, 10]);
+    const ys = [...path.matchAll(/(-?\d+\.\d) (-?\d+\.\d)/g)].map((m) =>
+      Number(m[2]),
+    );
+
+    expect(Math.min(...ys)).toBe(0);
   });
 });
