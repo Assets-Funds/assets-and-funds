@@ -262,12 +262,30 @@ html.theme-fade *::after {
   }
 }
 
+/* SpinnerSquares: the squares grow and light up in turn */
+@keyframes spinner-squares {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.spinner-square {
+  animation: spinner-squares 1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.theme-fade,
   html.theme-fade *,
   .privacy-fade,
   [class*="icon-spin"],
-  [class*="bell-ring"] {
+  [class*="bell-ring"],
+  .spinner-square {
     transition: none !important;
     animation: none !important;
   }

@@ -3,7 +3,8 @@
     "amountHidden": "Importe oculto"
   },
   "nav": {
-    "skip": "Saltar al contenido"
+    "skip": "Saltar al contenido",
+    "loading": "Cargando…"
   },
   "portfolio": {
     "title": "Cartera",

@@ -3,7 +3,8 @@
     "amountHidden": "Hidden amount"
   },
   "nav": {
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "loading": "Loading…"
   },
   "portfolio": {
     "title": "Portfolio",
