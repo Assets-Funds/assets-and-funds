@@ -24,7 +24,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --project backend --locked
-      - run: uv run --project backend pytest
+      # --directory so pytest picks up backend/pyproject.toml (asyncio_mode = auto)
+      - run: uv run --directory backend pytest
 
   frontend-tests:
     runs-on: ubuntu-latest
