@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { getSession } from "@/lib/auth/session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpinnerSquares } from "@/components/ui/spinner-squares";
 
@@ -10,6 +11,8 @@ const ROWS = 6;
  * table).
  */
 export default async function Loading(): Promise<React.JSX.Element> {
+  // the sign-in pages have no page outline to stand in for
+  if ((await getSession()) === null) return <></>;
   const t = await getTranslations("nav");
   return (
     <main
