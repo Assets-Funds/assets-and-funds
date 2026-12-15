@@ -57,7 +57,8 @@ Follow [Atlassian smart commits](https://support.atlassian.com/bitbucket-cloud/d
 
 ## 4. Branch slug
 
-Name every branch `{task}/{id}-{number}_{concept}`.
+Name every branch `{task}/{id}-{number}_{concept}`. The `branch-name` pre-commit hook rejects any
+other name, `main` included.
 
 - `task`: one of `feat`, `docs`, `style`, `fix`, `hotfix`, `chore`, `misc`.
 - `id-number`: the project id `AF` and the number of the pull request, joined by a hyphen and zero-padded to three digits (PR #78 -> `-078`). Issues and PRs share one sequence on GitHub, so the number is the highest existing issue or PR number plus one. Look it up, never guess:
