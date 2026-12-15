@@ -45,8 +45,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: snyk/actions/setup@master
       - run: bun install --cwd frontend --frozen-lockfile
+      # The uv.lock scan is not available on every Snyk plan (Forbidden), so audit it as pip
       - name: Snyk dependencies (backend)
-        run: snyk test --file=backend/uv.lock --package-manager=uv --severity-threshold=high
+        run: |
+          uv export --project backend --locked --no-hashes --no-emit-project -o requirements.txt
+          uv venv
+          uv pip install -r requirements.txt
+          PATH="$PWD/.venv/bin:$PATH" snyk test --file=requirements.txt \
+            --package-manager=pip --severity-threshold=high
       - name: Snyk dependencies (frontend)
         run: snyk test --file=frontend/package.json --severity-threshold=high
 
