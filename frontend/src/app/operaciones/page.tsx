@@ -158,6 +158,59 @@ function SortHead({
   );
 }
 
+/** Movements as cards below `sm`: date and concept, then the amount. */
+function MovementsCards({
+  items,
+  ctx,
+}: {
+  items: readonly CashMovement[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((m) => (
+        <li
+          key={m.id}
+          className={`py-3 ${m.status === "pending" ? "bg-warning-soft/40 border-l-warning border-l-2 border-dashed pl-2" : ""}`}
+        >
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(m.booking_date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderLead
+                providerId={m.provider_id}
+                name={providerName(names, m.provider_id)}
+              >
+                {m.status === "pending" && (
+                  <Badge className="bg-warning-soft text-warning mr-2">
+                    {t("movementStatus.pending")}
+                  </Badge>
+                )}
+                {m.concept}
+                {m.counterparty && (
+                  <span className="text-muted-foreground block text-xs">
+                    {m.counterparty}
+                  </span>
+                )}
+              </ProviderLead>
+            </div>
+          </div>
+          <div className="mt-2 text-right text-sm">
+            <Delta
+              gain={{ amount: m.amount, percent: null }}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={hiddenLabel}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MovementsTable({
   items,
   query,
@@ -169,7 +222,7 @@ function MovementsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.movimientos")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -506,6 +559,77 @@ function OrdersTable({
   );
 }
 
+/** Withholdings as cards below `sm`: provider, type and amount withheld, then rate and gross. */
+function WithholdingsCards({
+  items,
+  ctx,
+}: {
+  items: readonly TaxWithholding[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((w) => (
+        <li key={w.id} className="py-3">
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(w.date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderMark
+                providerId={w.provider_id}
+                name={providerName(names, w.provider_id)}
+              />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span>
+              {t(`withholdingKind.${w.kind}`)}
+              {w.country && (
+                <span className="text-muted-foreground"> · {w.country}</span>
+              )}
+            </span>
+            <span className="font-semibold">
+              <Amount
+                value={w.withheld}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+            </span>
+          </div>
+          <details className="group">
+            <summary className="text-muted-foreground hover:text-foreground mt-2 flex cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
+              <ChevronDown
+                aria-hidden
+                className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              />
+              <span className="group-open:hidden">{t("showDetails")}</span>
+              <span className="hidden group-open:inline">
+                {t("hideDetails")}
+              </span>
+            </summary>
+            <dl className="bg-muted/30 mt-2 grid max-w-md grid-cols-2 gap-4 p-3 text-sm">
+              <Stat label={t("cols.rate")}>
+                {w.rate ? formatPercent(w.rate, locale) : NO_VALUE}
+              </Stat>
+              <Stat label={t("cols.gross")}>
+                <Amount
+                  value={w.gross}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={hiddenLabel}
+                />
+              </Stat>
+            </dl>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function WithholdingsTable({
   items,
   ctx,
@@ -515,7 +639,7 @@ function WithholdingsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.retenciones")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -574,6 +698,56 @@ function WithholdingsTable({
   );
 }
 
+/** Realized gains as cards below `sm`: date and instrument, then method and gain. */
+function GainsCards({
+  items,
+  ctx,
+}: {
+  items: readonly RealizedGain[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((g) => (
+        <li key={g.id} className="py-3">
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(g.date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderLead
+                providerId={g.provider_id}
+                name={providerName(names, g.provider_id)}
+              >
+                {g.instrument.name}
+              </ProviderLead>
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">
+              {t(`gainMethod.${g.method}`)}
+            </span>
+            <span>
+              <Delta
+                gain={{ amount: g.gain, percent: null }}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+              {g.incomplete && (
+                <Badge className="bg-warning-soft text-warning ml-2">
+                  {t("incomplete")}
+                </Badge>
+              )}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function GainsTable({
   items,
   ctx,
@@ -583,7 +757,7 @@ function GainsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.ganancias")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -934,16 +1108,25 @@ export default async function OperacionesPage({
               )}
             </p>
           ) : view.vista === "movimientos" ? (
-            <MovementsTable items={view.page.items} query={query} ctx={ctx} />
+            <>
+              <MovementsCards items={view.page.items} ctx={ctx} />
+              <MovementsTable items={view.page.items} query={query} ctx={ctx} />
+            </>
           ) : view.vista === "ordenes" ? (
             <>
               <OrdersCards items={view.page.items} ctx={ctx} />
               <OrdersTable items={view.page.items} ctx={ctx} />
             </>
           ) : view.vista === "retenciones" ? (
-            <WithholdingsTable items={view.page.items} ctx={ctx} />
+            <>
+              <WithholdingsCards items={view.page.items} ctx={ctx} />
+              <WithholdingsTable items={view.page.items} ctx={ctx} />
+            </>
           ) : (
-            <GainsTable items={view.page.items} ctx={ctx} />
+            <>
+              <GainsCards items={view.page.items} ctx={ctx} />
+              <GainsTable items={view.page.items} ctx={ctx} />
+            </>
           )}
           <OperationsPagination query={query} total={page.total} t={t} />
         </CardContent>
