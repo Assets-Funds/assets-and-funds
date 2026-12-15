@@ -674,7 +674,7 @@ export default async function OperacionesPage({
       <form
         method="get"
         action="/operaciones"
-        className="flex flex-wrap items-end gap-3"
+        className="grid items-end gap-3 sm:max-w-3xl sm:grid-cols-3"
       >
         {query.vista !== VISTAS[0] && (
           <input type="hidden" name="vista" value={query.vista} />
@@ -716,34 +716,39 @@ export default async function OperacionesPage({
             />
           </label>
         )}
-        {hasQ && (
-          <label className="flex flex-col gap-1 text-sm">
-            {t(`filters.search.${query.vista}`)}
-            <Input
-              type="search"
-              name="q"
-              defaultValue={query.q ?? ""}
-              maxLength={100}
-              placeholder={t(`filters.placeholder.${query.vista}`)}
-              className="w-64"
-            />
-          </label>
-        )}
-        <Button type="submit">{t("filters.submit")}</Button>
-        {filtered && (
-          <ClearFilters
-            href={operacionesHref({
-              ...query,
-              entidad: undefined,
-              desde: undefined,
-              hasta: undefined,
-              estado: undefined,
-              q: undefined,
-            })}
-          >
-            {t("filters.clear")}
-          </ClearFilters>
-        )}
+        {/* the search shares its cell with the buttons and fills the row, so both rows end at
+            the same edge */}
+        <div
+          className={`flex items-end gap-3 ${query.vista === "ordenes" ? "sm:col-span-2" : "sm:col-span-3"}`}
+        >
+          {hasQ && (
+            <label className="flex flex-1 flex-col gap-1 text-sm">
+              {t(`filters.search.${query.vista}`)}
+              <Input
+                type="search"
+                name="q"
+                defaultValue={query.q ?? ""}
+                maxLength={100}
+                placeholder={t(`filters.placeholder.${query.vista}`)}
+              />
+            </label>
+          )}
+          <Button type="submit">{t("filters.submit")}</Button>
+          {filtered && (
+            <ClearFilters
+              href={operacionesHref({
+                ...query,
+                entidad: undefined,
+                desde: undefined,
+                hasta: undefined,
+                estado: undefined,
+                q: undefined,
+              })}
+            >
+              {t("filters.clear")}
+            </ClearFilters>
+          )}
+        </div>
       </form>
 
       <Card>
