@@ -289,6 +289,8 @@
     "tabs": {
       "label": "Tipo de operación"
     },
+    "showDetails": "Ver detalles",
+    "hideDetails": "Ocultar detalles",
     "cols": {
       "date": "Fecha",
       "concept": "Concepto",
@@ -306,6 +308,7 @@
       "gross": "Bruto",
       "withheld": "Retenido",
       "method": "Método",
+      "details": "Detalles",
       "gain": "Ganancia"
     },
     "noIsin": "Sin ISIN",
@@ -356,6 +359,10 @@
       "search": {
         "ordenes": "Buscar por instrumento o ISIN",
         "movimientos": "Buscar por concepto"
+      },
+      "placeholder": {
+        "ordenes": "p. ej. MSCI o IE00BYX5MD61",
+        "movimientos": "p. ej. nómina"
       },
       "submit": "Filtrar",
       "clear": "Quitar filtros"

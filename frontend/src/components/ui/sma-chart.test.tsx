@@ -34,6 +34,7 @@ describe("SmaChart", () => {
         format={(ms) => new Date(ms).toISOString().slice(0, 10)}
         window="último año"
         label="Precio de Fund, último año"
+        hiddenLabel="Importe oculto"
       />,
     );
     expect(html).toContain("117");
@@ -41,5 +42,29 @@ describe("SmaChart", () => {
     expect(html).toContain("último año");
     expect(html).toContain('aria-label="Precio de Fund, último año"');
     expect(html).not.toContain("$");
+  });
+
+  it("masks every price in privacy mode and keeps the percentage", () => {
+    const h = mockPriceHistory("IE00BK5BQT80", "1y", "117.70", "EUR", NOW);
+    const html = renderToStaticMarkup(
+      <SmaChart
+        name="Fund"
+        symbol="VWCE.DE"
+        prices={h.points.map((p) => Number(p.close))}
+        times={h.points.map((p) => Date.parse(p.at))}
+        currency="EUR"
+        locale="es-ES"
+        format={(ms) => new Date(ms).toISOString().slice(0, 10)}
+        window="último año"
+        label="Precio de Fund, último año"
+        hidden
+        hiddenLabel="Importe oculto"
+      />,
+    );
+    // the curve's coordinates are numbers too: only the text around it must be masked
+    const text = html.replace(/<svg.*<\/svg>/s, "");
+    expect(text).not.toMatch(/\d{2,}[.,]\d/);
+    expect(html).toContain("Importe oculto");
+    expect(html).toContain("%");
   });
 });

@@ -289,6 +289,8 @@
     "tabs": {
       "label": "Type of operation"
     },
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
     "cols": {
       "date": "Date",
       "concept": "Description",
@@ -306,6 +308,7 @@
       "gross": "Gross",
       "withheld": "Withheld",
       "method": "Method",
+      "details": "Details",
       "gain": "Gain"
     },
     "noIsin": "No ISIN",
@@ -356,6 +359,10 @@
       "search": {
         "ordenes": "Search by instrument or ISIN",
         "movimientos": "Search by description"
+      },
+      "placeholder": {
+        "ordenes": "e.g. MSCI or IE00BYX5MD61",
+        "movimientos": "e.g. payroll"
       },
       "submit": "Filter",
       "clear": "Clear filters"

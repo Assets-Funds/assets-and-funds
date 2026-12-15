@@ -1,9 +1,13 @@
+import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { Delta } from "@/components/finance/delta";
+import { Pagination } from "@/components/finance/pagination";
+import { ExpandableRow } from "@/components/finance/expandable-row";
+import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
@@ -60,6 +64,10 @@ type Ctx = {
 };
 
 const NO_VALUE = "—";
+
+/** Provider display name, falling back to its id. */
+const providerName = (names: Ctx["names"], id: string): string =>
+  names.get(id) ?? id;
 
 /** The page of the open tab, tagged so each table gets its own rows without casts. */
 type View =
@@ -167,7 +175,6 @@ function MovementsTable({
             t={t}
           />
           <TableHead scope="col">{t("cols.concept")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <SortHead
             field="amount"
             label={t("cols.amount")}
@@ -191,19 +198,23 @@ function MovementsTable({
               {formatDate(m.booking_date, locale)}
             </TableCell>
             <TableCell className="max-w-md whitespace-normal">
-              {m.status === "pending" && (
-                <Badge className="bg-warning-soft text-warning mr-2">
-                  {t("movementStatus.pending")}
-                </Badge>
-              )}
-              {m.concept}
-              {m.counterparty && (
-                <span className="text-muted-foreground block text-xs">
-                  {m.counterparty}
-                </span>
-              )}
+              <ProviderLead
+                providerId={m.provider_id}
+                name={providerName(names, m.provider_id)}
+              >
+                {m.status === "pending" && (
+                  <Badge className="bg-warning-soft text-warning mr-2">
+                    {t("movementStatus.pending")}
+                  </Badge>
+                )}
+                {m.concept}
+                {m.counterparty && (
+                  <span className="text-muted-foreground block text-xs">
+                    {m.counterparty}
+                  </span>
+                )}
+              </ProviderLead>
             </TableCell>
-            <TableCell>{names.get(m.provider_id) ?? m.provider_id}</TableCell>
             <TableCell className="text-right">
               <Delta
                 gain={{ amount: m.amount, percent: null }}
@@ -219,11 +230,34 @@ function MovementsTable({
   );
 }
 
-const ORDER_TONE: Record<Order["status"], string> = {
-  completed: "bg-positive-soft text-positive",
+// completed is the normal case and gets no badge
+const ORDER_TONE: Record<Exclude<Order["status"], "completed">, string> = {
   "in-progress": "bg-warning-soft text-warning",
   cancelled: "bg-muted text-muted-foreground",
 };
+
+/** Money coming in or going out of the position, as colour and arrow (never colour alone). */
+const SIDE = {
+  buy: { tone: "text-positive", Icon: ArrowDownLeft },
+  "transfer-in": { tone: "text-positive", Icon: ArrowDownLeft },
+  sell: { tone: "text-negative", Icon: ArrowUpRight },
+  "transfer-out": { tone: "text-negative", Icon: ArrowUpRight },
+} as const satisfies Record<Order["side"], unknown>;
+
+function Stat({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="font-medium tabular-nums">{children}</dd>
+    </div>
+  );
+}
 
 function OrdersTable({
   items,
@@ -240,94 +274,126 @@ function OrdersTable({
         <TableRow>
           <TableHead scope="col">{t("cols.date")}</TableHead>
           <TableHead scope="col">{t("cols.instrument")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <TableHead scope="col">{t("cols.type")}</TableHead>
           <TableHead scope="col">{t("cols.status")}</TableHead>
           <TableHead scope="col" className="text-right">
-            {t("cols.quantity")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            {t("cols.price")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
-            {t("cols.fees")}
-          </TableHead>
-          <TableHead scope="col" className="text-right">
             {t("cols.net")}
+          </TableHead>
+          <TableHead scope="col">
+            <span className="sr-only">{t("cols.details")}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.map((o) => (
-          <TableRow key={o.id}>
-            <TableCell className="whitespace-nowrap">
-              {o.executed_at
-                ? formatDate(o.executed_at.slice(0, 10), locale)
-                : NO_VALUE}
-            </TableCell>
-            <TableCell className="max-w-xs whitespace-normal">
-              {o.instrument.name}
-              <span className="text-muted-foreground block text-xs">
-                {o.instrument.isin ? (
-                  <CopyIsin
-                    value={o.instrument.isin}
-                    labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+          <ExpandableRow
+            key={o.id}
+            columns={6}
+            className={o.status === "cancelled" ? "opacity-60" : undefined}
+            labels={{ show: t("showDetails"), hide: t("hideDetails") }}
+            detail={
+              <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
+                <Stat label={t("cols.quantity")}>
+                  {o.status !== "completed" ? (
+                    NO_VALUE
+                  ) : hidden ? (
+                    <Masked filler={maskQuantity()} label={hiddenLabel} />
+                  ) : (
+                    <span className="privacy-fade">
+                      {formatQuantity(o.quantity, locale)}
+                    </span>
+                  )}
+                </Stat>
+                <Stat label={t("cols.price")}>
+                  {o.price ? (
+                    <Amount
+                      value={o.price}
+                      locale={locale}
+                      hidden={hidden}
+                      hiddenLabel={hiddenLabel}
+                    />
+                  ) : (
+                    NO_VALUE
+                  )}
+                </Stat>
+                <Stat label={t("cols.fees")}>
+                  <Amount
+                    value={o.fees}
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={hiddenLabel}
                   />
-                ) : (
-                  (o.instrument.symbol ?? t("noIsin"))
-                )}
-              </span>
-            </TableCell>
-            <TableCell>{names.get(o.provider_id) ?? o.provider_id}</TableCell>
-            <TableCell>
-              {t(`side.${o.side}`)}
-              <span className="text-muted-foreground block text-xs">
-                {t(`orderKind.${o.kind}`)}
-              </span>
-            </TableCell>
-            <TableCell>
-              <Badge className={ORDER_TONE[o.status]}>
-                {t(`orderStatus.${o.status}`)}
-              </Badge>
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {hidden ? (
-                <Masked filler={maskQuantity()} label={hiddenLabel} />
-              ) : (
-                <span className="privacy-fade">
-                  {formatQuantity(o.quantity, locale)}
-                </span>
-              )}
-            </TableCell>
-            <TableCell className="text-right">
-              {o.price ? (
-                <Amount
-                  value={o.price}
-                  locale={locale}
-                  hidden={hidden}
-                  hiddenLabel={hiddenLabel}
-                />
-              ) : (
-                NO_VALUE
-              )}
-            </TableCell>
-            <TableCell className="text-right">
-              <Amount
-                value={o.fees}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={hiddenLabel}
-              />
-            </TableCell>
-            <TableCell className="text-right">
-              <Amount
-                value={o.net}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={hiddenLabel}
-              />
-            </TableCell>
-          </TableRow>
+                </Stat>
+              </dl>
+            }
+            cells={
+              <>
+                <TableCell className="whitespace-nowrap">
+                  {o.executed_at
+                    ? formatDate(o.executed_at.slice(0, 10), locale)
+                    : NO_VALUE}
+                </TableCell>
+                <TableCell className="w-full whitespace-normal">
+                  <ProviderLead
+                    providerId={o.provider_id}
+                    name={providerName(names, o.provider_id)}
+                  >
+                    <span className="font-medium">{o.instrument.name}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {o.instrument.isin ? (
+                        <CopyIsin
+                          value={o.instrument.isin}
+                          labels={{
+                            copy: t("copyIsin"),
+                            copied: t("isinCopied"),
+                          }}
+                        />
+                      ) : (
+                        (o.instrument.symbol ?? t("noIsin"))
+                      )}
+                    </span>
+                  </ProviderLead>
+                </TableCell>
+                <TableCell>
+                  <span
+                    className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
+                  >
+                    {(() => {
+                      const { Icon } = SIDE[o.side];
+                      return <Icon aria-hidden className="size-4" />;
+                    })()}
+                    {t(`side.${o.side}`)}
+                  </span>
+                  <span className="text-muted-foreground block text-xs">
+                    {t(`orderKind.${o.kind}`)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  {/* done is the normal case: only what needs attention gets a badge */}
+                  {o.status === "completed" ? (
+                    <span className="text-muted-foreground text-xs">
+                      {t(`orderStatus.${o.status}`)}
+                    </span>
+                  ) : (
+                    <Badge className={ORDER_TONE[o.status]}>
+                      {t(`orderStatus.${o.status}`)}
+                    </Badge>
+                  )}
+                </TableCell>
+                {/* the figure the row is about: larger and bolder than the rest */}
+                <TableCell
+                  className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+                >
+                  <Amount
+                    value={o.net}
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={hiddenLabel}
+                  />
+                </TableCell>
+              </>
+            }
+          />
         ))}
       </TableBody>
     </Table>
@@ -368,7 +434,12 @@ function WithholdingsTable({
             <TableCell className="whitespace-nowrap">
               {formatDate(w.date, locale)}
             </TableCell>
-            <TableCell>{names.get(w.provider_id) ?? w.provider_id}</TableCell>
+            <TableCell>
+              <ProviderMark
+                providerId={w.provider_id}
+                name={providerName(names, w.provider_id)}
+              />
+            </TableCell>
             <TableCell>{t(`withholdingKind.${w.kind}`)}</TableCell>
             <TableCell>{w.country ?? NO_VALUE}</TableCell>
             <TableCell className="text-right tabular-nums">
@@ -412,7 +483,6 @@ function GainsTable({
         <TableRow>
           <TableHead scope="col">{t("cols.date")}</TableHead>
           <TableHead scope="col">{t("cols.instrument")}</TableHead>
-          <TableHead scope="col">{t("cols.provider")}</TableHead>
           <TableHead scope="col">{t("cols.method")}</TableHead>
           <TableHead scope="col" className="text-right">
             {t("cols.gain")}
@@ -426,9 +496,13 @@ function GainsTable({
               {formatDate(g.date, locale)}
             </TableCell>
             <TableCell className="max-w-xs whitespace-normal">
-              {g.instrument.name}
+              <ProviderLead
+                providerId={g.provider_id}
+                name={providerName(names, g.provider_id)}
+              >
+                {g.instrument.name}
+              </ProviderLead>
             </TableCell>
-            <TableCell>{names.get(g.provider_id) ?? g.provider_id}</TableCell>
             <TableCell>{t(`gainMethod.${g.method}`)}</TableCell>
             <TableCell className="text-right">
               <Delta
@@ -450,7 +524,19 @@ function GainsTable({
   );
 }
 
-function Pagination({
+function Note({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <p
+      role="note"
+      className="bg-warning-soft text-warning flex items-start gap-2 p-2 text-sm"
+    >
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function OperationsPagination({
   query,
   total,
   t,
@@ -458,34 +544,28 @@ function Pagination({
   query: OperacionesQuery;
   total: number;
   t: T;
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  if (pages === 1) return null;
-  const link = (page: number, label: string, enabled: boolean) =>
-    enabled ? (
-      <Link href={operacionesHref(query, { pagina: page })} rel="nofollow">
-        {label}
-      </Link>
-    ) : (
-      <span aria-disabled="true" className="text-muted-foreground">
-        {label}
-      </span>
-    );
   return (
-    <nav
-      aria-label={t("pagination.label")}
-      className="flex items-center justify-between gap-4 pt-4 text-sm"
-    >
-      {link(
-        Math.min(query.pagina - 1, pages), // from a page past the end, back to the last one
-        t("pagination.previous"),
-        query.pagina > 1,
-      )}
-      <span>
-        {t("pagination.status", { page: query.pagina, pages, total })}
-      </span>
-      {link(query.pagina + 1, t("pagination.next"), query.pagina < pages)}
-    </nav>
+    <Pagination
+      pages={pages}
+      label={t("pagination.label")}
+      status={t("pagination.status", { page: query.pagina, pages, total })}
+      // from a page past the end, back to the last one
+      previous={
+        query.pagina > 1
+          ? operacionesHref(query, {
+              pagina: Math.min(query.pagina - 1, pages),
+            })
+          : undefined
+      }
+      next={
+        query.pagina < pages
+          ? operacionesHref(query, { pagina: query.pagina + 1 })
+          : undefined
+      }
+      texts={{ previous: t("pagination.previous"), next: t("pagination.next") }}
+    />
   );
 }
 
@@ -644,6 +724,7 @@ export default async function OperacionesPage({
               name="q"
               defaultValue={query.q ?? ""}
               maxLength={100}
+              placeholder={t(`filters.placeholder.${query.vista}`)}
               className="w-64"
             />
           </label>
@@ -673,21 +754,9 @@ export default async function OperacionesPage({
           <p className="text-muted-foreground text-sm">
             {t("count", { count: page.total })}
           </p>
-          {hasPending && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("pendingNote")}
-            </p>
-          )}
-          {hasInProgress && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("inProgressNote")}
-            </p>
-          )}
-          {hasIncomplete && (
-            <p role="note" className="bg-warning-soft text-warning p-2 text-sm">
-              {t("incompleteNote")}
-            </p>
-          )}
+          {hasPending && <Note>{t("pendingNote")}</Note>}
+          {hasInProgress && <Note>{t("inProgressNote")}</Note>}
+          {hasIncomplete && <Note>{t("incompleteNote")}</Note>}
           {view.vista === "retenciones" && view.page.items.length > 0 && (
             <YearTotals
               t={t}
@@ -762,7 +831,7 @@ export default async function OperacionesPage({
           ) : (
             <GainsTable items={view.page.items} ctx={ctx} />
           )}
-          <Pagination query={query} total={page.total} t={t} />
+          <OperationsPagination query={query} total={page.total} t={t} />
         </CardContent>
       </Card>
     </main>

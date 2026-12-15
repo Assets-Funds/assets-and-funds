@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { cn } from "cn";
 import { TableCell, TableRow } from "@/components/ui/table";
 
 /**
@@ -10,23 +11,26 @@ import { TableCell, TableRow } from "@/components/ui/table";
  * @param cells - The row's own cells, without the toggle cell.
  * @param detail - Content of the revealed row.
  * @param columns - Number of columns of the table, so the detail spans all of them.
+ * @param className - Extra classes for the main row.
  * @param labels - Accessible names of the toggle when closed (`show`) and open (`hide`).
  */
 export function ExpandableRow({
   cells,
   detail,
   columns,
+  className,
   labels,
 }: {
   cells: React.ReactNode;
   detail: React.ReactNode;
   columns: number;
+  className?: string;
   labels: { show: string; hide: string };
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <TableRow className={open ? "border-b-0" : undefined}>
+      <TableRow className={cn(open && "border-b-0", className)}>
         {cells}
         <TableCell className="px-0 text-right sm:px-3">
           <button

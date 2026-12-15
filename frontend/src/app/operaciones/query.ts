@@ -18,7 +18,7 @@ export const MOVEMENT_SORTS = [
 ] as const;
 
 /** Rows per page, in every tab. */
-export const PAGE_SIZE = 25;
+export const PAGE_SIZE = 15;
 
 const date = z
   .string()

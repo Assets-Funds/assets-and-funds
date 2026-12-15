@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SmaChart } from "@/components/ui/sma-chart";
 import type { PriceHistory } from "@/lib/api/generated";
+import type { Locale } from "@/lib/format";
 import {
   momentFormat,
   PRICE_RANGES,
@@ -33,17 +34,23 @@ const LOADING: State = { status: "loading" };
  * @param isin - Instrument to chart.
  * @param name - Name shown above the price.
  * @param locale - Active locale, for money and dates.
+ * @param hidden - Privacy mode: masks every price and the axis, keeps the curve.
+ * @param hiddenLabel - Accessible text of a masked figure.
  */
 export function PriceHistoryChart({
   isin,
   name,
   locale,
   labels,
+  hidden = false,
+  hiddenLabel,
 }: {
   isin: string;
   name: string;
-  locale: string;
+  locale: Locale;
   labels: PriceHistoryLabels;
+  hidden?: boolean;
+  hiddenLabel: string;
 }): React.JSX.Element {
   const [range, setRange] = useState<PriceRange>("1y");
   const [loaded, setLoaded] = useState<Partial<Record<PriceRange, State>>>({});
@@ -87,7 +94,7 @@ export function PriceHistoryChart({
   }, [locale, range]);
 
   return (
-    <div className="w-full max-w-xl">
+    <div className="w-full">
       <div
         role="group"
         aria-label={labels.rangeGroup}
@@ -120,6 +127,8 @@ export function PriceHistoryChart({
           times={series.times}
           currency={state.history.currency}
           locale={locale}
+          hidden={hidden}
+          hiddenLabel={hiddenLabel}
           format={format}
           window={labels.windows[range]}
           label={labels.summary
