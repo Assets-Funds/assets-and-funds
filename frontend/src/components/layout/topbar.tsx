@@ -52,7 +52,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
       />
       {/* the title lives in the menu; the logo stays here so the brand is always visible */}
       <Link href="/" aria-label="Assets & Funds" className="flex items-center">
-        <Logo />
+        <Logo className="size-10" />
       </Link>
       <div className="ml-auto flex items-center gap-1">
         <SearchDialog
