@@ -106,6 +106,7 @@ export function AuthForm({
             name="email"
             type="email"
             autoComplete="email"
+            placeholder="user@example.com"
             required
           />
         </Field>
@@ -119,6 +120,7 @@ export function AuthForm({
               mode === "signIn" ? "current-password" : "new-password"
             }
             minLength={mode === "signUp" ? 10 : undefined}
+            placeholder="••••••••••"
             required
           />
           {mode === "signUp" && (
