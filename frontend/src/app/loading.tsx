@@ -6,7 +6,7 @@ const TILES = 4;
 const ROWS = 6;
 
 /**
- * Shown while a page streams in: a centred spinner over the outline of a page (title, figures, a
+ * Shown while a page streams in: a spinner beside the outline of a page (title, figures, a
  * table).
  */
 export default async function Loading(): Promise<React.JSX.Element> {
@@ -15,16 +15,15 @@ export default async function Loading(): Promise<React.JSX.Element> {
     <main
       id="main"
       aria-busy
-      className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
     >
-      {/* centred over the skeleton, so the eye lands on it */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-10 w-56" />
         <SpinnerSquares
           label={t("loading")}
           className="text-muted-foreground"
         />
       </div>
-      <Skeleton className="h-10 w-56" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: TILES }, (_, i) => (
           <div key={i} className="flex flex-col gap-3 border p-4">
