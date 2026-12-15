@@ -5,7 +5,7 @@ description: >-
   (Python, TypeScript, SQL, config, docs). Global rules - every plan lives in a GitHub issue whose
   board status follows the branch (Backlog, Ready, In progress, In review, Done), Atlassian smart commits (atomic commits,
   `<type>(<domain>): <description>`, `KEY #comment` commands from the branch slug), branch slug,
-  pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
+  PR title `[AF-XXX] - [{TYPE}] - {Summary}` and PR template,  pre-commit before every commit, docs updated in the same commit, push when a feature is done, and
   never any agent attribution. Load it first, then the language skill (`python-conventions`,
   `typescript-conventions`).
 ---
@@ -57,7 +57,8 @@ Follow [Atlassian smart commits](https://support.atlassian.com/bitbucket-cloud/d
 
 ## 4. Branch slug
 
-Name every branch `{task}/{id}-{number}_{concept}`.
+Name every branch `{task}/{id}-{number}_{concept}`. The `branch-name` pre-commit hook rejects any
+other name, `main` included.
 
 - `task`: one of `feat`, `docs`, `style`, `fix`, `hotfix`, `chore`, `misc`.
 - `id-number`: the project id `AF` and the number of the pull request, joined by a hyphen and zero-padded to three digits (PR #78 -> `-078`). Issues and PRs share one sequence on GitHub, so the number is the highest existing issue or PR number plus one. Look it up, never guess:
@@ -98,7 +99,9 @@ Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `A
 | Branch created | `Ready` |
 | First commit on the branch | `In progress` |
 | PR opened | `In review` |
-| PR merged into `main` | `Done` |
+
+On merge into `main`, GitHub closes the issue named in `Closes #N` and the board's built-in
+workflows (Item closed, Pull request merged) set it to `Done`; do not do it by hand.
 
 - Create the issue before the branch, with the plan in the body (goal, steps, done criteria), in English, and add it to the board as `Backlog`:
 
@@ -107,7 +110,13 @@ Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `A
   ```
 
 - If the plan changes, edit the issue body (`gh issue edit N --body-file plan.md`).
-- The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`.
+- The issue takes a number, so the branch (section 4) takes the next free one for its PR. Link the issue in the PR body with `Closes #N`, so GitHub closes it on merge.
+- Title every PR `[AF-XXX] - [{TYPE}] - {Summary}` (a template cannot set the title): the key
+  from the branch slug, the branch `task` in uppercase (`FEAT`, `FIX`, `CHORE`...) and a short
+  English summary in sentence case, imperative, no trailing period. E.g.
+  `[AF-002] - [FEAT] - Change button options for sales`.
+- Write the PR body following `.github/pull_request_template.md` (`gh pr create --body` skips the
+  template, so fill it in yourself).
 - Move the status at each step of the table. Read the ids, never hard-code them:
 
   ```bash

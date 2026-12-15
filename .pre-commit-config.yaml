@@ -24,6 +24,17 @@ repos:
 
   - repo: local
     hooks:
+      # {task}/AF-{nnn}_{concept}, e.g. feat/AF-001_add-new-button; a detached HEAD (rebase) passes
+      - id: branch-name
+        name: branch name follows {task}/AF-{nnn}_{concept}
+        entry: >-
+          bash -c 'b=$(git branch --show-current); [ -z "$b" ] ||
+          [[ "$b" =~ ^(feat|docs|style|fix|hotfix|chore|misc)/AF-[0-9]{3}_[a-z0-9]+(-[a-z0-9]+){0,9}$ ]] ||
+          { echo "Branch \"$b\" must be {task}/AF-{nnn}_{concept}, e.g. feat/AF-001_add-new-button";
+          exit 1; }'
+        language: system
+        always_run: true
+        pass_filenames: false
       - id: mypy
         name: mypy (strict)
         entry: uv run --project backend mypy --config-file backend/pyproject.toml
