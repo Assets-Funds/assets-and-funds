@@ -119,6 +119,27 @@ async function loadView(
   }
 }
 
+type MovementSort = (typeof MOVEMENT_SORTS)[number];
+type SortField = "booking_date" | "amount";
+
+/** The sort state of one column and the sort a click on it leads to. */
+function sortState(
+  query: OperacionesQuery,
+  field: SortField,
+): { active: "ascending" | "descending" | undefined; next: MovementSort } {
+  const desc = `-${field}` as MovementSort;
+  const active =
+    query.orden === field
+      ? "ascending"
+      : query.orden === desc
+        ? "descending"
+        : undefined;
+  return { active, next: active === "descending" ? field : desc };
+}
+
+const sortArrow = (active: "ascending" | "descending" | undefined): string =>
+  active === "ascending" ? " ↑" : active === "descending" ? " ↓" : "";
+
 function SortHead({
   field,
   label,
@@ -126,20 +147,13 @@ function SortHead({
   t,
   right,
 }: {
-  field: "booking_date" | "amount";
+  field: SortField;
   label: string;
   query: OperacionesQuery;
   t: T;
   right?: boolean;
 }): React.JSX.Element {
-  const desc = `-${field}` as (typeof MOVEMENT_SORTS)[number];
-  const active =
-    query.orden === field
-      ? "ascending"
-      : query.orden === desc
-        ? "descending"
-        : undefined;
-  const next = active === "descending" ? field : desc;
+  const { active, next } = sortState(query, field);
   return (
     <TableHead
       scope="col"
@@ -152,9 +166,41 @@ function SortHead({
         className="text-foreground no-underline hover:underline"
       >
         {label}
-        {active === "ascending" ? " ↑" : active === "descending" ? " ↓" : ""}
+        {sortArrow(active)}
       </Link>
     </TableHead>
+  );
+}
+
+/** The sort links of the movements table, for the cards below `sm` where it has no header. */
+function SortLinks({
+  query,
+  t,
+}: {
+  query: OperacionesQuery;
+  t: T;
+}): React.JSX.Element {
+  const fields: [SortField, string][] = [
+    ["booking_date", t("cols.date")],
+    ["amount", t("cols.amount")],
+  ];
+  return (
+    <div className="flex items-center gap-4 pb-2 text-sm sm:hidden">
+      {fields.map(([field, label]) => {
+        const { active, next } = sortState(query, field);
+        return (
+          <Link
+            key={field}
+            href={operacionesHref(query, { orden: next })}
+            aria-label={t("sortBy", { column: label })}
+            className="text-foreground no-underline hover:underline"
+          >
+            {label}
+            {sortArrow(active)}
+          </Link>
+        );
+      })}
+    </div>
   );
 }
 
@@ -1109,6 +1155,7 @@ export default async function OperacionesPage({
             </p>
           ) : view.vista === "movimientos" ? (
             <>
+              <SortLinks query={query} t={t} />
               <MovementsCards items={view.page.items} ctx={ctx} />
               <MovementsTable items={view.page.items} query={query} ctx={ctx} />
             </>
