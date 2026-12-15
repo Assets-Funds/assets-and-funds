@@ -1,0 +1,73 @@
+# CI: unit tests, dependency audit (Snyk) and secret scanning (GitGuardian).
+# Required repository secrets: SNYK_TOKEN, GITGUARDIAN_API_KEY.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --project backend --locked
+      # --directory so pytest picks up backend/pyproject.toml (asyncio_mode = auto)
+      - run: uv run --directory backend pytest
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --cwd frontend --frozen-lockfile
+      - run: bun run --cwd frontend test
+
+  snyk:
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+      - uses: snyk/actions/setup@master
+      - run: bun install --cwd frontend --frozen-lockfile
+      # The uv.lock scan is not available on every Snyk plan (Forbidden), so audit it as pip
+      - name: Snyk dependencies (backend)
+        run: |
+          uv export --project backend --locked --no-hashes --no-emit-project -o requirements.txt
+          # Snyk's pip plugin needs pip in the env and does not know Python 3.15 yet; the
+          # versions are already pinned by the lock, so install them as they are
+          uv venv --python 3.12 --seed
+          uv pip install --no-deps -r requirements.txt
+          PATH="$PWD/.venv/bin:$PATH" snyk test --file=requirements.txt \
+            --package-manager=pip --severity-threshold=critical
+      - name: Snyk dependencies (frontend)
+        run: snyk test --file=frontend/package.json --severity-threshold=critical
+
+  gitguardian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # ggshield scans the commit range, it needs the history
+      - uses: GitGuardian/ggshield-action@v1
+        env:
+          GITHUB_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_PUSH_BASE_SHA: ${{ github.event.base_ref }}
+          GITHUB_PULL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
