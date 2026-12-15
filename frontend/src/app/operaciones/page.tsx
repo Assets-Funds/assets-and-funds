@@ -380,7 +380,7 @@ function OrderSide({ order: o, t }: { order: Order; t: T }): React.JSX.Element {
   );
 }
 
-/** Done is the normal case: only what needs attention gets a badge. */
+/** Status badge: green when done, amber in progress, red cancelled (never colour alone: it has text). */
 function OrderStatus({
   order: o,
   t,
