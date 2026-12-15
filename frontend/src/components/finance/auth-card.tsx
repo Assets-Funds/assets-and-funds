@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EyeOff, LayoutDashboard, Layers } from "lucide-react";
 import { AuthPerformance } from "@/components/finance/auth-performance";
+import { Logo } from "@/components/layout/logo";
 import { FeatureCarousel } from "@/components/finance/feature-carousel";
 import type { Locale } from "@/lib/format";
 
@@ -44,7 +45,8 @@ export async function AuthCard({
   return (
     <main id="main" className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
-        <p className="text-center font-serif text-xl tracking-tight lg:text-left">
+        <p className="flex items-center justify-center gap-2 font-serif text-xl tracking-tight lg:justify-start">
+          <Logo />
           Assets &amp; Funds
         </p>
         <p className="text-muted-foreground text-center text-sm text-balance lg:hidden">
