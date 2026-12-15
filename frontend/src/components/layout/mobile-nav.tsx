@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { BrandLink } from "./logo";
 import { NavIcon } from "./nav-icon";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
@@ -78,6 +79,10 @@ export function MobileNav({
             : "invisible -translate-y-2 opacity-0"
         }`}
       >
+        <BrandLink
+          className="mb-2 px-3 pt-1 pb-3"
+          onClick={() => setOpenedOn(null)}
+        />
         {items.map((item) => {
           const current =
             item.href === "/"
