@@ -120,7 +120,6 @@ export function AuthForm({
               mode === "signIn" ? "current-password" : "new-password"
             }
             minLength={mode === "signUp" ? 10 : undefined}
-            placeholder="••••••••••"
             required
           />
           {mode === "signUp" && (
