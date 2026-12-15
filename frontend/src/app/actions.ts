@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { getApiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { normalizeToken } from "@/lib/token-field";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -52,7 +53,7 @@ export async function updateConnectionToken(
   connectionId: string,
   token: string,
 ): Promise<TokenResult> {
-  const clean = token.trim().replace(/^Bearer\s+/i, "");
+  const clean = normalizeToken(token);
   if (!connectionId || !clean) return "failed";
   try {
     const { outcome } = await (
