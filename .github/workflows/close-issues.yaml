@@ -1,0 +1,83 @@
+# Close the issues a pull request links once it is merged into main, and set them to Done on the
+# project board. GitHub closes "Closes #N" from the PR body on its own; this also covers closing
+# keywords in the PR title and commit messages, and issues linked in the PR sidebar.
+# Required repository secret: PROJECT_TOKEN (classic PAT with the project and repo scopes; the
+# GITHUB_TOKEN cannot reach a user-owned project).
+name: close-issues
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  close-linked-issues:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      PROJECT_OWNER: andreshere00
+      PROJECT_NUMBER: 4
+    steps:
+      - name: Find the linked issues
+        id: issues
+        run: |
+          linked=$(gh pr view "$PR" --json closingIssuesReferences \
+            -q '.closingIssuesReferences[].number')
+          text=$(gh pr view "$PR" --json title,body,commits \
+            -q '[.title, .body, (.commits[] | .messageHeadline, .messageBody)] | join("\n")')
+          mentioned=$(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' <<<"$text" \
+            | grep -oE '[0-9]+$' || true)
+          issues=""
+          for n in $(printf '%s\n' $linked $mentioned | sort -un); do
+            # The issues API also returns pull requests: skip them
+            state=$(gh api "repos/$GH_REPO/issues/$n" -q 'select(.pull_request == null) | .state')
+            [ -n "$state" ] && issues="$issues $n"
+          done
+          echo "numbers=$issues" >> "$GITHUB_OUTPUT"
+
+      - name: Close the linked issues
+        env:
+          ISSUES: ${{ steps.issues.outputs.numbers }}
+        run: |
+          for n in $ISSUES; do
+            state=$(gh issue view "$n" --json state -q .state)
+            if [ "$state" = "OPEN" ]; then
+              gh issue close "$n" --reason completed --comment "Closed by #$PR, merged into main."
+            fi
+          done
+
+      - name: Set the linked issues to Done on the board
+        if: steps.issues.outputs.numbers != ''
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ISSUES: ${{ steps.issues.outputs.numbers }}
+        run: |
+          project_id=$(gh project view "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" \
+            --format json -q .id)
+          fields=$(gh project field-list "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" --format json)
+          field_id=$(jq -r '.fields[] | select(.name == "Status") | .id' <<<"$fields")
+          done_id=$(jq -r '.fields[] | select(.name == "Status") | .options[]
+            | select(.name == "Done") | .id' <<<"$fields")
+          if [ -z "$field_id" ] || [ -z "$done_id" ]; then
+            echo "::error::The board has no Status field with a Done option"
+            exit 1
+          fi
+          items=$(gh project item-list "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" \
+            --limit 500 --format json)
+          for n in $ISSUES; do
+            item=$(jq -r --argjson n "$n" --arg repo "$GH_REPO" '.items[]
+              | select(.content.number == $n and .content.repository == $repo) | .id' <<<"$items")
+            if [ -z "$item" ]; then
+              echo "::warning::Issue #$n is not on the board"
+              continue
+            fi
+            gh project item-edit --project-id "$project_id" --id "$item" \
+              --field-id "$field_id" --single-select-option-id "$done_id"
+          done
