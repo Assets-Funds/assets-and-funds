@@ -320,7 +320,7 @@
       "pending": "Pendiente"
     },
     "pendingNote": "Los movimientos pendientes son retenciones y operaciones que su banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.",
-    "inProgressNote": "Una orden en curso aún no se ha ejecutado o liquidado por completo: su precio y su importe pueden cambiar.",
+    "inProgressNote": "Orden en curso, aún no está liquidada: su precio y su importe pueden cambiar.",
     "incompleteNote": "Una ganancia incompleta indica que el historial de órdenes no llega hasta la compra, por lo que su coste puede faltar y el resultado no es fiable.",
     "orderStatus": {
       "completed": "Completada",
