@@ -1,6 +1,12 @@
-/** Brand mark: the light tile in the light theme, the dark one in the dark theme. */
+import Link from "next/link";
+
+/**
+ * Brand mark: the light tile in the light theme, the dark one in the dark theme.
+ *
+ * @param className - Size classes; `size-8` when omitted.
+ */
 export function Logo({ className }: { className?: string }): React.JSX.Element {
-  const size = `size-8 shrink-0 rounded-sm ${className ?? ""}`;
+  const size = `shrink-0 rounded-sm ${className ?? "size-8"}`;
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
@@ -18,5 +24,26 @@ export function Logo({ className }: { className?: string }): React.JSX.Element {
         className={`${size} hidden dark:block`}
       />
     </>
+  );
+}
+
+/**
+ * App name linking home, at the top of the menu (the logo stays in the header). Its bottom border
+ * is the separator between the app title and the menu options.
+ *
+ * @param className - Extra classes, e.g. the height that lines the border up with the header.
+ */
+export function BrandLink({
+  className,
+}: {
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <Link
+      href="/"
+      className={`flex items-center border-b font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline ${className ?? ""}`}
+    >
+      Assets &amp; Funds
+    </Link>
   );
 }

@@ -262,13 +262,135 @@ html.theme-fade *::after {
   }
 }
 
+/* SpinnerSquares: the squares grow and light up in turn */
+@keyframes spinner-squares {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.spinner-square {
+  animation: spinner-squares 1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.theme-fade,
   html.theme-fade *,
   .privacy-fade,
   [class*="icon-spin"],
-  [class*="bell-ring"] {
+  [class*="bell-ring"],
+  .spinner-square {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Menu icons (nav-icon.tsx): their parts move while the link is hovered or focused. */
+.nav-icon * {
+  transition:
+    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 200ms ease,
+    stroke-dashoffset 300ms ease 100ms;
+}
+.nav-icon rect,
+.nav-icon .pie-slice,
+.nav-icon .pie-rest {
+  /* keep the line width while a part is scaled */
+  vector-effect: non-scaling-stroke;
+}
+/* dashboard: the tall squares shrink and the short ones grow, so they trade places */
+.nav-icon rect {
+  transform-box: fill-box;
+}
+.nav-icon .dash-top,
+.nav-icon .dash-top-grow {
+  transform-origin: top;
+}
+.nav-icon .dash-bottom,
+.nav-icon .dash-bottom-grow {
+  transform-origin: bottom;
+}
+/* pie and arrows move around the centre of the 24 × 24 box */
+.nav-icon .pie-slice,
+.nav-icon .pie-rest,
+.nav-icon .arrow-down,
+.nav-icon .arrow-up {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+.nav-icon .doc-check {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1.01; /* past the end, so a round cap leaves no dot */
+}
+/* hover is sticky on touch screens, so only pointer devices get it; focus works everywhere */
+@media (hover: hover) {
+  a:hover .nav-icon {
+    .dash-top,
+    .dash-bottom {
+      transform: scaleY(0.556);
+    }
+    .dash-top-grow,
+    .dash-bottom-grow {
+      transform: scaleY(1.8);
+    }
+    .pie-slice {
+      transform: translate(1px, -1px) scale(1.15);
+    }
+    .pie-rest {
+      transform: scale(0.88);
+    }
+    /* the arrows swap rows, crossing in the middle */
+    .arrow-down {
+      transform: translateY(10px);
+    }
+    .arrow-up {
+      transform: translateY(-10px);
+    }
+    .doc-lines {
+      opacity: 0;
+    }
+    .doc-check {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+a:focus-visible .nav-icon {
+  .dash-top,
+  .dash-bottom {
+    transform: scaleY(0.556);
+  }
+  .dash-top-grow,
+  .dash-bottom-grow {
+    transform: scaleY(1.8);
+  }
+  .pie-slice {
+    transform: translate(1px, -1px) scale(1.15);
+  }
+  .pie-rest {
+    transform: scale(0.88);
+  }
+  /* the arrows swap rows, crossing in the middle */
+  .arrow-down {
+    transform: translateY(10px);
+  }
+  .arrow-up {
+    transform: translateY(-10px);
+  }
+  .doc-lines {
+    opacity: 0;
+  }
+  .doc-check {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-icon * {
+    transition: none !important;
   }
 }

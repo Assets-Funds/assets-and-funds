@@ -1,4 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, TriangleAlert } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronDown,
+  TriangleAlert,
+} from "lucide-react";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -114,6 +119,27 @@ async function loadView(
   }
 }
 
+type MovementSort = (typeof MOVEMENT_SORTS)[number];
+type SortField = "booking_date" | "amount";
+
+/** The sort state of one column and the sort a click on it leads to. */
+function sortState(
+  query: OperacionesQuery,
+  field: SortField,
+): { active: "ascending" | "descending" | undefined; next: MovementSort } {
+  const desc = `-${field}` as MovementSort;
+  const active =
+    query.orden === field
+      ? "ascending"
+      : query.orden === desc
+        ? "descending"
+        : undefined;
+  return { active, next: active === "descending" ? field : desc };
+}
+
+const sortArrow = (active: "ascending" | "descending" | undefined): string =>
+  active === "ascending" ? " ↑" : active === "descending" ? " ↓" : "";
+
 function SortHead({
   field,
   label,
@@ -121,20 +147,13 @@ function SortHead({
   t,
   right,
 }: {
-  field: "booking_date" | "amount";
+  field: SortField;
   label: string;
   query: OperacionesQuery;
   t: T;
   right?: boolean;
 }): React.JSX.Element {
-  const desc = `-${field}` as (typeof MOVEMENT_SORTS)[number];
-  const active =
-    query.orden === field
-      ? "ascending"
-      : query.orden === desc
-        ? "descending"
-        : undefined;
-  const next = active === "descending" ? field : desc;
+  const { active, next } = sortState(query, field);
   return (
     <TableHead
       scope="col"
@@ -147,9 +166,94 @@ function SortHead({
         className="text-foreground no-underline hover:underline"
       >
         {label}
-        {active === "ascending" ? " ↑" : active === "descending" ? " ↓" : ""}
+        {sortArrow(active)}
       </Link>
     </TableHead>
+  );
+}
+
+/** The sort links of the movements table, for the cards below `sm` where it has no header. */
+function SortLinks({
+  query,
+  t,
+}: {
+  query: OperacionesQuery;
+  t: T;
+}): React.JSX.Element {
+  const fields: [SortField, string][] = [
+    ["booking_date", t("cols.date")],
+    ["amount", t("cols.amount")],
+  ];
+  return (
+    <div className="flex items-center gap-4 pb-2 text-sm sm:hidden">
+      {fields.map(([field, label]) => {
+        const { active, next } = sortState(query, field);
+        return (
+          <Link
+            key={field}
+            href={operacionesHref(query, { orden: next })}
+            aria-label={t("sortBy", { column: label })}
+            className="text-foreground no-underline hover:underline"
+          >
+            {label}
+            {sortArrow(active)}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Movements as cards below `sm`: date and concept, then the amount. */
+function MovementsCards({
+  items,
+  ctx,
+}: {
+  items: readonly CashMovement[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((m) => (
+        <li
+          key={m.id}
+          className={`py-3 ${m.status === "pending" ? "bg-warning-soft/40 border-l-warning border-l-2 border-dashed pl-2" : ""}`}
+        >
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(m.booking_date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderLead
+                providerId={m.provider_id}
+                name={providerName(names, m.provider_id)}
+              >
+                {m.status === "pending" && (
+                  <Badge className="bg-warning-soft text-warning mr-2">
+                    {t("movementStatus.pending")}
+                  </Badge>
+                )}
+                {m.concept}
+                {m.counterparty && (
+                  <span className="text-muted-foreground block text-xs">
+                    {m.counterparty}
+                  </span>
+                )}
+              </ProviderLead>
+            </div>
+          </div>
+          <div className="mt-2 text-right text-base font-bold">
+            <Delta
+              gain={{ amount: m.amount, percent: null }}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={hiddenLabel}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -164,7 +268,7 @@ function MovementsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.movimientos")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -215,7 +319,7 @@ function MovementsTable({
                 )}
               </ProviderLead>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Delta
                 gain={{ amount: m.amount, percent: null }}
                 locale={locale}
@@ -230,10 +334,10 @@ function MovementsTable({
   );
 }
 
-// completed is the normal case and gets no badge
-const ORDER_TONE: Record<Exclude<Order["status"], "completed">, string> = {
+const ORDER_TONE: Record<Order["status"], string> = {
+  completed: "bg-positive-soft text-positive",
   "in-progress": "bg-warning-soft text-warning",
-  cancelled: "bg-muted text-muted-foreground",
+  cancelled: "bg-negative-soft text-negative",
 };
 
 /** Money coming in or going out of the position, as colour and arrow (never colour alone). */
@@ -259,6 +363,175 @@ function Stat({
   );
 }
 
+function OrderSide({ order: o, t }: { order: Order; t: T }): React.JSX.Element {
+  const { Icon } = SIDE[o.side];
+  return (
+    <>
+      <span
+        className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
+      >
+        <Icon aria-hidden className="size-4" />
+        {t(`side.${o.side}`)}
+      </span>
+      <span className="text-muted-foreground block text-xs">
+        {t(`orderKind.${o.kind}`)}
+      </span>
+    </>
+  );
+}
+
+/** Status badge: green when done, amber in progress, red cancelled (never colour alone: it has text). */
+function OrderStatus({
+  order: o,
+  t,
+}: {
+  order: Order;
+  t: T;
+}): React.JSX.Element {
+  return (
+    <Badge className={ORDER_TONE[o.status]}>
+      {t(`orderStatus.${o.status}`)}
+    </Badge>
+  );
+}
+
+function OrderInstrument({
+  order: o,
+  ctx,
+}: {
+  order: Order;
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, names } = ctx;
+  return (
+    <ProviderLead
+      providerId={o.provider_id}
+      name={providerName(names, o.provider_id)}
+    >
+      <span className="font-medium">{o.instrument.name}</span>
+      <span className="text-muted-foreground block text-xs">
+        {o.instrument.isin ? (
+          <CopyIsin
+            value={o.instrument.isin}
+            labels={{ copy: t("copyIsin"), copied: t("isinCopied") }}
+          />
+        ) : (
+          (o.instrument.symbol ?? t("noIsin"))
+        )}
+      </span>
+    </ProviderLead>
+  );
+}
+
+/** Quantity, price and fees of an order. */
+function OrderDetail({
+  order: o,
+  ctx,
+}: {
+  order: Order;
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel } = ctx;
+  return (
+    <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
+      <Stat label={t("cols.quantity")}>
+        {o.status !== "completed" ? (
+          NO_VALUE
+        ) : hidden ? (
+          <Masked filler={maskQuantity()} label={hiddenLabel} />
+        ) : (
+          <span className="privacy-fade">
+            {formatQuantity(o.quantity, locale)}
+          </span>
+        )}
+      </Stat>
+      <Stat label={t("cols.price")}>
+        {o.price ? (
+          <Amount
+            value={o.price}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={hiddenLabel}
+          />
+        ) : (
+          NO_VALUE
+        )}
+      </Stat>
+      <Stat label={t("cols.fees")}>
+        <Amount
+          value={o.fees}
+          locale={locale}
+          hidden={hidden}
+          hiddenLabel={hiddenLabel}
+        />
+      </Stat>
+    </dl>
+  );
+}
+
+/** Orders as cards below `sm`, where the table would be cut: the key facts, then a toggle. */
+function OrdersCards({
+  items,
+  ctx,
+}: {
+  items: readonly Order[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((o) => (
+        <li
+          key={o.id}
+          className={`py-3 ${o.status === "cancelled" ? "opacity-60" : ""}`}
+        >
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {o.executed_at
+                ? formatDate(o.executed_at.slice(0, 10), locale)
+                : NO_VALUE}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <OrderInstrument order={o} ctx={ctx} />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span>
+              <OrderSide order={o} t={t} />
+            </span>
+            <OrderStatus order={o} t={t} />
+            <span
+              className={`text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
+            >
+              <Amount
+                value={o.net}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+            </span>
+          </div>
+          <details className="group">
+            <summary className="text-muted-foreground hover:text-foreground mt-2 flex cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
+              <ChevronDown
+                aria-hidden
+                className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              />
+              <span className="group-open:hidden">{t("showDetails")}</span>
+              <span className="hidden group-open:inline">
+                {t("hideDetails")}
+              </span>
+            </summary>
+            <div className="bg-muted/30 mt-2 p-3">
+              <OrderDetail order={o} ctx={ctx} />
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function OrdersTable({
   items,
   ctx,
@@ -266,9 +539,9 @@ function OrdersTable({
   items: readonly Order[];
   ctx: Ctx;
 }): React.JSX.Element {
-  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  const { t, locale, hidden, hiddenLabel } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.ordenes")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -291,41 +564,7 @@ function OrdersTable({
             columns={6}
             className={o.status === "cancelled" ? "opacity-60" : undefined}
             labels={{ show: t("showDetails"), hide: t("hideDetails") }}
-            detail={
-              <dl className="grid max-w-md grid-cols-3 gap-4 text-sm">
-                <Stat label={t("cols.quantity")}>
-                  {o.status !== "completed" ? (
-                    NO_VALUE
-                  ) : hidden ? (
-                    <Masked filler={maskQuantity()} label={hiddenLabel} />
-                  ) : (
-                    <span className="privacy-fade">
-                      {formatQuantity(o.quantity, locale)}
-                    </span>
-                  )}
-                </Stat>
-                <Stat label={t("cols.price")}>
-                  {o.price ? (
-                    <Amount
-                      value={o.price}
-                      locale={locale}
-                      hidden={hidden}
-                      hiddenLabel={hiddenLabel}
-                    />
-                  ) : (
-                    NO_VALUE
-                  )}
-                </Stat>
-                <Stat label={t("cols.fees")}>
-                  <Amount
-                    value={o.fees}
-                    locale={locale}
-                    hidden={hidden}
-                    hiddenLabel={hiddenLabel}
-                  />
-                </Stat>
-              </dl>
-            }
+            detail={<OrderDetail order={o} ctx={ctx} />}
             cells={
               <>
                 <TableCell className="whitespace-nowrap">
@@ -334,55 +573,17 @@ function OrdersTable({
                     : NO_VALUE}
                 </TableCell>
                 <TableCell className="w-full whitespace-normal">
-                  <ProviderLead
-                    providerId={o.provider_id}
-                    name={providerName(names, o.provider_id)}
-                  >
-                    <span className="font-medium">{o.instrument.name}</span>
-                    <span className="text-muted-foreground block text-xs">
-                      {o.instrument.isin ? (
-                        <CopyIsin
-                          value={o.instrument.isin}
-                          labels={{
-                            copy: t("copyIsin"),
-                            copied: t("isinCopied"),
-                          }}
-                        />
-                      ) : (
-                        (o.instrument.symbol ?? t("noIsin"))
-                      )}
-                    </span>
-                  </ProviderLead>
+                  <OrderInstrument order={o} ctx={ctx} />
                 </TableCell>
                 <TableCell>
-                  <span
-                    className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
-                  >
-                    {(() => {
-                      const { Icon } = SIDE[o.side];
-                      return <Icon aria-hidden className="size-4" />;
-                    })()}
-                    {t(`side.${o.side}`)}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {t(`orderKind.${o.kind}`)}
-                  </span>
+                  <OrderSide order={o} t={t} />
                 </TableCell>
                 <TableCell>
-                  {/* done is the normal case: only what needs attention gets a badge */}
-                  {o.status === "completed" ? (
-                    <span className="text-muted-foreground text-xs">
-                      {t(`orderStatus.${o.status}`)}
-                    </span>
-                  ) : (
-                    <Badge className={ORDER_TONE[o.status]}>
-                      {t(`orderStatus.${o.status}`)}
-                    </Badge>
-                  )}
+                  <OrderStatus order={o} t={t} />
                 </TableCell>
                 {/* the figure the row is about: larger and bolder than the rest */}
                 <TableCell
-                  className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+                  className={`text-right text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
                 >
                   <Amount
                     value={o.net}
@@ -400,6 +601,77 @@ function OrdersTable({
   );
 }
 
+/** Withholdings as cards below `sm`: provider, type and amount withheld, then rate and gross. */
+function WithholdingsCards({
+  items,
+  ctx,
+}: {
+  items: readonly TaxWithholding[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((w) => (
+        <li key={w.id} className="py-3">
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(w.date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderMark
+                providerId={w.provider_id}
+                name={providerName(names, w.provider_id)}
+              />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span>
+              {t(`withholdingKind.${w.kind}`)}
+              {w.country && (
+                <span className="text-muted-foreground"> · {w.country}</span>
+              )}
+            </span>
+            <span className="text-base font-bold">
+              <Amount
+                value={w.withheld}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+            </span>
+          </div>
+          <details className="group">
+            <summary className="text-muted-foreground hover:text-foreground mt-2 flex cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
+              <ChevronDown
+                aria-hidden
+                className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              />
+              <span className="group-open:hidden">{t("showDetails")}</span>
+              <span className="hidden group-open:inline">
+                {t("hideDetails")}
+              </span>
+            </summary>
+            <dl className="bg-muted/30 mt-2 grid max-w-md grid-cols-2 gap-4 p-3 text-sm">
+              <Stat label={t("cols.rate")}>
+                {w.rate ? formatPercent(w.rate, locale) : NO_VALUE}
+              </Stat>
+              <Stat label={t("cols.gross")}>
+                <Amount
+                  value={w.gross}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={hiddenLabel}
+                />
+              </Stat>
+            </dl>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function WithholdingsTable({
   items,
   ctx,
@@ -409,7 +681,7 @@ function WithholdingsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.retenciones")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -453,7 +725,7 @@ function WithholdingsTable({
                 hiddenLabel={hiddenLabel}
               />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Amount
                 value={w.withheld}
                 locale={locale}
@@ -468,6 +740,56 @@ function WithholdingsTable({
   );
 }
 
+/** Realized gains as cards below `sm`: date and instrument, then method and gain. */
+function GainsCards({
+  items,
+  ctx,
+}: {
+  items: readonly RealizedGain[];
+  ctx: Ctx;
+}): React.JSX.Element {
+  const { t, locale, hidden, hiddenLabel, names } = ctx;
+  return (
+    <ul className="flex flex-col divide-y sm:hidden">
+      {items.map((g) => (
+        <li key={g.id} className="py-3">
+          <div className="flex items-start gap-3">
+            <span className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatDate(g.date, locale)}
+            </span>
+            <div className="min-w-0 flex-1 text-sm">
+              <ProviderLead
+                providerId={g.provider_id}
+                name={providerName(names, g.provider_id)}
+              >
+                {g.instrument.name}
+              </ProviderLead>
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">
+              {t(`gainMethod.${g.method}`)}
+            </span>
+            <span className="text-base font-bold">
+              <Delta
+                gain={{ amount: g.gain, percent: null }}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={hiddenLabel}
+              />
+              {g.incomplete && (
+                <Badge className="bg-warning-soft text-warning ml-2">
+                  {t("incomplete")}
+                </Badge>
+              )}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function GainsTable({
   items,
   ctx,
@@ -477,7 +799,7 @@ function GainsTable({
 }): React.JSX.Element {
   const { t, locale, hidden, hiddenLabel, names } = ctx;
   return (
-    <Table>
+    <Table className="max-sm:hidden">
       <TableCaption className="sr-only">{t("views.ganancias")}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -504,7 +826,7 @@ function GainsTable({
               </ProviderLead>
             </TableCell>
             <TableCell>{t(`gainMethod.${g.method}`)}</TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Delta
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
@@ -674,7 +996,7 @@ export default async function OperacionesPage({
       <form
         method="get"
         action="/operaciones"
-        className="flex flex-wrap items-end gap-3"
+        className="grid items-end gap-3 sm:max-w-3xl sm:grid-cols-3"
       >
         {query.vista !== VISTAS[0] && (
           <input type="hidden" name="vista" value={query.vista} />
@@ -716,34 +1038,39 @@ export default async function OperacionesPage({
             />
           </label>
         )}
-        {hasQ && (
-          <label className="flex flex-col gap-1 text-sm">
-            {t(`filters.search.${query.vista}`)}
-            <Input
-              type="search"
-              name="q"
-              defaultValue={query.q ?? ""}
-              maxLength={100}
-              placeholder={t(`filters.placeholder.${query.vista}`)}
-              className="w-64"
-            />
-          </label>
-        )}
-        <Button type="submit">{t("filters.submit")}</Button>
-        {filtered && (
-          <ClearFilters
-            href={operacionesHref({
-              ...query,
-              entidad: undefined,
-              desde: undefined,
-              hasta: undefined,
-              estado: undefined,
-              q: undefined,
-            })}
-          >
-            {t("filters.clear")}
-          </ClearFilters>
-        )}
+        {/* the search shares its cell with the buttons and fills the row, so both rows end at
+            the same edge */}
+        <div
+          className={`flex items-end gap-3 ${query.vista === "ordenes" ? "sm:col-span-2" : "sm:col-span-3"}`}
+        >
+          {hasQ && (
+            <label className="flex flex-1 flex-col gap-1 text-sm">
+              {t(`filters.search.${query.vista}`)}
+              <Input
+                type="search"
+                name="q"
+                defaultValue={query.q ?? ""}
+                maxLength={100}
+                placeholder={t(`filters.placeholder.${query.vista}`)}
+              />
+            </label>
+          )}
+          <Button type="submit">{t("filters.submit")}</Button>
+          {filtered && (
+            <ClearFilters
+              href={operacionesHref({
+                ...query,
+                entidad: undefined,
+                desde: undefined,
+                hasta: undefined,
+                estado: undefined,
+                q: undefined,
+              })}
+            >
+              {t("filters.clear")}
+            </ClearFilters>
+          )}
+        </div>
       </form>
 
       <Card>
@@ -823,13 +1150,26 @@ export default async function OperacionesPage({
               )}
             </p>
           ) : view.vista === "movimientos" ? (
-            <MovementsTable items={view.page.items} query={query} ctx={ctx} />
+            <>
+              <SortLinks query={query} t={t} />
+              <MovementsCards items={view.page.items} ctx={ctx} />
+              <MovementsTable items={view.page.items} query={query} ctx={ctx} />
+            </>
           ) : view.vista === "ordenes" ? (
-            <OrdersTable items={view.page.items} ctx={ctx} />
+            <>
+              <OrdersCards items={view.page.items} ctx={ctx} />
+              <OrdersTable items={view.page.items} ctx={ctx} />
+            </>
           ) : view.vista === "retenciones" ? (
-            <WithholdingsTable items={view.page.items} ctx={ctx} />
+            <>
+              <WithholdingsCards items={view.page.items} ctx={ctx} />
+              <WithholdingsTable items={view.page.items} ctx={ctx} />
+            </>
           ) : (
-            <GainsTable items={view.page.items} ctx={ctx} />
+            <>
+              <GainsCards items={view.page.items} ctx={ctx} />
+              <GainsTable items={view.page.items} ctx={ctx} />
+            </>
           )}
           <OperationsPagination query={query} total={page.total} t={t} />
         </CardContent>

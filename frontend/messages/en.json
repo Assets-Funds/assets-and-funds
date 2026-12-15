@@ -3,7 +3,8 @@
     "amountHidden": "Hidden amount"
   },
   "nav": {
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "loading": "Loading…"
   },
   "portfolio": {
     "title": "Portfolio",
@@ -167,8 +168,6 @@
     "documents": "Documents",
     "hideSidebar": "Hide the side menu",
     "showSidebar": "Show the side menu",
-    "openMenu": "Open the navigation menu",
-    "closeMenu": "Close the navigation menu",
     "settings": "Settings",
     "privacyShow": "See values",
     "themeLight": "Light mode",

@@ -75,7 +75,8 @@ export default async function RootLayout({
           {signedIn ? (
             <div className="flex min-h-screen">
               <Sidebar />
-              <div className="flex min-w-0 flex-1 flex-col">
+              {/* room for the bottom navigation bar below `lg` */}
+              <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
                 <Topbar />
                 <Psd2Notice />
                 {children}

@@ -106,6 +106,7 @@ export function AuthForm({
             name="email"
             type="email"
             autoComplete="email"
+            placeholder="user@example.com"
             required
           />
         </Field>

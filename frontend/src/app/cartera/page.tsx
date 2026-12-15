@@ -735,7 +735,7 @@ export default async function CarteraPage({
                         const sub = gainOf(all);
                         return (
                           <>
-                            <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
+                            <TableCell className="px-1.5 text-right text-base font-bold sm:px-3">
                               <Amount
                                 value={{ amount: sub.value, currency: "EUR" }}
                                 locale={locale}
@@ -870,7 +870,7 @@ export default async function CarteraPage({
                               </ProviderLead>
                             </TableHead>
                             {/* the figure the row is about: larger and bolder than the rest */}
-                            <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
+                            <TableCell className="text-foreground text-right text-base font-bold">
                               <Amount
                                 value={p.value_eur}
                                 locale={locale}
@@ -1050,7 +1050,7 @@ export default async function CarteraPage({
                             {all.length}
                           </span>
                         </TableHead>
-                        <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
+                        <TableCell className="px-1.5 text-right text-base font-bold sm:px-3">
                           <Amount
                             value={{
                               amount: sumDecimals(
@@ -1184,7 +1184,7 @@ export default async function CarteraPage({
                                   )}
                                 </ProviderLead>
                               </TableHead>
-                              <TableCell className="text-foreground text-right text-sm font-semibold whitespace-normal sm:text-base">
+                              <TableCell className="text-foreground text-right text-base font-bold whitespace-normal">
                                 <Amount
                                   value={a.balance}
                                   locale={locale}
