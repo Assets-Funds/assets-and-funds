@@ -29,7 +29,7 @@ export function Delta({
   if (stacked)
     return (
       <span className={`inline-flex flex-col items-end ${tone}`}>
-        <span className="inline-flex items-center gap-1 text-base font-semibold whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 text-base font-bold whitespace-nowrap">
           <Icon className="size-4" aria-hidden />
           <Amount
             value={gain.amount}

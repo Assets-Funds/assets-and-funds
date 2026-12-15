@@ -197,7 +197,7 @@ function MovementsCards({
               </ProviderLead>
             </div>
           </div>
-          <div className="mt-2 text-right text-sm">
+          <div className="mt-2 text-right text-base font-bold">
             <Delta
               gain={{ amount: m.amount, percent: null }}
               locale={locale}
@@ -273,7 +273,7 @@ function MovementsTable({
                 )}
               </ProviderLead>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Delta
                 gain={{ amount: m.amount, percent: null }}
                 locale={locale}
@@ -459,7 +459,7 @@ function OrdersCards({
             </span>
             <OrderStatus order={o} t={t} />
             <span
-              className={`font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+              className={`text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
             >
               <Amount
                 value={o.net}
@@ -541,7 +541,7 @@ function OrdersTable({
                 </TableCell>
                 {/* the figure the row is about: larger and bolder than the rest */}
                 <TableCell
-                  className={`text-right font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
+                  className={`text-right text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
                 >
                   <Amount
                     value={o.net}
@@ -590,7 +590,7 @@ function WithholdingsCards({
                 <span className="text-muted-foreground"> · {w.country}</span>
               )}
             </span>
-            <span className="font-semibold">
+            <span className="text-base font-bold">
               <Amount
                 value={w.withheld}
                 locale={locale}
@@ -683,7 +683,7 @@ function WithholdingsTable({
                 hiddenLabel={hiddenLabel}
               />
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Amount
                 value={w.withheld}
                 locale={locale}
@@ -728,7 +728,7 @@ function GainsCards({
             <span className="text-muted-foreground">
               {t(`gainMethod.${g.method}`)}
             </span>
-            <span>
+            <span className="text-base font-bold">
               <Delta
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
@@ -784,7 +784,7 @@ function GainsTable({
               </ProviderLead>
             </TableCell>
             <TableCell>{t(`gainMethod.${g.method}`)}</TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right text-base font-bold">
               <Delta
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
