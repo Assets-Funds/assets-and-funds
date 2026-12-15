@@ -30,6 +30,20 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   title: "Assets & Funds",
   description: "Patrimonio agregado de bancos, neobancos y brokers",
+  icons: {
+    icon: [
+      {
+        url: "/brand/logo-light.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/brand/logo-dark.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+  },
 };
 
 export default async function RootLayout({

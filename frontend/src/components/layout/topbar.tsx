@@ -12,6 +12,7 @@ import { MobileNav } from "./mobile-nav";
 import { portfolioSections } from "./portfolio-sections";
 import { SidebarToggle } from "./sidebar-toggle";
 import { SettingsMenu } from "./settings-menu";
+import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
@@ -51,8 +52,9 @@ export async function Topbar(): Promise<React.JSX.Element> {
       />
       <Link
         href="/"
-        className="font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline"
+        className="flex items-center gap-2 font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline"
       >
+        <Logo />
         Assets &amp; Funds
       </Link>
       <div className="ml-auto flex items-center gap-1">
