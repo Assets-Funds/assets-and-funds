@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Pagination } from "@/components/finance/pagination";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
@@ -204,46 +205,31 @@ export default async function DocumentosPage({
               </TableBody>
             </Table>
           )}
-          {pages > 1 && (
-            <nav
-              aria-label={t("pagination.label")}
-              className="flex items-center justify-between gap-4 pt-4 text-sm"
-            >
-              {query.pagina > 1 ? (
-                <Link
-                  href={documentosHref(query, {
+          <Pagination
+            pages={pages}
+            label={t("pagination.label")}
+            status={t("pagination.status", {
+              page: query.pagina,
+              pages,
+              total: page.total,
+            })}
+            previous={
+              query.pagina > 1
+                ? documentosHref(query, {
                     pagina: Math.min(query.pagina - 1, pages),
-                  })}
-                  rel="nofollow"
-                >
-                  {t("pagination.previous")}
-                </Link>
-              ) : (
-                <span aria-disabled="true" className="text-muted-foreground">
-                  {t("pagination.previous")}
-                </span>
-              )}
-              <span>
-                {t("pagination.status", {
-                  page: query.pagina,
-                  pages,
-                  total: page.total,
-                })}
-              </span>
-              {query.pagina < pages ? (
-                <Link
-                  href={documentosHref(query, { pagina: query.pagina + 1 })}
-                  rel="nofollow"
-                >
-                  {t("pagination.next")}
-                </Link>
-              ) : (
-                <span aria-disabled="true" className="text-muted-foreground">
-                  {t("pagination.next")}
-                </span>
-              )}
-            </nav>
-          )}
+                  })
+                : undefined
+            }
+            next={
+              query.pagina < pages
+                ? documentosHref(query, { pagina: query.pagina + 1 })
+                : undefined
+            }
+            texts={{
+              previous: t("pagination.previous"),
+              next: t("pagination.next"),
+            }}
+          />
         </CardContent>
       </Card>
     </main>
