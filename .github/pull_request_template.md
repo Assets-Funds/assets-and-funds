@@ -1,17 +1,25 @@
 <!--
-Title: [AF-XXX] - [{TYPE}] - {Summary}
+Use the same line as the PR title: [AF-XXX] - [{TYPE}] - {Summary}
   AF-XXX: the key from the branch slug (this PR's number, three digits).
   TYPE: the branch task in uppercase (FEAT, FIX, HOTFIX, CHORE, DOCS, STYLE, MISC).
   Summary: short, English, sentence case, imperative, no trailing period.
-  E.g. [AF-002] - [FEAT] - Change button options for sales
 -->
+# [AF-XXX] - [TYPE] - Summary
 
 Closes #
 
 ## Summary
 
+What the PR does and why.
+
+-
 -
 
-## Checks
+## How to test
 
-- [ ] pre-commit green
+- [ ]
+- [ ]
+
+## Notes
+
+Anything to note before testing or merging the PR, plus technical notes and decisions.
