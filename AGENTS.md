@@ -1,0 +1,68 @@
+# Assets & Funds
+
+## Instrucciones de desarrollo
+
+- Lee primero [coding-rules](.agents/skills/coding-rules/SKILL.md) en cada tarea del repositorio.
+  Aplica sus reglas de escritura de código y su flujo de issues, ramas, commits y PR.
+- Para `backend/`, aplica [python-conventions](.agents/skills/python-conventions/SKILL.md).
+  Para `frontend/`, aplica [typescript-conventions](.agents/skills/typescript-conventions/SKILL.md)
+  y consulta también [frontend/AGENTS.md](frontend/AGENTS.md).
+- Escribe la documentación en castellano. Usa inglés para el código, los identificadores,
+  las ramas y los mensajes de commit.
+
+## Documentación al día
+
+Revisa qué documentos quedan afectados por cada cambio y actualízalos en el mismo commit:
+
+- [README.md](README.md) para funciones, requisitos, arranque y comandos compartidos.
+- [frontend/README.md](frontend/README.md) para configuración, autenticación y modos de ejecución.
+- [docs/](docs/) para fuentes de datos, decisiones de arquitectura y estado de los planes.
+- [Guía de diseño](mock/readme.md) y prototipos en `mock/` si cambia el sistema de diseño o el
+  comportamiento que muestran.
+- [Contrato OpenAPI](backend/openapi.json) si cambia la API. Regenera el archivo con la CLI
+  del proyecto y comprueba el resultado.
+- `AGENTS.md` y las skills si cambian las instrucciones de trabajo.
+  [CLAUDE.md](CLAUDE.md) importa esta guía común. Actualiza el changelog cuando exista
+  y el cambio corresponda a su ámbito.
+
+## Pre-commit
+
+Revisa [la configuración de pre-commit](.pre-commit-config.yaml) para conocer los hooks activos.
+Instálalos una vez por clon con `pre-commit install`. Antes de cada commit y antes de subir la
+rama, ejecuta desde la raíz:
+
+```bash
+pre-commit run --all-files
+```
+
+Corrige los fallos, revisa las modificaciones que hagan los hooks, añade las correcciones al
+índice y repite hasta que pase. No uses `--no-verify`. Si hay trabajo en paralelo, ejecuta la
+validación completa en un checkout que contenga tu cambio.
+
+## Notas de dominio y errores conocidos
+
+Registra aquí los errores confirmados que puedan repetirse y las reglas de dominio que afecten
+a futuros cambios. Anota el síntoma, la causa, la regla que evita la regresión y un enlace al
+issue, PR o documento correspondiente. Usa ejemplos ficticios y omite credenciales y datos reales.
+
+Al cambiar un comportamiento, una integración o el flujo de trabajo, revisa las notas afectadas
+y actualízalas en el mismo cambio. Corrige las que hayan quedado desactualizadas, fusiona las
+duplicadas y elimina las que ya no sirvan. Si un error está resuelto, conserva su nota solo
+mientras documente una regla vigente o ayude a prevenir una regresión.
+
+- **Solo lectura y aislamiento.** La aplicación agrega datos; nunca opera ni mueve dinero.
+  Cada usuario accede únicamente a sus propios datos. Consulta la
+  [arquitectura](docs/fase-3-arquitectura.md).
+- **Importes y divisas.** Conserva la precisión decimal y la divisa. La API envía importes como
+  cadenas decimales y el backend calcula totales y conversiones. Consulta el
+  [plan de frontend](docs/fase-5-plan-frontend.md).
+- **Movimientos PSD2 duplicados.** Santander puede enviar una referencia posicional `fecha.n`.
+  Usa el hash del contenido cuando la referencia no sea estable. Una entrada con un concepto
+  que parezca una comisión tampoco se clasifica como tal: la comisión exige un importe saliente.
+  [PR #70](https://github.com/Assets-Funds/assets-and-funds/pull/70).
+- **Hidratación del gráfico de evolución.** El formateo del año corto con `Intl` dio resultados
+  distintos en servidor y navegador. Conserva el formateo determinista del año del eje.
+  [PR #58](https://github.com/Assets-Funds/assets-and-funds/pull/58).
+- **Checks de seguridad en GitHub.** Snyk y GitGuardian reciben las credenciales vacías en las
+  PR desde forks. Para cambios propios, abre la PR desde una rama del repositorio principal.
+  [PR #72](https://github.com/Assets-Funds/assets-and-funds/pull/72).
