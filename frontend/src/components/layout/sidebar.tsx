@@ -17,8 +17,9 @@ export async function Sidebar(): Promise<React.JSX.Element> {
       id="sidebar"
       className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-screen w-60 shrink-0 self-start overflow-hidden overflow-y-auto border-r transition-[width,visibility] duration-300 ease-in-out in-data-[sidebar=collapsed]:invisible in-data-[sidebar=collapsed]:w-0 in-data-[sidebar=collapsed]:border-r-0 motion-reduce:transition-none lg:block"
     >
-      {/* same height as the header, so the separator under the title lines up with its border */}
-      <BrandLink className="h-14 w-60 px-4" />
+      {/* same height as the header, so the separator under the title lines up with its border; 30px
+          starts the title where the nav icon shapes do (p-4 + px-3 + the icon's inner margin) */}
+      <BrandLink className="h-14 w-60 px-[30px]" />
       <div className="flex w-60 flex-col gap-6 p-4">
         <nav aria-label={t("navigation")} className="flex flex-col gap-1">
           <NavLink href="/">{t("overview")}</NavLink>

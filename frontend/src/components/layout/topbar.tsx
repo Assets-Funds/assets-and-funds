@@ -42,7 +42,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
       />
       {/* the title lives in the sidebar; it shows here when the sidebar does not */}
       <Link href="/" className="flex items-center gap-2">
-        <Logo className="size-10" />
+        <Logo className="size-[calc(3.5rem-1px)]" />
         <span className="font-serif text-xl leading-none tracking-tight whitespace-nowrap max-sm:sr-only lg:in-data-[sidebar=open]:sr-only">
           Assets &amp; Funds
         </span>
@@ -85,34 +85,39 @@ export async function Topbar(): Promise<React.JSX.Element> {
           />
         </SettingsMenu>
         {user && (
-          <UserMenu
-            label={t("account")}
-            avatar={<UserAvatar name={user.name} image={user.image} />}
-          >
-            <div className="flex flex-col px-3 py-2">
-              <span className="truncate text-sm font-medium">{user.name}</span>
-              <span className="text-muted-foreground truncate text-xs">
-                {user.email}
-              </span>
-            </div>
-            <Link
-              href="/perfil"
-              className={`${buttonVariants({ variant: "ghost" })} h-10 w-full justify-start gap-3 px-3 no-underline`}
+          <>
+            <div aria-hidden className="bg-border mx-1 h-6 w-px" />
+            <UserMenu
+              label={t("account")}
+              avatar={<UserAvatar name={user.name} image={user.image} />}
             >
-              <UserRound aria-hidden />
-              {t("profile")}
-            </Link>
-            <form action={signOut}>
-              <Button
-                type="submit"
-                variant="ghost"
-                className="h-10 w-full justify-start gap-3 px-3"
+              <div className="flex flex-col px-3 py-2">
+                <span className="truncate text-sm font-medium">
+                  {user.name}
+                </span>
+                <span className="text-muted-foreground truncate text-xs">
+                  {user.email}
+                </span>
+              </div>
+              <Link
+                href="/perfil"
+                className={`${buttonVariants({ variant: "ghost" })} h-10 w-full justify-start gap-3 px-3 no-underline`}
               >
-                <LogOut aria-hidden />
-                {t("signOut")}
-              </Button>
-            </form>
-          </UserMenu>
+                <UserRound aria-hidden />
+                {t("profile")}
+              </Link>
+              <form action={signOut}>
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  className="h-10 w-full justify-start gap-3 px-3"
+                >
+                  <LogOut aria-hidden />
+                  {t("signOut")}
+                </Button>
+              </form>
+            </UserMenu>
+          </>
         )}
       </div>
     </header>

@@ -16,7 +16,7 @@
 ```text
 H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
               │                                              │                          └─► H9 radiografía ────┤
-              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor ─► H12 VPN
 ```
 
 ---
@@ -189,7 +189,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
 
 ### H11 — Copias y servidor propio (M)
-- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor y acceso por VPN.
+- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor.
 - **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
 - **Estado (15 dic 2026):** hecho `aaf backup create | restore | verify` (`services/backup.py`): `pg_dump` desde el contenedor `db`, cifrado con la clave maestra (Fernet), fichero `0600` en `data/backups/` y retención de 14 copias. `verify` restaura en una base temporal y compara las filas de cada tabla con la viva; probado con la base real (todas coinciden). `just backup` y `just backup-verify` lo lanzan. El servidor es el propio Mac del usuario (decisión del 15 dic 2026): `deploy/backup.sh` y un agente de `launchd` (`just backup-schedule`, 03:00) y `deploy/README.md` con la copia fuera del Mac y la restauración en un Mac vacío. Pendiente: instalar el agente y probar la restauración en un Mac vacío.
@@ -199,6 +199,10 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
   clave del llavero. La creación rechaza una retención inferior a una copia antes de tocar los
   ficheros. La [guía de recuperación](../deploy/README.md#restaurar-en-un-mac-vacío) documenta
   la inicialización de PostgreSQL y el cambio a la base restaurada.
+
+### H12 — Acceso por VPN (S)
+- **Hace:** acceso por VPN al servidor de H11. Separado de H11 el 15 dic 2026: de momento no se añade.
+- **Terminado cuando:** al servidor solo se llega por la VPN y los puertos de la API quedan cerrados fuera de ella.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 

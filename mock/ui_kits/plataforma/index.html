@@ -1,51 +1,67 @@
-<!-- @dsCard group="Plataforma de clientes" viewport="1440x900" name="Área de cliente" subtitle="Login, resumen, cartera, operar" -->
-<!-- @startingPoint section="Pantallas" subtitle="Panel de cliente: resumen de patrimonio" viewport="1440x900" -->
-<!doctype html><html lang="es"><head><script src="../../_runtime/open-from-disk.js" data-key="ee202f41-2aab-47e5-8c65-f44964fcb535" data-libraries="react react-dom babel"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área de cliente</title>
-<link rel="stylesheet" href="../../styles.css">
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assets &amp; Funds · mock</title>
+<link rel="icon" type="image/svg+xml" href="brand/logo-light.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<link rel="stylesheet" href="app.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="../../ds-loader.js"></script>
-<style>*{box-sizing:border-box}</style>
-</head><body><div id="root"></div>
+</head>
+<body>
+<div id="root"></div>
 <script src="data.js"></script>
-<script type="text/babel" src="AppShell.jsx"></script>
-<script type="text/babel" src="Login.jsx"></script>
-<script type="text/babel" src="PerformanceChart.jsx"></script>
-<script type="text/babel" src="Overview.jsx"></script>
-<script type="text/babel" src="Holdings.jsx"></script>
-<script type="text/babel" src="TradeDialog.jsx"></script>
+<script type="text/babel" src="common.jsx"></script>
+<script type="text/babel" src="shell.jsx"></script>
+<script type="text/babel" src="charts.jsx"></script>
+<script type="text/babel" src="resumen.jsx"></script>
+<script type="text/babel" src="cartera.jsx"></script>
+<script type="text/babel" src="operaciones.jsx"></script>
+<script type="text/babel" src="documentos.jsx"></script>
+<script type="text/babel" src="acceso.jsx"></script>
 <script type="text/babel">
-function Placeholder({ title }) {
-  return <div style={{ padding: 40, color: 'var(--muted-foreground)', fontSize: 14 }}>La sección «{title}» no forma parte de este kit.</div>;
-}
+/* Rutas por hash (#/cartera/efectivo) para que funcione como página estática en GitHub Pages. */
+const PAGES = ['/', '/cartera', '/operaciones', '/documentos'];
+const parse = () => { const [, a = '', b = ''] = location.hash.replace(/^#/, '').split('/'); return { page: '/' + a, section: b }; };
+const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
 function App() {
-  const { Toast } = window.DS;
-  const [authed, setAuthed] = React.useState(localStorage.getItem('pl-auth') !== '0');
-  const [page, setPage] = React.useState(localStorage.getItem('pl-page') || 'resumen');
-  const [trade, setTrade] = React.useState(null);
-  const [toast, setToast] = React.useState(null);
-  React.useEffect(() => { localStorage.setItem('pl-page', page); }, [page]);
-  React.useEffect(() => { localStorage.setItem('pl-auth', authed ? '1' : '0'); }, [authed]);
-  if (!authed) return <Login onLogin={() => setAuthed(true)} />;
-  const titles = { resumen: ['Resumen', 'Cuenta 0049 · 1182'], cartera: ['Cartera', '6 posiciones'], operaciones: ['Operaciones'], documentos: ['Documentos'], mensajes: ['Mensajes'] };
-  const openTrade = (preset) => setTrade({ preset: preset || null });
+  const [route, setRoute] = useState(parse());
+  const [authed, setAuthed] = useState(store.get('af-auth', '0') === '1');
+  const [hidden, setHidden] = useState(store.get('af-hidden', '0') === '1');
+  const [dark, setDark] = useState(store.get('af-dark', '0') === '1');
+  const [collapsed, setCollapsed] = useState(store.get('af-collapsed', '0') === '1');
+  useEffect(() => { const f = () => setRoute(parse()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); store.set('af-dark', dark ? '1' : '0'); }, [dark]);
+  useEffect(() => store.set('af-hidden', hidden ? '1' : '0'), [hidden]);
+  useEffect(() => store.set('af-collapsed', collapsed ? '1' : '0'), [collapsed]);
+  useEffect(() => { store.set('af-auth', authed ? '1' : '0'); }, [authed]);
+  const page = PAGES.includes(route.page) ? route.page : '/';
+  useEffect(() => { document.title = 'Assets & Funds · mock'; if (!route.section) window.scrollTo(0, 0); }, [page]);
+  const ctx = { hidden, setHidden, dark, setDark, signOut: () => { setAuthed(false); location.hash = '#/'; } };
+  if (!authed) return <Ctx.Provider value={ctx}><SignIn onLogin={() => setAuthed(true)} /></Ctx.Provider>;
+  const View = { '/': <Overview />, '/cartera': <Portfolio section={route.section} />, '/operaciones': <Operations />, '/documentos': <Documents /> }[page];
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
-      <Sidebar page={page} onNavigate={setPage} onLogout={() => setAuthed(false)} />
-      <main style={{ flex: 1, minWidth: 0 }}>
-        <Topbar title={titles[page][0]} subtitle={titles[page][1]} />
-        {page === 'resumen' ? <Overview onNavigate={setPage} onTrade={() => openTrade()} /> : page === 'cartera' ? <Holdings onTrade={openTrade} /> : <Placeholder title={titles[page][0]} />}
-      </main>
-      <TradeDialog open={!!trade} preset={trade && trade.preset} onClose={() => setTrade(null)} onDone={(side, f, amt) => {
-        setTrade(null);
-        setToast({ title: 'Orden de ' + (side === 'Suscribir' ? 'suscripción' : 'reembolso') + ' enviada', description: f.name + ' · ' + amt + ' € · Se liquidará en D+2.' });
-        setTimeout(() => setToast(null), 5000);
-      }} />
-      {toast && <div style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 200 }}><Toast tone="positive" title={toast.title} description={toast.description} onClose={() => setToast(null)} /></div>}
-    </div>
+    <Ctx.Provider value={ctx}>
+      <div className="app" data-sidebar={collapsed ? 'collapsed' : 'open'}>
+        <Sidebar route={{ page }} />
+        <div className="col">
+          <Topbar collapsed={collapsed} toggleSidebar={() => setCollapsed(!collapsed)} />
+          <Psd2Notice />
+          {View}
+          <Footer />
+        </div>
+        <BottomNav route={{ page }} />
+      </div>
+    </Ctx.Provider>
   );
 }
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
-</script></body></html>
+</script>
+</body>
+</html>
