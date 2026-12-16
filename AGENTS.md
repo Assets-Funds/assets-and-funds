@@ -66,3 +66,8 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
 - **Checks de seguridad en GitHub.** Snyk y GitGuardian reciben las credenciales vacías en las
   PR desde forks. Para cambios propios, abre la PR desde una rama del repositorio principal.
   [PR #72](https://github.com/Assets-Funds/assets-and-funds/pull/72).
+- **Copias de seguridad.** Un cambio de directorio rompía las rutas relativas de
+  verificación. Ejecuta las recetas de verificación y restauración desde la raíz y pasa la
+  clave del llavero a la CLI. Valida que la retención sea positiva antes de crear o podar
+  copias, porque un valor negativo podía eliminar también el fichero recién escrito.
+  [PR #62](https://github.com/Assets-Funds/assets-and-funds/pull/62).

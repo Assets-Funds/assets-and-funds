@@ -30,3 +30,7 @@ class ConnectionNotFoundError(AafError):
 
 class RateNotFoundError(AafError):
     """No exchange rate is known for the currency."""
+
+
+class BackupError(AafError):
+    """A backup could not be written, restored or did not match the database."""

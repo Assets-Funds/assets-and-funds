@@ -50,6 +50,29 @@ all:
 stop:
     docker compose stop
 
+# Encrypted backup of the database into data/backups (14 copies kept); the Docker db must be up
+backup:
+    cd backend && {{ master_key }} uv run aaf backup create
+
+# Restore a backup into a scratch database and compare its row counts with the live one
+backup-verify $file:
+    {{ master_key }} uv run --project backend aaf backup verify "$file"
+
+# Restore an encrypted backup into a new database
+backup-restore $file $database:
+    {{ master_key }} uv run --project backend aaf backup restore "$file" "$database"
+
+# Run the backup every day at 03:00 with a launchd agent (login keychain, Docker must be open)
+backup-schedule:
+    mkdir -p data/backups ~/Library/LaunchAgents
+    sed "s|__REPO__|$(pwd)|g" deploy/com.assets-and-funds.backup.plist > ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+
+# Remove the daily backup agent
+backup-unschedule:
+    launchctl bootout gui/$(id -u)/com.assets-and-funds.backup
+    rm -f ~/Library/LaunchAgents/com.assets-and-funds.backup.plist
+
 # Remove regenerable project caches and temporary files
 clean:
     #!/usr/bin/env bash
