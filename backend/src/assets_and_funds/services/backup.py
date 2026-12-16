@@ -42,7 +42,13 @@ def run_command(args: list[str], data: bytes | None = None) -> bytes:
 def create_backup(
     box: SecretBox, directory: Path, now: datetime, keep: int = 14, run: Run = run_command
 ) -> Path:
-    """Dump the database, encrypt it, write it, and drop the oldest copies beyond ``keep``."""
+    """Dump the database, encrypt it, write it, and drop the oldest copies beyond ``keep``.
+
+    Raises:
+        BackupError: If retention is below one copy or the database dump fails.
+    """
+    if keep < 1:
+        raise BackupError("Backup retention must be at least one copy")
     dump = run([*DB_EXEC, "pg_dump", "-Fc", "-U", DATABASE, DATABASE], None)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{PREFIX}{now:%Y%m%d-%H%M%S}{SUFFIX}"

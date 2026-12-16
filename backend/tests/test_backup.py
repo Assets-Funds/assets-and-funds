@@ -52,6 +52,22 @@ def test_create_backup_keeps_only_the_newest_copies(tmp_path: Path) -> None:
     assert [p.name[4:12] for p in sorted(tmp_path.iterdir())] == ["20261214", "20261215"]
 
 
+@pytest.mark.parametrize("keep", [0, -2])
+def test_create_backup_rejects_invalid_retention_without_touching_copies(
+    tmp_path: Path, keep: int
+) -> None:
+    vault, db = box(), FakeDb()
+    existing = backup.create_backup(vault, tmp_path, NOW, run=FakeDb())
+    original = existing.read_bytes()
+
+    with pytest.raises(BackupError, match="at least one copy"):
+        backup.create_backup(vault, tmp_path, NOW.replace(day=16), keep=keep, run=db)
+
+    assert db.calls == []
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == original
+
+
 def test_restore_backup_feeds_the_decrypted_dump_to_a_new_database(tmp_path: Path) -> None:
     vault, db = box(), FakeDb()
     path = backup.create_backup(vault, tmp_path, NOW, run=db)

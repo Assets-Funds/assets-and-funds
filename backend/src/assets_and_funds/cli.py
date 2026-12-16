@@ -507,7 +507,7 @@ def _guard[T](action: Callable[[], T]) -> T:
 @backup_app.command("create")
 def backup_create(
     directory: Path = BACKUP_DIR,
-    keep: Annotated[int, typer.Option(help="Copies to keep; older ones are deleted.")] = 14,
+    keep: Annotated[int, typer.Option(help="Copies to keep (at least one).")] = 14,
 ) -> None:
     """Dump the database through the ``db`` container and store it encrypted."""
     path = _guard(

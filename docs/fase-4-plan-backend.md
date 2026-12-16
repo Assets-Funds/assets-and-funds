@@ -194,6 +194,12 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
 - **Estado (15 dic 2026):** hecho `aaf backup create | restore | verify` (`services/backup.py`): `pg_dump` desde el contenedor `db`, cifrado con la clave maestra (Fernet), fichero `0600` en `data/backups/` y retención de 14 copias. `verify` restaura en una base temporal y compara las filas de cada tabla con la viva; probado con la base real (todas coinciden). `just backup` y `just backup-verify` lo lanzan. El servidor es el propio Mac del usuario (decisión del 15 dic 2026): `deploy/backup.sh` y un agente de `launchd` (`just backup-schedule`, 03:00) y `deploy/README.md` con la copia fuera del Mac y la restauración en un Mac vacío. Pendiente: instalar el agente y probar la restauración en un Mac vacío.
 
+- **Correcciones de la [PR #62](https://github.com/Assets-Funds/assets-and-funds/pull/62).**
+  Las recetas de restauración y verificación interpretan las rutas desde la raíz y cargan la
+  clave del llavero. La creación rechaza una retención inferior a una copia antes de tocar los
+  ficheros. La [guía de recuperación](../deploy/README.md#restaurar-en-un-mac-vacío) documenta
+  la inicialización de PostgreSQL y el cambio a la base restaurada.
+
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 
 ---

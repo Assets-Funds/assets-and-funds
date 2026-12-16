@@ -29,7 +29,34 @@ La clave maestra **no** va en esa copia: sin ella los ficheros no se abren. Guá
 
 ## Restaurar en un Mac vacío
 
-1. Instala los requisitos del README y clona el repositorio.
-2. Guarda la clave maestra en el llavero: `security add-generic-password -a aaf -s aaf-master-key -w "<clave>"`.
-3. `just db` y `cd backend && uv run aaf backup restore <fichero> aaf_restore`.
-4. Comprueba los totales y, si todo va bien, renombra la base (`ALTER DATABASE`) o apunta `AAF_DATABASE_URL` a ella.
+1. Instala los requisitos del README, clona el repositorio y ejecuta los comandos de esta
+   guía desde su raíz. Prepara la contraseña del nuevo PostgreSQL y las dependencias del frontend.
+
+   ```bash
+   mkdir -p secrets
+   (umask 077; openssl rand -hex 24 > secrets/db_password)
+   (cd frontend && bun install)
+   ```
+
+2. Recupera la clave maestra original del gestor de contraseñas y guárdala en el llavero del
+   Mac. Usa el nombre de servicio `aaf-master-key` y la cuenta `aaf`. La receta
+   `backup-restore` carga esa clave al ejecutar la CLI.
+
+3. Arranca solo PostgreSQL y restaura la copia en una base temporal. Sustituye la ruta del
+   ejemplo por la del fichero recuperado.
+
+   ```bash
+   just db
+   just backup-restore "/ruta/a/la/copia.dump.enc" aaf_restore
+   ```
+
+4. Comprueba los totales en `aaf_restore`. Con la API y el frontend todavía parados,
+   conserva la base vacía como `aaf_empty` y dale a la restaurada el nombre `aaf`.
+   Así la API y Better Auth usarán la misma base al arrancar.
+
+   ```bash
+   docker compose exec -T db psql -U aaf -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+     -c 'ALTER DATABASE aaf RENAME TO aaf_empty' \
+     -c 'ALTER DATABASE aaf_restore RENAME TO aaf'
+   just all
+   ```

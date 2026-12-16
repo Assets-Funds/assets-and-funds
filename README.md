@@ -54,7 +54,7 @@ Todo lo que guarda la app (movimientos, posiciones, documentos y ficheros import
 ```bash
 just backup                                  # copia ahora
 just backup-verify data/backups/<fichero>    # restaura en una base temporal y compara los totales
-cd backend && uv run aaf backup restore <fichero> <base_nueva>   # restaura en una base nueva y vacía
+just backup-restore data/backups/<fichero> aaf_restore
 ```
 
 Para que sea diaria, `just backup-schedule` instala un agente de `launchd` (03:00); los detalles y cómo guardar una copia fuera del Mac están en [deploy/README.md](deploy/README.md). Una copia solo vale si se ha restaurado: `backup-verify` falla si alguna tabla no tiene las mismas filas que la base viva (si una sincronización escribe entre la copia y la prueba, repite la prueba con una copia nueva).

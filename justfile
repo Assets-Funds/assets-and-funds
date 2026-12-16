@@ -55,8 +55,12 @@ backup:
     cd backend && {{ master_key }} uv run aaf backup create
 
 # Restore a backup into a scratch database and compare its row counts with the live one
-backup-verify file:
-    cd backend && {{ master_key }} uv run aaf backup verify "{{ file }}"
+backup-verify $file:
+    {{ master_key }} uv run --project backend aaf backup verify "$file"
+
+# Restore an encrypted backup into a new database
+backup-restore $file $database:
+    {{ master_key }} uv run --project backend aaf backup restore "$file" "$database"
 
 # Run the backup every day at 03:00 with a launchd agent (login keychain, Docker must be open)
 backup-schedule:
