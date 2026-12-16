@@ -1,4 +1,14 @@
-FROM python:3.15-slim
+FROM python:3.15-slim-trixie
+
+# Debian DSA-6714-1 (CVE-2026-150246): update shadow before running useradd.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade passwd login.defs; \
+    for package in passwd login.defs; do \
+        version="$(dpkg-query -W -f='${Version}' "$package")"; \
+        dpkg --compare-versions "$version" ge 1:4.17.5-0+deb13u1; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
 

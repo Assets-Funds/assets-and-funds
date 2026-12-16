@@ -9,6 +9,8 @@ bun run test       # Vitest
 bun run lint && bun run format:check && bun run typecheck
 ```
 
+Las utilidades de Tailwind de shadcn se mantienen en `src/app/globals.css`. Para añadir componentes, usa `bunx shadcn@latest add <componente>`.
+
 ## Usuarios y sesión
 
 El acceso lo gestiona [Better Auth](https://www.better-auth.com) (correo y contraseña, mínimo 10 caracteres). Sus tablas viven en el esquema `auth` del mismo PostgreSQL que usa el backend (las crea la migración `0006` del backend). Páginas: `/acceso` y `/registro`; el icono de usuario de la barra superior abre un menú con el perfil y "Cerrar sesión".
