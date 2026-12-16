@@ -50,6 +50,58 @@ all:
 stop:
     docker compose stop
 
+# Remove regenerable project caches and temporary files
+clean:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    find -P . \
+        \( -name .git -o -name .claude -o -name .agents -o -name tmp \
+            -o -name data -o -name secrets -o -name .venv -o -name node_modules \) -prune -o \
+        \( -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache \
+            -o -name .ruff_cache -o -name .cache -o -name .turbo \
+            -o -path ./frontend/.next -o -path ./frontend/coverage \) \
+            -prune -exec rm -rf {} + \) -o \
+        \( -type f \( -name '*.pyc' -o -name '*.pyo' -o -name '*.tsbuildinfo' \
+            -o -name '*.tmp' -o -name '*.temp' -o -name '*.log' -o -name .DS_Store \
+            -o -name .eslintcache \) -exec rm -f {} + \)
+    if [[ -d frontend/node_modules && ! -L frontend && ! -L frontend/node_modules ]]; then
+        find -P frontend/node_modules -maxdepth 1 -type d \
+            \( -name .cache -o -name .vite -o -name .vite-temp \) -exec rm -rf {} +
+    fi
+
+# Preview local data deletion; apply requires interactive confirmation
+delete-data $mode="dry-run":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$mode" in
+        dry-run|apply) ;;
+        *) echo 'Usage: just delete-data [dry-run|apply]' >&2; exit 2 ;;
+    esac
+    if [[ -L data || ( -e data && ! -d data ) ]]; then
+        echo 'Expected data/ to be a local directory.' >&2
+        exit 1
+    fi
+    if [[ ! -d data ]]; then
+        echo 'No local data directory.'
+        exit 0
+    fi
+
+    echo 'Local paths under data/ to delete:'
+    find -P ./data -depth -mindepth 1 -print
+    if [[ "$mode" == dry-run ]]; then
+        exit 0
+    fi
+
+    if [[ ! -t 0 ]]; then
+        echo 'Deletion requires an interactive terminal.' >&2
+        exit 1
+    fi
+    if ! read -r -p 'Type DELETE to confirm: ' answer || [[ "$answer" != DELETE ]]; then
+        echo 'Deletion cancelled.'
+        exit 1
+    fi
+    find -P ./data -depth -mindepth 1 -delete
+
 # Ruff (fix + format) and Prettier, writing the changes
 format:
     cd backend && uv run ruff check --fix . && uv run ruff format .

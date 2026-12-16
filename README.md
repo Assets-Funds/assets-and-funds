@@ -55,6 +55,15 @@ just format          # Ruff y Prettier
 just test            # pytest y vitest
 ```
 
+`just clean` elimina cachés del proyecto (incluidas las de Python, Next.js y Vite), logs,
+archivos temporales y otros artefactos regenerables. Conserva `tmp/`, `data/`, las credenciales
+y las dependencias instaladas.
+
+`just delete-data` muestra qué rutas de `data/` se borrarían, incluidos los ficheros de entrada
+y las copias locales. Para borrarlas, ejecuta `just delete-data apply`. Verás de nuevo la lista
+y tendrás que escribir `DELETE` en una terminal. La receta conserva el directorio `data/` y
+el volumen de PostgreSQL.
+
 ## Más información
 
 - [Frontend](frontend/README.md): variables de entorno, usuarios y modo mock o backend real.
