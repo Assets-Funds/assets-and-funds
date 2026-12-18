@@ -16,7 +16,7 @@
 ```text
 H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
               │                                              │                          └─► H9 radiografía ────┤
-              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor ─► H12 VPN
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 copias ─► H13 GCP ─► H14 monolito ─► H12 VPN ─► H15 operación
 ```
 
 ---
@@ -189,7 +189,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
 
 ### H11 — Copias y servidor propio (M)
-- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor.
+- **Hace:** copia diaria cifrada de la base de datos y los ficheros. El servidor pasa a H13–H15 (17 dic 2026): H11 se cierra cuando H15 restaure una copia en una VM vacía.
 - **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
 - **Estado (15 dic 2026):** hecho `aaf backup create | restore | verify` (`services/backup.py`): `pg_dump` desde el contenedor `db`, cifrado con la clave maestra (Fernet), fichero `0600` en `data/backups/` y retención de 14 copias. `verify` restaura en una base temporal y compara las filas de cada tabla con la viva; probado con la base real (todas coinciden). `just backup` y `just backup-verify` lo lanzan. El servidor es el propio Mac del usuario (decisión del 15 dic 2026): `deploy/backup.sh` y un agente de `launchd` (`just backup-schedule`, 03:00) y `deploy/README.md` con la copia fuera del Mac y la restauración en un Mac vacío. El agente de `launchd` (`com.assets-and-funds.backup`) está instalado y corre a las 03:00 solo si el Mac está despierto; si está dormido, no hace la copia esa noche. No se prevé mantenerlo despierto por ahora, así que la copia diaria depende del traslado a un servidor (GCP, epic nuevo). Pendiente: probar la restauración en un Mac vacío.
@@ -200,8 +200,31 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
   ficheros. La [guía de recuperación](../deploy/README.md#restaurar-en-un-mac-vacío) documenta
   la inicialización de PostgreSQL y el cambio a la base restaurada.
 
-### H12 — Acceso por VPN (S)
-- **Hace:** acceso por VPN al servidor de H11. Separado de H11 el 15 dic 2026: de momento no se añade.
+### Despliegue en Google Cloud (H12–H15)
+
+La aplicación pasa a una VM de Google Cloud siempre encendida, como monolito y accesible solo
+por VPN en `assets-and-funds.com` ([arquitectura, §9.1](fase-3-arquitectura.md#91-despliegue-en-google-cloud)).
+Orden previsto: H13, H14, H12 y H15.
+
+### H12 — Acceso por VPN y dominio (S) · [#82](https://github.com/Assets-Funds/assets-and-funds/issues/82)
+- **Hace:** WireGuard en la VM y perfiles de cliente, zona de Cloud DNS delegada desde el registrador, certificado de Let's Encrypt por reto DNS-01 en Caddy (solo en `wg0`), `BETTER_AUTH_URL` y URL de retorno de PSD2 en el nuevo dominio.
+- **Commits:** `feat(deploy): add wireguard access` · `feat(deploy): serve the app on the private domain`
+- **Terminado cuando:** desde fuera de la VPN solo responde UDP 51820, y dentro `https://app.assets-and-funds.com` abre la aplicación con un certificado válido.
+
+### H13 — Infraestructura en GCP (M) · [#83](https://github.com/Assets-Funds/assets-and-funds/issues/83)
+- **Hace:** Terraform en `deploy/gcp/`: proyecto, presupuesto de 30 €/mes, VPC y cortafuegos, IP estática, VM e2-small en `europe-southwest1`, disco con instantáneas, cuenta de servicio, Secret Manager, bucket de copias, Ops Agent y alertas.
+- **Commits:** `feat(deploy): define gcp infrastructure with terraform`
+- **Terminado cuando:** `terraform apply` crea todo desde cero, la VM solo es accesible por IAP y el bucket rechaza borrados desde la VM.
+
+### H14 — Monolito en producción (M) · [#84](https://github.com/Assets-Funds/assets-and-funds/issues/84)
+- **Hace:** imagen del frontend y Caddy en Compose, `docker-compose.prod.yml`, secretos leídos de Secret Manager, unidad `aaf-compose.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
+- **Commits:** `feat(deploy): add production compose` · `chore(ci): publish images to artifact registry`
+- **Terminado cuando:** tras reiniciar la VM la aplicación vuelve sola, y `just deploy` actualiza a una imagen nueva sin pasos manuales.
+
+### H15 — Copias y operación en GCP (M) · [#85](https://github.com/Assets-Funds/assets-and-funds/issues/85)
+- **Hace:** `aaf backup` con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac, actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
+- **Commits:** `feat(backup): upload encrypted backups to cloud storage` · `docs(deploy): document the gcp runbook`
+- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar una copia del bucket en una VM vacía (cierra H11).
 - **Terminado cuando:** al servidor solo se llega por la VPN y los puertos de la API quedan cerrados fuera de ella.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
@@ -233,6 +256,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 | H6 | Aceptar el riesgo de usar `pytr` (fase 1, §3.2) y hacer el 2FA | Solo CSV |
 | H7 | Aceptar que se guarde la contraseña de MyInvestor cifrada | Solo PSD2 y ficheros |
 | H9 | Plan de EODHD con *Fundamentals*, tras medir su cobertura | Clasificación manual de los fondos principales |
+| H13 | Proyecto de GCP con facturación y el dominio `assets-and-funds.com` registrado | La aplicación sigue en el Mac, sin copia diaria fiable |
 
 Las claves y contraseñas las introduce usted en la CLI. No deben pegarse en el chat ni en un fichero del repositorio.
 
