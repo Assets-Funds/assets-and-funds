@@ -82,7 +82,17 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 
 ![Estados de una conexión](diagrams/fase-3-07-estado-conexion.svg)
 
-### 6.4 Contrato entre backend y frontend
+### 6.4 Consentimiento PSD2
+
+![Consentimiento PSD2 con Enable Banking](diagrams/fase-3-13-consentimiento-psd2.svg)
+
+`aaf psd2 link` pide el consentimiento a Enable Banking, muestra la página del banco y espera
+que el usuario pegue la URL a la que el banco redirige. El retorno no llega al backend: la CLI
+comprueba el `state`, abre la sesión, cifra las credenciales con `vault` y guarda la conexión con
+su fecha de caducidad. Después, el planificador solo lee. El endpoint `/callbacks/psd2` existe,
+pero hoy rechaza toda petición.
+
+### 6.5 Contrato entre backend y frontend
 
 ![Contrato entre backend y frontend](diagrams/fase-3-08-contrato-api.svg)
 
