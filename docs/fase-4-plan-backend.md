@@ -188,7 +188,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Commits:** `feat(documents): store third-party files` · `feat(documents): render x-ray report from shared template`
 - **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
 
-### H11 — Copias y servidor propio (M)
+### H11 — Copias cifradas (M)
 - **Hace:** copia diaria cifrada de la base de datos y los ficheros. El servidor pasa a H13–H15 (17 dic 2026): H11 se cierra cuando H15 restaure una copia en una VM vacía.
 - **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
