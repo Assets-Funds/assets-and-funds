@@ -43,6 +43,10 @@ Las piezas que se despliegan y cómo se comunican. En la v1 todo corre primero e
 
 ![Componentes del backend](diagrams/fase-3-03-componentes.svg)
 
+Vista detallada del contenedor `backend`, con sus conexiones internas y con los proveedores:
+
+![Backend: componentes y conexiones](diagrams/fase-3-12-backend.svg)
+
 **Reglas de dependencia**
 - Los routers no contienen lógica: validan parámetros y llaman a un servicio.
 - Solo los repositorios hablan con la base de datos; solo los adaptadores hablan con el exterior.
@@ -138,6 +142,9 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 - **Operación.** Ops Agent envía logs y métricas a Cloud Logging y Cloud Monitoring, con alertas
   de caída y de copia fallida. Un presupuesto de facturación de 30 €/mes avisa de desvíos; el
   coste previsto ronda 20–25 €/mes.
+- **Servicios externos.** Solo el backend sale a Internet, siempre por `ReadOnlyClient` (solo
+  `GET`): Trading 212, Enable Banking (PSD2), MyInvestor, el BCE y Yahoo Finance; Trade Republic
+  (`pytr`) llegará con H6. Caddy es el único que pide certificados a Let's Encrypt.
 - **Riesgos.** MyInvestor y Trade Republic pueden bloquear o pedir verificación desde una IP de
   centro de datos, y el emparejamiento de Trade Republic se hace por SSH. La URL de retorno de
   PSD2 cambia al nuevo dominio.
