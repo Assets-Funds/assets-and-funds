@@ -72,7 +72,7 @@ Todo es `GET`. Reglas comunes:
 | `GET /documents/{id}/file` | Documentos | El fichero original, sin modificar |
 | `GET /connections` | Notificaciones, Resumen | Estado, última lectura, caducidad del consentimiento y formatos de fichero aceptados |
 | `GET /notifications` | Notificaciones | Avisos **calculados** a partir del estado (reautenticar, dato antiguo, descuadre) |
-| `GET /callbacks/psd2` | — | Retorno del consentimiento bancario (§5) |
+| `GET /callbacks/psd2` | — | Reservado para el retorno del banco; hoy rechaza toda petición (§5) |
 | `GET /health` | — | Estado del proceso y de la base de datos |
 
 Los campos exactos que necesita cada pantalla están en la [fase 5, §6](fase-5-plan-frontend.md#6-capa-de-datos). No hay endpoint de búsqueda: el buscador usa el filtro `q` de los listados.
@@ -106,7 +106,7 @@ Un comando, `aaf`, que llama a los mismos servicios que la API. Con Docker se ej
 3. **Dos sincronizaciones a la vez** (planificador y CLI): un *advisory lock* de PostgreSQL por conexión. La segunda avisa y termina.
 4. **Un solo proceso de Uvicorn**, porque el planificador vive dentro. Con varios, el *snapshot* se ejecutaría varias veces.
 5. **API sin autenticación en `localhost`.** Cualquier web abierta en el navegador puede intentar llamarla. Solo la llama el servidor de Next.js, así que CORS queda **desactivado** (ningún origen web puede leer las respuestas) y se añade una lista de `Host` permitidos (`TrustedHostMiddleware`). El puerto se publica en `127.0.0.1` solo por el callback de PSD2.
-6. **El callback de PSD2 cambia estado aunque sea `GET`.** Solo acepta un `state` aleatorio, de un solo uso y con caducidad, creado antes por la CLI. ⚠️ Falta comprobar si Enable Banking admite una URL de retorno en `http://localhost`.
+6. **El callback de PSD2 no cambia estado.** `GET /callbacks/psd2` existe, pero hoy rechaza toda petición con `400 invalid-state`. El consentimiento lo completa `aaf psd2 link`: el usuario pega en la CLI la URL de retorno del banco y la CLI comprueba el `state` (aleatorio, de un solo uso y con caducidad) antes de abrir la sesión. Así ninguna petición web puede alterar el estado. Si algún día el retorno llega al backend, el `state` seguirá siendo obligatorio. Ver el [flujo de consentimiento](fase-3-arquitectura.md#64-consentimiento-psd2).
 7. **Límites de los proveedores.** PSD2 permite 4 consultas al día por cuenta sin el usuario presente, y Trading 212 limita por endpoint. El límite se declara en el adaptador y se aplica también a `aaf sync`.
 8. **Contraseñas.** MyInvestor parece exigir guardar la contraseña para entrar cada día (fase 1, §3.4). Es la credencial más sensible: su conexión se activa aparte y se puede borrar con `aaf connections disable`.
 
