@@ -639,6 +639,7 @@ export default async function CarteraPage({
                 <dt>{t("positionsGain")}:</dt>
                 <dd className="text-base font-semibold">
                   <Delta
+                    noData={noData(kept)}
                     gain={totalGain}
                     locale={locale}
                     hidden={hidden}
@@ -761,6 +762,7 @@ export default async function CarteraPage({
                                 />
                                 <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                   <Delta
+                                    noData={noData(all)}
                                     gain={sub.gain}
                                     stacked
                                     locale={locale}
@@ -771,6 +773,7 @@ export default async function CarteraPage({
                               </TableCell>
                               <TableCell className="hidden px-1.5 text-right sm:table-cell sm:px-3">
                                 <Delta
+                                  noData={noData(all)}
                                   gain={sub.gain}
                                   stacked
                                   locale={locale}
