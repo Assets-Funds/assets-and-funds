@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   monogram,
-  isUnverifiedZero,
   troubledProviders,
   providerLogo,
   providerSite,
@@ -37,12 +36,6 @@ describe("providers", () => {
     expect(providerLogo("trading-view", dir)).toEqual(found);
     expect(providerLogo("tradingview", dir)).toEqual(found);
     expect(providerLogo("../tradingview", dir)).toBeUndefined();
-  });
-
-  it("treats a zero as unverified only when the provider has a problem", () => {
-    expect(isUnverifiedZero("0.00", true)).toBe(true);
-    expect(isUnverifiedZero("0.00", false)).toBe(false);
-    expect(isUnverifiedZero("10.00", true)).toBe(false);
   });
 
   it("counts a bad connection or a warning as trouble", () => {

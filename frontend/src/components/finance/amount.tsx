@@ -1,6 +1,6 @@
 import { formatMoney, maskMoney, type Locale } from "@/lib/format";
 import type { Money } from "@/lib/api/generated";
-import { isUnverifiedZero } from "@/lib/providers";
+import { isUnverifiedZero } from "@/lib/decimal";
 
 /**
  * A privacy-mode stand-in: a fixed run of squares in place of the real one, so the real

@@ -31,11 +31,8 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
-import {
-  isUnverifiedZero,
-  providerNameEntries,
-  troubledProviders,
-} from "@/lib/providers";
+import { providerNameEntries, troubledProviders } from "@/lib/providers";
+import { isUnverifiedZero } from "@/lib/decimal";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
