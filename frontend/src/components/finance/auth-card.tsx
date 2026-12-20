@@ -50,7 +50,7 @@ export async function AuthCard({
       <div
         className={`flex flex-col gap-4 p-6 md:p-10 ${animated ? "login-drift" : ""}`}
       >
-        <p className="flex flex-col items-center font-serif text-4xl font-bold tracking-tight lg:items-start">
+        <p className="flex flex-col items-center font-serif text-4xl font-medium tracking-tight lg:items-start">
           <Logo className="size-12" />
           Assets &amp; Funds
         </p>
