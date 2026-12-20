@@ -27,7 +27,7 @@ export default async function Loading(): Promise<React.JSX.Element> {
           className="text-muted-foreground"
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: TILES }, (_, i) => (
           <div key={i} className="flex flex-col gap-3 border p-4">
             <Skeleton className="h-3 w-24" />

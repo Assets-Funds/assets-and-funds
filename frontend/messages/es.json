@@ -143,7 +143,7 @@
       },
       "loading": "Cargando precios…",
       "unavailable": "No hay precios disponibles para este valor.",
-      "summary": "Precio de {name}, {window}, con medias móviles de 20 y 50 valores"
+      "summary": "Precio de {name}, {window}: de {start} a {end}, variación {change}. Con medias móviles de 20 y 50 valores"
     }
   },
   "psd2": {
@@ -176,7 +176,9 @@
     "themeDark": "Modo oscuro",
     "signOut": "Cerrar sesión",
     "account": "Cuenta",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "theme": "Tema",
+    "themeAuto": "Automático"
   },
   "notifications": {
     "button": "Notificaciones",
@@ -263,7 +265,7 @@
         "3m": "3M",
         "6m": "6M",
         "1y": "1A",
-        "all": "Todo"
+        "all": "Máx."
       },
       "series": "Patrimonio",
       "pause": "Pausar",
@@ -491,7 +493,6 @@
     "privacy": "Política de privacidad"
   },
   "contact": {
-    "eyebrow": "Contacto",
     "title": "Hablemos",
     "intro": "¿Tienes una duda, una sugerencia o has encontrado un error? Escríbeme con este formulario.",
     "linkedin": {
@@ -515,7 +516,6 @@
     }
   },
   "terms": {
-    "eyebrow": "Legal",
     "title": "Términos y condiciones de uso",
     "intro": "Estas condiciones explican qué es Assets & Funds, para qué sirve y qué puedes esperar de ella. Al usarla, las aceptas.",
     "updated": "Última actualización: 14 de diciembre de 2026",
@@ -580,6 +580,7 @@
       "summary": "Gráfico de ejemplo: una cartera ficticia pasa de {start} a {end}, variación {change}.",
       "summaryHidden": ""
     },
+    "pauseBackground": "Pausar el fondo animado",
     "tagline": "Gestión eficaz de patrimonio. Todo desde un solo sitio.",
     "features": {
       "group": "Funciones principales",
@@ -600,7 +601,6 @@
     }
   },
   "profile": {
-    "eyebrow": "Cuenta",
     "title": "Perfil",
     "intro": "Sesión iniciada como {email}. Más opciones llegarán pronto.",
     "data": "Tus datos",
@@ -625,7 +625,6 @@
     "wrongPassword": "La contraseña no es correcta."
   },
   "policy": {
-    "eyebrow": "Legal",
     "title": "Política de privacidad",
     "intro": "Esta política explica qué datos trata Assets & Funds, para qué y qué derechos tienes sobre ellos.",
     "updated": "Última actualización: 14 de diciembre de 2026",

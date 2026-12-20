@@ -179,6 +179,8 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   });
 
   const hasCard = new Set(summary.by_provider.map((p) => p.provider_id));
+  // with a source that could not be read well, a zero is a missing figure
+  const suspect = summary.warnings.length > 0 ? tv("noData") : undefined;
 
   return (
     <>
@@ -195,7 +197,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         </div>
 
         {summary.warnings.length > 0 && (
-          <Alert>
+          <Alert variant="warning">
             <TriangleAlert aria-hidden />
             <AlertDescription>
               {t.rich("warningsIncluded", {
@@ -225,8 +227,9 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 <Briefcase aria-hidden className="size-3.5" />
                 {t("total")}
               </h2>
-              <div className="font-sans text-3xl leading-snug font-bold">
+              <div className="font-sans text-3xl leading-snug font-semibold">
                 <Amount
+                  noData={suspect}
                   value={summary.total_value}
                   locale={locale}
                   hidden={hidden}
@@ -243,6 +246,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
               </h2>
               <div className="font-sans leading-snug">
                 <Delta
+                  noData={suspect}
                   gain={summary.unrealized_gain}
                   split
                   locale={locale}
@@ -258,9 +262,10 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 <CalendarRange aria-hidden className="size-3.5" />
                 {t("change")}
               </h2>
-              <HoverTip tip={t("changeNote")} className="w-full">
+              <HoverTip tip={t("changeNote")} delayed className="block w-full">
                 <div className="font-sans leading-snug">
                   <Delta
+                    noData={suspect}
                     gain={summary.change_ytd}
                     split
                     locale={locale}
@@ -277,8 +282,9 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 <Banknote aria-hidden className="size-3.5" />
                 {t("cash")}
               </h2>
-              <div className="font-sans text-xl leading-snug font-bold">
+              <div className="font-sans text-xl leading-snug font-semibold">
                 <Amount
+                  noData={suspect}
                   value={summary.cash_total}
                   locale={locale}
                   hidden={hidden}
@@ -440,19 +446,13 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     </div>
                     <p className="flex items-baseline justify-between gap-2 tabular-nums">
                       <span className="text-xl font-semibold">
-                        {unknown ? (
-                          <>
-                            <span aria-hidden>—</span>
-                            <span className="sr-only">{tv("noData")}</span>
-                          </>
-                        ) : (
-                          <Amount
-                            value={p.value}
-                            locale={locale}
-                            hidden={hidden}
-                            hiddenLabel={tv("amountHidden")}
-                          />
-                        )}
+                        <Amount
+                          noData={unknown ? tv("noData") : undefined}
+                          value={p.value}
+                          locale={locale}
+                          hidden={hidden}
+                          hiddenLabel={tv("amountHidden")}
+                        />
                       </span>
                       {!unknown && (
                         <span className="text-muted-foreground">
@@ -462,7 +462,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     </p>
                     <span aria-hidden className="bg-muted block h-1.5">
                       <span
-                        className="bg-primary block h-full"
+                        className="bg-chart-1 block h-full"
                         style={{
                           width: `${Math.round(Number(p.weight) * 100)}%`,
                         }}

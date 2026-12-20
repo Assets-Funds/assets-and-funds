@@ -43,6 +43,7 @@ export function Masked({
  * @param hiddenLabel - Accessible text for the masked figure.
  * @param noData - Set when a source could not be read well: a zero then shows as a dash with
  *   this accessible text.
+ * @param signed - Write `+` on positive figures, for variations.
  */
 export function Amount({
   value,
@@ -50,12 +51,14 @@ export function Amount({
   hidden = false,
   hiddenLabel,
   noData,
+  signed = false,
 }: {
   value: Money;
   locale: Locale;
   hidden?: boolean;
   hiddenLabel: string;
   noData?: string;
+  signed?: boolean;
 }): React.JSX.Element {
   if (noData !== undefined && isUnverifiedZero(value.amount, true)) {
     return (
@@ -71,7 +74,7 @@ export function Amount({
   }
   return (
     <span key="shown" className="privacy-fade whitespace-nowrap tabular-nums">
-      {formatMoney(value.amount, value.currency, locale)}
+      {formatMoney(value.amount, value.currency, locale, signed)}
     </span>
   );
 }

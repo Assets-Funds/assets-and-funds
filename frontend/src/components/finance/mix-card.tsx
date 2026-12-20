@@ -44,7 +44,7 @@ export function MixCard({
                 type="button"
                 aria-pressed={v === current}
                 onClick={() => setKey(v.key)}
-                className="focus-visible:outline-ring text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground h-7 border-b-2 border-transparent px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 aria-pressed:font-medium"
+                className="focus-ring text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground h-7 border-b-2 border-transparent px-2 text-xs transition-colors aria-pressed:font-medium"
               >
                 {v.label}
               </button>

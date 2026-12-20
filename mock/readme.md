@@ -41,7 +41,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
 - **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical; detrás del formulario el fondo es liso.
 - **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
-- **Layout:** contenedor 1200 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 248 px y cabecera pegajosa 72 px.
+- **Layout:** contenedor 1152 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 240 px y cabecera pegajosa 56 px (medidas de la app).
 - **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.
 - **Pulsado / foco:** foco con borde tinta + halo `--ring-soft` 3 px. Sin efecto de encogido.
 - **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes. El degradado del acceso dura 16 s en bucle y queda quieto si se pide reducir el movimiento.

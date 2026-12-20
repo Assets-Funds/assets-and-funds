@@ -325,18 +325,32 @@ export default async function CarteraPage({
   const names = new Map(providerNameEntries(connections.items));
   const providerName = (id: string): string => names.get(id) ?? id;
   /** Name, external link, ISIN and SRI of a fund or ETF row. */
-  const positionTitle = (p: Position): React.ReactNode => (
-    <>
-      {p.instrument.name}
-      <PositionLink position={p} provider={providerName(p.provider_id)} t={t} />
-      <span className="text-muted-foreground block font-normal">
-        <IsinText instrument={p.instrument} t={t} />
-        {p.instrument.sri === null
-          ? null
-          : ` · ${t("sri", { value: p.instrument.sri })}`}
-      </span>
-    </>
-  );
+  const positionTitle = (p: Position): React.ReactNode => {
+    const words = p.instrument.name.split(" ");
+    // a one or two letter ending ("clase S") takes the word before it along
+    const size = (words.at(-1)?.length ?? 0) < 3 ? 2 : 1;
+    const last = words.splice(-size).join(" ");
+    return (
+      <>
+        {words.join(" ")}{" "}
+        {/* the link wraps with the last word, so it never sits alone on a line */}
+        <span className="whitespace-nowrap">
+          {last}
+          <PositionLink
+            position={p}
+            provider={providerName(p.provider_id)}
+            t={t}
+          />
+        </span>
+        <span className="text-muted-foreground mt-1 block font-normal">
+          <IsinText instrument={p.instrument} t={t} />
+          {p.instrument.sri === null
+            ? null
+            : ` · ${t("sri", { value: p.instrument.sri })}`}
+        </span>
+      </>
+    );
+  };
   const instrumentOptions: FilterOption[] = [
     {
       key: "",
@@ -471,7 +485,9 @@ export default async function CarteraPage({
   ];
 
   const troubled = troubledProviders(connections.items, summary.warnings);
-  const noData = (rows: readonly Account[]): string | undefined =>
+  const noData = (
+    rows: readonly { provider_id: string }[],
+  ): string | undefined =>
     rows.some((a) => troubled.has(a.provider_id)) ? tv("noData") : undefined;
 
   return (
@@ -637,6 +653,7 @@ export default async function CarteraPage({
                 <dt>{t("positionsGain")}:</dt>
                 <dd className="text-base font-semibold">
                   <Delta
+                    noData={noData(kept)}
                     gain={totalGain}
                     locale={locale}
                     hidden={hidden}
@@ -739,7 +756,7 @@ export default async function CarteraPage({
                         >
                           <KindIcon
                             kind={kind}
-                            className="text-primary -mt-1 mr-3 inline size-5"
+                            className="text-link -mt-1 mr-3 inline size-5"
                           />
                           {t(`kind.${kind}`)}
                           <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
@@ -750,7 +767,7 @@ export default async function CarteraPage({
                           const sub = gainOf(all);
                           return (
                             <>
-                              <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
+                              <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                                 <Amount
                                   value={{ amount: sub.value, currency: "EUR" }}
                                   locale={locale}
@@ -759,6 +776,7 @@ export default async function CarteraPage({
                                 />
                                 <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                   <Delta
+                                    noData={noData(all)}
                                     gain={sub.gain}
                                     stacked
                                     locale={locale}
@@ -769,6 +787,7 @@ export default async function CarteraPage({
                               </TableCell>
                               <TableCell className="hidden px-1.5 text-right sm:table-cell sm:px-3">
                                 <Delta
+                                  noData={noData(all)}
                                   gain={sub.gain}
                                   stacked
                                   locale={locale}
@@ -790,8 +809,8 @@ export default async function CarteraPage({
                             hide: t("hideDetails"),
                           }}
                           detail={
-                            <div className="grid gap-4 lg:grid-cols-[minmax(0,44rem)_minmax(14rem,18rem)] lg:items-center lg:justify-center lg:gap-12">
-                              <dl className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-sm lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
+                            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,44rem)_minmax(14rem,18rem)] lg:items-center lg:justify-center lg:gap-12">
+                              <dl className="grid grid-cols-1 content-start gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
                                 <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                   <dt className="text-muted-foreground">
                                     {t("cols.weight")}
@@ -885,7 +904,7 @@ export default async function CarteraPage({
                                 </ProviderLead>
                               </TableHead>
                               {/* the figure the row is about: larger and bolder than the rest */}
-                              <TableCell className="text-foreground text-right text-sm font-bold sm:text-base">
+                              <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
                                 <Amount
                                   value={p.value_eur}
                                   locale={locale}
@@ -894,6 +913,7 @@ export default async function CarteraPage({
                                 />
                                 <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                   <Delta
+                                    noData={noData([p])}
                                     gain={p.unrealized_gain}
                                     stacked
                                     locale={locale}
@@ -904,6 +924,7 @@ export default async function CarteraPage({
                               </TableCell>
                               <TableCell className="hidden text-right sm:table-cell">
                                 <Delta
+                                  noData={noData([p])}
                                   gain={p.unrealized_gain}
                                   stacked
                                   locale={locale}
@@ -969,7 +990,7 @@ export default async function CarteraPage({
                   <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                     {t(`cashSummary.${c.key}`)}
                   </dt>
-                  <dd className="font-serif text-2xl">
+                  <dd className="text-2xl font-semibold">
                     <Amount
                       value={{
                         amount: sumDecimals(
@@ -1057,19 +1078,19 @@ export default async function CarteraPage({
                         <TableRow className="bg-muted/40 hover:bg-muted/40">
                           <TableHead
                             scope="colgroup"
-                            className="h-14 px-1.5 font-serif text-lg whitespace-normal sm:px-3"
+                            className="h-14 px-1.5 font-serif text-base whitespace-normal sm:px-3 sm:text-lg"
                           >
                             <group.Icon
                               aria-hidden
                               strokeWidth={1.5}
-                              className="text-primary -mt-1 mr-3 inline size-5"
+                              className="text-link -mt-1 mr-3 hidden size-5 sm:inline"
                             />
                             {t(`cashKind.${group.key}`)}
                             <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
                               {all.length}
                             </span>
                           </TableHead>
-                          <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
+                          <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                             <Amount
                               value={{
                                 amount: sumDecimals(
@@ -1205,7 +1226,7 @@ export default async function CarteraPage({
                                     )}
                                   </ProviderLead>
                                 </TableHead>
-                                <TableCell className="text-foreground text-right text-sm font-bold whitespace-normal sm:text-base">
+                                <TableCell className="text-foreground text-right text-sm font-semibold whitespace-normal sm:text-base">
                                   <Amount
                                     value={a.balance}
                                     locale={locale}

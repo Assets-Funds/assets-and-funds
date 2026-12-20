@@ -1,5 +1,6 @@
 "use client";
 
+import { RangeControl } from "@/components/ui/range-control";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -122,29 +123,13 @@ export function PerformanceChart({
             <p className="text-muted-foreground text-xs">{labels.note}</p>
           )}
         </div>
-        <div
-          role="group"
-          aria-label={labels.rangeGroup}
-          className="flex items-center gap-1"
-        >
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === range}
-              onClick={() => {
-                setRange(r);
-              }}
-              className={`focus-visible:outline-ring h-7 border-b-2 px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 ${
-                r === range
-                  ? "border-primary text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground border-transparent"
-              }`}
-            >
-              {labels.ranges[r]}
-            </button>
-          ))}
-        </div>
+        <RangeControl
+          label={labels.rangeGroup}
+          ranges={RANGES}
+          names={labels.ranges}
+          value={range}
+          onChange={setRange}
+        />
       </CardHeader>
       <CardContent>
         {series.length > 1 && (
@@ -412,7 +397,7 @@ export function PerformancePlot({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         {headline && (
-          <span className="font-sans text-4xl font-bold tabular-nums">
+          <span className="font-sans text-2xl font-semibold tabular-nums">
             <Amount
               value={{ amount: point.value, currency }}
               locale={locale}
@@ -439,7 +424,7 @@ export function PerformancePlot({
           viewBox={`0 0 ${width} ${height}`}
           width="100%"
           height={height}
-          className="focus-visible:outline-ring block touch-pan-y overflow-visible outline-offset-4 focus-visible:outline-2"
+          className="focus-ring block touch-pan-y overflow-visible"
           onPointerMove={(e) =>
             moveTo(e.clientX, e.currentTarget.getBoundingClientRect().left)
           }
@@ -498,11 +483,11 @@ export function PerformancePlot({
                 {formatShortDate(date, locale, withYear)}
               </text>
             ))}
-            <path ref={areaEl} fill="var(--primary)" fillOpacity={0.08} />
+            <path ref={areaEl} fill="var(--chart-1)" fillOpacity={0.08} />
             <path
               ref={lineEl}
               fill="none"
-              stroke="var(--primary)"
+              stroke="var(--chart-1)"
               strokeWidth={1.75}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -524,7 +509,7 @@ export function PerformancePlot({
             <circle
               ref={dotEl}
               r={3}
-              fill="var(--primary)"
+              fill="var(--chart-1)"
               stroke="var(--card)"
               strokeWidth={4}
               paintOrder="stroke"
@@ -574,7 +559,7 @@ export function PerformancePlot({
 
       <div className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
         <span className="flex items-center gap-2">
-          <span aria-hidden className="bg-primary inline-block h-0.5 w-4" />
+          <span aria-hidden className="bg-chart-1 inline-block h-0.5 w-4" />
           {labels.series}
           <span aria-hidden>·</span>
           <time dateTime={point.date} className="tabular-nums">

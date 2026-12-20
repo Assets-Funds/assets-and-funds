@@ -65,7 +65,7 @@ export function ColumnFilter({
           const r = button.current?.getBoundingClientRect();
           setPos(open || !r ? null : { left: r.left, top: r.bottom + 4 });
         }}
-        className={`hover:bg-muted focus-visible:ring-ring ml-1 inline-flex size-7 items-center justify-center align-middle transition-colors duration-150 outline-none focus-visible:ring-2 ${active ? "text-primary" : "text-muted-foreground"}`}
+        className={`hover:bg-muted focus-ring ml-1 inline-flex size-7 items-center justify-center align-middle transition-colors duration-150 outline-none ${active ? "text-link" : "text-muted-foreground"}`}
       >
         <Icon aria-hidden className="size-4" />
       </button>
@@ -80,7 +80,7 @@ export function ColumnFilter({
             role="menu"
             aria-label={label}
             style={{ left: pos.left, top: pos.top }}
-            className="bg-background fixed z-50 flex max-h-72 w-60 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto p-1 text-sm font-normal shadow-md"
+            className="bg-background fixed z-50 flex max-h-72 w-60 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto border p-1 text-sm font-normal shadow-md"
           >
             {options.map((o) => (
               <li key={o.key} role="none">

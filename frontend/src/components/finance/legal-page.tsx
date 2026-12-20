@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 /**
  * Legal document as numbered sections with an index. Texts live under the `ns` namespace of the
- * messages: `eyebrow`, `title`, `intro`, `updated`, `index`, `questions`, `contactLink` and one
+ * messages: `title`, `intro`, `updated`, `index`, `questions`, `contactLink` and one
  * `sections.<key>.{title,text}` per section.
  *
  * @param ns - Messages namespace of the document.
@@ -20,16 +20,11 @@ export async function LegalPage({
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-5xl flex-col gap-10 p-6"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6"
     >
-      <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-primary text-xs font-medium tracking-wider uppercase">
-          {t("eyebrow")}
-        </p>
+      <header className="flex flex-col gap-2">
         <h1 className="page-title">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-3xl text-base text-balance">
-          {t("intro")}
-        </p>
+        <p className="text-muted-foreground max-w-3xl text-sm">{t("intro")}</p>
         <p className="text-muted-foreground text-sm">{t("updated")}</p>
       </header>
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
@@ -47,7 +42,7 @@ export async function LegalPage({
                   href={`#${s}`}
                   className="hover:bg-muted flex gap-2 px-2 py-1.5 no-underline"
                 >
-                  <span className="text-primary tabular-nums">{i + 1}.</span>
+                  <span className="text-link tabular-nums">{i + 1}.</span>
                   {t(`sections.${s}.title`)}
                 </a>
               </li>
@@ -63,7 +58,7 @@ export async function LegalPage({
             >
               <span
                 aria-hidden
-                className="bg-primary/15 text-primary inline-flex size-10 shrink-0 items-center justify-center font-serif text-xl"
+                className="bg-primary/15 text-link inline-flex size-10 shrink-0 items-center justify-center font-serif text-xl"
               >
                 {i + 1}
               </span>

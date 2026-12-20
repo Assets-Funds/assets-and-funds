@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatPercent, type Locale } from "@/lib/format";
 
-/** Distinct chart colours (`--chart-1…5`, defined for light and dark in globals.css). */
+/** Chart colours `--chart-1…5` in slice order; `--chart-6` is kept for the "other" slice. */
 const COLORS = [
   "var(--chart-1)",
   "var(--chart-2)",
@@ -13,6 +13,9 @@ const COLORS = [
   "var(--chart-4)",
   "var(--chart-5)",
 ] as const;
+
+const colorOf = (key: string, i: number): string =>
+  key === "other" ? "var(--chart-6)" : (COLORS[i % COLORS.length] as string); // the modulo keeps the index in range
 
 /** One asset inside a slice. `weight` is its share of the whole pie (decimal fraction). */
 export type PieItem = {
@@ -139,7 +142,10 @@ export function InteractivePie({
               number,
             ]; // pop out along the bisector
             const common = {
-              fill: COLORS[i % COLORS.length],
+              fill: colorOf(s.key, i),
+              stroke: "var(--card)",
+              strokeWidth: 1,
+              vectorEffect: "non-scaling-stroke",
               className:
                 "transition-[transform,opacity] duration-200 motion-reduce:transition-none",
               style: {
@@ -165,13 +171,13 @@ export function InteractivePie({
                     type="button"
                     aria-pressed={pinned === s.key}
                     {...control(s)}
-                    className={`hover:bg-muted focus-visible:ring-ring flex w-full flex-col gap-1.5 p-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 ${on ? "bg-muted" : ""}`}
+                    className={`hover:bg-muted focus-ring flex w-full flex-col gap-1.5 p-3 text-left transition-colors duration-150 outline-none ${on ? "bg-muted" : ""}`}
                   >
                     <span className="flex items-center gap-3">
                       <span
                         aria-hidden
                         className="size-4 shrink-0"
-                        style={{ background: COLORS[i % COLORS.length] }}
+                        style={{ background: colorOf(s.key, i) }}
                       />
                       <span className="min-w-0 grow text-base font-medium">
                         {s.label}
@@ -188,7 +194,7 @@ export function InteractivePie({
                         className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
                         style={{
                           width: `${Math.round(Number(s.weight) * 100)}%`,
-                          background: COLORS[i % COLORS.length],
+                          background: colorOf(s.key, i),
                         }}
                       />
                     </span>
@@ -215,7 +221,7 @@ export function InteractivePie({
                     <span className="text-lg font-semibold">
                       {active.value}
                     </span>
-                    <span className="bg-primary/15 text-primary px-2 py-0.5 text-sm font-medium">
+                    <span className="bg-primary/15 text-link px-2 py-0.5 text-sm font-medium">
                       {formatPercent(active.weight, locale)} {labels.share}
                     </span>
                   </p>
@@ -232,7 +238,7 @@ export function InteractivePie({
                       <span className="font-medium tabular-nums">
                         {it.value}
                       </span>
-                      <span className="text-primary w-16 text-right tabular-nums">
+                      <span className="text-link w-16 text-right tabular-nums">
                         {formatPercent(it.weight, locale)}
                       </span>
                     </li>

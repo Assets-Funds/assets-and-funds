@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * "Clear filters" link: same 32 px height as the form controls (so it lines up with them) and an
@@ -17,7 +18,7 @@ export function ClearFilters({
   return (
     <Link
       href={href}
-      className="text-foreground hover:bg-muted inline-flex h-8 items-center gap-1.5 px-2 text-sm no-underline transition-colors duration-150"
+      className={buttonVariants({ variant: "ghost", className: "gap-1.5" })}
     >
       <X className="size-4" aria-hidden />
       {children}

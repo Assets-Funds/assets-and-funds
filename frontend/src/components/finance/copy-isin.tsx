@@ -35,7 +35,7 @@ export function CopyIsin({
             setTimeout(() => setDone(false), 2000);
           });
         }}
-        className="text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center outline-none focus-visible:ring-2"
+        className="text-muted-foreground hover:text-foreground hover:bg-muted focus-ring inline-flex size-6 shrink-0 items-center justify-center outline-none"
       >
         {done ? (
           <Check aria-hidden className="size-3.5" />

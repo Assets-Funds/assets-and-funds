@@ -143,7 +143,7 @@
       },
       "loading": "Loading prices…",
       "unavailable": "No prices available for this holding.",
-      "summary": "Price of {name}, {window}, with 20 and 50 value moving averages"
+      "summary": "Price of {name}, {window}: from {start} to {end}, change {change}. With 20 and 50 value moving averages"
     }
   },
   "psd2": {
@@ -176,7 +176,9 @@
     "themeDark": "Dark mode",
     "signOut": "Sign out",
     "account": "Account",
-    "profile": "Profile"
+    "profile": "Profile",
+    "theme": "Theme",
+    "themeAuto": "Automatic"
   },
   "notifications": {
     "button": "Notifications",
@@ -220,7 +222,7 @@
     "total": "Total net worth",
     "gain": "Unrealised gain",
     "change": "Change this year",
-    "changeNote": "Includes deposits and withdrawals; it is not a return.",
+    "changeNote": "Not a return: includes deposits and withdrawals.",
     "cash": "Cash",
     "cashWeight": "{weight} of net worth",
     "allocation": "Asset classes",
@@ -263,7 +265,7 @@
         "3m": "3M",
         "6m": "6M",
         "1y": "1Y",
-        "all": "All"
+        "all": "Max"
       },
       "series": "Net worth",
       "pause": "Pause",
@@ -491,7 +493,6 @@
     "privacy": "Privacy policy"
   },
   "contact": {
-    "eyebrow": "Contact",
     "title": "Let's talk",
     "intro": "Have a question, a suggestion, or found a bug? Write to me with this form.",
     "linkedin": {
@@ -515,7 +516,6 @@
     }
   },
   "terms": {
-    "eyebrow": "Legal",
     "title": "Terms and conditions of use",
     "intro": "These terms explain what Assets & Funds is, what it is for and what you can expect from it. By using it, you accept them.",
     "updated": "Last updated: 14 December 2026",
@@ -580,6 +580,7 @@
       "summary": "Sample chart: a fictitious portfolio goes from {start} to {end}, change {change}.",
       "summaryHidden": ""
     },
+    "pauseBackground": "Pause the animated background",
     "tagline": "Effective wealth management. Everything in one place.",
     "features": {
       "group": "Main features",
@@ -600,7 +601,6 @@
     }
   },
   "profile": {
-    "eyebrow": "Account",
     "title": "Profile",
     "intro": "Signed in as {email}.",
     "data": "Your details",
@@ -625,7 +625,6 @@
     "wrongPassword": "The password is not correct."
   },
   "policy": {
-    "eyebrow": "Legal",
     "title": "Privacy policy",
     "intro": "This policy explains what data Assets & Funds processes, why, and what rights you have over it.",
     "updated": "Last updated: 14 December 2026",
