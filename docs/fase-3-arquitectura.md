@@ -19,7 +19,7 @@
 | 8 | **Secretos cifrados** (tokens de sesión y de consentimiento, claves de API) y nunca contraseñas cuando el proveedor lo permite | Fase 1, §7. |
 | 9 | **Observabilidad con OpenTelemetry** en el backend (logs estructurados, trazas); el frontend no la necesita por ahora | Skill `python-conventions`, §8. |
 | 10 | **Documentos generados** desde una única plantilla HTML y CSS con los *tokens* del mock, en castellano o inglés | Fase 2, §7. |
-| 11 | **La v1 corre primero en local** (máquina del usuario) y **después en un servidor propio** accesible solo por VPN, con el mismo `docker compose` | Empezar sin exponer nada a la red; el paso a servidor no cambia el código, solo la configuración (§9). |
+| 11 | **La v1 corre primero en local** (máquina del usuario) y **después como monolito en una VM de Google Cloud** siempre encendida, accesible solo por VPN en `assets-and-funds.com`, con Docker Compose | Empezar sin exponer nada a la red. El Mac no está encendido de forma continua y la copia diaria lo necesita (17 dic 2026). Un único usuario no necesita escalar: basta una instancia mínima (§9). |
 
 ---
 
@@ -42,6 +42,10 @@ Las piezas que se despliegan y cómo se comunican. En la v1 todo corre primero e
 ## 4. Componentes del backend
 
 ![Componentes del backend](diagrams/fase-3-03-componentes.svg)
+
+Vista detallada del contenedor `backend`, con sus conexiones internas y con los proveedores:
+
+![Backend: componentes y conexiones](diagrams/fase-3-12-backend.svg)
 
 **Reglas de dependencia**
 - Los routers no contienen lógica: validan parámetros y llaman a un servicio.
@@ -78,7 +82,17 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 
 ![Estados de una conexión](diagrams/fase-3-07-estado-conexion.svg)
 
-### 6.4 Contrato entre backend y frontend
+### 6.4 Consentimiento PSD2
+
+![Consentimiento PSD2 con Enable Banking](diagrams/fase-3-13-consentimiento-psd2.svg)
+
+`aaf psd2 link` pide el consentimiento a Enable Banking, muestra la página del banco y espera
+que el usuario pegue la URL a la que el banco redirige. El retorno no llega al backend: la CLI
+comprueba el `state`, abre la sesión, cifra las credenciales con `vault` y guarda la conexión con
+su fecha de caducidad. Después, el planificador solo lee. El endpoint `/callbacks/psd2` existe,
+pero hoy rechaza toda petición.
+
+### 6.5 Contrato entre backend y frontend
 
 ![Contrato entre backend y frontend](diagrams/fase-3-08-contrato-api.svg)
 
@@ -89,7 +103,7 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **estado del propio A&F** (no de los proveedores): subir un fichero, dar de alta una conexión, renovar un consentimiento PSD2 o forzar un refresco.
 
 - **Decisión para la v1 (confirmada):** la API web queda **estrictamente en `GET`**. Esas operaciones van por una **CLI de administración** (`uv run` + comando) que llama a los mismos servicios. Para un único usuario es suficiente y no abre superficie de escritura en la API.
-- **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y un **callback `GET`** recoge el código; sigue siendo una lectura desde el punto de vista HTTP.
+- **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y el usuario pega en ella la URL de retorno; el backend no recibe el código ([§6.4](#64-consentimiento-psd2)).
 - **Después de la v1:** cuando la interfaz deba permitir subir ficheros o conectar cuentas, se añaden endpoints de escritura **solo sobre el estado de A&F**, con autenticación. La invariante de solo lectura **hacia los proveedores** no cambia nunca.
 
 ---
@@ -98,7 +112,7 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 
 ![Seguridad](diagrams/fase-3-09-seguridad.svg)
 
-- **Secretos:** cifrados en reposo (llavero del sistema en local, KMS en servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
+- **Secretos:** cifrados en reposo (llavero del sistema en local, Secret Manager en el servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
@@ -113,7 +127,43 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 - Un único `docker compose up` levanta todo; las migraciones de Alembic se aplican al arrancar el backend.
 - Copias de seguridad: volcado diario de PostgreSQL y de los volúmenes de ficheros, cifradas.
 - **Etapa 1, local:** puertos publicados solo en `127.0.0.1`; secretos en el llavero del sistema.
-- **Etapa 2, servidor propio:** el mismo `docker-compose.yml` con un fichero de configuración del entorno; acceso solo por VPN, secretos en un gestor o KMS y copias fuera del servidor. Para pasar de una etapa a otra basta con volcar la base de datos y restaurarla en el servidor.
+- **Etapa 2, servidor propio en GCP:** los mismos servicios con `docker-compose.prod.yml`; acceso solo por VPN, secretos en Secret Manager y copias fuera del servidor. Para pasar de una etapa a otra hay que volcar la base de datos, restaurarla en el servidor y llevar la misma clave maestra.
+
+### 9.1 Despliegue en Google Cloud
+
+![Despliegue en Google Cloud](diagrams/fase-3-11-despliegue-gcp.svg)
+
+- **Monolito en una VM.** Una e2-small (2 GB, Debian 12, Shielded VM) en `europe-southwest1`
+  (Madrid), siempre encendida. Docker Compose ejecuta Caddy, el frontend (Next.js con Better
+  Auth), el backend (FastAPI, planificador y CLI `aaf`) y PostgreSQL 18. Una sola base `aaf`
+  guarda los datos de A&F y las tablas de Better Auth: no hace falta Cloud SQL ni Redis.
+- **Solo por VPN.** El cortafuegos admite únicamente UDP 51820 (WireGuard) y TCP 22 desde
+  Identity-Aware Proxy. Caddy escucha solo en la interfaz `wg0` (10.8.0.1).
+  `vpn.assets-and-funds.com` apunta a la IP estática y `app.assets-and-funds.com` a 10.8.0.1.
+  El certificado de Let's Encrypt se obtiene por reto DNS-01 en Cloud DNS, sin abrir el 443.
+- **Secretos.** La clave maestra, la contraseña de la base, `BETTER_AUTH_SECRET` y la clave de
+  WireGuard viven en Secret Manager y se leen al arrancar. La VM usa una cuenta de servicio
+  con permisos mínimos. Una regla del host impide que `frontend` y `db` lleguen al servidor de
+  metadatos: solo `caddy` (reto DNS) y `backend` (copias) usan esa cuenta.
+- **Datos y copias.** Disco persistente de 30 GB con instantáneas diarias (7 días). La copia
+  cifrada de `aaf backup` se sube cada noche a Cloud Storage; una regla de ciclo de vida la
+  borra a los 30 días. La VM solo puede crear objetos: no los lee ni los borra. Para restaurar,
+  el operador descarga la copia con su propia cuenta y la envía a `data/inbox` de la VM por IAP.
+- **Publicación.** GitHub Actions construye las imágenes y las sube a Artifact Registry con
+  Workload Identity Federation, sin claves de larga duración. La VM las descarga al desplegar.
+- **Operación.** Ops Agent envía logs y métricas a Cloud Logging y Cloud Monitoring, con alertas
+  de caída y de copia fallida. Un presupuesto de facturación de 30 €/mes avisa de desvíos; el
+  coste previsto ronda 20–25 €/mes.
+- **Servicios externos.** A los proveedores solo llama el backend, siempre por `ReadOnlyClient`
+  (solo `GET`): Trading 212, Enable Banking (PSD2), MyInvestor, el BCE y Yahoo Finance; Trade
+  Republic (`pytr`) llegará con H6. Aparte, Caddy sale a Let's Encrypt y Cloud DNS, y el backend
+  sube las copias a Cloud Storage.
+- **Riesgos.** MyInvestor y Trade Republic pueden bloquear o pedir verificación desde una IP de
+  centro de datos, y el emparejamiento de Trade Republic se hace por SSH. La URL de retorno de
+  PSD2 cambia al nuevo dominio. `caddy` y `backend` comparten la cuenta de servicio de la VM,
+  con acceso a los secretos: quien comprometa `caddy` puede leer la clave maestra. Se acepta
+  porque Caddy solo escucha en la VPN.
+- **Hitos.** H12 a H15 del [plan de backend](fase-4-plan-backend.md#6-hitos).
 
 ---
 
@@ -166,4 +216,4 @@ assets-and-funds/
 
 - [x] CLI en la v1 para las escrituras propias (§7): **confirmado**.
 - [x] PostgreSQL frente a SQLite: **PostgreSQL** (decisión 3).
-- [x] Dónde se ejecuta la v1: **primero en local, después en servidor propio por VPN** (decisión 11, §9).
+- [x] Dónde se ejecuta la v1: **primero en local, después en una VM de Google Cloud por VPN** (decisión 11, §9).
