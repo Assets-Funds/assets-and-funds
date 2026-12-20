@@ -160,10 +160,13 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     open: t("token.open", { provider }),
     title: t("token.title", { provider }),
     help: t("token.help"),
+    steps: [t("token.step1"), t("token.step2"), t("token.step3")],
+    note: t("token.note"),
     field: t("token.field"),
     submit: t("token.submit"),
     close: t("token.close"),
     sending: t("token.sending"),
+    again: t("token.again"),
     result: {
       ok: t("token.result.ok"),
       failed: t("token.result.failed"),

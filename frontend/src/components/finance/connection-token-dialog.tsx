@@ -1,10 +1,12 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
-import { useRef, useState, useTransition } from "react";
-import { updateConnectionToken, type TokenResult } from "@/app/actions";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { TokenResult } from "@/app/api/connections/[id]/token/route";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { applyTokenEdit, maskToken } from "@/lib/token-field";
 
 /**
@@ -12,6 +14,9 @@ import { applyTokenEdit, maskToken } from "@/lib/token-field";
  * `Bearer ey…` are both accepted; the field shows the first five characters and squares for the
  * rest. The token lives in a ref, never in state, storage or logs, and is emptied as soon as
  * the form is sent.
+ *
+ * Sending closes the dialog at once, so the app stays usable while the provider is read; a toast
+ * reports the outcome. A failure toast stays until dismissed and links back to the dialog.
  *
  * @param connectionId - Connection to renew.
  * @param highlight - Primary button, for a connection that needs re-authentication.
@@ -28,21 +33,71 @@ export function ConnectionTokenDialog({
     open: string;
     title: string;
     help: string;
+    steps: readonly string[];
+    note: string;
     field: string;
     submit: string;
     close: string;
     sending: string;
+    again: string;
     result: Record<TokenResult, string>;
   };
 }): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [result, setResult] = useState<TokenResult | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, setPending] = useState(false);
   const token = useRef("");
   const [masked, setMasked] = useState("");
+  const router = useRouter();
+  const params = useSearchParams();
   const clear = (): void => {
     token.current = "";
     setMasked("");
+  };
+  const open = (): void => {
+    clear();
+    dialog.current?.showModal();
+  };
+
+  // the failure toast outlives this page: from elsewhere it comes back with `?token=<id>`
+  const asked = params.get("token") === connectionId;
+  useEffect(() => {
+    if (!asked) return;
+    dialog.current?.showModal();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("token");
+    window.history.replaceState(null, "", url);
+  }, [asked]);
+
+  // not a transition: React would hold back navigation until it settled
+  const send = async (value: string): Promise<void> => {
+    setPending(true);
+    const result: TokenResult = await fetch(
+      `/api/connections/${encodeURIComponent(connectionId)}/token`,
+      { method: "POST", body: JSON.stringify({ token: value }) },
+    )
+      .then((response) => response.json())
+      .then((body: { result: TokenResult }) => body.result)
+      .catch(() => "error" as const);
+    setPending(false);
+    if (result === "ok") {
+      router.refresh();
+      toast.add({ type: "success", title: labels.result.ok });
+      return;
+    }
+    const id = toast.add({
+      type: "error",
+      title: labels.result[result],
+      priority: "high",
+      timeout: 0,
+      actionProps: {
+        children: labels.again,
+        onClick: () => {
+          toast.close(id);
+          if (dialog.current) open();
+          else router.push(`/?token=${encodeURIComponent(connectionId)}`);
+        },
+      },
+    });
   };
 
   return (
@@ -51,14 +106,11 @@ export function ConnectionTokenDialog({
         type="button"
         size="sm"
         variant={highlight ? "default" : "outline"}
-        onClick={() => {
-          setResult(null);
-          clear();
-          dialog.current?.showModal();
-        }}
+        disabled={pending}
+        onClick={open}
       >
         <KeyRound aria-hidden />
-        {labels.open}
+        {pending ? labels.sending : labels.open}
       </Button>
       <dialog
         ref={dialog}
@@ -74,14 +126,21 @@ export function ConnectionTokenDialog({
           onSubmit={(e) => {
             e.preventDefault();
             const value = token.current;
-            clear(); // empty before the answer arrives
-            start(async () => {
-              setResult(await updateConnectionToken(connectionId, value));
-            });
+            clear();
+            dialog.current?.close();
+            void send(value);
           }}
         >
           <h2 className="font-serif text-xl">{labels.title}</h2>
-          <p className="text-muted-foreground text-sm">{labels.help}</p>
+          <div className="text-muted-foreground flex flex-col gap-2 text-sm">
+            <p>{labels.help}</p>
+            <ol className="marker:text-foreground flex list-decimal flex-col gap-1.5 pl-5 marker:font-medium">
+              {labels.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p className="text-xs">{labels.note}</p>
+          </div>
           <label className="text-muted-foreground flex flex-col gap-1.5 text-xs font-medium tracking-wider uppercase">
             {labels.field}
             <Input
@@ -106,14 +165,6 @@ export function ConnectionTokenDialog({
               className="text-foreground text-sm font-normal tracking-normal normal-case"
             />
           </label>
-          {result && (
-            <p
-              role={result === "ok" ? "status" : "alert"}
-              className={`text-sm ${result === "ok" ? "text-positive" : "text-negative"}`}
-            >
-              {labels.result[result]}
-            </p>
-          )}
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -122,9 +173,7 @@ export function ConnectionTokenDialog({
             >
               {labels.close}
             </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? labels.sending : labels.submit}
-            </Button>
+            <Button type="submit">{labels.submit}</Button>
           </div>
         </form>
       </dialog>

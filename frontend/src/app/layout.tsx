@@ -8,6 +8,7 @@ import { ThemeSchedule } from "@/components/layout/theme-schedule";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Footer } from "@/components/layout/footer";
 import { Topbar } from "@/components/layout/topbar";
+import { Toaster } from "@/components/ui/toast";
 import { getSession } from "@/lib/auth/session";
 import { getSidebarCollapsed } from "@/lib/preferences";
 import "./globals.css";
@@ -86,6 +87,7 @@ export default async function RootLayout({
                   {children}
                   <Footer />
                 </div>
+                <Toaster closeLabel={t("closeNotice")} />
               </div>
             ) : (
               children // sign-in and sign-up: no navigation, nothing that reads data

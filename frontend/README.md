@@ -1,6 +1,6 @@
 # Frontend de Assets & Funds
 
-Next.js (App Router) con Bun, shadcn/ui y Tailwind. La v1 es de solo lectura, con una única excepción: el botón «Actualizar MyInvestor» del Resumen envía al backend el token web de una conexión `private-api` (`POST /connections/{id}/session`; el token no se guarda en el navegador). Trabaja con datos mock detrás de la misma interfaz que usará el backend. Plan: [`docs/fase-5-plan-frontend.md`](../docs/fase-5-plan-frontend.md).
+Next.js (App Router) con Bun, shadcn/ui y Tailwind. La v1 es de solo lectura, con una única excepción: el botón «Actualizar MyInvestor» del Resumen envía al backend el token web de una conexión `private-api` (`POST /connections/{id}/session`; el token no se guarda en el navegador). La ventana se cierra al enviar y un aviso (toast de shadcn) comunica el resultado; si falla, incluye el enlace «Volver a probar». El envío pasa por `POST /api/connections/{id}/token` de Next, no por una acción de servidor, para no bloquear el resto de botones mientras se lee la entidad. Trabaja con datos mock detrás de la misma interfaz que usará el backend. Plan: [`docs/fase-5-plan-frontend.md`](../docs/fase-5-plan-frontend.md).
 
 ```bash
 bun install

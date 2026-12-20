@@ -4,6 +4,7 @@
     "noData": "No data"
   },
   "nav": {
+    "closeNotice": "Dismiss notice",
     "skip": "Skip to content",
     "loading": "Loading…"
   },
@@ -227,11 +228,16 @@
     "token": {
       "open": "Update {provider}",
       "title": "Update the {provider} token",
-      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header (with or without \"Bearer\"). It lasts 15 minutes and is not stored in the browser.",
+      "help": "Copy the token from Chrome:",
+      "step1": "Signed in to MyInvestor, open the developer tools and go to the Network tab.",
+      "step2": "Open any request to api.myinvestor.es.",
+      "step3": "Copy the Authorization header (with or without “Bearer”).",
+      "note": "The token lasts 15 minutes and is not kept in the browser.",
       "field": "Token",
       "submit": "Send",
       "close": "Close",
       "sending": "Sending…",
+      "again": "Try again",
       "result": {
         "ok": "Token updated: the data has been refreshed.",
         "failed": "Token rejected or expired: copy it again.",

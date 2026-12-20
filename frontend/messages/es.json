@@ -4,6 +4,7 @@
     "noData": "Sin dato"
   },
   "nav": {
+    "closeNotice": "Cerrar aviso",
     "skip": "Saltar al contenido",
     "loading": "Cargando…"
   },
@@ -227,11 +228,16 @@
     "token": {
       "open": "Actualizar {provider}",
       "title": "Actualizar token de {provider}",
-      "help": "Copia el token desde las herramientas de desarrollador de Chrome: Network → cualquier petición a api.myinvestor.es → cabecera Authorization (con o sin «Bearer»). Dura 15 minutos y no se guarda en el navegador.",
+      "help": "Copia el token desde Chrome:",
+      "step1": "Con la sesión de MyInvestor iniciada, abre las herramientas de desarrollador y entra en la pestaña Network.",
+      "step2": "Abre cualquier petición a api.myinvestor.es.",
+      "step3": "Copia la cabecera Authorization (con o sin «Bearer»).",
+      "note": "El token dura 15 minutos y no se guarda en el navegador.",
       "field": "Token",
       "submit": "Enviar",
       "close": "Cerrar",
       "sending": "Enviando…",
+      "again": "Volver a probar",
       "result": {
         "ok": "Token actualizado: los datos se han refrescado.",
         "failed": "Token rechazado o caducado: vuelve a copiarlo.",
