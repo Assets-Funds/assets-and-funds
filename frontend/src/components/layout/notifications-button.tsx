@@ -30,7 +30,7 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
     Promise.all([
       api.getNotifications(),
       api.getConnections(),
-      api.getSummary(),
+      attempt(api.getSummary()), // only for the card links: may fail alone
     ]),
   );
   if (!result.ok) {
@@ -50,7 +50,9 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
   }
   const [list, connections, summary] = result.data;
   // the overview only has a card for providers with holdings
-  const cards = new Set(summary.by_provider.map((p) => p.provider_id));
+  const cards = new Set(
+    summary.ok ? summary.data.by_provider.map((p) => p.provider_id) : [],
+  );
   const names = new Map(providerNameEntries(connections.items));
 
   const items: NotificationView[] = list.items.map((n) => {

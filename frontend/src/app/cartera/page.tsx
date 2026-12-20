@@ -253,7 +253,7 @@ export default async function CarteraPage({
       api.getPositions(), // the whole portfolio, so weights do not change with filters
       api.getAccounts(common),
       api.getConnections(),
-      api.getSummary(), // for its warnings
+      attempt(api.getSummary()), // only for its warnings: may fail alone
     ]),
   );
   if (!result.ok) {
@@ -484,7 +484,10 @@ export default async function CarteraPage({
     })),
   ];
 
-  const troubled = troubledProviders(connections.items, summary.warnings);
+  const troubled = troubledProviders(
+    connections.items,
+    summary.ok ? summary.data.warnings : [],
+  );
   const noData = (
     rows: readonly { provider_id: string }[],
   ): string | undefined =>

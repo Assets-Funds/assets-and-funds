@@ -130,7 +130,7 @@ export default async function BuscarPage({
       api.getMovements(page),
       api.getDocuments(page),
       api.getConnections(),
-      api.getSummary(), // for its warnings
+      attempt(api.getSummary()), // only for its warnings: may fail alone
     ]),
   );
   if (!result.ok) return shell(<ApiErrorState error={result.error} />);
@@ -143,7 +143,10 @@ export default async function BuscarPage({
     connections,
     summary,
   ] = result.data;
-  const troubled = troubledProviders(connections.items, summary.warnings);
+  const troubled = troubledProviders(
+    connections.items,
+    summary.ok ? summary.data.warnings : [],
+  );
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const enc = encodeURIComponent(q);
