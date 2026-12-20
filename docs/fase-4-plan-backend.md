@@ -16,7 +16,7 @@
 ```text
 H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
               │                                              │                          └─► H9 radiografía ────┤
-              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 copias ─► H13 GCP ─► H14 monolito ─► H12 VPN ─► H15 operación
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H13 GCP ─► H14 monolito ─► H12 dominio ─► H15 operación (cierra H11)
 ```
 
 ---
@@ -214,17 +214,17 @@ Orden previsto: H13, H14, H12 y H15.
 ### H13 — Infraestructura en GCP (M) · [#83](https://github.com/Assets-Funds/assets-and-funds/issues/83)
 - **Hace:** Terraform en `deploy/gcp/`: proyecto, presupuesto de 30 €/mes, VPC y cortafuegos, IP estática, VM e2-small en `europe-southwest1`, disco con instantáneas, cuenta de servicio, Secret Manager, bucket de copias, Ops Agent y alertas. WireGuard en la VM (`wg0`, 10.8.0.1) y perfiles de cliente; el bucket borra las copias a los 30 días con una regla de ciclo de vida.
 - **Commits:** `feat(deploy): define gcp infrastructure with terraform` · `feat(deploy): add wireguard access`
-- **Terminado cuando:** `terraform apply` crea todo desde cero, la VM solo es accesible por IAP y el bucket rechaza borrados desde la VM.
+- **Terminado cuando:** `terraform apply` crea todo desde cero, la VM solo admite SSH por IAP y WireGuard, el portátil y el móvil establecen el túnel, y el bucket rechaza borrados desde la VM.
 
 ### H14 — Monolito en producción (M) · [#84](https://github.com/Assets-Funds/assets-and-funds/issues/84)
-- **Hace:** imagen del frontend y Caddy en Compose (escucha en `wg0`, creada en H13), `docker-compose.prod.yml`, secretos leídos de Secret Manager, unidad `aaf-compose.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
+- **Hace:** imagen del frontend y Caddy en Compose (escucha en `wg0`, creada en H13), con una imagen propia de Caddy (`xcaddy` y el módulo `googleclouddns`), `docker-compose.prod.yml`, secretos leídos de Secret Manager en ficheros 0400 del UID de `aaf`, regla del host que impide a `frontend` y `db` llegar al servidor de metadatos (`169.254.169.254`), `aaf-compose.service` y `docker.service` con `After=` y `Requires=wg-quick@wg0.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
 - **Commits:** `feat(deploy): add production compose` · `chore(ci): publish images to artifact registry`
 - **Terminado cuando:** tras reiniciar la VM la aplicación vuelve sola, y `just deploy` actualiza a una imagen nueva sin pasos manuales.
 
 ### H15 — Copias y operación en GCP (M) · [#85](https://github.com/Assets-Funds/assets-and-funds/issues/85)
-- **Hace:** `aaf backup` dentro del contenedor `backend` (`pg_dump` y `pg_restore` 18 por la red de Compose, sin `docker compose exec`) con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac con su clave maestra actual cargada en Secret Manager (no se genera otra), actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
+- **Hace:** `aaf backup` dentro del contenedor `backend` (`pg_dump`, `pg_restore`, `psql`, `createdb` y `dropdb` 18 por la red de Compose, sin `docker compose exec`), con un volumen escribible para `data/backups`, con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac con su clave maestra actual cargada en Secret Manager (no se genera otra), actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
 - **Commits:** `feat(backup): upload encrypted backups to cloud storage` · `docs(deploy): document the gcp runbook`
-- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar en una VM vacía una copia del bucket, descargada por el operador y enviada por IAP (cierra H11); después, `aaf sync` descifra las credenciales migradas.
+- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar en una VM vacía una copia del bucket, descargada por el operador, enviada por IAP y dejada en `data/inbox` (cierra H11); después, `aaf sync` descifra las credenciales migradas.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 
