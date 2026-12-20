@@ -8,13 +8,16 @@ import { monogram, providerLogo, providerSite } from "@/lib/providers";
  *
  * @param providerId - Provider id from the API.
  * @param name - Display name.
+ * @param compact - Fits a narrow column: square monogram, name only for screen readers.
  */
 export async function ProviderMark({
   providerId,
   name,
+  compact = false,
 }: {
   providerId: string;
   name: string;
+  compact?: boolean;
 }): Promise<React.JSX.Element> {
   const logo = providerLogo(providerId);
   const site = providerSite(providerId);
@@ -51,12 +54,15 @@ export async function ProviderMark({
       ) : (
         <span
           aria-hidden
-          className="bg-muted text-muted-foreground flex h-6 w-18 shrink-0 items-center justify-center text-[10px] font-semibold tracking-wide"
+          title={name}
+          className={`bg-muted text-muted-foreground flex h-6 shrink-0 items-center justify-center text-[10px] font-semibold tracking-wide ${compact ? "w-6" : "w-18"}`}
         >
           {monogram(name)}
         </span>
       )}
-      {logo ? null : <span>{name}</span>}
+      {logo ? null : (
+        <span className={compact ? "sr-only" : undefined}>{name}</span>
+      )}
     </>
   );
   return site ? (
@@ -96,7 +102,7 @@ export function ProviderLead({
   return (
     <div className="flex items-center gap-2 sm:gap-3">
       <span className="flex min-h-6 w-10 shrink-0 items-center sm:w-12">
-        <ProviderMark providerId={providerId} name={name} />
+        <ProviderMark providerId={providerId} name={name} compact />
       </span>
       <span className="min-w-0">{children}</span>
     </div>

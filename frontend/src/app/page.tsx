@@ -184,7 +184,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
 
       <section
         aria-label={t("title")}
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <Card className="justify-center">
           <CardHeader>
@@ -209,6 +209,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             <CardTitle className="text-xl">
               <Delta
                 gain={summary.unrealized_gain}
+                wrap
                 locale={locale}
                 hidden={hidden}
                 hiddenLabel={tv("amountHidden")}
@@ -224,6 +225,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             <CardTitle className="text-xl">
               <Delta
                 gain={summary.change_ytd}
+                wrap
                 locale={locale}
                 hidden={hidden}
                 hiddenLabel={tv("amountHidden")}
@@ -369,7 +371,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
               {summary.by_provider.map((p) => {
                 const status = statusOf(p.provider_id);
                 const warning = warned.get(p.provider_id);
@@ -378,7 +380,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     key={p.provider_id}
                     className="bg-muted/40 flex flex-col gap-3 p-4 text-sm"
                   >
-                    <div className="flex min-h-8 items-center justify-between gap-2 text-base font-medium">
+                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
                       <ProviderMark
                         providerId={p.provider_id}
                         name={name(p.provider_id)}
