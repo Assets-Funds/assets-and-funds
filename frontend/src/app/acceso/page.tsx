@@ -12,7 +12,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function SignInPage(): Promise<React.JSX.Element> {
   const t = await getTranslations("auth");
   return (
-    <AuthCard title={t("title")} subtitle={t("subtitle")}>
+    <AuthCard title={t("title")} subtitle={t("subtitle")} animated>
       <AuthForm
         mode="signIn"
         switchHref="/registro"

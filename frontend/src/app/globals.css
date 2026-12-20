@@ -121,6 +121,36 @@ SOFTWARE.
   }
 }
 
+/* Sign-in backdrop: a faint brand gradient drifting down; still if reduced motion is asked.
+   Laid over the content so the white logo tile and buttons take the same tint. */
+@utility login-drift {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in oklab, var(--primary) 8%, transparent),
+      transparent
+    );
+    background-size: 100% 200%;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: login-drift 16s linear infinite;
+    }
+  }
+}
+
+@keyframes login-drift {
+  to {
+    background-position: 0 200%;
+  }
+}
+
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

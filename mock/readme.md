@@ -39,12 +39,12 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Bordes y reglas:** filete 1 px `--border` para contenedores; **regla fuerte** 1 px `--border-strong` (tinta) bajo cabeceras de tabla, sobre bandas de KPIs y listados editoriales — un recurso de prensa financiera clásica.
 - **Tarjetas:** fondo blanco, filete 1 px, sin sombra, cabecera con overline + título serif 22 px, pie separado por filete. Variante hundida (`--muted`) e inversa (marino).
 - **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
-- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones.
+- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical.
 - **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
 - **Layout:** contenedor 1200 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 248 px y cabecera pegajosa 72 px.
 - **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.
 - **Pulsado / foco:** foco con borde tinta + halo `--ring-soft` 3 px. Sin efecto de encogido.
-- **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes.
+- **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes. El degradado del acceso dura 16 s en bucle y queda quieto si se pide reducir el movimiento.
 - **Transparencia/desenfoque:** solo el velo `--overlay` de los diálogos. Sin blur.
 - **Modo oscuro:** `class="dark"` en `<html>` (los alias semánticos se resuelven en :root).
 
