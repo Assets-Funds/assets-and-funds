@@ -325,18 +325,32 @@ export default async function CarteraPage({
   const names = new Map(providerNameEntries(connections.items));
   const providerName = (id: string): string => names.get(id) ?? id;
   /** Name, external link, ISIN and SRI of a fund or ETF row. */
-  const positionTitle = (p: Position): React.ReactNode => (
-    <>
-      {p.instrument.name}
-      <PositionLink position={p} provider={providerName(p.provider_id)} t={t} />
-      <span className="text-muted-foreground block font-normal">
-        <IsinText instrument={p.instrument} t={t} />
-        {p.instrument.sri === null
-          ? null
-          : ` · ${t("sri", { value: p.instrument.sri })}`}
-      </span>
-    </>
-  );
+  const positionTitle = (p: Position): React.ReactNode => {
+    const words = p.instrument.name.split(" ");
+    // a one or two letter ending ("clase S") takes the word before it along
+    const size = (words.at(-1)?.length ?? 0) < 3 ? 2 : 1;
+    const last = words.splice(-size).join(" ");
+    return (
+      <>
+        {words.join(" ")}{" "}
+        {/* the link wraps with the last word, so it never sits alone on a line */}
+        <span className="whitespace-nowrap">
+          {last}
+          <PositionLink
+            position={p}
+            provider={providerName(p.provider_id)}
+            t={t}
+          />
+        </span>
+        <span className="text-muted-foreground mt-1 block font-normal">
+          <IsinText instrument={p.instrument} t={t} />
+          {p.instrument.sri === null
+            ? null
+            : ` · ${t("sri", { value: p.instrument.sri })}`}
+        </span>
+      </>
+    );
+  };
   const instrumentOptions: FilterOption[] = [
     {
       key: "",

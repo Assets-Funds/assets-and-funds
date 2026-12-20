@@ -30,7 +30,9 @@ export function ExpandableRow({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <TableRow className={cn(open && "border-b-0", className)}>
+      <TableRow
+        className={cn("max-sm:*:py-4", open && "border-b-0", className)}
+      >
         {cells}
         <TableCell className="px-0 text-right sm:px-3">
           <button
