@@ -35,7 +35,7 @@ Ruff `ANN` checks that annotations exist; mypy checks that they are correct.
 
 ## 3b. Generated documents
 
-Every document A&F generates (portfolio X-ray, reports, summaries, PDF/HTML exports) follows **one unified design inspired by the current frontend mock**: the same tokens (`mock/tokens/*.css`: colours, type, spacing, borders, shadows), the same visual components and the content rules in `mock/readme.md` (Spain Spanish, formal *usted*, `es-ES` formats). See the `gestion-activos-design` skill in `mock/SKILL.md`. Build them from one shared HTML/CSS base template, honour privacy mode, and never restyle third-party documents (Morningstar X-Ray, bank statements, tax reports). If the backend renders a document (e.g. PDF), it uses that same template and tokens; no separate styling.
+Every document A&F generates (portfolio X-ray, reports, summaries, PDF/HTML exports) follows **one unified design inspired by the current frontend mock**: the same tokens (`mock/tokens/*.css`: colours, type, spacing, borders, shadows), the same visual components and the content rules in `mock/readme.md` (Spain Spanish, informal *tú*, `es-ES` formats). See the `gestion-activos-design` skill in `mock/SKILL.md`. Build them from one shared HTML/CSS base template, honour privacy mode, and never restyle third-party documents (Morningstar X-Ray, bank statements, tax reports). If the backend renders a document (e.g. PDF), it uses that same template and tokens; no separate styling.
 
 ## 4. Typing
 

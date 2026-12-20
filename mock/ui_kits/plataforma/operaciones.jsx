@@ -37,7 +37,7 @@ function Operations() {
       </form>
 
       {view === 'ordenes' && rows.some((r) => r.status === 'in-progress') && <p className="muted sm"><Icon name="Info" size={14} /> Orden en curso, aún no está liquidada: su precio y su importe pueden cambiar.</p>}
-      {view === 'movimientos' && rows.some((r) => r.status === 'pending') && <p className="muted sm"><Icon name="Info" size={14} /> Los movimientos pendientes son retenciones y operaciones que su banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.</p>}
+      {view === 'movimientos' && rows.some((r) => r.status === 'pending') && <p className="muted sm"><Icon name="Info" size={14} /> Los movimientos pendientes son retenciones y operaciones que tu banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.</p>}
       {view === 'ganancias' && <p className="muted sm"><Icon name="Info" size={14} /> Una ganancia incompleta indica que el historial de órdenes no llega hasta la compra, por lo que su coste puede faltar y el resultado no es fiable.</p>}
 
       <div className="card"><div className="table-wrap">
