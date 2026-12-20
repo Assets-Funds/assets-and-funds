@@ -34,16 +34,22 @@ function App() {
   const [route, setRoute] = useState(parse());
   const [authed, setAuthed] = useState(store.get('af-auth', '0') === '1');
   const [hidden, setHidden] = useState(store.get('af-hidden', '0') === '1');
-  const [dark, setDark] = useState(store.get('af-dark', '0') === '1');
+  const [theme, setTheme] = useState(store.get('af-theme', 'auto'));
   const [collapsed, setCollapsed] = useState(store.get('af-collapsed', '0') === '1');
   useEffect(() => { const f = () => setRoute(parse()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
-  useEffect(() => { document.documentElement.classList.toggle('dark', dark); store.set('af-dark', dark ? '1' : '0'); }, [dark]);
+  useEffect(() => {
+    // automático: oscuro de 20:00 a 08:00 UTC, como la app
+    const apply = () => { const h = new Date().getUTCHours(); document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'auto' && (h >= 20 || h < 8))); };
+    apply(); store.set('af-theme', theme);
+    const id = setInterval(apply, 60000);
+    return () => clearInterval(id);
+  }, [theme]);
   useEffect(() => store.set('af-hidden', hidden ? '1' : '0'), [hidden]);
   useEffect(() => store.set('af-collapsed', collapsed ? '1' : '0'), [collapsed]);
   useEffect(() => { store.set('af-auth', authed ? '1' : '0'); }, [authed]);
   const page = PAGES.includes(route.page) ? route.page : '/';
   useEffect(() => { document.title = 'Assets & Funds · mock'; if (!route.section) window.scrollTo(0, 0); }, [page]);
-  const ctx = { hidden, setHidden, dark, setDark, signOut: () => { setAuthed(false); location.hash = '#/'; } };
+  const ctx = { hidden, setHidden, theme, setTheme, signOut: () => { setAuthed(false); location.hash = '#/'; } };
   if (!authed) return <Ctx.Provider value={ctx}><SignIn onLogin={() => setAuthed(true)} /></Ctx.Provider>;
   const View = { '/': <Overview />, '/cartera': <Portfolio section={route.section} />, '/operaciones': <Operations />, '/documentos': <Documents /> }[page];
   return (
@@ -52,7 +58,7 @@ function App() {
         <Sidebar route={{ page }} />
         <div className="col">
           <Topbar collapsed={collapsed} toggleSidebar={() => setCollapsed(!collapsed)} />
-          <Psd2Notice />
+          <Psd2Notice show={page === '/' || page === '/cartera'} />
           {View}
           <Footer />
         </div>
