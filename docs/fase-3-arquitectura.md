@@ -103,7 +103,7 @@ pero hoy rechaza toda petición.
 El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **estado del propio A&F** (no de los proveedores): subir un fichero, dar de alta una conexión, renovar un consentimiento PSD2 o forzar un refresco.
 
 - **Decisión para la v1 (confirmada):** la API web queda **estrictamente en `GET`**. Esas operaciones van por una **CLI de administración** (`uv run` + comando) que llama a los mismos servicios. Para un único usuario es suficiente y no abre superficie de escritura en la API.
-- **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y un **callback `GET`** recoge el código; sigue siendo una lectura desde el punto de vista HTTP.
+- **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y el usuario pega en ella la URL de retorno; el backend no recibe el código ([§6.4](#64-consentimiento-psd2)).
 - **Después de la v1:** cuando la interfaz deba permitir subir ficheros o conectar cuentas, se añaden endpoints de escritura **solo sobre el estado de A&F**, con autenticación. La invariante de solo lectura **hacia los proveedores** no cambia nunca.
 
 ---
@@ -145,8 +145,9 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
   WireGuard viven en Secret Manager y se leen al arrancar. La VM usa una cuenta de servicio
   con permisos mínimos.
 - **Datos y copias.** Disco persistente de 30 GB con instantáneas diarias (7 días). La copia
-  cifrada de `aaf backup` se sube cada noche a Cloud Storage, con retención de 30 días; la VM
-  solo puede crear objetos, no borrarlos.
+  cifrada de `aaf backup` se sube cada noche a Cloud Storage; una regla de ciclo de vida la
+  borra a los 30 días. La VM solo puede crear objetos: no los lee ni los borra. Para restaurar,
+  el operador descarga la copia con su propia cuenta y la envía a la VM por IAP.
 - **Publicación.** GitHub Actions construye las imágenes y las sube a Artifact Registry con
   Workload Identity Federation, sin claves de larga duración. La VM las descarga al desplegar.
 - **Operación.** Ops Agent envía logs y métricas a Cloud Logging y Cloud Monitoring, con alertas
