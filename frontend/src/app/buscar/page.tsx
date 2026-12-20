@@ -85,7 +85,7 @@ export default async function BuscarPage({
     (await getLocale()) as Locale,
     await getApiClient(),
   ];
-  const title = <h1 className="font-serif text-4xl">{t("title")}</h1>;
+  const title = <h1 className="page-title">{t("title")}</h1>;
   const form = (
     <form
       method="get"

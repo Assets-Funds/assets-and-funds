@@ -38,7 +38,7 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
         <p className="text-primary text-xs font-medium tracking-wider uppercase">
           {t("eyebrow")}
         </p>
-        <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-muted-foreground max-w-3xl text-base text-balance">
           {t("intro")}
         </p>

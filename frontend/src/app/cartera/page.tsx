@@ -261,7 +261,7 @@ export default async function CarteraPage({
         id="main"
         className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-6"
       >
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <ApiErrorState error={result.error} />
       </main>
     );
@@ -481,7 +481,7 @@ export default async function CarteraPage({
         id="main"
         className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-6"
       >
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
 
         <nav
           aria-label={t("jump.label")}

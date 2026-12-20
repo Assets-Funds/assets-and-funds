@@ -16,7 +16,7 @@ export default async function NotFoundPage(): Promise<React.JSX.Element> {
       id="main"
       className="mx-auto flex w-full max-w-6xl flex-col items-start gap-4 p-6"
     >
-      <h1 className="font-serif text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <p className="text-muted-foreground text-sm">{t("body")}</p>
       <Link href="/" className={buttonVariants()}>
         {t("home")}

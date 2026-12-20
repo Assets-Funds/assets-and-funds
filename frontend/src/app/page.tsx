@@ -81,7 +81,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         id="main"
         className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
       >
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <ApiErrorState error={result.error} />
       </main>
     );
@@ -186,7 +186,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
       >
         <div>
-          <h1 className="font-serif text-4xl">{t("title")}</h1>
+          <h1 className="page-title">{t("title")}</h1>
           <p className="text-muted-foreground text-sm">
             {t("asOf", { date: formatDateTime(summary.as_of, locale) })}
           </p>

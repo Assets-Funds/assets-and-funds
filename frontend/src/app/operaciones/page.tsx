@@ -934,7 +934,7 @@ export default async function OperacionesPage({
   ];
   const data = Promise.all([loadView(api, query), api.getConnections()]);
   const result = await attempt(data);
-  const header = <h1 className="font-serif text-4xl">{t("title")}</h1>;
+  const header = <h1 className="page-title">{t("title")}</h1>;
   if (!result.ok) {
     return (
       <main

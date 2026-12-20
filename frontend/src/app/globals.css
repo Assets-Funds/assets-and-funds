@@ -111,6 +111,16 @@ SOFTWARE.
   }
 }
 
+/* Page heading: heavier and larger than the figures, with a brand accent bar. */
+@utility page-title {
+  @apply font-serif text-4xl font-semibold sm:text-5xl;
+
+  &::after {
+    content: "";
+    @apply bg-primary mt-2 block h-1 w-12;
+  }
+}
+
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

@@ -20,7 +20,7 @@ export default async function Psd2HelpPage(): Promise<React.JSX.Element> {
       id="main"
       className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6"
     >
-      <h1 className="font-serif text-4xl">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       <p>{t("intro")}</p>
       <section className="flex flex-col gap-2">
         <h2 className="font-serif text-2xl">{t("whyTitle")}</h2>

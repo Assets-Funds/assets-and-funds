@@ -71,7 +71,7 @@ export default async function DocumentosPage({
       api.getConnections(),
     ]),
   );
-  const title = <h1 className="font-serif text-4xl">{t("title")}</h1>;
+  const title = <h1 className="page-title">{t("title")}</h1>;
   if (!result.ok) {
     return (
       <main
