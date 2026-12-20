@@ -44,6 +44,8 @@ import {
 /** Texts of the chart, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
 export type PerformanceLabels = {
   title: string;
+  /** What the line includes, under the title. */
+  note?: string;
   rangeGroup: string;
   ranges: Record<PerformanceRange, string>;
   series: string;
@@ -105,7 +107,12 @@ export function PerformanceChart({
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
+        <div>
+          <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
+          {labels.note && (
+            <p className="text-muted-foreground text-xs">{labels.note}</p>
+          )}
+        </div>
         <div
           role="group"
           aria-label={labels.rangeGroup}

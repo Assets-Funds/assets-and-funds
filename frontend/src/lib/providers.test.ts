@@ -2,7 +2,12 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { monogram, providerLogo, providerSite } from "./providers";
+import {
+  monogram,
+  isUnverifiedZero,
+  providerLogo,
+  providerSite,
+} from "./providers";
 
 describe("providers", () => {
   it("builds a monogram from the first letters of two words", () => {
@@ -31,5 +36,11 @@ describe("providers", () => {
     expect(providerLogo("trading-view", dir)).toEqual(found);
     expect(providerLogo("tradingview", dir)).toEqual(found);
     expect(providerLogo("../tradingview", dir)).toBeUndefined();
+  });
+
+  it("treats a zero as unverified only when the provider has a problem", () => {
+    expect(isUnverifiedZero("0.00", true)).toBe(true);
+    expect(isUnverifiedZero("0.00", false)).toBe(false);
+    expect(isUnverifiedZero("10.00", true)).toBe(false);
   });
 });

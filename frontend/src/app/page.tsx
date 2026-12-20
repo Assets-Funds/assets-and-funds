@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   InteractivePie,
@@ -21,7 +22,8 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
-import { providerNameEntries } from "@/lib/providers";
+import { isUnverifiedZero, providerNameEntries } from "@/lib/providers";
+import { Psd2Notice } from "@/components/layout/psd2-notice";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
   ok: "bg-positive-soft text-positive",
@@ -157,290 +159,326 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     },
   });
 
+  const hasCard = new Set(summary.by_provider.map((p) => p.provider_id));
+
   return (
-    <main
-      id="main"
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
-    >
-      <div>
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">
-          {t("asOf", { date: formatDateTime(summary.as_of, locale) })}
-        </p>
-      </div>
-
-      {summary.warnings.length > 0 && (
-        <Alert>
-          <TriangleAlert aria-hidden />
-          <AlertDescription>
-            {t("warningsIncluded", {
-              providers: summary.warnings
-                .map((w) => name(w.provider_id))
-                .join(", "),
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <section
-        aria-label={t("title")}
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    <>
+      <Psd2Notice />
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
       >
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground text-xs tracking-widest uppercase">
-              {t("total")}
-            </p>
-            <CardTitle className="font-serif text-3xl">
-              <Amount
-                value={summary.total_value}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground text-xs tracking-widest uppercase">
-              {t("gain")}
-            </p>
-            <CardTitle className="text-xl">
-              <Delta
-                gain={summary.unrealized_gain}
-                wrap
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground text-xs tracking-widest uppercase">
-              {t("change")}
-            </p>
-            <CardTitle className="text-xl">
-              <Delta
-                gain={summary.change_ytd}
-                wrap
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-            <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground text-xs tracking-widest uppercase">
-              {t("cash")}
-            </p>
-            <CardTitle className="text-xl">
-              <Amount
-                value={summary.cash_total}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-            <p className="text-muted-foreground text-xs">
-              {t("cashWeight", {
-                weight: formatPercent(summary.cash_weight, locale),
+        <div>
+          <h1 className="font-serif text-4xl">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">
+            {t("asOf", { date: formatDateTime(summary.as_of, locale) })}
+          </p>
+        </div>
+
+        {summary.warnings.length > 0 && (
+          <Alert>
+            <TriangleAlert aria-hidden />
+            <AlertDescription>
+              {t.rich("warningsIncluded", {
+                list: () =>
+                  [...warned.keys()].map((id, i) => (
+                    <Fragment key={id}>
+                      {i > 0 && ", "}
+                      {hasCard.has(id) ? (
+                        <a href={`#entidad-${id}`}>{name(id)}</a>
+                      ) : (
+                        name(id)
+                      )}
+                    </Fragment>
+                  )),
               })}
-            </p>
-          </CardHeader>
-        </Card>
-      </section>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <PerformanceChart
-        points={series}
-        locale={locale}
-        hidden={hidden}
-        labels={{
-          title: tc("title"),
-          rangeGroup: tc("rangeGroup"),
-          ranges: {
-            "1w": tc("range.1w"),
-            "1m": tc("range.1m"),
-            "3m": tc("range.3m"),
-            "6m": tc("range.6m"),
-            "1y": tc("range.1y"),
-            all: tc("range.all"),
-          },
-          series: tc("series"),
-          pause: tc("pause"),
-          play: tc("play"),
-          replay: tc("replay"),
-          summary: tc.raw("summary") as string,
-          summaryHidden: tc.raw("summaryHidden") as string,
-          hiddenAmount: tv("amountHidden"),
-        }}
-      />
+        <section
+          aria-label={t("title")}
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          <Card className="justify-center">
+            <CardHeader>
+              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                {t("total")}
+              </p>
+              <CardTitle className="font-serif text-3xl">
+                <Amount
+                  value={summary.total_value}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </CardTitle>
+            </CardHeader>
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                {t("gain")}
+              </p>
+              <CardTitle className="text-xl">
+                <Delta
+                  gain={summary.unrealized_gain}
+                  wrap
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </CardTitle>
+            </CardHeader>
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                {t("change")}
+              </p>
+              <CardTitle className="text-xl">
+                <Delta
+                  gain={summary.change_ytd}
+                  wrap
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </CardTitle>
+              <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
+            </CardHeader>
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                {t("cash")}
+              </p>
+              <CardTitle className="text-xl">
+                <Amount
+                  value={summary.cash_total}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </CardTitle>
+              <p className="text-muted-foreground text-xs">
+                {t("cashWeight", {
+                  weight: formatPercent(summary.cash_weight, locale),
+                })}
+              </p>
+            </CardHeader>
+          </Card>
+        </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-serif text-2xl">
-              {t("allocation")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <InteractivePie
-              locale={locale}
-              label={t("allocation")}
-              labels={{ ...pieLabels, filter: t("filterClass") }}
-              slices={classes.map((c) => {
-                const rows = held.filter(
-                  (p) => p.instrument.asset_class === c.key,
-                );
-                const cash = c.key === "fixed-income";
-                const top = topItems(rows, classesTotal);
-                return {
-                  key: c.key,
-                  label: ta(c.key),
-                  weight: c.weight,
-                  meta: tp("mixCount", { count: rows.length }),
-                  href: rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
-                  value: (
-                    <Amount
-                      value={c.value}
-                      locale={locale}
-                      hidden={hidden}
-                      hiddenLabel={tv("amountHidden")}
-                    />
-                  ),
-                  items:
-                    cash && Number(cashEur) > 0
-                      ? [...top.items, cashItem(classesTotal)]
-                      : top.items,
-                  more: top.more,
-                };
-              })}
-            />
-          </CardContent>
-        </Card>
+        <PerformanceChart
+          points={series}
+          locale={locale}
+          hidden={hidden}
+          labels={{
+            title: tc("title"),
+            note: tc("note"),
+            rangeGroup: tc("rangeGroup"),
+            ranges: {
+              "1w": tc("range.1w"),
+              "1m": tc("range.1m"),
+              "3m": tc("range.3m"),
+              "6m": tc("range.6m"),
+              "1y": tc("range.1y"),
+              all: tc("range.all"),
+            },
+            series: tc("series"),
+            pause: tc("pause"),
+            play: tc("play"),
+            replay: tc("replay"),
+            summary: tc.raw("summary") as string,
+            summaryHidden: tc.raw("summaryHidden") as string,
+            hiddenAmount: tv("amountHidden"),
+          }}
+        />
 
-        {kinds.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="font-serif text-2xl">
-                {tp("mixTitle")}
+                {t("allocation")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <InteractivePie
                 locale={locale}
-                label={tp("mixTitle")}
-                labels={{ ...pieLabels, filter: tp("mixFilter") }}
-                slices={kinds.map((k) => {
-                  const rows = held.filter((p) => p.instrument.kind === k.key);
-                  const isCash = k.key === "cash";
-                  const top = topItems(rows, kindsTotal);
+                label={t("allocation")}
+                labels={{ ...pieLabels, filter: t("filterClass") }}
+                slices={classes.map((c) => {
+                  const rows = held.filter(
+                    (p) => p.instrument.asset_class === c.key,
+                  );
+                  const cash = c.key === "fixed-income";
+                  const top = topItems(rows, classesTotal);
                   return {
-                    key: k.key,
-                    label: isCash ? ta("cash") : tp(`kind.${k.key}`),
-                    weight: k.weight,
-                    meta: isCash ? "" : tp("mixCount", { count: rows.length }),
-                    // the key comes from instrument.kind, a valid `tipo`
-                    href: isCash ? undefined : `/cartera?tipo=${k.key}`,
+                    key: c.key,
+                    label: ta(c.key),
+                    weight: c.weight,
+                    meta: tp("mixCount", { count: rows.length }),
+                    href:
+                      rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
                     value: (
                       <Amount
-                        value={{ amount: k.value, currency: "EUR" }}
+                        value={c.value}
                         locale={locale}
                         hidden={hidden}
                         hiddenLabel={tv("amountHidden")}
                       />
                     ),
-                    items: isCash ? [cashItem(kindsTotal)] : top.items,
+                    items:
+                      cash && Number(cashEur) > 0
+                        ? [...top.items, cashItem(classesTotal)]
+                        : top.items,
                     more: top.more,
                   };
                 })}
               />
             </CardContent>
           </Card>
-        )}
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="font-serif text-2xl">
-              {t("providers")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
-              {summary.by_provider.map((p) => {
-                const status = statusOf(p.provider_id);
-                const warning = warned.get(p.provider_id);
-                return (
-                  <li
-                    key={p.provider_id}
-                    className="bg-muted/40 flex flex-col gap-3 p-4 text-sm"
-                  >
-                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
-                      <ProviderMark
-                        providerId={p.provider_id}
-                        name={name(p.provider_id)}
-                      />
-                      <Badge variant="outline" className={STATUS_TONE[status]}>
-                        {tp(`status.${status}`)}
-                      </Badge>
-                    </div>
-                    <p className="flex items-baseline justify-between gap-2 tabular-nums">
-                      <span className="text-xl font-semibold">
+          {kinds.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-serif text-2xl">
+                  {tp("mixTitle")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <InteractivePie
+                  locale={locale}
+                  label={tp("mixTitle")}
+                  labels={{ ...pieLabels, filter: tp("mixFilter") }}
+                  slices={kinds.map((k) => {
+                    const rows = held.filter(
+                      (p) => p.instrument.kind === k.key,
+                    );
+                    const isCash = k.key === "cash";
+                    const top = topItems(rows, kindsTotal);
+                    return {
+                      key: k.key,
+                      label: isCash ? ta("cash") : tp(`kind.${k.key}`),
+                      weight: k.weight,
+                      meta: isCash
+                        ? ""
+                        : tp("mixCount", { count: rows.length }),
+                      // the key comes from instrument.kind, a valid `tipo`
+                      href: isCash ? undefined : `/cartera?tipo=${k.key}`,
+                      value: (
                         <Amount
-                          value={p.value}
+                          value={{ amount: k.value, currency: "EUR" }}
                           locale={locale}
                           hidden={hidden}
                           hiddenLabel={tv("amountHidden")}
                         />
+                      ),
+                      items: isCash ? [cashItem(kindsTotal)] : top.items,
+                      more: top.more,
+                    };
+                  })}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="font-serif text-2xl">
+                {t("providers")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
+                {summary.by_provider.map((p) => {
+                  const status = statusOf(p.provider_id);
+                  const warning = warned.get(p.provider_id);
+                  const unknown = isUnverifiedZero(
+                    p.value.amount,
+                    Boolean(warning) || status !== "ok",
+                  );
+                  return (
+                    <li
+                      key={p.provider_id}
+                      id={`entidad-${p.provider_id}`}
+                      className="bg-muted/40 target:ring-primary flex scroll-mt-16 flex-col gap-3 p-4 text-sm target:ring-2"
+                    >
+                      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
+                        <ProviderMark
+                          providerId={p.provider_id}
+                          name={name(p.provider_id)}
+                        />
+                        <Badge
+                          variant="outline"
+                          className={STATUS_TONE[status]}
+                        >
+                          {tp(`status.${status}`)}
+                        </Badge>
+                      </div>
+                      <p className="flex items-baseline justify-between gap-2 tabular-nums">
+                        <span className="text-xl font-semibold">
+                          {unknown ? (
+                            <>
+                              <span aria-hidden>—</span>
+                              <span className="sr-only">{tv("noData")}</span>
+                            </>
+                          ) : (
+                            <Amount
+                              value={p.value}
+                              locale={locale}
+                              hidden={hidden}
+                              hiddenLabel={tv("amountHidden")}
+                            />
+                          )}
+                        </span>
+                        {!unknown && (
+                          <span className="text-muted-foreground">
+                            {formatPercent(p.weight, locale)}
+                          </span>
+                        )}
+                      </p>
+                      <span aria-hidden className="bg-muted block h-1.5">
+                        <span
+                          className="bg-primary block h-full"
+                          style={{
+                            width: `${Math.round(Number(p.weight) * 100)}%`,
+                          }}
+                        />
                       </span>
-                      <span className="text-muted-foreground">
-                        {formatPercent(p.weight, locale)}
-                      </span>
-                    </p>
-                    <span aria-hidden className="bg-muted block h-1.5">
-                      <span
-                        className="bg-primary block h-full"
-                        style={{
-                          width: `${Math.round(Number(p.weight) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                    {connections.items
-                      .filter(
-                        (c) =>
-                          c.provider_id === p.provider_id &&
-                          c.channel === "private-api",
-                      )
-                      .map((c) => (
-                        <div key={c.id}>
-                          <ConnectionTokenDialog
-                            connectionId={c.id}
-                            highlight={c.status === "needs-reauth"}
-                            labels={tokenLabels(name(p.provider_id))}
-                          />
-                        </div>
-                      ))}
-                    {warning && (
-                      <span className="text-muted-foreground">
-                        {t(`warning.${warning.code}`, {
-                          date: warning.as_of
-                            ? formatDateTime(warning.as_of, locale)
-                            : "",
-                        })}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+                      {connections.items
+                        .filter(
+                          (c) =>
+                            c.provider_id === p.provider_id &&
+                            c.channel === "private-api",
+                        )
+                        .map((c) => (
+                          <div key={c.id}>
+                            <ConnectionTokenDialog
+                              connectionId={c.id}
+                              highlight={c.status === "needs-reauth"}
+                              labels={tokenLabels(name(p.provider_id))}
+                            />
+                          </div>
+                        ))}
+                      {warning && (
+                        <span className="text-muted-foreground">
+                          {t(`warning.${warning.code}`, {
+                            date: warning.as_of
+                              ? formatDateTime(warning.as_of, locale)
+                              : "",
+                          })}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </>
   );
 }

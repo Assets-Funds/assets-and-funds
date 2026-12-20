@@ -6,7 +6,6 @@ import { ThemeProvider } from "next-themes";
 import { ThemeSchedule } from "@/components/layout/theme-schedule";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Footer } from "@/components/layout/footer";
-import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { Topbar } from "@/components/layout/topbar";
 import { getSession } from "@/lib/auth/session";
 import { getSidebarCollapsed } from "@/lib/preferences";
@@ -78,7 +77,6 @@ export default async function RootLayout({
               {/* room for the bottom navigation bar below `lg` */}
               <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
                 <Topbar />
-                <Psd2Notice />
                 {children}
                 <Footer />
               </div>

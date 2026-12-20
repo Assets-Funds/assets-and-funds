@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatBytes,
+  formatMediaType,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -64,5 +65,17 @@ describe("maskMoney", () => {
   });
   it("masks quantities with the same made-up figure", () => {
     expect(maskQuantity()).toBe("▪▪▪▪▪");
+  });
+});
+
+describe("formatMediaType", () => {
+  it("formatMediaType_knownTypes_readsAsFileFormat", () => {
+    expect(formatMediaType("application/pdf")).toBe("PDF");
+    expect(formatMediaType("text/csv")).toBe("CSV");
+    expect(
+      formatMediaType(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ),
+    ).toBe("XLSX");
   });
 });

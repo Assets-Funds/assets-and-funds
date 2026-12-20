@@ -24,7 +24,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 
 ## CONTENT FUNDAMENTALS
 - **Idioma:** español de España. Formato es-ES: `2.847.315,42 €`, `+6,84 %` (espacio antes de %), fechas `8 de diciembre de 2026` o `08 dic 2026`.
-- **Tratamiento:** de **usted** («Acceda a su cuenta», «Revise los datos»). La firma habla en **nosotros**.
+- **Tratamiento:** de **tú** («Entra en tu cuenta», «Revisa los datos»). La firma habla en **nosotros**.
 - **Tono:** sereno, preciso, sin superlativos ni urgencia. Nada de «¡», «increíble», «maximiza». Se prefiere «con criterio», «disciplina», «transparencia».
 - **Mayúsculas:** tipo frase en títulos y botones («Nueva operación», no «Nueva Operación»). Versalitas espaciadas solo en overlines y badges.
 - **Cifras:** siempre con signo en variaciones (+ / − tipográfico), dos decimales en importes de cliente, sin decimales en cifras redondas de marketing.

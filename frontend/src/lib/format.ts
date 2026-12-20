@@ -133,6 +133,12 @@ export function formatBytes(bytes: number, locale: Locale): string {
   }).format(value);
 }
 
+/** `application/pdf` reads as `PDF`: the subtype is the name people know. */
+export function formatMediaType(mediaType: string): string {
+  const subtype = mediaType.split("/").at(-1) ?? mediaType;
+  return mediaType.includes("spreadsheet") ? "XLSX" : subtype.toUpperCase();
+}
+
 /** Fixed run of squares shown in place of real amounts and quantities in privacy mode. */
 const FILLER = "▪▪▪▪▪";
 

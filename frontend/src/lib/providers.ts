@@ -99,3 +99,13 @@ export function providerNameEntries(
     BRAND_NAMES[c.provider_id] ?? c.provider_name,
   ]);
 }
+
+/**
+ * A zero from a provider that could not be read well is a missing figure, not a balance.
+ *
+ * @param amount - Decimal string from the API.
+ * @param hasProblem - The provider has a warning or a connection that is not `ok`.
+ */
+export function isUnverifiedZero(amount: string, hasProblem: boolean): boolean {
+  return hasProblem && Number(amount) === 0;
+}

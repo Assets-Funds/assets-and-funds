@@ -15,7 +15,7 @@ import { SettingsMenu } from "./settings-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
-/** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` the navigation is a bar at the bottom. */
+/** Header with search, notifications, privacy mode and a settings menu (language, theme); below `lg` the navigation is a bar at the bottom. */
 export async function Topbar(): Promise<React.JSX.Element> {
   const [t, ts, privacy, collapsed, session] = [
     await getTranslations("header"),
@@ -58,18 +58,19 @@ export async function Topbar(): Promise<React.JSX.Element> {
           }}
         />
         <NotificationsButton />
+        <form action={togglePrivacy}>
+          {/* icon and label name the action, not the current state */}
+          <Button
+            type="submit"
+            variant="ghost"
+            size="icon"
+            aria-label={privacy ? t("privacyShow") : t("privacy")}
+            title={privacy ? t("privacyShow") : t("privacy")}
+          >
+            {privacy ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+          </Button>
+        </form>
         <SettingsMenu label={t("settings")}>
-          <form action={togglePrivacy}>
-            <Button
-              type="submit"
-              variant="ghost"
-              className="h-10 w-full justify-start gap-3 px-3"
-            >
-              {/* icon and text name the action, not the current state */}
-              {privacy ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-              {privacy ? t("privacyShow") : t("privacy")}
-            </Button>
-          </form>
           <form action={toggleLocale}>
             <Button
               type="submit"

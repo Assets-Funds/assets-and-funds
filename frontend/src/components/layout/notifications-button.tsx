@@ -52,12 +52,19 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
       (n.provider_id && names.get(n.provider_id)) || n.provider_id || "";
     const date = (iso: string | undefined): string =>
       iso ? formatDateTime(iso, locale) : "";
+    // only the private APIs can be renewed from the app, with a token on the provider card
+    const token =
+      n.code === "needs-reauth" &&
+      connections.items.some(
+        (c) => c.provider_id === n.provider_id && c.channel === "private-api",
+      );
     return {
       id: n.id,
+      href: n.provider_id ? `/#entidad-${n.provider_id}` : null,
       severity: n.severity,
       severityLabel: t(`severity.${n.severity}`),
       title: t(`${n.code}.title`, { provider }),
-      detail: t(`${n.code}.detail`, {
+      detail: t(token ? "needs-reauth.token" : `${n.code}.detail`, {
         provider,
         expires: date(n.params.expires_at),
         last: date(n.params.last_success_at),
@@ -78,6 +85,8 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
         copy: t("copy"),
         copied: t("copied"),
         unread: t("unread"),
+        command: t("command"),
+        view: t("view"),
       }}
     />
   );

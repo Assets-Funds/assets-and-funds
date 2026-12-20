@@ -18,7 +18,12 @@ import {
 import { getApiClient } from "@/lib/api/client";
 import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
-import { formatBytes, formatDateTime, type Locale } from "@/lib/format";
+import {
+  formatBytes,
+  formatDateTime,
+  formatMediaType,
+  type Locale,
+} from "@/lib/format";
 import {
   documentosHref,
   KINDS,
@@ -196,7 +201,7 @@ export default async function DocumentosPage({
                     <TableCell>
                       {d.period ? formatPeriod(d.period, locale) : "—"}
                     </TableCell>
-                    <TableCell>{d.media_type}</TableCell>
+                    <TableCell>{formatMediaType(d.media_type)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatBytes(d.size_bytes, locale)}
                     </TableCell>
