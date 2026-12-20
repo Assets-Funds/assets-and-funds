@@ -2,12 +2,25 @@
 
 import { KeyRound } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { TokenResult } from "@/app/api/connections/[id]/token/route";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { applyTokenEdit, maskToken } from "@/lib/token-field";
+
+// connections being checked: outside the component, so leaving the page does not forget them
+const sending = new Set<string>();
+const listeners = new Set<() => void>();
+const subscribe = (cb: () => void): (() => void) => {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+};
+function setSending(id: string, busy: boolean): void {
+  if (busy) sending.add(id);
+  else sending.delete(id);
+  listeners.forEach((l) => l());
+}
 
 /**
  * Button and native modal dialog to paste a provider's web token (MyInvestor). `ey…` and
@@ -44,7 +57,11 @@ export function ConnectionTokenDialog({
   };
 }): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [pending, setPending] = useState(false);
+  const pending = useSyncExternalStore(
+    subscribe,
+    () => sending.has(connectionId),
+    () => false,
+  );
   const token = useRef("");
   const [masked, setMasked] = useState("");
   const router = useRouter();
@@ -70,15 +87,27 @@ export function ConnectionTokenDialog({
 
   // not a transition: React would hold back navigation until it settled
   const send = async (value: string): Promise<void> => {
-    setPending(true);
-    const result: TokenResult = await fetch(
+    setSending(connectionId, true);
+    const result: TokenResult | "signedOut" = await fetch(
       `/api/connections/${encodeURIComponent(connectionId)}/token`,
-      { method: "POST", body: JSON.stringify({ token: value }) },
+      // manual: a redirect means no session, and following it would post the token again
+      {
+        method: "POST",
+        body: JSON.stringify({ token: value }),
+        redirect: "manual",
+      },
     )
-      .then((response) => response.json())
-      .then((body: { result: TokenResult }) => body.result)
+      .then(async (response) =>
+        response.type === "opaqueredirect"
+          ? ("signedOut" as const)
+          : ((await response.json()) as { result: TokenResult }).result,
+      )
       .catch(() => "error" as const);
-    setPending(false);
+    setSending(connectionId, false);
+    if (result === "signedOut") {
+      router.push("/acceso");
+      return;
+    }
     if (result === "ok") {
       router.refresh();
       toast.add({ type: "success", title: labels.result.ok });
