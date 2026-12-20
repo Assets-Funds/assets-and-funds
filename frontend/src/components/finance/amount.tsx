@@ -1,5 +1,6 @@
 import { formatMoney, maskMoney, type Locale } from "@/lib/format";
 import type { Money } from "@/lib/api/generated";
+import { isUnverifiedZero } from "@/lib/providers";
 
 /**
  * A privacy-mode stand-in: a fixed run of squares in place of the real one, so the real
@@ -40,18 +41,30 @@ export function Masked({
  *
  * @param hidden - When true, shows squares plus the currency instead of the real one.
  * @param hiddenLabel - Accessible text for the masked figure.
+ * @param noData - Set when a source could not be read well: a zero then shows as a dash with
+ *   this accessible text.
  */
 export function Amount({
   value,
   locale,
   hidden = false,
   hiddenLabel,
+  noData,
 }: {
   value: Money;
   locale: Locale;
   hidden?: boolean;
   hiddenLabel: string;
+  noData?: string;
 }): React.JSX.Element {
+  if (noData !== undefined && isUnverifiedZero(value.amount, true)) {
+    return (
+      <>
+        <span aria-hidden>—</span>
+        <span className="sr-only">{noData}</span>
+      </>
+    );
+  }
   if (hidden) {
     const { filler, symbol } = maskMoney(value.currency, locale);
     return <Masked filler={filler} symbol={symbol} label={hiddenLabel} />;

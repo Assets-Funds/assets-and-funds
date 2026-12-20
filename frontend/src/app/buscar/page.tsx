@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getApiClient } from "@/lib/api/client";
-import { providerNameEntries } from "@/lib/providers";
+import { providerNameEntries, troubledProviders } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
 import { formatDate, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
@@ -130,11 +130,20 @@ export default async function BuscarPage({
       api.getMovements(page),
       api.getDocuments(page),
       api.getConnections(),
+      api.getSummary(), // for its warnings
     ]),
   );
   if (!result.ok) return shell(<ApiErrorState error={result.error} />);
-  const [positions, accounts, orders, movements, documents, connections] =
-    result.data;
+  const [
+    positions,
+    accounts,
+    orders,
+    movements,
+    documents,
+    connections,
+    summary,
+  ] = result.data;
+  const troubled = troubledProviders(connections.items, summary.warnings);
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const enc = encodeURIComponent(q);
@@ -204,6 +213,7 @@ export default async function BuscarPage({
               locale={locale}
               hidden={hidden}
               hiddenLabel={tv("amountHidden")}
+              noData={troubled.has(a.provider_id) ? tv("noData") : undefined}
             />
           </Row>
         ))}

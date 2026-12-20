@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   monogram,
   isUnverifiedZero,
+  troubledProviders,
   providerLogo,
   providerSite,
 } from "./providers";
@@ -42,5 +43,15 @@ describe("providers", () => {
     expect(isUnverifiedZero("0.00", true)).toBe(true);
     expect(isUnverifiedZero("0.00", false)).toBe(false);
     expect(isUnverifiedZero("10.00", true)).toBe(false);
+  });
+
+  it("counts a bad connection or a warning as trouble", () => {
+    const connections = [
+      { provider_id: "a", status: "error" },
+      { provider_id: "b", status: "ok" },
+    ];
+    expect(troubledProviders(connections, [{ provider_id: "c" }])).toEqual(
+      new Set(["a", "c"]),
+    );
   });
 });

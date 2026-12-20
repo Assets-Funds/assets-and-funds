@@ -31,7 +31,11 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
-import { isUnverifiedZero, providerNameEntries } from "@/lib/providers";
+import {
+  isUnverifiedZero,
+  providerNameEntries,
+  troubledProviders,
+} from "@/lib/providers";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
@@ -146,6 +150,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const warned = new Map(summary.warnings.map((w) => [w.provider_id, w]));
+  const troubled = troubledProviders(connections.items, summary.warnings);
   // worst status among a provider's connections
   const statusOf = (id: string): Connection["status"] =>
     connections.items
@@ -419,7 +424,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 const warning = warned.get(p.provider_id);
                 const unknown = isUnverifiedZero(
                   p.value.amount,
-                  Boolean(warning) || status !== "ok",
+                  troubled.has(p.provider_id),
                 );
                 return (
                   <li

@@ -33,7 +33,7 @@ import type {
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { providerInstrumentUrl, yahooFinanceUrl } from "@/lib/instruments";
-import { isUnverifiedZero, providerNameEntries } from "@/lib/providers";
+import { providerNameEntries, troubledProviders } from "@/lib/providers";
 import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { attempt } from "@/lib/api/errors";
 import { HoverTip } from "@/components/ui/hover-tip";
@@ -253,6 +253,7 @@ export default async function CarteraPage({
       api.getPositions(), // the whole portfolio, so weights do not change with filters
       api.getAccounts(common),
       api.getConnections(),
+      api.getSummary(), // for its warnings
     ]),
   );
   if (!result.ok) {
@@ -266,7 +267,8 @@ export default async function CarteraPage({
       </main>
     );
   }
-  const [fetched, tabCounts, everything, accounts, connections] = result.data;
+  const [fetched, tabCounts, everything, accounts, connections, summary] =
+    result.data;
   const weights = computeKindWeights(everything.items);
   // shortcut: the kind, instrument and gain/loss filters are applied to the fetched page (the backend has none of them); upgrade when /positions gets them
   const instrumentKey = (p: Position): string =>
@@ -468,11 +470,9 @@ export default async function CarteraPage({
     })),
   ];
 
-  const troubled = new Set(
-    connections.items
-      .filter((c) => c.status !== "ok")
-      .map((c) => c.provider_id),
-  );
+  const troubled = troubledProviders(connections.items, summary.warnings);
+  const noData = (rows: readonly Account[]): string | undefined =>
+    rows.some((a) => troubled.has(a.provider_id)) ? tv("noData") : undefined;
 
   return (
     <>
@@ -980,6 +980,7 @@ export default async function CarteraPage({
                       locale={locale}
                       hidden={hidden}
                       hiddenLabel={tv("amountHidden")}
+                      noData={noData(c.rows)}
                     />
                   </dd>
                   {c.key === "interest" && weightedRate(c.rows) !== null && (
@@ -1079,6 +1080,7 @@ export default async function CarteraPage({
                               locale={locale}
                               hidden={hidden}
                               hiddenLabel={tv("amountHidden")}
+                              noData={noData(all)}
                             />
                           </TableCell>
                           <TableCell />
@@ -1204,24 +1206,13 @@ export default async function CarteraPage({
                                   </ProviderLead>
                                 </TableHead>
                                 <TableCell className="text-foreground text-right text-sm font-bold whitespace-normal sm:text-base">
-                                  {isUnverifiedZero(
-                                    a.balance.amount,
-                                    troubled.has(a.provider_id),
-                                  ) ? (
-                                    <>
-                                      <span aria-hidden>—</span>
-                                      <span className="sr-only">
-                                        {tv("noData")}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <Amount
-                                      value={a.balance}
-                                      locale={locale}
-                                      hidden={hidden}
-                                      hiddenLabel={tv("amountHidden")}
-                                    />
-                                  )}
+                                  <Amount
+                                    value={a.balance}
+                                    locale={locale}
+                                    hidden={hidden}
+                                    hiddenLabel={tv("amountHidden")}
+                                    noData={noData([a])}
+                                  />
                                   {a.balance.currency !==
                                     a.balance_eur.currency && (
                                     <span className="text-muted-foreground block text-sm font-normal">
@@ -1230,6 +1221,7 @@ export default async function CarteraPage({
                                         locale={locale}
                                         hidden={hidden}
                                         hiddenLabel={tv("amountHidden")}
+                                        noData={noData([a])}
                                       />
                                     </span>
                                   )}
