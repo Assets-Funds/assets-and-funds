@@ -46,8 +46,8 @@ function Overview() {
       <div className="alert" role="status"><Icon name="TriangleAlert" size={16} />El total incluye datos antiguos o incompletos de {S.warnings.map((w) => providerName(w.provider_id)).join(', ')}.</div>
       <section className="grid g4" aria-label="Resumen">
         <div className="card kpi"><span className="overline">Patrimonio total</span><span className="big"><Amount v={S.total_value} /></span></div>
-        <div className="card kpi"><span className="overline">Plusvalía latente</span><span className="mid"><Delta gain={S.unrealized_gain} /></span></div>
-        <div className="card kpi"><span className="overline">Variación en el año</span><span className="mid"><Delta gain={S.change_ytd} /></span><span className="muted xs">Incluye aportaciones y retiradas; no es rentabilidad.</span></div>
+        <div className="card kpi"><span className="overline">Plusvalía latente</span><span className="mid"><Delta gain={S.unrealized_gain} split /></span></div>
+        <div className="card kpi"><span className="overline">Variación en el año</span><span className="mid"><Delta gain={S.change_ytd} split /></span><span className="muted xs">Incluye aportaciones y retiradas; no es rentabilidad.</span></div>
         <div className="card kpi"><span className="overline">Liquidez</span><span className="mid"><Amount v={S.cash_total} /></span><span className="muted xs">{pct(S.cash_weight)} del patrimonio</span></div>
       </section>
       <PerformanceChart points={D.series} />

@@ -10,7 +10,7 @@ export function Delta({
   hidden = false,
   hiddenLabel,
   stacked = false,
-  wrap = false,
+  split = false,
 }: {
   gain: Gain;
   locale: Locale;
@@ -19,8 +19,8 @@ export function Delta({
   hiddenLabel: string;
   /** Amount on a larger first line, percentage smaller underneath. */
   stacked?: boolean;
-  /** Lets the percentage drop to a second line when the space is too narrow. */
-  wrap?: boolean;
+  /** Headline figure: the amount on its own line, the percentage in a box underneath. */
+  split?: boolean;
 }): React.JSX.Element {
   const n = Number(gain.amount.amount); // sign only, never used for arithmetic
   const [Icon, tone] =
@@ -46,9 +46,28 @@ export function Delta({
         )}
       </span>
     );
+  if (split)
+    return (
+      <span className={`flex flex-col items-start gap-2 ${tone}`}>
+        <span className="inline-flex items-center gap-1 text-2xl font-bold whitespace-nowrap">
+          <Icon className="size-5" aria-hidden />
+          <Amount
+            value={gain.amount}
+            locale={locale}
+            hidden={hidden}
+            hiddenLabel={hiddenLabel}
+          />
+        </span>
+        {gain.percent !== null && (
+          <span className="border border-current/40 px-1.5 text-sm font-medium">
+            {formatPercent(gain.percent, locale)}
+          </span>
+        )}
+      </span>
+    );
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap ${wrap ? "flex-wrap" : ""} ${tone}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap ${tone}`}
     >
       <Icon className="size-3.5" aria-hidden />
       <Amount

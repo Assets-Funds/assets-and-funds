@@ -239,10 +239,10 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 <TrendingUp aria-hidden className="size-3.5" />
                 {t("gain")}
               </h2>
-              <div className="font-heading text-xl leading-snug font-medium">
+              <div className="font-sans leading-snug">
                 <Delta
                   gain={summary.unrealized_gain}
-                  wrap
+                  split
                   locale={locale}
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
@@ -257,10 +257,10 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 {t("change")}
               </h2>
               <HoverTip tip={t("changeNote")} className="w-full">
-                <div className="font-heading text-xl leading-snug font-medium">
+                <div className="font-sans leading-snug">
                   <Delta
                     gain={summary.change_ytd}
-                    wrap
+                    split
                     locale={locale}
                     hidden={hidden}
                     hiddenLabel={tv("amountHidden")}
