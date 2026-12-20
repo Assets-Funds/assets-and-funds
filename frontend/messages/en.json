@@ -493,7 +493,6 @@
     "privacy": "Privacy policy"
   },
   "contact": {
-    "eyebrow": "Contact",
     "title": "Let's talk",
     "intro": "Have a question, a suggestion, or found a bug? Write to me with this form.",
     "linkedin": {
@@ -517,7 +516,6 @@
     }
   },
   "terms": {
-    "eyebrow": "Legal",
     "title": "Terms and conditions of use",
     "intro": "These terms explain what Assets & Funds is, what it is for and what you can expect from it. By using it, you accept them.",
     "updated": "Last updated: 14 December 2026",
@@ -603,7 +601,6 @@
     }
   },
   "profile": {
-    "eyebrow": "Account",
     "title": "Profile",
     "intro": "Signed in as {email}.",
     "data": "Your details",
@@ -628,7 +625,6 @@
     "wrongPassword": "The password is not correct."
   },
   "policy": {
-    "eyebrow": "Legal",
     "title": "Privacy policy",
     "intro": "This policy explains what data Assets & Funds processes, why, and what rights you have over it.",
     "updated": "Last updated: 14 December 2026",

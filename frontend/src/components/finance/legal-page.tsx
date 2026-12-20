@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 /**
  * Legal document as numbered sections with an index. Texts live under the `ns` namespace of the
- * messages: `eyebrow`, `title`, `intro`, `updated`, `index`, `questions`, `contactLink` and one
+ * messages: `title`, `intro`, `updated`, `index`, `questions`, `contactLink` and one
  * `sections.<key>.{title,text}` per section.
  *
  * @param ns - Messages namespace of the document.
