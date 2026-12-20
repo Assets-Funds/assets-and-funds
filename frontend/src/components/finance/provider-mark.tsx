@@ -55,7 +55,7 @@ export async function ProviderMark({
         <span
           aria-hidden
           title={name}
-          className={`bg-muted text-muted-foreground flex h-6 shrink-0 items-center justify-center text-[10px] font-semibold tracking-wide ${compact ? "w-6" : "w-18"}`}
+          className={`bg-muted text-muted-foreground flex h-6 w-6 shrink-0 items-center justify-center text-xs font-semibold tracking-wide`}
         >
           {monogram(name)}
         </span>

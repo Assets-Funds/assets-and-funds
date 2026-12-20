@@ -2,6 +2,7 @@
 
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type Labels = {
@@ -66,14 +67,15 @@ export function ContactForm({
         />
       </label>
       <div className="flex flex-wrap items-center gap-4">
-        <button
+        <Button
           type="submit"
           disabled={!to}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-ring inline-flex h-10 items-center gap-2 px-5 text-sm font-medium transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          size="lg"
+          className="h-10 gap-2 px-5"
         >
           <Send aria-hidden className="size-4" />
           {labels.send}
-        </button>
+        </Button>
         <p role="status" className="text-muted-foreground text-sm">
           {!to ? labels.unconfigured : sent ? labels.hint : ""}
         </p>

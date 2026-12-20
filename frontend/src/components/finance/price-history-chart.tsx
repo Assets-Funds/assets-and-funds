@@ -1,5 +1,6 @@
 "use client";
 
+import { RangeControl } from "@/components/ui/range-control";
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmaChart } from "@/components/ui/sma-chart";
@@ -96,29 +97,14 @@ export function PriceHistoryChart({
 
   return (
     <div className="w-full">
-      <div
-        role="group"
-        aria-label={labels.rangeGroup}
-        className="mb-3 flex items-center gap-1"
-      >
-        {PRICE_RANGES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={r === range}
-            onClick={() => {
-              setRange(r);
-            }}
-            className={`focus-ring h-7 border-b-2 px-2 text-xs transition-colors ${
-              r === range
-                ? "border-primary text-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground border-transparent"
-            }`}
-          >
-            {labels.ranges[r]}
-          </button>
-        ))}
-      </div>
+      <RangeControl
+        label={labels.rangeGroup}
+        ranges={PRICE_RANGES}
+        names={labels.ranges}
+        value={range}
+        onChange={setRange}
+        className="mb-3"
+      />
       {state.status === "ready" && series && series.prices.length > 0 ? (
         <SmaChart
           className="w-full"

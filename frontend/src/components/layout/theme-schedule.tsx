@@ -32,9 +32,13 @@ export function ThemeSchedule(): null {
     const apply = (): void => {
       document.documentElement.classList.toggle("dark", isDarkAt(new Date()));
     };
-    apply();
+    // after next-themes has applied its own classes, which removes `dark`
+    const first = window.setTimeout(apply);
     const id = window.setInterval(apply, 60_000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
   }, [theme]);
   return null;
 }

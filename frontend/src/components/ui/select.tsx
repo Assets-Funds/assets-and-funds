@@ -54,7 +54,7 @@ export function Select({
           alignItemWithTrigger={false}
           className="isolate z-50"
         >
-          <SelectPrimitive.Popup className="bg-background text-foreground border-input max-h-72 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto border shadow-md transition-[opacity,transform] duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+          <SelectPrimitive.Popup className="bg-background text-foreground border-border max-h-72 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto border shadow-md transition-[opacity,transform] duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             <SelectPrimitive.List className="flex flex-col py-1">
               {options.map((o) => (
                 <SelectPrimitive.Item

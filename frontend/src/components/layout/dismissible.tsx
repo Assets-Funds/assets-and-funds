@@ -35,7 +35,7 @@ export function Dismissible({
           setOpen(false);
         }}
         aria-label={closeLabel}
-        className="hover:bg-warning/15 -mr-2 ml-auto inline-flex size-6 shrink-0 items-center justify-center transition-colors duration-150 active:scale-90"
+        className="hover:bg-warning/15 -mr-2 ml-auto inline-flex size-6 shrink-0 items-center justify-center transition-colors duration-150"
       >
         <X className="size-4" aria-hidden />
       </button>

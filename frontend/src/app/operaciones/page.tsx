@@ -16,6 +16,8 @@ import { Pagination } from "@/components/finance/pagination";
 import { ExpandableRow } from "@/components/finance/expandable-row";
 import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { TabBar } from "@/components/finance/tab-bar";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { FiltersToggle } from "@/components/finance/filters-toggle";
 import { Button } from "@/components/ui/button";
@@ -233,7 +235,7 @@ function MovementsCards({
                 name={providerName(names, m.provider_id)}
               >
                 {m.status === "pending" && (
-                  <Badge className="bg-warning-soft text-warning mr-2">
+                  <Badge variant="warning" className="mr-2">
                     {t("movementStatus.pending")}
                   </Badge>
                 )}
@@ -246,7 +248,7 @@ function MovementsCards({
               </ProviderLead>
             </div>
           </div>
-          <div className="mt-2 text-right text-base font-bold">
+          <div className="mt-2 text-right text-base font-semibold">
             <Delta
               gain={{ amount: m.amount, percent: null }}
               locale={locale}
@@ -310,7 +312,7 @@ function MovementsTable({
                 name={providerName(names, m.provider_id)}
               >
                 {m.status === "pending" && (
-                  <Badge className="bg-warning-soft text-warning mr-2">
+                  <Badge variant="warning" className="mr-2">
                     {t("movementStatus.pending")}
                   </Badge>
                 )}
@@ -322,7 +324,7 @@ function MovementsTable({
                 )}
               </ProviderLead>
             </TableCell>
-            <TableCell className="text-right text-base font-bold">
+            <TableCell className="text-right text-base font-semibold">
               <Delta
                 gain={{ amount: m.amount, percent: null }}
                 locale={locale}
@@ -501,7 +503,7 @@ function OrdersCards({
             </span>
             <OrderStatus order={o} t={t} />
             <span
-              className={`text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
+              className={`text-base font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
             >
               <Amount
                 value={o.net}
@@ -582,7 +584,7 @@ function OrdersTable({
                 </TableCell>
                 {/* the figure the row is about: larger and bolder than the rest */}
                 <TableCell
-                  className={`text-right text-base font-bold ${o.status === "cancelled" ? "line-through" : ""}`}
+                  className={`text-right text-base font-semibold ${o.status === "cancelled" ? "line-through" : ""}`}
                 >
                   <Amount
                     value={o.net}
@@ -631,7 +633,7 @@ function WithholdingsCards({
                 <span className="text-muted-foreground"> · {w.country}</span>
               )}
             </span>
-            <span className="text-base font-bold">
+            <span className="text-base font-semibold">
               <Amount
                 value={w.withheld}
                 locale={locale}
@@ -724,7 +726,7 @@ function WithholdingsTable({
                 hiddenLabel={hiddenLabel}
               />
             </TableCell>
-            <TableCell className="text-right text-base font-bold">
+            <TableCell className="text-right text-base font-semibold">
               <Amount
                 value={w.withheld}
                 locale={locale}
@@ -769,7 +771,7 @@ function GainsCards({
             <span className="text-muted-foreground">
               {t(`gainMethod.${g.method}`)}
             </span>
-            <span className="text-base font-bold">
+            <span className="text-base font-semibold">
               <Delta
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
@@ -777,7 +779,7 @@ function GainsCards({
                 hiddenLabel={hiddenLabel}
               />
               {g.incomplete && (
-                <Badge className="bg-warning-soft text-warning ml-2">
+                <Badge variant="warning" className="ml-2">
                   {t("incomplete")}
                 </Badge>
               )}
@@ -825,7 +827,7 @@ function GainsTable({
               </ProviderLead>
             </TableCell>
             <TableCell>{t(`gainMethod.${g.method}`)}</TableCell>
-            <TableCell className="text-right text-base font-bold">
+            <TableCell className="text-right text-base font-semibold">
               <Delta
                 gain={{ amount: g.gain, percent: null }}
                 locale={locale}
@@ -833,7 +835,7 @@ function GainsTable({
                 hiddenLabel={hiddenLabel}
               />
               {g.incomplete && (
-                <Badge className="bg-warning-soft text-warning ml-2">
+                <Badge variant="warning" className="ml-2">
                   {t("incomplete")}
                 </Badge>
               )}
@@ -847,13 +849,10 @@ function GainsTable({
 
 function Note({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <p
-      role="note"
-      className="bg-warning-soft text-warning flex items-start gap-2 p-2 text-sm"
-    >
-      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span>{children}</span>
-    </p>
+    <Alert variant="warning">
+      <TriangleAlert aria-hidden />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -977,29 +976,23 @@ export default async function OperacionesPage({
     >
       {header}
 
-      <nav
-        aria-label={t("tabs.label")}
-        className="flex flex-wrap gap-1 border-b"
-      >
-        {VISTAS.map((v) => (
-          <Link
-            key={v}
-            href={operacionesHref(
-              {
-                ...query,
-                estado: undefined,
-                q: undefined,
-                orden: MOVEMENT_SORTS[0],
-              },
-              { vista: v },
-            )}
-            aria-current={query.vista === v ? "page" : undefined}
-            className="text-foreground hover:bg-muted aria-[current=page]:border-primary -mb-px border-b-2 border-transparent px-3 py-2 text-sm no-underline aria-[current=page]:font-medium"
-          >
-            {t(`views.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <TabBar
+        label={t("tabs.label")}
+        tabs={VISTAS.map((v) => ({
+          key: v,
+          label: t(`views.${v}`),
+          href: operacionesHref(
+            {
+              ...query,
+              estado: undefined,
+              q: undefined,
+              orden: MOVEMENT_SORTS[0],
+            },
+            { vista: v },
+          ),
+          current: query.vista === v,
+        }))}
+      />
 
       <FiltersToggle
         label={t("filters.toggle")}
@@ -1141,7 +1134,7 @@ export default async function OperacionesPage({
                       hiddenLabel={tv("amountHidden")}
                     />
                     {y.incomplete && (
-                      <Badge className="bg-warning-soft text-warning ml-2">
+                      <Badge variant="warning" className="ml-2">
                         {t("incomplete")}
                       </Badge>
                     )}

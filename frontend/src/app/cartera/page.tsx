@@ -471,7 +471,9 @@ export default async function CarteraPage({
   ];
 
   const troubled = troubledProviders(connections.items, summary.warnings);
-  const noData = (rows: readonly Account[]): string | undefined =>
+  const noData = (
+    rows: readonly { provider_id: string }[],
+  ): string | undefined =>
     rows.some((a) => troubled.has(a.provider_id)) ? tv("noData") : undefined;
 
   return (
@@ -750,7 +752,7 @@ export default async function CarteraPage({
                           const sub = gainOf(all);
                           return (
                             <>
-                              <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
+                              <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                                 <Amount
                                   value={{ amount: sub.value, currency: "EUR" }}
                                   locale={locale}
@@ -885,7 +887,7 @@ export default async function CarteraPage({
                                 </ProviderLead>
                               </TableHead>
                               {/* the figure the row is about: larger and bolder than the rest */}
-                              <TableCell className="text-foreground text-right text-sm font-bold sm:text-base">
+                              <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
                                 <Amount
                                   value={p.value_eur}
                                   locale={locale}
@@ -894,6 +896,7 @@ export default async function CarteraPage({
                                 />
                                 <span className="block font-normal sm:hidden [&_.text-base]:text-xs [&_.text-sm]:text-xs [&_svg]:size-3">
                                   <Delta
+                                    noData={noData([p])}
                                     gain={p.unrealized_gain}
                                     stacked
                                     locale={locale}
@@ -904,6 +907,7 @@ export default async function CarteraPage({
                               </TableCell>
                               <TableCell className="hidden text-right sm:table-cell">
                                 <Delta
+                                  noData={noData([p])}
                                   gain={p.unrealized_gain}
                                   stacked
                                   locale={locale}
@@ -969,7 +973,7 @@ export default async function CarteraPage({
                   <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                     {t(`cashSummary.${c.key}`)}
                   </dt>
-                  <dd className="font-serif text-2xl">
+                  <dd className="text-2xl font-semibold">
                     <Amount
                       value={{
                         amount: sumDecimals(
@@ -1069,7 +1073,7 @@ export default async function CarteraPage({
                               {all.length}
                             </span>
                           </TableHead>
-                          <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
+                          <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                             <Amount
                               value={{
                                 amount: sumDecimals(
@@ -1205,7 +1209,7 @@ export default async function CarteraPage({
                                     )}
                                   </ProviderLead>
                                 </TableHead>
-                                <TableCell className="text-foreground text-right text-sm font-bold whitespace-normal sm:text-base">
+                                <TableCell className="text-foreground text-right text-sm font-semibold whitespace-normal sm:text-base">
                                   <Amount
                                     value={a.balance}
                                     locale={locale}

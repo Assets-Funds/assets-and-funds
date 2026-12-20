@@ -176,7 +176,9 @@
     "themeDark": "Modo oscuro",
     "signOut": "Cerrar sesión",
     "account": "Cuenta",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "theme": "Tema",
+    "themeAuto": "Automático"
   },
   "notifications": {
     "button": "Notificaciones",

@@ -1,5 +1,6 @@
 "use client";
 
+import { RangeControl } from "@/components/ui/range-control";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -122,29 +123,13 @@ export function PerformanceChart({
             <p className="text-muted-foreground text-xs">{labels.note}</p>
           )}
         </div>
-        <div
-          role="group"
-          aria-label={labels.rangeGroup}
-          className="flex items-center gap-1"
-        >
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === range}
-              onClick={() => {
-                setRange(r);
-              }}
-              className={`focus-ring h-7 border-b-2 px-2 text-xs transition-colors ${
-                r === range
-                  ? "border-primary text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground border-transparent"
-              }`}
-            >
-              {labels.ranges[r]}
-            </button>
-          ))}
-        </div>
+        <RangeControl
+          label={labels.rangeGroup}
+          ranges={RANGES}
+          names={labels.ranges}
+          value={range}
+          onChange={setRange}
+        />
       </CardHeader>
       <CardContent>
         {series.length > 1 && (
@@ -412,7 +397,7 @@ export function PerformancePlot({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         {headline && (
-          <span className="font-sans text-4xl font-bold tabular-nums">
+          <span className="font-sans text-2xl font-semibold tabular-nums">
             <Amount
               value={{ amount: point.value, currency }}
               locale={locale}

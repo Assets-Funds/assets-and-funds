@@ -144,7 +144,7 @@ export function ConnectionTokenDialog({
       <dialog
         ref={dialog}
         aria-label={labels.title}
-        className="bg-background text-foreground m-auto w-full max-w-md border p-4 backdrop:bg-black/50"
+        className="bg-background text-foreground m-auto w-full max-w-md border p-4 shadow-md backdrop:bg-(--overlay)"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}

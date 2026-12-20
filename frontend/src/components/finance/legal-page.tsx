@@ -20,16 +20,11 @@ export async function LegalPage({
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-5xl flex-col gap-10 p-6"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6"
     >
-      <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-link text-xs font-medium tracking-wider uppercase">
-          {t("eyebrow")}
-        </p>
+      <header className="flex flex-col gap-2">
         <h1 className="page-title">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-3xl text-base text-balance">
-          {t("intro")}
-        </p>
+        <p className="text-muted-foreground max-w-3xl text-sm">{t("intro")}</p>
         <p className="text-muted-foreground text-sm">{t("updated")}</p>
       </header>
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">

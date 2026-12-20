@@ -17,16 +17,19 @@ function typographicMinus(parts: Intl.NumberFormatPart[]): string {
  * @param amount - Decimal string such as `"1024310.55"`.
  * @param currency - ISO 4217 code.
  * @param locale - Active locale.
+ * @param signed - Write `+` on positive figures, for variations. Zero has no sign.
  */
 export function formatMoney(
   amount: string,
   currency: string,
   locale: Locale,
+  signed = false,
 ): string {
   const nf = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     useGrouping: "always", // Spanish skips the dot in 4-digit numbers otherwise
+    signDisplay: signed ? "exceptZero" : "auto",
   });
   return typographicMinus(nf.formatToParts(amount as unknown as number)); // Intl accepts decimal strings; lib types say number
 }
@@ -50,12 +53,18 @@ export function formatQuantity(value: string, locale: Locale): string {
  *
  * @param fraction - Decimal fraction string.
  * @param locale - Active locale.
+ * @param signed - Write `+` on positive figures, for variations. Zero has no sign.
  */
-export function formatPercent(fraction: string, locale: Locale): string {
+export function formatPercent(
+  fraction: string,
+  locale: Locale,
+  signed = false,
+): string {
   const nf = new Intl.NumberFormat(locale, {
     style: "percent",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+    signDisplay: signed ? "exceptZero" : "auto",
   });
   return typographicMinus(nf.formatToParts(fraction as unknown as number));
 }

@@ -80,7 +80,7 @@ export function ColumnFilter({
             role="menu"
             aria-label={label}
             style={{ left: pos.left, top: pos.top }}
-            className="bg-background fixed z-50 flex max-h-72 w-60 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto p-1 text-sm font-normal shadow-md"
+            className="bg-background fixed z-50 flex max-h-72 w-60 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto border p-1 text-sm font-normal shadow-md"
           >
             {options.map((o) => (
               <li key={o.key} role="none">

@@ -75,7 +75,12 @@ export async function Topbar(): Promise<React.JSX.Element> {
             </Button>
           </form>
           <ThemeToggle
-            labels={{ light: t("themeLight"), dark: t("themeDark") }}
+            label={t("theme")}
+            labels={{
+              light: t("themeLight"),
+              dark: t("themeDark"),
+              auto: t("themeAuto"),
+            }}
           />
         </SettingsMenu>
         {user && (

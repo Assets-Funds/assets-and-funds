@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/finance/pagination";
 import { ApiErrorState } from "@/components/finance/api-error-state";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ClearFilters } from "@/components/finance/clear-filters";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -146,9 +147,9 @@ export default async function DocumentosPage({
             {t("count", { count: page.total })}
           </p>
           {page.items.length > 0 && (
-            <p role="note" className="bg-muted p-2 text-sm">
-              {t("downloadNote")}
-            </p>
+            <Alert>
+              <AlertDescription>{t("downloadNote")}</AlertDescription>
+            </Alert>
           )}
         </CardHeader>
         <CardContent className="overflow-x-auto">

@@ -80,3 +80,10 @@ describe("formatMediaType", () => {
     ).toBe("XLSX");
   });
 });
+
+describe("signed variations", () => {
+  it("formatPercent_signed_marksGainsAndLeavesZeroBare", () => {
+    expect(formatPercent("0.0684", "es-ES", true)).toBe("+6,84\u00a0%");
+    expect(formatPercent("0", "es-ES", true)).toBe("0,00\u00a0%");
+  });
+});
