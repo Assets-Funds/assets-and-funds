@@ -29,7 +29,7 @@
       }
     },
     {
-      "id": "n-reauth-tr",
+      "id": "needs-reauth:trade-republic-private-api",
       "code": "needs-reauth",
       "severity": "critical",
       "provider_id": "trade-republic",

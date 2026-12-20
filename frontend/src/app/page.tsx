@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   Banknote,
   Briefcase,
@@ -5,6 +6,7 @@ import {
   TrendingUp,
   TriangleAlert,
 } from "lucide-react";
+import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   InteractivePie,
@@ -16,6 +18,7 @@ import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ConnectionTokenDialog } from "@/components/finance/connection-token-dialog";
 import { ProviderMark } from "@/components/finance/provider-mark";
+import { MixCard } from "@/components/finance/mix-card";
 import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +31,9 @@ import type { Connection } from "@/lib/api/generated";
 import { formatDateTime, formatPercent, type Locale } from "@/lib/format";
 import { allocationWithCashAsFixedIncome, valueByKind } from "@/lib/mix";
 import { getPrivacy } from "@/lib/preferences";
-import { providerNameEntries } from "@/lib/providers";
+import { providerNameEntries, troubledProviders } from "@/lib/providers";
+import { isUnverifiedZero } from "@/lib/decimal";
+import { Psd2Notice } from "@/components/layout/psd2-notice";
 
 const STATUS_TONE: Record<Connection["status"], string> = {
   ok: "bg-positive-soft text-positive",
@@ -42,6 +47,11 @@ const SEVERITY: Connection["status"][] = [
   "needs-reauth",
   "error",
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("overview");
+  return { title: { absolute: `${t("title")} · Assets & Funds` } };
+}
 
 /** Resumen: key figures, asset classes and providers with their connection state. */
 export default async function OverviewPage(): Promise<React.JSX.Element> {
@@ -72,7 +82,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         id="main"
         className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
       >
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <ApiErrorState error={result.error} />
       </main>
     );
@@ -137,6 +147,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const warned = new Map(summary.warnings.map((w) => [w.provider_id, w]));
+  const troubled = troubledProviders(connections.items, summary.warnings);
   // worst status among a provider's connections
   const statusOf = (id: string): Connection["status"] =>
     connections.items
@@ -151,10 +162,13 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     open: t("token.open", { provider }),
     title: t("token.title", { provider }),
     help: t("token.help"),
+    steps: [t("token.step1"), t("token.step2"), t("token.step3")],
+    note: t("token.note"),
     field: t("token.field"),
     submit: t("token.submit"),
     close: t("token.close"),
     sending: t("token.sending"),
+    again: t("token.again"),
     result: {
       ok: t("token.result.ok"),
       failed: t("token.result.failed"),
@@ -164,233 +178,258 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
     },
   });
 
+  const hasCard = new Set(summary.by_provider.map((p) => p.provider_id));
+
   return (
-    <main
-      id="main"
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
-    >
-      <div>
-        <h1 className="font-serif text-4xl">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">
-          {t("asOf", { date: formatDateTime(summary.as_of, locale) })}
-        </p>
-      </div>
-
-      {summary.warnings.length > 0 && (
-        <Alert>
-          <TriangleAlert aria-hidden />
-          <AlertDescription>
-            {t("warningsIncluded", {
-              providers: summary.warnings
-                .map((w) => name(w.provider_id))
-                .join(", "),
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <section
-        aria-label={t("title")}
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    <>
+      <Psd2Notice />
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6"
       >
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
-              <Briefcase aria-hidden className="size-3.5" />
-              {t("total")}
-            </p>
-            <CardTitle className="font-sans text-3xl font-bold">
-              <Amount
-                value={summary.total_value}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
-              <TrendingUp aria-hidden className="size-3.5" />
-              {t("gain")}
-            </p>
-            <CardTitle className="text-xl">
-              <Delta
-                gain={summary.unrealized_gain}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
-              <CalendarRange aria-hidden className="size-3.5" />
-              {t("change")}
-            </p>
-            <HoverTip tip={t("changeNote")} className="w-full">
-              <CardTitle className="text-xl">
-                <Delta
-                  gain={summary.change_ytd}
+        <div>
+          <h1 className="page-title">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">
+            {t("asOf", { date: formatDateTime(summary.as_of, locale) })}
+          </p>
+        </div>
+
+        {summary.warnings.length > 0 && (
+          <Alert>
+            <TriangleAlert aria-hidden />
+            <AlertDescription>
+              {t.rich("warningsIncluded", {
+                list: () =>
+                  [...warned.keys()].map((id, i) => (
+                    <Fragment key={id}>
+                      {i > 0 && ", "}
+                      {hasCard.has(id) ? (
+                        <a href={`#entidad-${id}`}>{name(id)}</a>
+                      ) : (
+                        name(id)
+                      )}
+                    </Fragment>
+                  )),
+              })}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <section
+          aria-label={t("title")}
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          <Card className="justify-center">
+            <CardHeader>
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <Briefcase aria-hidden className="size-3.5" />
+                {t("total")}
+              </h2>
+              <div className="font-sans text-3xl leading-snug font-bold">
+                <Amount
+                  value={summary.total_value}
                   locale={locale}
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
                 />
-              </CardTitle>
-            </HoverTip>
-          </CardHeader>
-        </Card>
-        <Card className="justify-center">
-          <CardHeader>
-            <p className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
-              <Banknote aria-hidden className="size-3.5" />
-              {t("cash")}
-            </p>
-            <CardTitle className="font-sans! text-xl font-bold">
-              <Amount
-                value={summary.cash_total}
-                locale={locale}
-                hidden={hidden}
-                hiddenLabel={tv("amountHidden")}
-              />
-            </CardTitle>
-            <p className="text-muted-foreground text-xs">
-              {t("cashWeight", {
-                weight: formatPercent(summary.cash_weight, locale),
-              })}
-            </p>
-          </CardHeader>
-        </Card>
-      </section>
-
-      <PerformanceChart
-        points={series}
-        locale={locale}
-        hidden={hidden}
-        labels={{
-          title: tc("title"),
-          rangeGroup: tc("rangeGroup"),
-          ranges: {
-            "1w": tc("range.1w"),
-            "1m": tc("range.1m"),
-            "3m": tc("range.3m"),
-            "6m": tc("range.6m"),
-            "1y": tc("range.1y"),
-            all: tc("range.all"),
-          },
-          series: tc("series"),
-          pause: tc("pause"),
-          play: tc("play"),
-          replay: tc("replay"),
-          summary: tc.raw("summary") as string,
-          summaryHidden: tc.raw("summaryHidden") as string,
-          hiddenAmount: tv("amountHidden"),
-        }}
-      />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-serif text-2xl">
-              {t("allocation")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <InteractivePie
-              locale={locale}
-              label={t("allocation")}
-              labels={{ ...pieLabels, filter: t("filterClass") }}
-              slices={classes.map((c) => {
-                const rows = held.filter(
-                  (p) => p.instrument.asset_class === c.key,
-                );
-                const cash = c.key === "fixed-income";
-                const top = topItems(rows, classesTotal);
-                return {
-                  key: c.key,
-                  label: ta(c.key),
-                  weight: c.weight,
-                  meta: tp("mixCount", { count: rows.length }),
-                  href: rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
-                  value: (
-                    <Amount
-                      value={c.value}
-                      locale={locale}
-                      hidden={hidden}
-                      hiddenLabel={tv("amountHidden")}
-                    />
-                  ),
-                  items:
-                    cash && Number(cashEur) > 0
-                      ? [...top.items, cashItem(classesTotal)]
-                      : top.items,
-                  more: top.more,
-                };
-              })}
-            />
-          </CardContent>
-        </Card>
-
-        {kinds.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-serif text-2xl">
-                {tp("mixTitle")}
-              </CardTitle>
+              </div>
             </CardHeader>
-            <CardContent>
-              <InteractivePie
-                locale={locale}
-                label={tp("mixTitle")}
-                labels={{ ...pieLabels, filter: tp("mixFilter") }}
-                slices={kinds.map((k) => {
-                  const rows = held.filter((p) => p.instrument.kind === k.key);
-                  const isCash = k.key === "cash";
-                  const top = topItems(rows, kindsTotal);
-                  return {
-                    key: k.key,
-                    label: isCash ? ta("cash") : tp(`kind.${k.key}`),
-                    weight: k.weight,
-                    meta: isCash ? "" : tp("mixCount", { count: rows.length }),
-                    // the key comes from instrument.kind, a valid `tipo`
-                    href: isCash ? undefined : `/cartera?tipo=${k.key}`,
-                    value: (
-                      <Amount
-                        value={{ amount: k.value, currency: "EUR" }}
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <TrendingUp aria-hidden className="size-3.5" />
+                {t("gain")}
+              </h2>
+              <div className="font-sans leading-snug">
+                <Delta
+                  gain={summary.unrealized_gain}
+                  split
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </div>
+            </CardHeader>
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <CalendarRange aria-hidden className="size-3.5" />
+                {t("change")}
+              </h2>
+              <HoverTip tip={t("changeNote")} className="w-full">
+                <div className="font-sans leading-snug">
+                  <Delta
+                    gain={summary.change_ytd}
+                    split
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={tv("amountHidden")}
+                  />
+                </div>
+              </HoverTip>
+            </CardHeader>
+          </Card>
+          <Card className="justify-center">
+            <CardHeader>
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <Banknote aria-hidden className="size-3.5" />
+                {t("cash")}
+              </h2>
+              <div className="font-sans text-xl leading-snug font-bold">
+                <Amount
+                  value={summary.cash_total}
+                  locale={locale}
+                  hidden={hidden}
+                  hiddenLabel={tv("amountHidden")}
+                />
+              </div>
+              <p className="text-muted-foreground text-xs">
+                {t("cashWeight", {
+                  weight: formatPercent(summary.cash_weight, locale),
+                })}
+              </p>
+            </CardHeader>
+          </Card>
+        </section>
+
+        <PerformanceChart
+          points={series}
+          locale={locale}
+          hidden={hidden}
+          labels={{
+            title: tc("title"),
+            note: tc("note"),
+            rangeGroup: tc("rangeGroup"),
+            ranges: {
+              "1w": tc("range.1w"),
+              "1m": tc("range.1m"),
+              "3m": tc("range.3m"),
+              "6m": tc("range.6m"),
+              "1y": tc("range.1y"),
+              all: tc("range.all"),
+            },
+            series: tc("series"),
+            pause: tc("pause"),
+            play: tc("play"),
+            replay: tc("replay"),
+            summary: tc.raw("summary") as string,
+            summaryHidden: tc.raw("summaryHidden") as string,
+            hiddenAmount: tv("amountHidden"),
+          }}
+        />
+
+        <MixCard
+          title={t("mix")}
+          groupLabel={t("mixView")}
+          views={[
+            {
+              key: "class",
+              label: t("allocation"),
+              content: (
+                <InteractivePie
+                  locale={locale}
+                  label={t("allocation")}
+                  labels={{ ...pieLabels, filter: t("filterClass") }}
+                  slices={classes.map((c) => {
+                    const rows = held.filter(
+                      (p) => p.instrument.asset_class === c.key,
+                    );
+                    const cash = c.key === "fixed-income";
+                    const top = topItems(rows, classesTotal);
+                    return {
+                      key: c.key,
+                      label: ta(c.key),
+                      weight: c.weight,
+                      meta: tp("mixCount", { count: rows.length }),
+                      href:
+                        rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
+                      value: (
+                        <Amount
+                          value={c.value}
+                          locale={locale}
+                          hidden={hidden}
+                          hiddenLabel={tv("amountHidden")}
+                        />
+                      ),
+                      items:
+                        cash && Number(cashEur) > 0
+                          ? [...top.items, cashItem(classesTotal)]
+                          : top.items,
+                      more: top.more,
+                    };
+                  })}
+                />
+              ),
+            },
+            ...(kinds.length > 0
+              ? [
+                  {
+                    key: "kind",
+                    label: tp("mixTitle"),
+                    content: (
+                      <InteractivePie
                         locale={locale}
-                        hidden={hidden}
-                        hiddenLabel={tv("amountHidden")}
+                        label={tp("mixTitle")}
+                        labels={{ ...pieLabels, filter: tp("mixFilter") }}
+                        slices={kinds.map((k) => {
+                          const rows = held.filter(
+                            (p) => p.instrument.kind === k.key,
+                          );
+                          const isCash = k.key === "cash";
+                          const top = topItems(rows, kindsTotal);
+                          return {
+                            key: k.key,
+                            label: isCash ? ta("cash") : tp(`kind.${k.key}`),
+                            weight: k.weight,
+                            meta: isCash
+                              ? ""
+                              : tp("mixCount", { count: rows.length }),
+                            // the key comes from instrument.kind, a valid `tipo`
+                            href: isCash ? undefined : `/cartera?tipo=${k.key}`,
+                            value: (
+                              <Amount
+                                value={{ amount: k.value, currency: "EUR" }}
+                                locale={locale}
+                                hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
+                              />
+                            ),
+                            items: isCash ? [cashItem(kindsTotal)] : top.items,
+                            more: top.more,
+                          };
+                        })}
                       />
                     ),
-                    items: isCash ? [cashItem(kindsTotal)] : top.items,
-                    more: top.more,
-                  };
-                })}
-              />
-            </CardContent>
-          </Card>
-        )}
+                  },
+                ]
+              : []),
+          ]}
+        />
 
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="font-serif text-2xl">
               {t("providers")}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
               {summary.by_provider.map((p) => {
                 const status = statusOf(p.provider_id);
                 const warning = warned.get(p.provider_id);
+                const unknown = isUnverifiedZero(
+                  p.value.amount,
+                  troubled.has(p.provider_id),
+                );
                 return (
                   <li
                     key={p.provider_id}
-                    className="bg-muted/40 flex flex-col gap-3 p-4 text-sm"
+                    id={`entidad-${p.provider_id}`}
+                    className="bg-muted/40 target:ring-primary flex scroll-mt-16 flex-col gap-3 p-4 text-sm target:ring-2"
                   >
-                    <div className="flex min-h-8 items-center justify-between gap-2 text-base font-medium">
+                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
                       <ProviderMark
                         providerId={p.provider_id}
                         name={name(p.provider_id)}
@@ -401,16 +440,25 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     </div>
                     <p className="flex items-baseline justify-between gap-2 tabular-nums">
                       <span className="text-xl font-semibold">
-                        <Amount
-                          value={p.value}
-                          locale={locale}
-                          hidden={hidden}
-                          hiddenLabel={tv("amountHidden")}
-                        />
+                        {unknown ? (
+                          <>
+                            <span aria-hidden>—</span>
+                            <span className="sr-only">{tv("noData")}</span>
+                          </>
+                        ) : (
+                          <Amount
+                            value={p.value}
+                            locale={locale}
+                            hidden={hidden}
+                            hiddenLabel={tv("amountHidden")}
+                          />
+                        )}
                       </span>
-                      <span className="text-muted-foreground">
-                        {formatPercent(p.weight, locale)}
-                      </span>
+                      {!unknown && (
+                        <span className="text-muted-foreground">
+                          {formatPercent(p.weight, locale)}
+                        </span>
+                      )}
                     </p>
                     <span aria-hidden className="bg-muted block h-1.5">
                       <span
@@ -450,7 +498,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
             </ul>
           </CardContent>
         </Card>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

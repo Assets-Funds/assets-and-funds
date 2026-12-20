@@ -139,7 +139,7 @@ function Contact() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <span style={ov}>Contacto</span>
           <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 44, lineHeight: 1.12, letterSpacing: '-0.015em' }}>Conversemos sobre sus objetivos.</h2>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: 'var(--muted-foreground)', maxWidth: 420 }}>Un asesor se pondrá en contacto con usted en un plazo de 24 horas laborables.</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: 'var(--muted-foreground)', maxWidth: 420 }}>Un asesor se pondrá en contacto contigo en un plazo de 24 horas laborables.</p>
         </div>
         {sent ? <div style={{ alignSelf: 'center', fontFamily: 'var(--font-serif)', fontSize: 26 }}>Gracias. Le llamaremos en breve.</div> : (
           <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>

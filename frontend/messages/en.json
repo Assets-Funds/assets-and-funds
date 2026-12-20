@@ -1,8 +1,10 @@
 {
   "privacy": {
-    "amountHidden": "Hidden amount"
+    "amountHidden": "Hidden amount",
+    "noData": "No data"
   },
   "nav": {
+    "closeNotice": "Dismiss notice",
     "skip": "Skip to content",
     "loading": "Loading…"
   },
@@ -190,7 +192,8 @@
     },
     "needs-reauth": {
       "title": "{provider}: re-authentication needed",
-      "detail": "The session has expired and data is not updating. Renew it from the terminal."
+      "detail": "The session has expired and data is not updating. It cannot be renewed from the app yet.",
+      "token": "The session has expired and data is not updating. Press “Update” on the provider card and paste a new token."
     },
     "consent-expiring": {
       "title": "{provider}: consent expires soon",
@@ -202,12 +205,14 @@
     },
     "connection-error": {
       "title": "{provider}: connection error",
-      "detail": "The provider could not be read. Check the connection status from the terminal."
+      "detail": "The provider could not be read. The last valid data is shown until the connection recovers."
     },
     "balance-mismatch": {
       "title": "{provider}: difference with the tax report",
       "detail": "The calculated balance does not match the provider's report."
-    }
+    },
+    "command": "How to do it from the terminal",
+    "view": "View provider"
   },
   "overview": {
     "title": "Overview",
@@ -223,11 +228,16 @@
     "token": {
       "open": "Update {provider}",
       "title": "Update the {provider} token",
-      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header (with or without \"Bearer\"). It lasts 15 minutes and is not stored in the browser.",
+      "help": "Copy the token from Chrome:",
+      "step1": "Signed in to MyInvestor, open the developer tools and go to the Network tab.",
+      "step2": "Open any request to api.myinvestor.es.",
+      "step3": "Copy the Authorization header (with or without “Bearer”).",
+      "note": "The token lasts 15 minutes and is not kept in the browser.",
       "field": "Token",
       "submit": "Send",
       "close": "Close",
       "sending": "Sending…",
+      "again": "Try again",
       "result": {
         "ok": "Token updated: the data has been refreshed.",
         "failed": "Token rejected or expired: copy it again.",
@@ -235,7 +245,7 @@
         "error": "The server could not be reached."
       }
     },
-    "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
+    "warningsIncluded": "The total includes old or incomplete data from <list></list>.",
     "warning": {
       "stale-data": "Stale data (last reading: {date})",
       "missing-data": "No data",
@@ -245,7 +255,7 @@
     "statusOk": "Connected",
     "filterClass": "View only this class",
     "performance": {
-      "title": "Performance",
+      "title": "Net worth over time",
       "rangeGroup": "Period",
       "range": {
         "1w": "1W",
@@ -255,13 +265,16 @@
         "1y": "1Y",
         "all": "All"
       },
-      "series": "Portfolio value",
+      "series": "Net worth",
       "pause": "Pause",
       "play": "Play",
       "replay": "Replay",
-      "summary": "Portfolio value: from {start} to {end}, change {change}.",
-      "summaryHidden": "Portfolio value over time; amounts hidden. Change {change}."
-    }
+      "summary": "Net worth: from {start} to {end}, change {change}.",
+      "summaryHidden": "Net worth over time; amounts hidden. Change {change}.",
+      "note": "Includes contributions and withdrawals; it is not a return."
+    },
+    "mix": "Breakdown",
+    "mixView": "Group by"
   },
   "apiError": {
     "title": "The data could not be loaded",
@@ -364,7 +377,9 @@
         "movimientos": "e.g. payroll"
       },
       "submit": "Filter",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "toggle": "Filters",
+      "active": "{count, plural, one {# active} other {# active}}"
     },
     "pagination": {
       "label": "Pagination",
@@ -651,5 +666,16 @@
     },
     "questions": "Questions about this policy?",
     "contactLink": "Contact me."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "We could not show this page.",
+    "retry": "Try again",
+    "home": "Back to overview"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may have changed or be mistyped.",
+    "home": "Back to overview"
   }
 }

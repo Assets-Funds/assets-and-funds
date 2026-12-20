@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
- * Settings button with a dropdown panel for the display preferences (privacy mode, language,
+ * Settings button with a dropdown panel for the display preferences (language,
  * theme). The options come in as children, so each keeps its own server action or client logic.
  * Closes with Escape and on outside click.
  *

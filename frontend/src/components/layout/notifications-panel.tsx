@@ -17,6 +17,8 @@ export type NotificationView = {
   title: string;
   detail: string;
   command: string | null;
+  /** Card of the affected provider. */
+  href: string | null;
   createdAt: string;
   when: string;
 };
@@ -53,15 +55,19 @@ export function NotificationsPanel({
     copy: string;
     copied: string;
     unread: string;
+    command: string;
+    view: string;
   };
 }): React.JSX.Element {
   const seen = useSyncExternalStore(subscribe, read, () => SERVER);
   const [copied, setCopied] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const unread =
     seen === SERVER ? 0 : items.filter((n) => n.createdAt > seen).length;
 
-  function onOpenChange(open: boolean): void {
-    if (open) return;
+  function onOpenChange(next: boolean): void {
+    setOpen(next);
+    if (next) return;
     localStorage.setItem(KEY, new Date().toISOString()); // mark as read on close, so the dots stay while reading
     listeners.forEach((l) => l());
   }
@@ -72,7 +78,7 @@ export function NotificationsPanel({
   }
 
   return (
-    <Popover onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -120,24 +126,39 @@ export function NotificationsPanel({
               <strong className="font-medium">{n.title}</strong>
               <span>{n.detail}</span>
               <span className="text-muted-foreground text-xs">{n.when}</span>
+              {/* not next/link: its pushState does not update `:target`, which rings the card */}
+              {n.href && (
+                <a
+                  href={n.href}
+                  onClick={() => onOpenChange(false)}
+                  className="w-fit font-medium underline"
+                >
+                  {labels.view}
+                </a>
+              )}
               {n.command && (
-                <div className="flex items-center gap-2">
-                  <code className="bg-muted flex-1 overflow-x-auto px-2 py-1 font-mono text-xs">
-                    {n.command}
-                  </code>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={`${labels.copy}: ${n.command}`}
-                    onClick={() => copy(n.id, n.command as string)}
-                  >
-                    {copied === n.id ? (
-                      <Check aria-hidden />
-                    ) : (
-                      <Copy aria-hidden />
-                    )}
-                  </Button>
-                </div>
+                <details>
+                  <summary className="text-muted-foreground cursor-pointer py-1 text-xs">
+                    {labels.command}
+                  </summary>
+                  <div className="flex items-center gap-2">
+                    <code className="bg-muted flex-1 overflow-x-auto px-2 py-1 font-mono text-xs">
+                      {n.command}
+                    </code>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={`${labels.copy}: ${n.command}`}
+                      onClick={() => copy(n.id, n.command as string)}
+                    >
+                      {copied === n.id ? (
+                        <Check aria-hidden />
+                      ) : (
+                        <Copy aria-hidden />
+                      )}
+                    </Button>
+                  </div>
+                </details>
               )}
             </li>
           ))}

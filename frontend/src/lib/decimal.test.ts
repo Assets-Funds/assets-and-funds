@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compareDecimal, ratio, sumDecimals, toScaled } from "./decimal";
+import {
+  compareDecimal,
+  isUnverifiedZero,
+  ratio,
+  sumDecimals,
+  toScaled,
+} from "./decimal";
 
 describe("decimal", () => {
   it("parses and rejects", () => {
@@ -24,5 +30,13 @@ describe("decimal", () => {
   it("computes a fraction", () => {
     expect(ratio("1", "3")).toBe("0.333333");
     expect(ratio("1", "0")).toBe("0");
+  });
+});
+
+describe("isUnverifiedZero", () => {
+  it("treats a zero as unverified only when the provider has a problem", () => {
+    expect(isUnverifiedZero("0.00", true)).toBe(true);
+    expect(isUnverifiedZero("0.00", false)).toBe(false);
+    expect(isUnverifiedZero("10.00", true)).toBe(false);
   });
 });

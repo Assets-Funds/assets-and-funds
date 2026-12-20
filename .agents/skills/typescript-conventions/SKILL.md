@@ -44,13 +44,13 @@ Design and accessibility decisions follow the `ux-design` skill.
 - Two locales: **`es-ES` (default)** and **`en-GB`**. A button in the header switches between them; the choice persists (cookie) and sets `<html lang>`.
 - Use `next-intl` (App Router). **No hardcoded UI text**: every string lives in `messages/es.json` and `messages/en.json`, with the same keys; a missing key fails the tests.
 - Numbers, currencies, percentages and dates go through `Intl` with the active locale (`2.847.315,42 €` in Spanish, `€2,847,315.42` in English). Never format by hand.
-- Spanish copy follows `mock/readme.md` (Spain Spanish, *usted*); English copy is plain British English with the same tone.
+- Spanish copy follows `mock/readme.md` (Spain Spanish, informal *tú*); English copy is plain British English with the same tone.
 - Provider names, ISINs, tickers and data coming from providers (movement concepts, fund names) are **not translated**.
 - Generated documents use the language active when they are generated.
 
 ## Generated documents
 
-Every document A&F generates (portfolio X-ray, reports, summaries, PDF/HTML exports) follows **one unified design inspired by the current frontend mock**: the same tokens (`mock/tokens/*.css`: colours, type, spacing, borders, shadows), the same visual components and the content rules in `mock/readme.md` (Spain Spanish, formal *usted*, `es-ES` formats). See the `gestion-activos-design` skill in `mock/SKILL.md`. Build them from one shared HTML/CSS base template, honour privacy mode, and never restyle third-party documents (Morningstar X-Ray, bank statements, tax reports).
+Every document A&F generates (portfolio X-ray, reports, summaries, PDF/HTML exports) follows **one unified design inspired by the current frontend mock**: the same tokens (`mock/tokens/*.css`: colours, type, spacing, borders, shadows), the same visual components and the content rules in `mock/readme.md` (Spain Spanish, informal *tú*, `es-ES` formats). See the `gestion-activos-design` skill in `mock/SKILL.md`. Build them from one shared HTML/CSS base template, honour privacy mode, and never restyle third-party documents (Morningstar X-Ray, bank statements, tax reports).
 
 ## 3. Typing
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatBytes,
+  formatMediaType,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -46,6 +47,7 @@ describe("formatDate", () => {
 describe("formatBytes", () => {
   it("picks the unit that fits", () => {
     expect(formatBytes(412876, "en-GB")).toContain("412.9");
+    expect(formatBytes(412876, "es-ES")).toMatch(/412,9\skB/);
     expect(formatBytes(1536, "en-GB")).toContain("1.5");
     expect(formatBytes(12, "en-GB")).toContain("12");
   });
@@ -64,5 +66,17 @@ describe("maskMoney", () => {
   });
   it("masks quantities with the same made-up figure", () => {
     expect(maskQuantity()).toBe("▪▪▪▪▪");
+  });
+});
+
+describe("formatMediaType", () => {
+  it("formatMediaType_knownTypes_readsAsFileFormat", () => {
+    expect(formatMediaType("application/pdf")).toBe("PDF");
+    expect(formatMediaType("text/csv")).toBe("CSV");
+    expect(
+      formatMediaType(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ),
+    ).toBe("XLSX");
   });
 });

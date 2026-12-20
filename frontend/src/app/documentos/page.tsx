@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/finance/pagination";
@@ -18,7 +20,12 @@ import {
 import { getApiClient } from "@/lib/api/client";
 import { providerNameEntries } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
-import { formatBytes, formatDateTime, type Locale } from "@/lib/format";
+import {
+  formatBytes,
+  formatDateTime,
+  formatMediaType,
+  type Locale,
+} from "@/lib/format";
 import {
   documentosHref,
   KINDS,
@@ -34,6 +41,10 @@ function formatPeriod(period: string, locale: Locale): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${period}-01T00:00:00Z`));
+}
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("documents");
 }
 
 export default async function DocumentosPage({
@@ -60,7 +71,7 @@ export default async function DocumentosPage({
       api.getConnections(),
     ]),
   );
-  const title = <h1 className="font-serif text-4xl">{t("title")}</h1>;
+  const title = <h1 className="page-title">{t("title")}</h1>;
   if (!result.ok) {
     return (
       <main
@@ -168,7 +179,7 @@ export default async function DocumentosPage({
                         orden: asc ? "-created_at" : "created_at",
                       })}
                       aria-label={t("sortBy", { column: t("cols.added") })}
-                      className="text-foreground no-underline hover:underline"
+                      className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
                     >
                       {t("cols.added")}
                       {asc ? " ↑" : " ↓"}
@@ -196,7 +207,7 @@ export default async function DocumentosPage({
                     <TableCell>
                       {d.period ? formatPeriod(d.period, locale) : "—"}
                     </TableCell>
-                    <TableCell>{d.media_type}</TableCell>
+                    <TableCell>{formatMediaType(d.media_type)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatBytes(d.size_bytes, locale)}
                     </TableCell>

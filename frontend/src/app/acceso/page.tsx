@@ -1,12 +1,18 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { getTranslations } from "next-intl/server";
 import { AuthCard } from "@/components/finance/auth-card";
 import { AuthForm } from "@/components/finance/auth-form";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("auth");
+}
 
 /** Public page: signIn with email and password. */
 export default async function SignInPage(): Promise<React.JSX.Element> {
   const t = await getTranslations("auth");
   return (
-    <AuthCard title={t("title")} subtitle={t("subtitle")}>
+    <AuthCard title={t("title")} subtitle={t("subtitle")} animated>
       <AuthForm
         mode="signIn"
         switchHref="/registro"

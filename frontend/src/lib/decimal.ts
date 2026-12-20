@@ -41,3 +41,13 @@ export function ratio(part: string, total: string): string {
   const abs = r < 0n ? -r : r;
   return `${r < 0n ? "-" : ""}${abs / 1_000_000n}.${(abs % 1_000_000n).toString().padStart(6, "0")}`;
 }
+
+/**
+ * A zero from a provider that could not be read well is a missing figure, not a balance.
+ *
+ * @param amount - Decimal string from the API.
+ * @param hasProblem - The provider has a warning or a connection that is not `ok`.
+ */
+export function isUnverifiedZero(amount: string, hasProblem: boolean): boolean {
+  return hasProblem && Number(amount) === 0;
+}

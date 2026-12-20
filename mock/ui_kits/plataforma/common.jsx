@@ -46,14 +46,14 @@ function Amount({ v, signedValue }) {
 }
 
 /** Ganancia: importe con signo y porcentaje, en verde o rojo. */
-function Delta({ gain }) {
+function Delta({ gain, split }) {
   const { hidden } = useContext(Ctx);
   const n = Number(gain.amount.amount);
   const tone = n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted';
   return (
-    <span className={tone + ' nowrap'}>
+    <span className={tone + (split ? ' split' : ' nowrap')}>
       {hidden ? <span key="h" className="privacy-fade">••••••</span> : <span key="s" className="privacy-fade">{signed(gain.amount)}</span>}
-      {' '}<span className="sm">({pct(gain.percent, true)})</span>
+      {' '}<span className="sm">{split ? pct(gain.percent, true) : `(${pct(gain.percent, true)})`}</span>
     </span>
   );
 }

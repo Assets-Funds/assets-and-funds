@@ -13,15 +13,18 @@ import type { Locale } from "@/lib/format";
  *
  * @param title - Page heading.
  * @param subtitle - One line under the heading.
+ * @param animated - Slow gradient behind the form (sign-in only).
  * @param children - The form.
  */
 export async function AuthCard({
   title,
   subtitle,
+  animated = false,
   children,
 }: {
   title: string;
   subtitle: string;
+  animated?: boolean;
   children: React.ReactNode;
 }): Promise<React.JSX.Element> {
   const [t, tp, tf, tl, locale] = [
@@ -44,15 +47,18 @@ export async function AuthCard({
   );
   return (
     <main id="main" className="grid min-h-svh lg:grid-cols-2">
-      <div className="flex flex-col gap-4 p-6 md:p-10">
-        <p className="flex items-center justify-center gap-2 font-serif text-xl tracking-tight lg:justify-start">
-          <Logo />
+      <div
+        className={`flex flex-col gap-4 p-6 md:p-10 ${animated ? "login-drift" : ""}`}
+      >
+        <p className="flex flex-col items-center font-serif text-4xl font-medium tracking-tight lg:items-start">
+          <Logo className="size-12" />
           Assets &amp; Funds
         </p>
         <p className="text-muted-foreground text-center text-sm text-balance lg:hidden">
           {t("tagline")}
         </p>
-        <div className="flex flex-1 items-center justify-center">
+        {/* Solid backdrop, stacked above the drifting gradient. */}
+        <div className="bg-background relative z-10 flex flex-1 items-center justify-center">
           <div className="flex w-full max-w-xs flex-col gap-6">
             <header className="flex flex-col items-center gap-1 text-center">
               <h1 className="text-2xl font-medium">{title}</h1>

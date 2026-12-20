@@ -1,8 +1,10 @@
 {
   "privacy": {
-    "amountHidden": "Importe oculto"
+    "amountHidden": "Importe oculto",
+    "noData": "Sin dato"
   },
   "nav": {
+    "closeNotice": "Cerrar aviso",
     "skip": "Saltar al contenido",
     "loading": "Cargando…"
   },
@@ -95,7 +97,7 @@
       "balance": "Sin remunerar",
       "averageRate": "Rentabilidad media {rate}"
     },
-    "mixHint": "Pase el cursor o pulse un elemento de la leyenda para ver los activos que lo forman.",
+    "mixHint": "Pasa el cursor o pulsa un elemento de la leyenda para ver los activos que lo forman.",
     "mixItems": "Mayores posiciones",
     "mixFilter": "Ver solo este tipo",
     "mixClear": "Quitar selección",
@@ -145,7 +147,7 @@
     }
   },
   "psd2": {
-    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra su banco.",
+    "notice": "Lectura PSD2 de {when}. Este saldo puede diferir del que muestra tu banco.",
     "more": "Más información",
     "close": "Cerrar aviso"
   },
@@ -190,11 +192,12 @@
     },
     "needs-reauth": {
       "title": "{provider}: requiere reautenticación",
-      "detail": "La sesión ha caducado y los datos no se actualizan. Renuévela desde la terminal."
+      "detail": "La sesión ha caducado y los datos no se actualizan. Renovarla todavía no se puede hacer desde la aplicación.",
+      "token": "La sesión ha caducado y los datos no se actualizan. Pulsa «Actualizar» en la tarjeta de la entidad y pega un token nuevo."
     },
     "consent-expiring": {
       "title": "{provider}: el consentimiento caduca pronto",
-      "detail": "El consentimiento bancario caduca el {expires}. Renuévelo antes para no perder la lectura de saldos."
+      "detail": "El consentimiento bancario caduca el {expires}. Renuévalo antes para no perder la lectura de saldos."
     },
     "stale-data": {
       "title": "{provider}: datos antiguos",
@@ -202,12 +205,14 @@
     },
     "connection-error": {
       "title": "{provider}: error de conexión",
-      "detail": "No se ha podido leer la entidad. Compruebe el estado de la conexión desde la terminal."
+      "detail": "No se ha podido leer la entidad. Verás los últimos datos válidos hasta que la conexión se recupere."
     },
     "balance-mismatch": {
       "title": "{provider}: diferencia con el informe fiscal",
       "detail": "El saldo calculado no coincide con el del informe de la entidad."
-    }
+    },
+    "command": "Cómo hacerlo desde la terminal",
+    "view": "Ver la entidad"
   },
   "overview": {
     "title": "Resumen",
@@ -223,19 +228,24 @@
     "token": {
       "open": "Actualizar {provider}",
       "title": "Actualizar token de {provider}",
-      "help": "Copie el token desde las herramientas de desarrollador de Chrome: Network → cualquier petición a api.myinvestor.es → cabecera Authorization (con o sin «Bearer»). Dura 15 minutos y no se guarda en el navegador.",
+      "help": "Copia el token desde Chrome:",
+      "step1": "Con la sesión de MyInvestor iniciada, abre las herramientas de desarrollador y entra en la pestaña Network.",
+      "step2": "Abre cualquier petición a api.myinvestor.es.",
+      "step3": "Copia la cabecera Authorization (con o sin «Bearer»).",
+      "note": "El token dura 15 minutos y no se guarda en el navegador.",
       "field": "Token",
       "submit": "Enviar",
       "close": "Cerrar",
       "sending": "Enviando…",
+      "again": "Volver a probar",
       "result": {
         "ok": "Token actualizado: los datos se han refrescado.",
-        "failed": "Token rechazado o caducado: vuelva a copiarlo.",
-        "retry": "No se pudo leer ahora: inténtelo de nuevo más tarde.",
+        "failed": "Token rechazado o caducado: vuelve a copiarlo.",
+        "retry": "No se pudo leer ahora: inténtalo de nuevo más tarde.",
         "error": "No se pudo contactar con el servidor."
       }
     },
-    "warningsIncluded": "El total incluye datos antiguos o incompletos de {providers}.",
+    "warningsIncluded": "El total incluye datos antiguos o incompletos de <list></list>.",
     "warning": {
       "stale-data": "Datos antiguos (última lectura: {date})",
       "missing-data": "Sin datos",
@@ -245,7 +255,7 @@
     "statusOk": "Conectada",
     "filterClass": "Ver solo esta clase",
     "performance": {
-      "title": "Rendimiento",
+      "title": "Evolución del patrimonio",
       "rangeGroup": "Periodo",
       "range": {
         "1w": "1S",
@@ -255,22 +265,25 @@
         "1y": "1A",
         "all": "Todo"
       },
-      "series": "Valor de la cartera",
+      "series": "Patrimonio",
       "pause": "Pausar",
       "play": "Reproducir",
       "replay": "Repetir",
-      "summary": "Valor de la cartera: de {start} a {end}, variación {change}.",
-      "summaryHidden": "Evolución del valor de la cartera; importes ocultos. Variación {change}."
-    }
+      "summary": "Patrimonio: de {start} a {end}, variación {change}.",
+      "summaryHidden": "Evolución del patrimonio; importes ocultos. Variación {change}.",
+      "note": "Incluye aportaciones y retiradas; no es rentabilidad."
+    },
+    "mix": "Distribución",
+    "mixView": "Agrupar por"
   },
   "apiError": {
     "title": "No se han podido cargar los datos",
     "network": "El servidor de datos no responde.",
     "invalidResponse": "El servidor ha respondido con datos que no se esperaban.",
-    "retry": "Vuelva a intentarlo en unos minutos.",
+    "retry": "Vuelve a intentarlo en unos minutos.",
     "unavailable": "Notificaciones no disponibles",
     "problem": {
-      "not-found": "No se ha encontrado lo que busca.",
+      "not-found": "No se ha encontrado lo que buscas.",
       "invalid-filter": "Los filtros indicados no son válidos.",
       "invalid-state": "Los datos no están en un estado válido.",
       "internal-error": "El servidor ha tenido un error interno."
@@ -318,7 +331,7 @@
     "movementStatus": {
       "pending": "Pendiente"
     },
-    "pendingNote": "Los movimientos pendientes son retenciones y operaciones que su banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.",
+    "pendingNote": "Los movimientos pendientes son retenciones y operaciones que tu banco aún no ha contabilizado. Su importe o su fecha pueden cambiar, o pueden desaparecer.",
     "inProgressNote": "Orden en curso, aún no está liquidada: su precio y su importe pueden cambiar.",
     "incompleteNote": "Una ganancia incompleta indica que el historial de órdenes no llega hasta la compra, por lo que su coste puede faltar y el resultado no es fiable.",
     "orderStatus": {
@@ -364,7 +377,9 @@
         "movimientos": "p. ej. nómina"
       },
       "submit": "Filtrar",
-      "clear": "Quitar filtros"
+      "clear": "Quitar filtros",
+      "toggle": "Filtros",
+      "active": "{count, plural, one {# activo} other {# activos}}"
     },
     "pagination": {
       "label": "Paginación",
@@ -420,13 +435,13 @@
       "status": "Página {page} de {pages} ({total} en total)"
     },
     "emptyFiltered": "No hay documentos con estos filtros.",
-    "empty": "Todavía no hay documentos. Aparecerán aquí cuando importe un informe X-Ray, un informe fiscal o un extracto."
+    "empty": "Todavía no hay documentos. Aparecerán aquí cuando importes un informe X-Ray, un informe fiscal o un extracto."
   },
   "search": {
     "title": "Búsqueda",
     "field": "Buscar",
     "submit": "Buscar",
-    "prompt": "Escriba un nombre, un ISIN o parte de un concepto para buscar en posiciones, cuentas, órdenes, movimientos y documentos.",
+    "prompt": "Escribe un nombre, un ISIN o parte de un concepto para buscar en posiciones, cuentas, órdenes, movimientos y documentos.",
     "summary": "Resultados para «{q}»",
     "empty": "No se ha encontrado nada para «{q}».",
     "noIsin": "Sin ISIN",
@@ -454,14 +469,14 @@
     "isinCopied": "ISIN copiado"
   },
   "psd2Help": {
-    "title": "Por qué un saldo PSD2 puede diferir del de su banco",
+    "title": "Por qué un saldo PSD2 puede diferir del de tu banco",
     "intro": "Algunas entidades se leen a través de PSD2, la norma europea que obliga a los bancos a compartir sus datos con aplicaciones autorizadas. Es una lectura de solo consulta, y tiene límites que el banco impone por ley.",
     "whyTitle": "Qué puede hacer que el saldo no coincida",
-    "limit": "Límite de lecturas: sin que usted esté presente, el banco solo permite unas pocas lecturas automáticas al día (normalmente cuatro), así que el dato puede tener unas horas.",
+    "limit": "Límite de lecturas: sin que estés presente, el banco solo permite unas pocas lecturas automáticas al día (normalmente cuatro), así que el dato puede tener unas horas.",
     "pending": "Movimientos pendientes: el banco los comunica de forma desigual. A. & F. los incluye de forma aproximada, y el importe definitivo puede cambiar al contabilizarse.",
     "consent": "Consentimiento: cada cierto tiempo el banco pide renovar el acceso. Si caduca, el saldo queda con la última lectura válida y se avisa en la conexión.",
     "whatTitle": "Qué hacer",
-    "what": "Compare siempre con la fecha y hora de la lectura que se indica en el aviso. Si necesita la cifra exacta, la de su banco es la que manda.",
+    "what": "Compara siempre con la fecha y hora de la lectura que se indica en el aviso. Si necesitas la cifra exacta, la de tu banco es la que manda.",
     "sourcesTitle": "Dónde está documentado",
     "directive": "Directiva (UE) 2015/2366 sobre servicios de pago (PSD2), en EUR-Lex",
     "back": "Volver al resumen"
@@ -478,7 +493,7 @@
   "contact": {
     "eyebrow": "Contacto",
     "title": "Hablemos",
-    "intro": "¿Tiene una duda, una sugerencia o ha encontrado un error? Escríbame con este formulario.",
+    "intro": "¿Tienes una duda, una sugerencia o has encontrado un error? Escríbeme con este formulario.",
     "linkedin": {
       "name": "LinkedIn",
       "text": "La mejor vía para consultas generales y propuestas."
@@ -487,44 +502,44 @@
       "name": "GitHub",
       "text": "Para comentarios técnicos, ideas y fallos del código."
     },
-    "note": "Por favor, no envíe por estos canales contraseñas, claves de acceso ni datos bancarios: nunca los necesito.",
-    "otherChannels": "También puede encontrarme en",
+    "note": "Por favor, no envíes por estos canales contraseñas, claves de acceso ni datos bancarios: nunca los necesito.",
+    "otherChannels": "También puedes encontrarme en",
     "form": {
       "name": "Nombre",
-      "email": "Su correo",
+      "email": "Tu correo",
       "subject": "Asunto",
       "message": "Mensaje",
       "send": "Enviar mensaje",
-      "hint": "Se ha abierto su programa de correo con el mensaje listo para enviar.",
+      "hint": "Se ha abierto tu programa de correo con el mensaje listo para enviar.",
       "unconfigured": "El formulario aún no está configurado."
     }
   },
   "terms": {
     "eyebrow": "Legal",
     "title": "Términos y condiciones de uso",
-    "intro": "Estas condiciones explican qué es Assets & Funds, para qué sirve y qué puede esperar de ella. Al usarla, usted las acepta.",
+    "intro": "Estas condiciones explican qué es Assets & Funds, para qué sirve y qué puedes esperar de ella. Al usarla, las aceptas.",
     "updated": "Última actualización: 14 de diciembre de 2026",
     "index": "Índice",
     "sections": {
       "purpose": {
         "title": "Qué es Assets & Funds",
-        "text": "Assets & Funds reúne en una sola pantalla las posiciones, el efectivo y los movimientos de sus bancos, neobancos y brókeres. En esta versión es de solo lectura: no realiza operaciones, transferencias ni pagos en su nombre."
+        "text": "Assets & Funds reúne en una sola pantalla las posiciones, el efectivo y los movimientos de tus bancos, neobancos y brókeres. En esta versión es de solo lectura: no realiza operaciones, transferencias ni pagos en tu nombre."
       },
       "notAdvice": {
         "title": "No es asesoramiento financiero",
-        "text": "La información que muestra es solo informativa. No constituye asesoramiento de inversión, fiscal ni legal, ni una recomendación de comprar o vender ningún producto. Las decisiones que tome con ella son de su exclusiva responsabilidad."
+        "text": "La información que muestra es solo informativa. No constituye asesoramiento de inversión, fiscal ni legal, ni una recomendación de comprar o vender ningún producto. Las decisiones que tomes con ella son de tu exclusiva responsabilidad."
       },
       "data": {
-        "title": "Sus datos y su privacidad",
-        "text": "Sus datos financieros se usan únicamente para mostrárselos a usted. No se venden ni se comparten con terceros, y el modo privacidad permite ocultar los importes en pantalla. Usted puede dejar de usar la aplicación y retirar sus conexiones en cualquier momento."
+        "title": "Tus datos y tu privacidad",
+        "text": "Tus datos financieros se usan únicamente para mostrártelos a ti. No se venden ni se comparten con terceros, y el modo privacidad permite ocultar los importes en pantalla. Puedes dejar de usar la aplicación y retirar tus conexiones en cualquier momento."
       },
       "thirdParties": {
         "title": "Proveedores y fuentes externas",
-        "text": "Los datos proceden de bancos, brókeres y ficheros que usted importa. Cada proveedor tiene sus propias condiciones, y la disponibilidad de sus conexiones puede cambiar o interrumpirse sin previo aviso."
+        "text": "Los datos proceden de bancos, brókeres y ficheros que importas. Cada proveedor tiene sus propias condiciones, y la disponibilidad de sus conexiones puede cambiar o interrumpirse sin previo aviso."
       },
       "accuracy": {
         "title": "Exactitud de la información",
-        "text": "Se procura que las cifras sean correctas, pero pueden diferir de las de su entidad por retrasos, saldos retenidos o diferencias entre fuentes. Ante cualquier discrepancia, prevalece siempre la información oficial de su entidad."
+        "text": "Se procura que las cifras sean correctas, pero pueden diferir de las de tu entidad por retrasos, saldos retenidos o diferencias entre fuentes. Ante cualquier discrepancia, prevalece siempre la información oficial de tu entidad."
       },
       "liability": {
         "title": "Limitación de responsabilidad",
@@ -535,8 +550,8 @@
         "text": "Estas condiciones pueden actualizarse cuando cambie la aplicación. La fecha de la última actualización figura al principio de esta página, y seguir usándola implica aceptar la versión vigente."
       }
     },
-    "questions": "¿Tiene preguntas sobre estas condiciones?",
-    "contactLink": "Contacte conmigo."
+    "questions": "¿Tienes preguntas sobre estas condiciones?",
+    "contactLink": "Contacta conmigo."
   },
   "auth": {
     "title": "Acceso",
@@ -612,25 +627,25 @@
   "policy": {
     "eyebrow": "Legal",
     "title": "Política de privacidad",
-    "intro": "Esta política explica qué datos trata Assets & Funds, para qué y qué derechos tiene usted sobre ellos.",
+    "intro": "Esta política explica qué datos trata Assets & Funds, para qué y qué derechos tienes sobre ellos.",
     "updated": "Última actualización: 14 de diciembre de 2026",
     "index": "Índice",
     "sections": {
       "controller": {
-        "title": "Quién trata sus datos",
-        "text": "El responsable es Andrés Herencia, autor de Assets & Funds. Puede escribirle desde la página de contacto para cualquier cuestión sobre sus datos."
+        "title": "Quién trata tus datos",
+        "text": "El responsable es Andrés Herencia, autor de Assets & Funds. Puedes escribirle desde la página de contacto para cualquier cuestión sobre tus datos."
       },
       "collected": {
         "title": "Qué datos se tratan",
-        "text": "Los de su cuenta (nombre, correo y contraseña, que se guarda cifrada con un hash) y los datos financieros que usted conecta o importa: saldos, posiciones, movimientos e IBAN de sus entidades."
+        "text": "Los de tu cuenta (nombre, correo y contraseña, que se guarda cifrada con un hash) y los datos financieros que conectas o importas: saldos, posiciones, movimientos e IBAN de tus entidades."
       },
       "purpose": {
         "title": "Para qué se usan",
-        "text": "Únicamente para mostrarle su patrimonio en una sola pantalla y mantener su sesión. No se usan para publicidad, perfiles comerciales ni decisiones automatizadas."
+        "text": "Únicamente para mostrarte tu patrimonio en una sola pantalla y mantener tu sesión. No se usan para publicidad, perfiles comerciales ni decisiones automatizadas."
       },
       "sharing": {
         "title": "Con quién se comparten",
-        "text": "No se venden ni se ceden a terceros. Solo se consultan las entidades que usted conecta, con sus propias credenciales, y los datos de mercado se piden sin enviar sus posiciones."
+        "text": "No se venden ni se ceden a terceros. Solo se consultan las entidades que conectas, con tus propias credenciales, y los datos de mercado se piden sin enviar tus posiciones."
       },
       "security": {
         "title": "Cómo se protegen",
@@ -642,14 +657,25 @@
       },
       "retention": {
         "title": "Cuánto tiempo se conservan",
-        "text": "Mientras mantenga su cuenta. Si la elimina o lo solicita, se borran su cuenta y sus datos financieros, salvo lo que la ley obligue a conservar."
+        "text": "Mientras mantengas tu cuenta. Si la eliminas o lo solicitas, se borran tu cuenta y tus datos financieros, salvo lo que la ley obligue a conservar."
       },
       "rights": {
-        "title": "Sus derechos",
-        "text": "Puede acceder a sus datos, rectificarlos, suprimirlos, limitar su tratamiento, oponerse a él y pedir su portabilidad. Si considera que no se han respetado, puede reclamar ante la Agencia Española de Protección de Datos."
+        "title": "Tus derechos",
+        "text": "Puedes acceder a tus datos, rectificarlos, suprimirlos, limitar su tratamiento, oponerte a él y pedir su portabilidad. Si consideras que no se han respetado, puedes reclamar ante la Agencia Española de Protección de Datos."
       }
     },
-    "questions": "¿Tiene preguntas sobre esta política?",
-    "contactLink": "Contacte conmigo."
+    "questions": "¿Tienes preguntas sobre esta política?",
+    "contactLink": "Contacta conmigo."
+  },
+  "errorPage": {
+    "title": "Algo ha fallado",
+    "body": "No hemos podido mostrar esta página.",
+    "retry": "Reintentar",
+    "home": "Volver al resumen"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Puede que el enlace haya cambiado o esté mal escrito.",
+    "home": "Volver al resumen"
   }
 }

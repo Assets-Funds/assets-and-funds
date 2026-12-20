@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Eye, EyeOff, Languages, LogOut, UserRound } from "lucide-react";
+import { Languages, LogOut, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { signOut, togglePrivacy, toggleLocale } from "@/app/actions";
+import { signOut, toggleLocale } from "@/app/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/finance/user-avatar";
 import { getSession } from "@/lib/auth/session";
@@ -9,13 +9,14 @@ import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { MobileNav } from "./mobile-nav";
+import { PrivacyToggle } from "./privacy-toggle";
 import { Logo } from "./logo";
 import { SidebarToggle } from "./sidebar-toggle";
 import { SettingsMenu } from "./settings-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
-/** Header with search, notifications and a settings menu (privacy, language, theme); below `lg` the navigation is a bar at the bottom. */
+/** Header with search, notifications, privacy mode and a settings menu (language, theme); below `lg` the navigation is a bar at the bottom. */
 export async function Topbar(): Promise<React.JSX.Element> {
   const [t, ts, privacy, collapsed, session] = [
     await getTranslations("header"),
@@ -58,18 +59,11 @@ export async function Topbar(): Promise<React.JSX.Element> {
           }}
         />
         <NotificationsButton />
+        <PrivacyToggle
+          hidden={privacy}
+          label={privacy ? t("privacyShow") : t("privacy")}
+        />
         <SettingsMenu label={t("settings")}>
-          <form action={togglePrivacy}>
-            <Button
-              type="submit"
-              variant="ghost"
-              className="h-10 w-full justify-start gap-3 px-3"
-            >
-              {/* icon and text name the action, not the current state */}
-              {privacy ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-              {privacy ? t("privacyShow") : t("privacy")}
-            </Button>
-          </form>
           <form action={toggleLocale}>
             <Button
               type="submit"

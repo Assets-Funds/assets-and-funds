@@ -150,7 +150,7 @@ function Psd2Notice() {
   if (!open) return null;
   return (
     <div className="psd2" role="note"><Icon name="Info" size={16} />
-      <span style={{ flex: 1 }}>Lectura PSD2 de {dateTime('2026-12-12T20:15:00Z')}. Este saldo puede diferir del que muestra su banco.</span>
+      <span style={{ flex: 1 }}>Lectura PSD2 de {dateTime('2026-12-12T20:15:00Z')}. Este saldo puede diferir del que muestra tu banco.</span>
       <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label="Cerrar aviso" onClick={() => setOpen(false)}><Icon name="X" size={16} /></button>
     </div>
   );

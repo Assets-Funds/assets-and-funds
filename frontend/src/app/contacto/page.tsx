@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { ContactForm } from "@/components/finance/contact-form";
 import { getTranslations } from "next-intl/server";
 import { GithubIcon, LinkedinIcon } from "@/components/layout/brand-icons";
@@ -17,6 +19,10 @@ const CHANNELS = [
   },
 ] as const;
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("contact");
+}
+
 /** Contact page: where to reach the author, as one card per channel. */
 export default async function ContactPage(): Promise<React.JSX.Element> {
   const [t, tp] = [
@@ -32,7 +38,7 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
         <p className="text-primary text-xs font-medium tracking-wider uppercase">
           {t("eyebrow")}
         </p>
-        <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <p className="text-muted-foreground max-w-3xl text-base text-balance">
           {t("intro")}
         </p>

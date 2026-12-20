@@ -2,7 +2,12 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { monogram, providerLogo, providerSite } from "./providers";
+import {
+  monogram,
+  troubledProviders,
+  providerLogo,
+  providerSite,
+} from "./providers";
 
 describe("providers", () => {
   it("builds a monogram from the first letters of two words", () => {
@@ -31,5 +36,15 @@ describe("providers", () => {
     expect(providerLogo("trading-view", dir)).toEqual(found);
     expect(providerLogo("tradingview", dir)).toEqual(found);
     expect(providerLogo("../tradingview", dir)).toBeUndefined();
+  });
+
+  it("counts a bad connection or a warning as trouble", () => {
+    const connections = [
+      { provider_id: "a", status: "error" },
+      { provider_id: "b", status: "ok" },
+    ];
+    expect(troubledProviders(connections, [{ provider_id: "c" }])).toEqual(
+      new Set(["a", "c"]),
+    );
   });
 });

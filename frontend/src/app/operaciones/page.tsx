@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -15,6 +17,7 @@ import { ExpandableRow } from "@/components/finance/expandable-row";
 import { ProviderLead, ProviderMark } from "@/components/finance/provider-mark";
 import { Badge } from "@/components/ui/badge";
 import { ClearFilters } from "@/components/finance/clear-filters";
+import { FiltersToggle } from "@/components/finance/filters-toggle";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -163,7 +166,7 @@ function SortHead({
       <Link
         href={operacionesHref(query, { orden: next })}
         aria-label={t("sortBy", { column: label })}
-        className="text-foreground no-underline hover:underline"
+        className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
       >
         {label}
         {sortArrow(active)}
@@ -193,7 +196,7 @@ function SortLinks({
             key={field}
             href={operacionesHref(query, { orden: next })}
             aria-label={t("sortBy", { column: label })}
-            className="text-foreground no-underline hover:underline"
+            className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
           >
             {label}
             {sortArrow(active)}
@@ -912,6 +915,10 @@ function YearTotals({
   );
 }
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("operations");
+}
+
 export default async function OperacionesPage({
   searchParams,
 }: {
@@ -927,7 +934,7 @@ export default async function OperacionesPage({
   ];
   const data = Promise.all([loadView(api, query), api.getConnections()]);
   const result = await attempt(data);
-  const header = <h1 className="font-serif text-4xl">{t("title")}</h1>;
+  const header = <h1 className="page-title">{t("title")}</h1>;
   if (!result.ok) {
     return (
       <main
@@ -949,9 +956,14 @@ export default async function OperacionesPage({
     hiddenLabel: tv("amountHidden"),
     names,
   };
-  const filtered = Boolean(
-    query.entidad || query.desde || query.hasta || query.estado || query.q,
-  );
+  const activeFilters = [
+    query.entidad,
+    query.desde,
+    query.hasta,
+    query.estado,
+    query.q,
+  ].filter(Boolean).length;
+  const filtered = activeFilters > 0;
   const hasQ = query.vista === "ordenes" || query.vista === "movimientos";
   const hasPending =
     view.vista === "movimientos" &&
@@ -993,85 +1005,93 @@ export default async function OperacionesPage({
         ))}
       </nav>
 
-      <form
-        method="get"
-        action="/operaciones"
-        className="grid items-end gap-3 sm:max-w-3xl sm:grid-cols-3"
+      <FiltersToggle
+        label={t("filters.toggle")}
+        active={
+          filtered ? t("filters.active", { count: activeFilters }) : undefined
+        }
       >
-        {query.vista !== VISTAS[0] && (
-          <input type="hidden" name="vista" value={query.vista} />
-        )}
-        {query.vista === "movimientos" && query.orden !== MOVEMENT_SORTS[0] && (
-          <input type="hidden" name="orden" value={query.orden} />
-        )}
-        <label className="flex flex-col gap-1 text-sm">
-          {t("filters.provider")}
-          <Select
-            name="entidad"
-            defaultValue={query.entidad ?? ""}
-            options={[
-              { value: "", label: t("filters.allProviders") },
-              ...[...names].map(([id, name]) => ({ value: id, label: name })),
-            ]}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t("filters.from")}
-          <Input type="date" name="desde" defaultValue={query.desde ?? ""} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t("filters.to")}
-          <Input type="date" name="hasta" defaultValue={query.hasta ?? ""} />
-        </label>
-        {query.vista === "ordenes" && (
+        <form
+          method="get"
+          action="/operaciones"
+          className="grid items-end gap-3 sm:max-w-3xl sm:grid-cols-3"
+        >
+          {query.vista !== VISTAS[0] && (
+            <input type="hidden" name="vista" value={query.vista} />
+          )}
+          {query.vista === "movimientos" &&
+            query.orden !== MOVEMENT_SORTS[0] && (
+              <input type="hidden" name="orden" value={query.orden} />
+            )}
           <label className="flex flex-col gap-1 text-sm">
-            {t("filters.status")}
+            {t("filters.provider")}
             <Select
-              name="estado"
-              defaultValue={query.estado ?? ""}
+              name="entidad"
+              defaultValue={query.entidad ?? ""}
               options={[
-                { value: "", label: t("filters.allStatuses") },
-                ...(["completed", "in-progress", "cancelled"] as const).map(
-                  (s) => ({ value: s, label: t(`orderStatus.${s}`) }),
-                ),
+                { value: "", label: t("filters.allProviders") },
+                ...[...names].map(([id, name]) => ({ value: id, label: name })),
               ]}
             />
           </label>
-        )}
-        {/* the search shares its cell with the buttons and fills the row, so both rows end at
-            the same edge */}
-        <div
-          className={`flex items-end gap-3 ${query.vista === "ordenes" ? "sm:col-span-2" : "sm:col-span-3"}`}
-        >
-          {hasQ && (
-            <label className="flex flex-1 flex-col gap-1 text-sm">
-              {t(`filters.search.${query.vista}`)}
-              <Input
-                type="search"
-                name="q"
-                defaultValue={query.q ?? ""}
-                maxLength={100}
-                placeholder={t(`filters.placeholder.${query.vista}`)}
+          <label className="flex flex-col gap-1 text-sm">
+            {t("filters.from")}
+            <Input type="date" name="desde" defaultValue={query.desde ?? ""} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t("filters.to")}
+            <Input type="date" name="hasta" defaultValue={query.hasta ?? ""} />
+          </label>
+          {query.vista === "ordenes" && (
+            <label className="flex flex-col gap-1 text-sm">
+              {t("filters.status")}
+              <Select
+                name="estado"
+                defaultValue={query.estado ?? ""}
+                options={[
+                  { value: "", label: t("filters.allStatuses") },
+                  ...(["completed", "in-progress", "cancelled"] as const).map(
+                    (s) => ({ value: s, label: t(`orderStatus.${s}`) }),
+                  ),
+                ]}
               />
             </label>
           )}
-          <Button type="submit">{t("filters.submit")}</Button>
-          {filtered && (
-            <ClearFilters
-              href={operacionesHref({
-                ...query,
-                entidad: undefined,
-                desde: undefined,
-                hasta: undefined,
-                estado: undefined,
-                q: undefined,
-              })}
-            >
-              {t("filters.clear")}
-            </ClearFilters>
-          )}
-        </div>
-      </form>
+          {/* the search shares its cell with the buttons and fills the row, so both rows end at
+            the same edge */}
+          <div
+            className={`flex items-end gap-3 ${query.vista === "ordenes" ? "sm:col-span-2" : "sm:col-span-3"}`}
+          >
+            {hasQ && (
+              <label className="flex flex-1 flex-col gap-1 text-sm">
+                {t(`filters.search.${query.vista}`)}
+                <Input
+                  type="search"
+                  name="q"
+                  defaultValue={query.q ?? ""}
+                  maxLength={100}
+                  placeholder={t(`filters.placeholder.${query.vista}`)}
+                />
+              </label>
+            )}
+            <Button type="submit">{t("filters.submit")}</Button>
+            {filtered && (
+              <ClearFilters
+                href={operacionesHref({
+                  ...query,
+                  entidad: undefined,
+                  desde: undefined,
+                  hasta: undefined,
+                  estado: undefined,
+                  q: undefined,
+                })}
+              >
+                {t("filters.clear")}
+              </ClearFilters>
+            )}
+          </div>
+        </form>
+      </FiltersToggle>
 
       <Card>
         <CardHeader>
