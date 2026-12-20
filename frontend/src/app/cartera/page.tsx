@@ -792,8 +792,8 @@ export default async function CarteraPage({
                             hide: t("hideDetails"),
                           }}
                           detail={
-                            <div className="grid gap-4 lg:grid-cols-[minmax(0,44rem)_minmax(14rem,18rem)] lg:items-center lg:justify-center lg:gap-12">
-                              <dl className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-sm lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
+                            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,44rem)_minmax(14rem,18rem)] lg:items-center lg:justify-center lg:gap-12">
+                              <dl className="grid grid-cols-1 content-start gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:order-2 lg:grid-cols-1 lg:gap-y-0 lg:divide-y">
                                 <div className="flex items-baseline justify-between gap-2 lg:py-2.5">
                                   <dt className="text-muted-foreground">
                                     {t("cols.weight")}
@@ -1061,12 +1061,12 @@ export default async function CarteraPage({
                         <TableRow className="bg-muted/40 hover:bg-muted/40">
                           <TableHead
                             scope="colgroup"
-                            className="h-14 px-1.5 font-serif text-lg whitespace-normal sm:px-3"
+                            className="h-14 px-1.5 font-serif text-base whitespace-normal sm:px-3 sm:text-lg"
                           >
                             <group.Icon
                               aria-hidden
                               strokeWidth={1.5}
-                              className="text-link -mt-1 mr-3 inline size-5"
+                              className="text-link -mt-1 mr-3 hidden size-5 sm:inline"
                             />
                             {t(`cashKind.${group.key}`)}
                             <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
