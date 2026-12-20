@@ -127,7 +127,7 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 - Un único `docker compose up` levanta todo; las migraciones de Alembic se aplican al arrancar el backend.
 - Copias de seguridad: volcado diario de PostgreSQL y de los volúmenes de ficheros, cifradas.
 - **Etapa 1, local:** puertos publicados solo en `127.0.0.1`; secretos en el llavero del sistema.
-- **Etapa 2, servidor propio en GCP:** el mismo `docker-compose.yml` con un fichero de configuración del entorno; acceso solo por VPN, secretos en un gestor o KMS y copias fuera del servidor. Para pasar de una etapa a otra basta con volcar la base de datos y restaurarla en el servidor.
+- **Etapa 2, servidor propio en GCP:** los mismos servicios con `docker-compose.prod.yml`; acceso solo por VPN, secretos en Secret Manager y copias fuera del servidor. Para pasar de una etapa a otra hay que volcar la base de datos, restaurarla en el servidor y llevar la misma clave maestra.
 
 ### 9.1 Despliegue en Google Cloud
 
@@ -143,19 +143,21 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
   El certificado de Let's Encrypt se obtiene por reto DNS-01 en Cloud DNS, sin abrir el 443.
 - **Secretos.** La clave maestra, la contraseña de la base, `BETTER_AUTH_SECRET` y la clave de
   WireGuard viven en Secret Manager y se leen al arrancar. La VM usa una cuenta de servicio
-  con permisos mínimos.
+  con permisos mínimos. Una regla del host impide que `frontend` y `db` lleguen al servidor de
+  metadatos: solo `caddy` (reto DNS) y `backend` (copias) usan esa cuenta.
 - **Datos y copias.** Disco persistente de 30 GB con instantáneas diarias (7 días). La copia
   cifrada de `aaf backup` se sube cada noche a Cloud Storage; una regla de ciclo de vida la
   borra a los 30 días. La VM solo puede crear objetos: no los lee ni los borra. Para restaurar,
-  el operador descarga la copia con su propia cuenta y la envía a la VM por IAP.
+  el operador descarga la copia con su propia cuenta y la envía a `data/inbox` de la VM por IAP.
 - **Publicación.** GitHub Actions construye las imágenes y las sube a Artifact Registry con
   Workload Identity Federation, sin claves de larga duración. La VM las descarga al desplegar.
 - **Operación.** Ops Agent envía logs y métricas a Cloud Logging y Cloud Monitoring, con alertas
   de caída y de copia fallida. Un presupuesto de facturación de 30 €/mes avisa de desvíos; el
   coste previsto ronda 20–25 €/mes.
-- **Servicios externos.** Solo el backend sale a Internet, siempre por `ReadOnlyClient` (solo
-  `GET`): Trading 212, Enable Banking (PSD2), MyInvestor, el BCE y Yahoo Finance; Trade Republic
-  (`pytr`) llegará con H6. Caddy es el único que pide certificados a Let's Encrypt.
+- **Servicios externos.** A los proveedores solo llama el backend, siempre por `ReadOnlyClient`
+  (solo `GET`): Trading 212, Enable Banking (PSD2), MyInvestor, el BCE y Yahoo Finance; Trade
+  Republic (`pytr`) llegará con H6. Aparte, Caddy sale a Let's Encrypt y Cloud DNS, y el backend
+  sube las copias a Cloud Storage.
 - **Riesgos.** MyInvestor y Trade Republic pueden bloquear o pedir verificación desde una IP de
   centro de datos, y el emparejamiento de Trade Republic se hace por SSH. La URL de retorno de
   PSD2 cambia al nuevo dominio.
