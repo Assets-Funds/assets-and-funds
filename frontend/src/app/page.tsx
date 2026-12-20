@@ -23,6 +23,7 @@ import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HoverTip } from "@/components/ui/hover-tip";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
@@ -261,17 +262,18 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                 <CalendarRange aria-hidden className="size-3.5" />
                 {t("change")}
               </h2>
-              <div className="font-sans leading-snug">
-                <Delta
-                  noData={suspect}
-                  gain={summary.change_ytd}
-                  split
-                  locale={locale}
-                  hidden={hidden}
-                  hiddenLabel={tv("amountHidden")}
-                />
-              </div>
-              <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
+              <HoverTip tip={t("changeNote")} delayed className="block w-full">
+                <div className="font-sans leading-snug">
+                  <Delta
+                    noData={suspect}
+                    gain={summary.change_ytd}
+                    split
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={tv("amountHidden")}
+                  />
+                </div>
+              </HoverTip>
             </CardHeader>
           </Card>
           <Card className="justify-center">
