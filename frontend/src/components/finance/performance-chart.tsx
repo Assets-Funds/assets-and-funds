@@ -1,6 +1,7 @@
 "use client";
 
 import { Pause, Play, RotateCcw } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -37,6 +38,7 @@ import {
   smoothDomain,
   smoothPath,
   type Domain,
+  parseRange,
   type PerformancePoint,
   type PerformanceRange,
 } from "@/lib/performance";
@@ -57,6 +59,7 @@ export type PerformanceLabels = {
   hiddenAmount: string;
 };
 
+const RANGE_PARAM = "periodo";
 const DEFAULT_DURATION_MS = 5000;
 const UI_STEP_MS = 33; // text and ticks refresh at ~30 fps; the line itself moves every frame
 const MARGIN = { top: 16, right: 64, bottom: 26 } as const;
@@ -100,7 +103,13 @@ export function PerformanceChart({
   currency?: string;
   labels: PerformanceLabels;
 }): React.JSX.Element {
-  const [range, setRange] = useState<PerformanceRange>("1y");
+  const range = parseRange(useSearchParams().get(RANGE_PARAM));
+  // native history: Next keeps `useSearchParams` in step without asking the server again
+  const setRange = (next: PerformanceRange): void => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(RANGE_PARAM, next);
+    window.history.replaceState(null, "", url);
+  };
 
   const series = useMemo(() => sliceRange(points, range), [points, range]);
 
@@ -149,6 +158,7 @@ export function PerformanceChart({
             play={false}
             animate={false}
             controls={false}
+            headline={false}
             onReplay={() => undefined}
           />
         )}
@@ -165,6 +175,7 @@ export function PerformanceChart({
  * @param animate - When false the line is drawn complete from the first paint.
  * @param controls - Shows the pause and replay buttons.
  * @param duration - Milliseconds the line takes to draw.
+ * @param headline - Shows the amount over the line; off where the page already shows the total.
  */
 export function PerformancePlot({
   series,
@@ -177,6 +188,7 @@ export function PerformancePlot({
   controls = true,
   animate = true,
   duration = DEFAULT_DURATION_MS,
+  headline = true,
 }: {
   series: readonly PerformancePoint[];
   locale: Locale;
@@ -188,6 +200,7 @@ export function PerformancePlot({
   controls?: boolean;
   animate?: boolean;
   duration?: number;
+  headline?: boolean;
 }): React.JSX.Element {
   const n = series.length;
   const reduced = useReducedMotion();
@@ -398,14 +411,16 @@ export function PerformancePlot({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-serif text-4xl tabular-nums">
-          <Amount
-            value={{ amount: point.value, currency }}
-            locale={locale}
-            hidden={hidden}
-            hiddenLabel={labels.hiddenAmount}
-          />
-        </span>
+        {headline && (
+          <span className="font-serif text-4xl tabular-nums">
+            <Amount
+              value={{ amount: point.value, currency }}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={labels.hiddenAmount}
+            />
+          </span>
+        )}
         <span className="text-sm">
           <Delta
             gain={gain}

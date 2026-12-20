@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { TriangleAlert } from "lucide-react";
 import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -11,6 +12,7 @@ import { Amount } from "@/components/finance/amount";
 import { Delta } from "@/components/finance/delta";
 import { ConnectionTokenDialog } from "@/components/finance/connection-token-dialog";
 import { ProviderMark } from "@/components/finance/provider-mark";
+import { MixCard } from "@/components/finance/mix-card";
 import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +39,11 @@ const SEVERITY: Connection["status"][] = [
   "needs-reauth",
   "error",
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("overview");
+  return { title: { absolute: `${t("title")} · Assets & Funds` } };
+}
 
 /** Resumen: key figures, asset classes and providers with their connection state. */
 export default async function OverviewPage(): Promise<React.JSX.Element> {
@@ -296,188 +303,184 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           }}
         />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-serif text-2xl">
-                {t("allocation")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <InteractivePie
-                locale={locale}
-                label={t("allocation")}
-                labels={{ ...pieLabels, filter: t("filterClass") }}
-                slices={classes.map((c) => {
-                  const rows = held.filter(
-                    (p) => p.instrument.asset_class === c.key,
-                  );
-                  const cash = c.key === "fixed-income";
-                  const top = topItems(rows, classesTotal);
-                  return {
-                    key: c.key,
-                    label: ta(c.key),
-                    weight: c.weight,
-                    meta: tp("mixCount", { count: rows.length }),
-                    href:
-                      rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
-                    value: (
-                      <Amount
-                        value={c.value}
-                        locale={locale}
-                        hidden={hidden}
-                        hiddenLabel={tv("amountHidden")}
-                      />
-                    ),
-                    items:
-                      cash && Number(cashEur) > 0
-                        ? [...top.items, cashItem(classesTotal)]
-                        : top.items,
-                    more: top.more,
-                  };
-                })}
-              />
-            </CardContent>
-          </Card>
-
-          {kinds.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-serif text-2xl">
-                  {tp("mixTitle")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+        <MixCard
+          title={t("mix")}
+          groupLabel={t("mixView")}
+          views={[
+            {
+              key: "class",
+              label: t("allocation"),
+              content: (
                 <InteractivePie
                   locale={locale}
-                  label={tp("mixTitle")}
-                  labels={{ ...pieLabels, filter: tp("mixFilter") }}
-                  slices={kinds.map((k) => {
+                  label={t("allocation")}
+                  labels={{ ...pieLabels, filter: t("filterClass") }}
+                  slices={classes.map((c) => {
                     const rows = held.filter(
-                      (p) => p.instrument.kind === k.key,
+                      (p) => p.instrument.asset_class === c.key,
                     );
-                    const isCash = k.key === "cash";
-                    const top = topItems(rows, kindsTotal);
+                    const cash = c.key === "fixed-income";
+                    const top = topItems(rows, classesTotal);
                     return {
-                      key: k.key,
-                      label: isCash ? ta("cash") : tp(`kind.${k.key}`),
-                      weight: k.weight,
-                      meta: isCash
-                        ? ""
-                        : tp("mixCount", { count: rows.length }),
-                      // the key comes from instrument.kind, a valid `tipo`
-                      href: isCash ? undefined : `/cartera?tipo=${k.key}`,
+                      key: c.key,
+                      label: ta(c.key),
+                      weight: c.weight,
+                      meta: tp("mixCount", { count: rows.length }),
+                      href:
+                        rows.length > 0 ? `/cartera?clase=${c.key}` : undefined,
                       value: (
                         <Amount
-                          value={{ amount: k.value, currency: "EUR" }}
+                          value={c.value}
                           locale={locale}
                           hidden={hidden}
                           hiddenLabel={tv("amountHidden")}
                         />
                       ),
-                      items: isCash ? [cashItem(kindsTotal)] : top.items,
+                      items:
+                        cash && Number(cashEur) > 0
+                          ? [...top.items, cashItem(classesTotal)]
+                          : top.items,
                       more: top.more,
                     };
                   })}
                 />
-              </CardContent>
-            </Card>
-          )}
+              ),
+            },
+            ...(kinds.length > 0
+              ? [
+                  {
+                    key: "kind",
+                    label: tp("mixTitle"),
+                    content: (
+                      <InteractivePie
+                        locale={locale}
+                        label={tp("mixTitle")}
+                        labels={{ ...pieLabels, filter: tp("mixFilter") }}
+                        slices={kinds.map((k) => {
+                          const rows = held.filter(
+                            (p) => p.instrument.kind === k.key,
+                          );
+                          const isCash = k.key === "cash";
+                          const top = topItems(rows, kindsTotal);
+                          return {
+                            key: k.key,
+                            label: isCash ? ta("cash") : tp(`kind.${k.key}`),
+                            weight: k.weight,
+                            meta: isCash
+                              ? ""
+                              : tp("mixCount", { count: rows.length }),
+                            // the key comes from instrument.kind, a valid `tipo`
+                            href: isCash ? undefined : `/cartera?tipo=${k.key}`,
+                            value: (
+                              <Amount
+                                value={{ amount: k.value, currency: "EUR" }}
+                                locale={locale}
+                                hidden={hidden}
+                                hiddenLabel={tv("amountHidden")}
+                              />
+                            ),
+                            items: isCash ? [cashItem(kindsTotal)] : top.items,
+                            more: top.more,
+                          };
+                        })}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
 
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="font-serif text-2xl">
-                {t("providers")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
-                {summary.by_provider.map((p) => {
-                  const status = statusOf(p.provider_id);
-                  const warning = warned.get(p.provider_id);
-                  const unknown = isUnverifiedZero(
-                    p.value.amount,
-                    Boolean(warning) || status !== "ok",
-                  );
-                  return (
-                    <li
-                      key={p.provider_id}
-                      id={`entidad-${p.provider_id}`}
-                      className="bg-muted/40 target:ring-primary flex scroll-mt-16 flex-col gap-3 p-4 text-sm target:ring-2"
-                    >
-                      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
-                        <ProviderMark
-                          providerId={p.provider_id}
-                          name={name(p.provider_id)}
-                        />
-                        <Badge
-                          variant="outline"
-                          className={STATUS_TONE[status]}
-                        >
-                          {tp(`status.${status}`)}
-                        </Badge>
-                      </div>
-                      <p className="flex items-baseline justify-between gap-2 tabular-nums">
-                        <span className="text-xl font-semibold">
-                          {unknown ? (
-                            <>
-                              <span aria-hidden>—</span>
-                              <span className="sr-only">{tv("noData")}</span>
-                            </>
-                          ) : (
-                            <Amount
-                              value={p.value}
-                              locale={locale}
-                              hidden={hidden}
-                              hiddenLabel={tv("amountHidden")}
-                            />
-                          )}
-                        </span>
-                        {!unknown && (
-                          <span className="text-muted-foreground">
-                            {formatPercent(p.weight, locale)}
-                          </span>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-serif text-2xl">
+              {t("providers")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-3">
+              {summary.by_provider.map((p) => {
+                const status = statusOf(p.provider_id);
+                const warning = warned.get(p.provider_id);
+                const unknown = isUnverifiedZero(
+                  p.value.amount,
+                  Boolean(warning) || status !== "ok",
+                );
+                return (
+                  <li
+                    key={p.provider_id}
+                    id={`entidad-${p.provider_id}`}
+                    className="bg-muted/40 target:ring-primary flex scroll-mt-16 flex-col gap-3 p-4 text-sm target:ring-2"
+                  >
+                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 text-base font-medium">
+                      <ProviderMark
+                        providerId={p.provider_id}
+                        name={name(p.provider_id)}
+                      />
+                      <Badge variant="outline" className={STATUS_TONE[status]}>
+                        {tp(`status.${status}`)}
+                      </Badge>
+                    </div>
+                    <p className="flex items-baseline justify-between gap-2 tabular-nums">
+                      <span className="text-xl font-semibold">
+                        {unknown ? (
+                          <>
+                            <span aria-hidden>—</span>
+                            <span className="sr-only">{tv("noData")}</span>
+                          </>
+                        ) : (
+                          <Amount
+                            value={p.value}
+                            locale={locale}
+                            hidden={hidden}
+                            hiddenLabel={tv("amountHidden")}
+                          />
                         )}
-                      </p>
-                      <span aria-hidden className="bg-muted block h-1.5">
-                        <span
-                          className="bg-primary block h-full"
-                          style={{
-                            width: `${Math.round(Number(p.weight) * 100)}%`,
-                          }}
-                        />
                       </span>
-                      {connections.items
-                        .filter(
-                          (c) =>
-                            c.provider_id === p.provider_id &&
-                            c.channel === "private-api",
-                        )
-                        .map((c) => (
-                          <div key={c.id}>
-                            <ConnectionTokenDialog
-                              connectionId={c.id}
-                              highlight={c.status === "needs-reauth"}
-                              labels={tokenLabels(name(p.provider_id))}
-                            />
-                          </div>
-                        ))}
-                      {warning && (
+                      {!unknown && (
                         <span className="text-muted-foreground">
-                          {t(`warning.${warning.code}`, {
-                            date: warning.as_of
-                              ? formatDateTime(warning.as_of, locale)
-                              : "",
-                          })}
+                          {formatPercent(p.weight, locale)}
                         </span>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
+                    </p>
+                    <span aria-hidden className="bg-muted block h-1.5">
+                      <span
+                        className="bg-primary block h-full"
+                        style={{
+                          width: `${Math.round(Number(p.weight) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                    {connections.items
+                      .filter(
+                        (c) =>
+                          c.provider_id === p.provider_id &&
+                          c.channel === "private-api",
+                      )
+                      .map((c) => (
+                        <div key={c.id}>
+                          <ConnectionTokenDialog
+                            connectionId={c.id}
+                            highlight={c.status === "needs-reauth"}
+                            labels={tokenLabels(name(p.provider_id))}
+                          />
+                        </div>
+                      ))}
+                    {warning && (
+                      <span className="text-muted-foreground">
+                        {t(`warning.${warning.code}`, {
+                          date: warning.as_of
+                            ? formatDateTime(warning.as_of, locale)
+                            : "",
+                        })}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
       </main>
     </>
   );

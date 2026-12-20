@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { LogOut } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/app/actions";
@@ -5,6 +7,10 @@ import { DeleteAccount } from "@/components/finance/delete-account";
 import { ProfileForm } from "@/components/finance/profile-form";
 import { Button } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth/session";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("profile");
+}
 
 /** Profile page: name, picture, sign out and closing the account. */
 export default async function ProfilePage(): Promise<React.JSX.Element> {

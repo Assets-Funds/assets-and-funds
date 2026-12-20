@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import { AccountIban } from "@/components/finance/account-iban";
 import { ibanView } from "@/lib/iban";
@@ -206,6 +208,10 @@ const CASH_GROUPS = [
 ] as const;
 
 const KIND_ORDER = ["fund", "etf", "stock", "other"] as const;
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("portfolio");
+}
 
 export default async function CarteraPage({
   searchParams,
@@ -648,14 +654,14 @@ export default async function CarteraPage({
               )}
             </dl>
           </CardHeader>
-          <CardContent className="overflow-x-auto px-2 sm:px-(--card-spacing)">
+          <CardContent className="overflow-x-auto px-3 sm:px-(--card-spacing)">
             <Table className="table-fixed sm:min-w-[48rem]">
               <TableCaption className="sr-only">{t("positions")}</TableCaption>
               <colgroup>
-                <col className="w-[62%] sm:w-[40%]" />
-                <col className="w-[30%] sm:w-[20%]" />
+                <col className="w-[53%] sm:w-[40%]" />
+                <col className="w-[37%] sm:w-[20%]" />
                 <col className="hidden sm:table-column sm:w-[20%]" />
-                <col className="w-[8%] sm:w-[20%]" />
+                <col className="w-[10%] sm:w-[20%]" />
               </colgroup>
               <TableHeader className="[&_th]:px-1.5 sm:[&_th]:px-3">
                 <TableRow>
@@ -744,7 +750,7 @@ export default async function CarteraPage({
                           const sub = gainOf(all);
                           return (
                             <>
-                              <TableCell className="px-1.5 text-right text-base font-bold sm:px-3">
+                              <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
                                 <Amount
                                   value={{ amount: sub.value, currency: "EUR" }}
                                   locale={locale}
@@ -879,7 +885,7 @@ export default async function CarteraPage({
                                 </ProviderLead>
                               </TableHead>
                               {/* the figure the row is about: larger and bolder than the rest */}
-                              <TableCell className="text-foreground text-right text-base font-bold">
+                              <TableCell className="text-foreground text-right text-sm font-bold sm:text-base">
                                 <Amount
                                   value={p.value_eur}
                                   locale={locale}
@@ -993,10 +999,10 @@ export default async function CarteraPage({
               <Table className="table-fixed sm:min-w-[48rem]">
                 <TableCaption className="sr-only">{t("cash")}</TableCaption>
                 <colgroup>
-                  <col className="w-[42%] sm:w-[40%]" />
-                  <col className="w-[27%] sm:w-[20%]" />
-                  <col className="w-[22%] sm:w-[20%]" />
-                  <col className="w-[9%] sm:w-[20%]" />
+                  <col className="w-[37%] sm:w-[40%]" />
+                  <col className="w-[28%] sm:w-[20%]" />
+                  <col className="w-[25%] sm:w-[20%]" />
+                  <col className="w-[10%] sm:w-[20%]" />
                 </colgroup>
                 <TableHeader className="[&_th]:px-1.5 sm:[&_th]:px-3">
                   <TableRow>
@@ -1062,7 +1068,7 @@ export default async function CarteraPage({
                               {all.length}
                             </span>
                           </TableHead>
-                          <TableCell className="px-1.5 text-right text-base font-bold sm:px-3">
+                          <TableCell className="px-1.5 text-right text-sm font-bold sm:px-3 sm:text-base">
                             <Amount
                               value={{
                                 amount: sumDecimals(
@@ -1197,7 +1203,7 @@ export default async function CarteraPage({
                                     )}
                                   </ProviderLead>
                                 </TableHead>
-                                <TableCell className="text-foreground text-right text-base font-bold whitespace-normal">
+                                <TableCell className="text-foreground text-right text-sm font-bold whitespace-normal sm:text-base">
                                   {isUnverifiedZero(
                                     a.balance.amount,
                                     troubled.has(a.provider_id),
@@ -1229,12 +1235,16 @@ export default async function CarteraPage({
                                   )}
                                 </TableCell>
                                 <TableCell className="text-right whitespace-normal tabular-nums">
-                                  {a.interest_rate.effective !== null
-                                    ? formatPercent(
-                                        a.interest_rate.effective,
-                                        locale,
-                                      )
-                                    : t("rateNone")}
+                                  {a.interest_rate.effective !== null ? (
+                                    formatPercent(
+                                      a.interest_rate.effective,
+                                      locale,
+                                    )
+                                  ) : (
+                                    <span className="max-sm:text-xs">
+                                      {t("rateNone")}
+                                    </span>
+                                  )}
                                   {a.interest_rate.configured !== null &&
                                     a.interest_rate.configured !==
                                       a.interest_rate.effective && (

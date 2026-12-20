@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 const DIRECTIVE_URL = "https://eur-lex.europa.eu/eli/dir/2015/2366/oj";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("psd2Help");
+}
 
 /** Help page behind the PSD2 notice: why such a balance can differ from the bank's. */
 export default async function Psd2HelpPage(): Promise<React.JSX.Element> {

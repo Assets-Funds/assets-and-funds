@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { CopyIsin } from "@/components/finance/copy-isin";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -65,6 +67,10 @@ const Sub = ({
 }): React.JSX.Element => (
   <span className="text-muted-foreground block text-xs">{children}</span>
 );
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("search");
+}
 
 export default async function BuscarPage({
   searchParams,

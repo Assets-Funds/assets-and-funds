@@ -47,6 +47,7 @@ describe("formatDate", () => {
 describe("formatBytes", () => {
   it("picks the unit that fits", () => {
     expect(formatBytes(412876, "en-GB")).toContain("412.9");
+    expect(formatBytes(412876, "es-ES")).toMatch(/412,9\skB/);
     expect(formatBytes(1536, "en-GB")).toContain("1.5");
     expect(formatBytes(12, "en-GB")).toContain("12");
   });

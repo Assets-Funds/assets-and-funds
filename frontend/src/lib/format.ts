@@ -128,7 +128,7 @@ export function formatBytes(bytes: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, {
     style: "unit",
     unit,
-    unitDisplay: "narrow",
+    unitDisplay: "short",
     maximumFractionDigits: 1,
   }).format(value);
 }

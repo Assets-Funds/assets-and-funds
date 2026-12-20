@@ -69,6 +69,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #212121;
   --card: #ffffff;
@@ -130,6 +131,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #121212;
   --foreground: #dedede;
   --card: #1e1e1e;
@@ -221,14 +223,14 @@ html.theme-fade *::after {
     stroke 300ms ease !important;
 }
 
-/* Privacy mode: figures fade in when they are masked or revealed. */
+/* Privacy mode: figures fade in when the mode is toggled (`privacy-switch` on <html>). */
 @keyframes privacy-fade {
   from {
     opacity: 0;
     filter: blur(4px);
   }
 }
-.privacy-fade {
+.privacy-switch .privacy-fade {
   animation: privacy-fade 250ms ease-out;
 }
 

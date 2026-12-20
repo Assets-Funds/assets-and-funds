@@ -266,7 +266,9 @@
       "summary": "Net worth: from {start} to {end}, change {change}.",
       "summaryHidden": "Net worth over time; amounts hidden. Change {change}.",
       "note": "Includes contributions and withdrawals; it is not a return."
-    }
+    },
+    "mix": "Breakdown",
+    "mixView": "Group by"
   },
   "apiError": {
     "title": "The data could not be loaded",
@@ -369,7 +371,9 @@
         "movimientos": "e.g. payroll"
       },
       "submit": "Filter",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "toggle": "Filters",
+      "active": "{count, plural, one {# active} other {# active}}"
     },
     "pagination": {
       "label": "Pagination",
@@ -656,5 +660,16 @@
     },
     "questions": "Questions about this policy?",
     "contactLink": "Contact me."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "We could not show this page.",
+    "retry": "Try again",
+    "home": "Back to overview"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may have changed or be mistyped.",
+    "home": "Back to overview"
   }
 }

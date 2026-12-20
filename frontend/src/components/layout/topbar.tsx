@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Eye, EyeOff, Languages, LogOut, UserRound } from "lucide-react";
+import { Languages, LogOut, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { signOut, togglePrivacy, toggleLocale } from "@/app/actions";
+import { signOut, toggleLocale } from "@/app/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/finance/user-avatar";
 import { getSession } from "@/lib/auth/session";
@@ -9,6 +9,7 @@ import { getPrivacy, getSidebarCollapsed } from "@/lib/preferences";
 import { SearchDialog } from "./search-dialog";
 import { NotificationsButton } from "./notifications-button";
 import { MobileNav } from "./mobile-nav";
+import { PrivacyToggle } from "./privacy-toggle";
 import { Logo } from "./logo";
 import { SidebarToggle } from "./sidebar-toggle";
 import { SettingsMenu } from "./settings-menu";
@@ -58,18 +59,10 @@ export async function Topbar(): Promise<React.JSX.Element> {
           }}
         />
         <NotificationsButton />
-        <form action={togglePrivacy}>
-          {/* icon and label name the action, not the current state */}
-          <Button
-            type="submit"
-            variant="ghost"
-            size="icon"
-            aria-label={privacy ? t("privacyShow") : t("privacy")}
-            title={privacy ? t("privacyShow") : t("privacy")}
-          >
-            {privacy ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-          </Button>
-        </form>
+        <PrivacyToggle
+          hidden={privacy}
+          label={privacy ? t("privacyShow") : t("privacy")}
+        />
         <SettingsMenu label={t("settings")}>
           <form action={toggleLocale}>
             <Button

@@ -266,7 +266,9 @@
       "summary": "Patrimonio: de {start} a {end}, variación {change}.",
       "summaryHidden": "Evolución del patrimonio; importes ocultos. Variación {change}.",
       "note": "Incluye aportaciones y retiradas; no es rentabilidad."
-    }
+    },
+    "mix": "Distribución",
+    "mixView": "Agrupar por"
   },
   "apiError": {
     "title": "No se han podido cargar los datos",
@@ -369,7 +371,9 @@
         "movimientos": "p. ej. nómina"
       },
       "submit": "Filtrar",
-      "clear": "Quitar filtros"
+      "clear": "Quitar filtros",
+      "toggle": "Filtros",
+      "active": "{count, plural, one {# activo} other {# activos}}"
     },
     "pagination": {
       "label": "Paginación",
@@ -656,5 +660,16 @@
     },
     "questions": "¿Tienes preguntas sobre esta política?",
     "contactLink": "Contacta conmigo."
+  },
+  "errorPage": {
+    "title": "Algo ha fallado",
+    "body": "No hemos podido mostrar esta página.",
+    "retry": "Reintentar",
+    "home": "Volver al resumen"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Puede que el enlace haya cambiado o esté mal escrito.",
+    "home": "Volver al resumen"
   }
 }

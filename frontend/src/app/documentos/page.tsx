@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/finance/pagination";
@@ -39,6 +41,10 @@ function formatPeriod(period: string, locale: Locale): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${period}-01T00:00:00Z`));
+}
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("documents");
 }
 
 export default async function DocumentosPage({
