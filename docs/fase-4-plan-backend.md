@@ -97,6 +97,8 @@ Un comando, `aaf`, que llama a los mismos servicios que la API. Con Docker se ej
 
 **Ficheros dentro de Docker:** el contenedor no ve el disco del usuario. Se monta `data/inbox/` en solo lectura, y `aaf import` lee de ahí. `data/` va en `.gitignore`.
 
+**Movimientos de MyInvestor:** el CSV de la cuenta remunerada se importa con `aaf import` en una conexión `myinvestor` de fichero que ya tenga exactamente una cuenta con la misma divisa. Se leen fechas `dd/mm/aaaa` e importes españoles; el fichero no modifica el saldo. Los movimientos se deduplican por contenido y número de ocurrencia, de modo que filas idénticas se conservan. Como el CSV no incluye identificadores, dos exportaciones parciales que contengan cantidades distintas de movimientos idénticos no permiten distinguirlos con certeza. La importación guarda movimientos, pero no reconstruye automáticamente las instantáneas históricas. El CSV de órdenes de fondos no indica compra o venta y aún no se importa.
+
 ---
 
 ## 5. Puntos delicados

@@ -1,14 +1,18 @@
 """CSV formats. Each one accepts exactly its columns: an extra or missing one rejects the file."""
 
 import csv
+import hashlib
 import io
+import json
+import re
+from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
-from assets_and_funds.adapters.base import CashBalance, PositionRead
+from assets_and_funds.adapters.base import CashBalance, MovementRead, PositionRead
 from assets_and_funds.exceptions import ParseError
 
 KINDS = ("stock", "etf", "fund", "other")
@@ -23,6 +27,7 @@ class ParsedFile:
 
     cash: list[CashBalance]
     positions: list[PositionRead]
+    movements: list[MovementRead] = field(default_factory=list)
 
 
 class FileFormat(Protocol):
@@ -175,12 +180,67 @@ class CashCsv:
         return ParsedFile(cash=cash, positions=[])
 
 
-FORMATS: tuple[FileFormat, ...] = (PositionsCsv(), ValuedCsv(), CashCsv())
+def _spanish_date(text: str) -> date:
+    return datetime.strptime(text, "%d/%m/%Y").date()  # noqa: DTZ007
+
+
+def _spanish_amount(text: str) -> Decimal:
+    if not re.fullmatch(r"[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?", text):
+        raise ValueError(text)
+    value = Decimal(text.replace(".", "").replace(",", "."))
+    if not value.is_finite():
+        raise ValueError(text)
+    return value
+
+
+class MyInvestorMovementsCsv:
+    """The cash account movement export; account identification is supplied by the importer."""
+
+    format_id = "myinvestor-movements"
+    columns: tuple[str, ...] = (
+        "Fecha de operación",
+        "Fecha de valor",
+        "Concepto",
+        "Importe",
+        "Divisa",
+    )
+
+    def parse(self, rows: list[dict[str, str]], as_of: datetime) -> ParsedFile:
+        """Validate booked movements and distinguish identical rows by occurrence."""
+        occurrences: Counter[str] = Counter()
+        movements = []
+        for line, row in enumerate(rows, start=2):
+            booking = _value(row, line, "Fecha de operación", _spanish_date)
+            value_date = _value(row, line, "Fecha de valor", _spanish_date)
+            concept = _value(row, line, "Concepto", str)
+            amount = _value(row, line, "Importe", _spanish_amount)
+            currency = _value(row, line, "Divisa", _currency)
+            identity = json.dumps(
+                [
+                    booking.isoformat(),
+                    value_date.isoformat(),
+                    concept,
+                    str(amount.normalize()),
+                    currency,
+                ],
+                ensure_ascii=False,
+            )
+            occurrences[identity] += 1
+            key = hashlib.sha256(f"{identity}:{occurrences[identity]}".encode()).hexdigest()
+            movements.append(
+                MovementRead(
+                    "", key, booking, value_date, amount, currency, concept, None, "other", "booked"
+                )
+            )
+        return ParsedFile(cash=[], positions=[], movements=movements)
+
+
+FORMATS: tuple[FileFormat, ...] = (PositionsCsv(), ValuedCsv(), CashCsv(), MyInvestorMovementsCsv())
 
 
 def read_rows(text: str) -> tuple[list[str], list[dict[str, str]]]:
     """Split a CSV into its header and rows; a ragged row is an error."""
-    reader = csv.reader(io.StringIO(text))
+    reader = csv.reader(io.StringIO(text), delimiter=";" if ";" in text.split("\n", 1)[0] else ",")
     try:
         header = [h.strip() for h in next(reader)]
     except StopIteration:

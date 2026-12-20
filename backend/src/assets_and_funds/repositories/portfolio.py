@@ -49,7 +49,9 @@ class PortfolioRepository:
             .where(Account.connection_id == connection_id, Movement.status == "booked")
         )
 
-    async def save_movements(self, connection_id: str, reads: list[MovementRead]) -> None:
+    async def save_movements(
+        self, connection_id: str, reads: list[MovementRead], *, replace_pending: bool = True
+    ) -> None:
         """Store booked movements idempotently and replace every pending one of the accounts.
 
         Pending movements have no stable identity: the bank drops them when they are booked
@@ -61,11 +63,12 @@ class PortfolioRepository:
                 select(Account).where(Account.connection_id == connection_id)
             )
         }
-        await self._session.execute(
-            delete(Movement).where(
-                Movement.account_id.in_(ids.values()), Movement.status == "pending"
+        if replace_pending:
+            await self._session.execute(
+                delete(Movement).where(
+                    Movement.account_id.in_(ids.values()), Movement.status == "pending"
+                )
             )
-        )
         rows = [
             {
                 "account_id": ids[r.external_account_id], "key": r.key,

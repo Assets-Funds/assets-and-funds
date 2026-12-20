@@ -153,3 +153,47 @@ def test_valued_format_derives_price_and_cost() -> None:
         ValuedCsv().parse([{**rows[0], "quantity": ""}], NOW)
     with pytest.raises(ParseError, match="column quantity"):
         ValuedCsv().parse([{**rows[0], "quantity": "0"}], NOW)
+
+
+MOVEMENTS = (
+    "Fecha de operación;Fecha de valor;Concepto;Importe;Divisa\n"
+    "01/12/2026;02/12/2026;Ingreso;1.234,50;EUR\n"
+    "03/12/2026;03/12/2026;Pago;-25,30;EUR\n"
+)
+
+
+def test_myinvestor_movements_parse_spanish_amounts_and_preserve_identical_rows() -> None:
+    header, rows = read_rows(MOVEMENTS + MOVEMENTS.splitlines()[1] + "\n")
+    parsed = detect(header).parse(rows, NOW)
+    assert [m.amount for m in parsed.movements] == [
+        Decimal("1234.50"),
+        Decimal("-25.30"),
+        Decimal("1234.50"),
+    ]
+    assert len({m.key for m in parsed.movements}) == 3
+    assert parsed.movements[0].booking_date.isoformat() == "2026-12-01"
+    for invalid in ("NaN", "1.5", "1,2,3"):
+        with pytest.raises(ParseError, match="column Importe"):
+            detect(header).parse([{**rows[0], "Importe": invalid}], NOW)
+
+
+@pytest.mark.usefixtures("database")
+async def test_myinvestor_movements_reimport_overlapping_rows_without_duplicates() -> None:
+    from assets_and_funds.models import Movement
+
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        await import_file(session, c.id, "cash.csv", CASH.encode(), NOW)
+        result = await import_file(session, c.id, "movements.csv", MOVEMENTS.encode(), NOW)
+        assert result.movements == 2
+        overlap = MOVEMENTS + "04/12/2026;04/12/2026;Compra;-5,00;EUR\n"
+        await import_file(session, c.id, "overlap.csv", overlap.encode(), NOW)
+        assert await count(session, Movement) == 3
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_myinvestor_movements_require_an_existing_account() -> None:
+    with pytest.raises(ParseError, match="exactly one account"):
+        await run(MOVEMENTS)
