@@ -1,7 +1,7 @@
 """The import pipeline: hash, detect, validate everything, then store in one transaction."""
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 
@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.exceptions import ParseError
 from assets_and_funds.imports.formats import detect, read_rows
-from assets_and_funds.models import ImportFile
+from assets_and_funds.models import Account, ImportFile
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.telemetry import logged
@@ -26,6 +26,7 @@ class ImportResult:
     format_id: str
     positions: int
     cash: int
+    movements: int = 0
 
 
 @logged("File import finished")
@@ -60,8 +61,22 @@ async def import_file(
     header, rows = read_rows(text)
     fmt = detect(header)
     parsed = fmt.parse(rows, now)  # everything is validated before anything is stored
+    movements = parsed.movements
+    if movements:
+        if connection.provider_id != "myinvestor":
+            raise ParseError("MyInvestor movements require a MyInvestor connection")
+        accounts = list(
+            await session.scalars(select(Account).where(Account.connection_id == connection_id))
+        )
+        if len(accounts) != 1 or any(m.currency != accounts[0].currency for m in movements):
+            raise ParseError(
+                "MyInvestor movements require exactly one account with matching currency"
+            )
+        movements = [replace(m, external_account_id=accounts[0].external_id) for m in movements]
     if dry_run:
-        return ImportResult("dry-run", fmt.format_id, len(parsed.positions), len(parsed.cash))
+        return ImportResult(
+            "dry-run", fmt.format_id, len(parsed.positions), len(parsed.cash), len(movements)
+        )
     record = ImportFile(
         connection_id=connection_id, filename=filename, sha256=sha, format_id=fmt.format_id,
         content=content,
@@ -71,8 +86,12 @@ async def import_file(
     repo = PortfolioRepository(session)
     if parsed.cash:
         await repo.save_cash(connection_id, parsed.cash)
+    if movements:
+        await repo.save_movements(connection_id, movements, replace_pending=False)
     if parsed.positions:
         await repo.save_positions(connection_id, connection.channel, parsed.positions, record.id)
     connection.set_state("ok", None, now)
     connection.last_success_at = now
-    return ImportResult("imported", fmt.format_id, len(parsed.positions), len(parsed.cash))
+    return ImportResult(
+        "imported", fmt.format_id, len(parsed.positions), len(parsed.cash), len(movements)
+    )

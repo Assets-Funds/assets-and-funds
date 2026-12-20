@@ -234,7 +234,7 @@ def import_command(
         )
         return (
             f"{result.status}: format {result.format_id}, "
-            f"{result.positions} positions, {result.cash} accounts"
+            f"{result.positions} positions, {result.cash} accounts, {result.movements} movements"
         )
 
     typer.echo(_run(action))
