@@ -161,6 +161,16 @@ SOFTWARE.
       animation: login-drift 16s linear infinite;
     }
   }
+
+  /* the pause switch of the sign-in page (WCAG 2.2.2) */
+  &:has(input[data-drift-pause]:checked)::after {
+    animation-play-state: paused;
+  }
+}
+
+/* one line width for every Lucide icon */
+.lucide {
+  stroke-width: 1.5;
 }
 
 @keyframes login-drift {
@@ -1036,7 +1046,7 @@ html.theme-fade *::after {
 /* Menu icons (nav-icon.tsx): their parts move while the link is hovered or focused. */
 .nav-icon * {
   transition:
-    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 200ms ease,
     stroke-dashoffset 300ms ease 100ms;
 }

@@ -41,7 +41,7 @@ export function AuthPerformance({
         currency="EUR"
         play
         controls={false}
-        duration={10_000}
+        duration={5_000}
         onReplay={() => undefined}
         labels={{
           title: "",

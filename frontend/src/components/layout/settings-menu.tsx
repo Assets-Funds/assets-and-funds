@@ -40,7 +40,7 @@ export function SettingsMenu({
         aria-controls="settings-panel"
         aria-label={label}
         onClick={() => setOpen(!open)}
-        className="group/settings transition-transform duration-150 active:scale-90 motion-reduce:transition-none"
+        className="group/settings transition-transform duration-150 motion-reduce:transition-none"
       >
         <Settings
           aria-hidden

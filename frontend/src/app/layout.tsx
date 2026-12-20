@@ -44,6 +44,7 @@ export const metadata: Metadata = {
         media: "(prefers-color-scheme: dark)",
       },
     ],
+    apple: "/brand/apple-touch-icon.png",
   },
 };
 

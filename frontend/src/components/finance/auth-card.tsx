@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { EyeOff, LayoutDashboard, Layers } from "lucide-react";
+import { EyeOff, LayoutDashboard, Layers, Pause, Play } from "lucide-react";
 import { AuthPerformance } from "@/components/finance/auth-performance";
 import { Logo } from "@/components/layout/logo";
 import { FeatureCarousel } from "@/components/finance/feature-carousel";
@@ -69,6 +69,14 @@ export async function AuthCard({
             {children}
           </div>
         </div>
+        {animated && (
+          <label className="text-muted-foreground has-focus-visible:outline-ring relative z-10 flex cursor-pointer items-center gap-1.5 self-center text-xs has-focus-visible:outline-2 motion-reduce:hidden">
+            <input type="checkbox" data-drift-pause className="peer sr-only" />
+            <Pause aria-hidden className="size-3.5 peer-checked:hidden" />
+            <Play aria-hidden className="hidden size-3.5 peer-checked:block" />
+            {t("pauseBackground")}
+          </label>
+        )}
         <nav
           aria-label={tl("legal")}
           className="text-muted-foreground flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs"

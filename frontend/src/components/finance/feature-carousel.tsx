@@ -52,7 +52,7 @@ export function FeatureCarousel({
       <div className="overflow-hidden">
         <div
           aria-live={auto ? "off" : "polite"}
-          className="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+          className="flex transition-transform duration-300 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${index * 100}%)` }}
         >
           {items.map((item, i) => (
@@ -88,7 +88,7 @@ export function FeatureCarousel({
             >
               <span
                 aria-hidden
-                className={`block h-0.5 w-8 transition-colors ${i === index ? "bg-primary" : "bg-border"}`}
+                className={`block h-0.5 w-8 transition-colors ${i === index ? "bg-primary" : "bg-muted-foreground"}`}
               />
             </button>
           ))}

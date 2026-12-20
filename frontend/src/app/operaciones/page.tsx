@@ -345,12 +345,12 @@ const ORDER_TONE: Record<Order["status"], string> = {
   cancelled: "bg-negative-soft text-negative",
 };
 
-/** Money coming in or going out of the position, as colour and arrow (never colour alone). */
+/** Money coming in or going out of the position, as an arrow next to its name; no result colours. */
 const SIDE = {
-  buy: { tone: "text-positive", Icon: ArrowDownLeft },
-  "transfer-in": { tone: "text-positive", Icon: ArrowDownLeft },
-  sell: { tone: "text-negative", Icon: ArrowUpRight },
-  "transfer-out": { tone: "text-negative", Icon: ArrowUpRight },
+  buy: ArrowDownLeft,
+  "transfer-in": ArrowDownLeft,
+  sell: ArrowUpRight,
+  "transfer-out": ArrowUpRight,
 } as const satisfies Record<Order["side"], unknown>;
 
 function Stat({
@@ -369,12 +369,10 @@ function Stat({
 }
 
 function OrderSide({ order: o, t }: { order: Order; t: T }): React.JSX.Element {
-  const { Icon } = SIDE[o.side];
+  const Icon = SIDE[o.side];
   return (
     <>
-      <span
-        className={`inline-flex items-center gap-1 font-semibold ${SIDE[o.side].tone}`}
-      >
+      <span className="inline-flex items-center gap-1 font-semibold">
         <Icon aria-hidden className="size-4" />
         {t(`side.${o.side}`)}
       </span>
