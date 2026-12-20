@@ -143,7 +143,7 @@
       },
       "loading": "Cargando precios…",
       "unavailable": "No hay precios disponibles para este valor.",
-      "summary": "Precio de {name}, {window}, con medias móviles de 20 y 50 valores"
+      "summary": "Precio de {name}, {window}: de {start} a {end}, variación {change}. Con medias móviles de 20 y 50 valores"
     }
   },
   "psd2": {
@@ -265,7 +265,7 @@
         "3m": "3M",
         "6m": "6M",
         "1y": "1A",
-        "all": "Todo"
+        "all": "Máx."
       },
       "series": "Patrimonio",
       "pause": "Pausar",
@@ -582,6 +582,7 @@
       "summary": "Gráfico de ejemplo: una cartera ficticia pasa de {start} a {end}, variación {change}.",
       "summaryHidden": ""
     },
+    "pauseBackground": "Pausar el fondo animado",
     "tagline": "Gestión eficaz de patrimonio. Todo desde un solo sitio.",
     "features": {
       "group": "Funciones principales",

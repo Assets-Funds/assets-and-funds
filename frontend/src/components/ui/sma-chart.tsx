@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
@@ -9,63 +9,37 @@ import { LiveFigure } from "@/components/ui/live-figure";
 import { Masked } from "@/components/finance/amount";
 import { maskMoney, type Locale } from "@/lib/format";
 
-/* SMA Chart, rebuilt through the ssych-component skill (2026-09-29).
-   What changed against the version before it (in git history), and why:
-   · the price is ink; the two averages each carry their own hue (--chart-1, --chart-5) so
-     they are told apart, in the line, the legend dot and the scrub dot (given back
-     2026-09-30). The change stays green or red. Pointing at an average dims the other lines
-   · no floating box over the chart: scrubbing puts the price in the summary and both
-     averages in the legend, as plain text, in place
-   · the price line is 1.8px, the averages 1.2px; the scrub dots have no halo because
-     there is no card colour under them
-   · the summary has no rule above it and the change is signed text, not a tinted chip
-   · the chart names itself to a screen reader, every figure is tabular
-   Props are unchanged.
-   Motion (2026-10-01): once the chart is in view the price and both averages sweep in left
-   to right through one clip (0.9s; they drew on mount, off screen too); a new series morphs
-   all three lines and glides the gridlines with their ticks
-   2026-10-02: it had too many headers and numbers, some printed twice (the symbol and name
-   with the legend on top, then the price, a bar count, the change and a second bar count
-   under the plot). Now it has the library's one header in three tiers like Market Snapshot
-   (spec 14.1): the company name at /45 with the symbol on the right, the price as the
-   headline with its cents at /35, then the change over the last 30 days in its hue and that
-   window at /45. Scrubbing reads the pointed day into the same header, its change counted
-   30 days back from it. The legend sits under the header (spec 14.3): a 10 by 2 line in each
-   average's hue, its name at /60 and its value at /90. Under the plot only one line is left,
-   blank at rest, that says how long ago the pointed day was (spec 13.1).
-   2026-10-02 audit: the averages were mislabelled (a "60 SMA" computed over 14 bars and a
-   "200 SMA" over 45), so they are now the 20 and 50 day averages, computed and labelled so.
-   Scrubbing changes the headline and the legend values in place; the headline swaps only
-   when a scrub starts or ends (it blurred in again on every step). The plot spans the
-   root at 440 (it stopped 20px short of the header), the axis prints three round dollar
-   ticks at 9px /45, dates run along the foot, and the pointed price is the shared AxisTag.
-   The line under the plot is gone: while scrubbing, the window slot reads "30 days to" the
-   pointed date. A new `end` prop dates the last close.
-   Formulas:
-   · an n day SMA at a day = the mean of that day's close and the n − 1 closes before it
-     (fewer near the start of the series)
-   · change = the shown close − the close 30 days before it; percent = change ÷ that close × 100
-   · a bar's date = end − (the bars after it) days */
+/* Price line with its 20 and 50 value moving averages.
+   · an n value average at a point = the mean of that close and the n − 1 before it (fewer near the
+     start of the series)
+   · change = the shown close − the first close of the range; percent = change ÷ that close
+   The plot is drawn at the measured width, so text keeps its size on narrow screens. */
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const GREEN = "var(--chart-up)";
 const RED = "var(--chart-down)";
-const ink = (pct: number) =>
-  `color-mix(in srgb, var(--foreground) ${pct}%, transparent)`;
+const MUTED = "var(--muted-foreground)";
 
 /* Adapted for Assets & Funds: closes come with their timestamps (any interval), the money is
    formatted with the visitor's locale and the listing currency, and the change is measured
    over the whole shown range instead of 30 bars. Texts arrive translated through props. */
-const W = 440;
+/** width before the box is measured (server render) */
+const DEFAULT_WIDTH = 440;
 const H = 200;
-const PAD = { r: 48, b: 20 };
+const PAD = { r: 76, b: 22 };
 /** how many dates along the foot */
 const FOOT = 4;
-const money = (locale: string, currency: string, digits?: number) =>
+const money = (
+  locale: string,
+  currency: string,
+  digits?: number,
+  signDisplay: "auto" | "exceptZero" = "auto",
+) =>
   new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     useGrouping: "always",
+    signDisplay,
     ...(digits === undefined
       ? {}
       : { minimumFractionDigits: digits, maximumFractionDigits: digits }),
@@ -104,7 +78,7 @@ export interface SmaChartProps {
   format: (ms: number) => string;
   /** name of the shown range, printed after the change ("1 month") */
   window: string;
-  /** accessible description of the whole chart */
+  /** accessible description of the whole chart; `{start}`, `{end}` and `{change}` are filled in */
   label: string;
   /** privacy mode: masks every price and the axis, keeps the curve and the percentage */
   hidden?: boolean;
@@ -114,9 +88,9 @@ export interface SmaChartProps {
 }
 
 /**
- * Moving-average chart: one price line with its fast and slow averages as two quieter
- * inks and price ticks on the right edge. Scrubbing reads the bar under the pointer into
- * the header and the legend; pointing at an average in the legend picks it out.
+ * Moving-average chart: one price line with its fast and slow (dashed) averages and price ticks
+ * on the right edge. Pointing at it, or the arrow, Home and End keys, reads one point into the
+ * header and the legend; pointing at an average in the legend picks it out.
  */
 export function SmaChart({
   symbol = "",
@@ -144,6 +118,16 @@ export function SmaChart({
   /** a change of data glides between the two states */
   const morph = reduced ? { duration: 0 } : { duration: 0.35, ease: EASE };
 
+  const [W, setWidth] = useState(DEFAULT_WIDTH);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new ResizeObserver(([e]) => {
+      if (e) setWidth(Math.max(240, Math.round(e.contentRect.width)));
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
   const fmt = useMemo(() => money(locale, currency), [locale, currency]);
   const { n, price, avg, min, max, x, y, path } = useMemo(() => {
     const price = prices.length ? prices : [0];
@@ -166,16 +150,26 @@ export function SmaChart({
         )
         .join(" ");
     return { n, price, avg, min, max, x, y, path };
-  }, [prices]);
+  }, [prices, W]);
 
   const shown = hover ?? n - 1;
   /* the change in the header: the shown close against the first close of the range */
   const base = at(price, 0);
   const change = at(price, shown) - base;
-  const pct = (change / (base || 1)) * 100;
-  const up = change >= 0;
-  const hue = up ? GREEN : RED;
-  const sign = up ? "+" : "−";
+  const hue = change > 0 ? GREEN : change < 0 ? RED : MUTED;
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
+  const signed = money(locale, currency, undefined, "exceptZero");
+  /* the text summary always describes the whole range, whatever point is being read */
+  const last = at(price, n - 1);
+  const summary = label
+    .replace("{start}", hidden ? hiddenLabel : fmt.format(base))
+    .replace("{end}", hidden ? hiddenLabel : fmt.format(last))
+    .replace("{change}", percent.format((last - base) / (base || 1)));
   const mask = maskMoney(currency, locale);
   const axis = money(locale, currency, max - min < 5 ? 2 : 0);
 
@@ -186,6 +180,14 @@ export function SmaChart({
     setHover(
       Math.max(0, Math.min(n - 1, Math.round((px / (W - PAD.r)) * (n - 1)))),
     );
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") setHover(null);
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    setHover(Math.max(0, Math.min(n - 1, shown + step)));
   };
 
   const fade = reduced ? "none" : "opacity 160ms, stroke 160ms";
@@ -205,16 +207,16 @@ export function SmaChart({
       className={cn("w-[440px] max-w-full tabular-nums", className)}
     >
       {/* the header, three tiers (spec 14.1): name and symbol, the price, then its change and window */}
-      <div className="mb-3 flex items-baseline justify-between text-[12px]">
-        <span className="text-foreground/45 truncate">{name}</span>
-        <span className="text-foreground/90 shrink-0 pl-3 font-medium">
+      <div className="mb-3 flex items-baseline justify-between text-[13px]">
+        <span className="text-muted-foreground truncate">{name}</span>
+        <span className="text-foreground shrink-0 pl-3 font-medium">
           {symbol}
         </span>
       </div>
       {/* the readout swaps only when a scrub starts or ends; while scrubbing it follows the pointer in place */}
       <div role="status">
         <LiveFigure intent={hover == null ? null : "scrub"}>
-          <p className="text-foreground/90 m-0 text-[26px] leading-none font-semibold tracking-[-0.02em]">
+          <p className="text-foreground m-0 text-2xl leading-none font-semibold">
             {hidden ? (
               <Masked
                 filler={mask.filler}
@@ -222,32 +224,18 @@ export function SmaChart({
                 label={hiddenLabel}
               />
             ) : (
-              fmt.formatToParts(at(price, shown)).map((part, i) =>
-                part.type === "decimal" || part.type === "fraction" ? (
-                  <span key={i} className="text-foreground/35">
-                    {part.value}
-                  </span>
-                ) : (
-                  part.value
-                ),
-              )
+              fmt.format(at(price, shown))
             )}
           </p>
           <p
-            className="mt-2 mb-0 flex items-baseline gap-[7px] text-[12px] font-medium"
+            className="mt-2 mb-0 flex items-baseline gap-2 text-[13px] font-medium"
             style={{ color: hue }}
           >
             <span>
-              {hidden ? null : (
-                <>
-                  {sign}
-                  {fmt.format(Math.abs(change))} ·{" "}
-                </>
-              )}
-              {sign}
-              {Math.abs(pct).toFixed(1)}%
+              {hidden ? null : <>{signed.format(change)} · </>}
+              {percent.format(change / (base || 1))}
             </span>
-            <span className="text-foreground/45 font-normal">
+            <span className="text-muted-foreground font-normal">
               {hover == null ? window : when(hover)}
             </span>
           </p>
@@ -266,27 +254,30 @@ export function SmaChart({
             aria-label={
               hidden
                 ? a.label
-                : `${a.label} ${at(avg[a.key], shown).toFixed(2)}`
+                : `${a.label} ${fmt.format(at(avg[a.key], shown))}`
             }
             onPointerEnter={() => setHot(a.key)}
             onFocus={() => setHot(a.key)}
             onBlur={() => setHot(null)}
             className={cn(
-              "text-foreground/60 focus-visible:bg-foreground/[0.06] -mx-1 flex cursor-default items-center gap-1.5 rounded-[6.5px] px-1 text-[11px] transition-opacity duration-200 outline-none motion-reduce:transition-none",
+              "text-muted-foreground focus-ring -mx-1 flex cursor-default items-center gap-1.5 px-1 text-[11px] transition-opacity duration-200 motion-reduce:transition-none",
               hot !== null && hot !== a.key && "opacity-35",
             )}
           >
             <span
               aria-hidden
-              className="h-[2px] w-2.5 shrink-0 rounded-[1px]"
-              style={{ background: a.hue }}
+              className={cn(
+                "w-3 shrink-0 border-t-2",
+                a.key === "slow" && "border-dashed",
+              )}
+              style={{ borderColor: a.hue }}
             />
             {a.label}
             {hidden ? (
               <Masked filler={mask.filler} label={hiddenLabel} />
             ) : (
-              <span className="text-foreground/90 inline-block font-medium">
-                {at(avg[a.key], shown).toFixed(2)}
+              <span className="text-foreground inline-block font-medium">
+                {fmt.format(at(avg[a.key], shown))}
               </span>
             )}
           </button>
@@ -298,11 +289,14 @@ export function SmaChart({
         width={W}
         height={H}
         viewBox={`0 0 ${W} ${H}`}
-        className="mt-3 block h-auto w-full cursor-crosshair touch-none"
+        className="focus-ring mt-3 block h-auto w-full cursor-crosshair touch-none"
         role="img"
-        aria-label={label}
+        aria-label={summary}
+        tabIndex={0}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
+        onKeyDown={onKeyDown}
+        onBlur={() => setHover(null)}
       >
         <defs>
           {/* all three lines sweep in left to right, a few px wider than the plot for the round caps */}
@@ -342,9 +336,8 @@ export function SmaChart({
             {!hidden && (
               <motion.text
                 x={W - PAD.r + 8}
-                fontSize={9}
-                fill="var(--foreground)"
-                fillOpacity={0.45}
+                fontSize={11}
+                fill={MUTED}
                 className="tabular-nums"
                 initial={false}
                 animate={{ attrY: y(v) + 3 }}
@@ -364,6 +357,7 @@ export function SmaChart({
               fill="none"
               stroke={a.hue}
               strokeWidth={1.2}
+              strokeDasharray={a.key === "slow" ? "4 3" : undefined}
               strokeLinejoin="round"
               style={{
                 opacity: hot !== null && hot !== a.key ? 0.35 : 1,
@@ -376,7 +370,7 @@ export function SmaChart({
           ))}
           <motion.path
             fill="none"
-            stroke={ink(90)}
+            stroke="var(--foreground)"
             strokeWidth={1.8}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -394,9 +388,8 @@ export function SmaChart({
             x={k === 0 ? 0 : k === FOOT - 1 ? W - PAD.r : x(i)}
             y={H - 5}
             textAnchor={k === 0 ? "start" : k === FOOT - 1 ? "end" : "middle"}
-            fontSize={9}
-            fill="var(--foreground)"
-            fillOpacity={0.45}
+            fontSize={11}
+            fill={MUTED}
           >
             {when(i)}
           </text>
