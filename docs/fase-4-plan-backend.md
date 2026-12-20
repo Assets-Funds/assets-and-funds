@@ -206,26 +206,25 @@ La aplicación pasa a una VM de Google Cloud siempre encendida, como monolito y 
 por VPN en `assets-and-funds.com` ([arquitectura, §9.1](fase-3-arquitectura.md#91-despliegue-en-google-cloud)).
 Orden previsto: H13, H14, H12 y H15.
 
-### H12 — Acceso por VPN y dominio (S) · [#82](https://github.com/Assets-Funds/assets-and-funds/issues/82)
-- **Hace:** WireGuard en la VM y perfiles de cliente, zona de Cloud DNS delegada desde el registrador, certificado de Let's Encrypt por reto DNS-01 en Caddy (solo en `wg0`), `BETTER_AUTH_URL` y URL de retorno de PSD2 en el nuevo dominio.
-- **Commits:** `feat(deploy): add wireguard access` · `feat(deploy): serve the app on the private domain`
+### H12 — Dominio y TLS sobre la VPN (S) · [#82](https://github.com/Assets-Funds/assets-and-funds/issues/82)
+- **Hace:** zona de Cloud DNS delegada desde el registrador, certificado de Let's Encrypt por reto DNS-01 en Caddy (solo en `wg0`), `BETTER_AUTH_URL` y URL de retorno de PSD2 en el nuevo dominio.
+- **Commits:** `feat(deploy): serve the app on the private domain`
 - **Terminado cuando:** desde fuera de la VPN solo responde UDP 51820, y dentro `https://app.assets-and-funds.com` abre la aplicación con un certificado válido.
 
 ### H13 — Infraestructura en GCP (M) · [#83](https://github.com/Assets-Funds/assets-and-funds/issues/83)
-- **Hace:** Terraform en `deploy/gcp/`: proyecto, presupuesto de 30 €/mes, VPC y cortafuegos, IP estática, VM e2-small en `europe-southwest1`, disco con instantáneas, cuenta de servicio, Secret Manager, bucket de copias, Ops Agent y alertas.
-- **Commits:** `feat(deploy): define gcp infrastructure with terraform`
+- **Hace:** Terraform en `deploy/gcp/`: proyecto, presupuesto de 30 €/mes, VPC y cortafuegos, IP estática, VM e2-small en `europe-southwest1`, disco con instantáneas, cuenta de servicio, Secret Manager, bucket de copias, Ops Agent y alertas. WireGuard en la VM (`wg0`, 10.8.0.1) y perfiles de cliente; el bucket borra las copias a los 30 días con una regla de ciclo de vida.
+- **Commits:** `feat(deploy): define gcp infrastructure with terraform` · `feat(deploy): add wireguard access`
 - **Terminado cuando:** `terraform apply` crea todo desde cero, la VM solo es accesible por IAP y el bucket rechaza borrados desde la VM.
 
 ### H14 — Monolito en producción (M) · [#84](https://github.com/Assets-Funds/assets-and-funds/issues/84)
-- **Hace:** imagen del frontend y Caddy en Compose, `docker-compose.prod.yml`, secretos leídos de Secret Manager, unidad `aaf-compose.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
+- **Hace:** imagen del frontend y Caddy en Compose (escucha en `wg0`, creada en H13), `docker-compose.prod.yml`, secretos leídos de Secret Manager, unidad `aaf-compose.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
 - **Commits:** `feat(deploy): add production compose` · `chore(ci): publish images to artifact registry`
 - **Terminado cuando:** tras reiniciar la VM la aplicación vuelve sola, y `just deploy` actualiza a una imagen nueva sin pasos manuales.
 
 ### H15 — Copias y operación en GCP (M) · [#85](https://github.com/Assets-Funds/assets-and-funds/issues/85)
-- **Hace:** `aaf backup` con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac, actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
+- **Hace:** `aaf backup` dentro del contenedor `backend` (`pg_dump` y `pg_restore` 18 por la red de Compose, sin `docker compose exec`) con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac con su clave maestra actual cargada en Secret Manager (no se genera otra), actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
 - **Commits:** `feat(backup): upload encrypted backups to cloud storage` · `docs(deploy): document the gcp runbook`
-- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar una copia del bucket en una VM vacía (cierra H11).
-- **Terminado cuando:** al servidor solo se llega por la VPN y los puertos de la API quedan cerrados fuera de ella.
+- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar en una VM vacía una copia del bucket, descargada por el operador y enviada por IAP (cierra H11); después, `aaf sync` descifra las credenciales migradas.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 
