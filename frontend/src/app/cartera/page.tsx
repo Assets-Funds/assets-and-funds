@@ -646,6 +646,7 @@ export default async function CarteraPage({
                 <dd className="text-foreground text-base font-semibold">
                   <Amount
                     value={positions.total_value}
+                    noData={noData(kept)}
                     locale={locale}
                     hidden={hidden}
                     hiddenLabel={tv("amountHidden")}
@@ -773,6 +774,7 @@ export default async function CarteraPage({
                               <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                                 <Amount
                                   value={{ amount: sub.value, currency: "EUR" }}
+                                  noData={noData(all)}
                                   locale={locale}
                                   hidden={hidden}
                                   hiddenLabel={tv("amountHidden")}
@@ -910,6 +912,7 @@ export default async function CarteraPage({
                               <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
                                 <Amount
                                   value={p.value_eur}
+                                  noData={noData([p])}
                                   locale={locale}
                                   hidden={hidden}
                                   hiddenLabel={tv("amountHidden")}
