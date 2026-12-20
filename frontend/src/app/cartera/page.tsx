@@ -188,7 +188,7 @@ function SortHead({
       <Link
         href={carteraHref(query, { [param]: next })}
         aria-label={t("sortBy", { column: label })}
-        className="text-foreground no-underline hover:underline"
+        className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
       >
         {label}
         {active === "ascending" ? " ↑" : active === "descending" ? " ↓" : ""}

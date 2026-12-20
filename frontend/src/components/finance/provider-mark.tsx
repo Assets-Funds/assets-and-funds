@@ -70,7 +70,7 @@ export async function ProviderMark({
       href={site}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-foreground inline-flex items-center gap-2 no-underline hover:underline"
+      className="text-foreground inline-flex min-h-6 min-w-6 items-center justify-center gap-2 no-underline hover:underline"
     >
       {content}
       <span className="sr-only">

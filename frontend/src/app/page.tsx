@@ -202,25 +202,25 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         >
           <Card className="justify-center">
             <CardHeader>
-              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
                 {t("total")}
-              </p>
-              <CardTitle className="font-serif text-3xl">
+              </h2>
+              <div className="font-heading font-serif text-3xl leading-snug font-medium">
                 <Amount
                   value={summary.total_value}
                   locale={locale}
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
                 />
-              </CardTitle>
+              </div>
             </CardHeader>
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
                 {t("gain")}
-              </p>
-              <CardTitle className="text-xl">
+              </h2>
+              <div className="font-heading text-xl leading-snug font-medium">
                 <Delta
                   gain={summary.unrealized_gain}
                   wrap
@@ -228,15 +228,15 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
                 />
-              </CardTitle>
+              </div>
             </CardHeader>
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
                 {t("change")}
-              </p>
-              <CardTitle className="text-xl">
+              </h2>
+              <div className="font-heading text-xl leading-snug font-medium">
                 <Delta
                   gain={summary.change_ytd}
                   wrap
@@ -244,23 +244,23 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
                 />
-              </CardTitle>
+              </div>
               <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
             </CardHeader>
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <p className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
                 {t("cash")}
-              </p>
-              <CardTitle className="text-xl">
+              </h2>
+              <div className="font-heading text-xl leading-snug font-medium">
                 <Amount
                   value={summary.cash_total}
                   locale={locale}
                   hidden={hidden}
                   hiddenLabel={tv("amountHidden")}
                 />
-              </CardTitle>
+              </div>
               <p className="text-muted-foreground text-xs">
                 {t("cashWeight", {
                   weight: formatPercent(summary.cash_weight, locale),

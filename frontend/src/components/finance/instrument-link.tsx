@@ -23,7 +23,7 @@ export function InstrumentLink({
       rel="noopener noreferrer"
       aria-label={`${label}: ${name}`}
       title={label}
-      className="text-muted-foreground hover:text-primary ml-2 inline-flex align-middle transition-colors duration-150"
+      className="text-muted-foreground hover:text-primary ml-1 inline-flex size-6 items-center justify-center align-middle transition-colors duration-150"
     >
       <ExternalLink aria-hidden className="size-3.5" />
     </a>

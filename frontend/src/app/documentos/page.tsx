@@ -173,7 +173,7 @@ export default async function DocumentosPage({
                         orden: asc ? "-created_at" : "created_at",
                       })}
                       aria-label={t("sortBy", { column: t("cols.added") })}
-                      className="text-foreground no-underline hover:underline"
+                      className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
                     >
                       {t("cols.added")}
                       {asc ? " ↑" : " ↓"}

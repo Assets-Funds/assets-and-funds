@@ -1,7 +1,7 @@
 # Plan de soluciones de la auditoría UX
 
 Cuatro fases, con una rama y una PR cada una: **A**, fallos visuales; **B**, textos y claridad;
-**C**, accesibilidad; **D**, pulido. Las fases A y B están implementadas; el resto, pendiente.
+**C**, accesibilidad; **D**, pulido. Las fases A, B y C están implementadas; la D, pendiente.
 
 ## Resumen
 

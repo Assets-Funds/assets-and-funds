@@ -163,7 +163,7 @@ function SortHead({
       <Link
         href={operacionesHref(query, { orden: next })}
         aria-label={t("sortBy", { column: label })}
-        className="text-foreground no-underline hover:underline"
+        className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
       >
         {label}
         {sortArrow(active)}
@@ -193,7 +193,7 @@ function SortLinks({
             key={field}
             href={operacionesHref(query, { orden: next })}
             aria-label={t("sortBy", { column: label })}
-            className="text-foreground no-underline hover:underline"
+            className="text-foreground inline-flex min-h-6 min-w-6 items-center no-underline hover:underline"
           >
             {label}
             {sortArrow(active)}
