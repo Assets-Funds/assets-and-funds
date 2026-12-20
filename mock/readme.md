@@ -39,7 +39,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Bordes y reglas:** filete 1 px `--border` para contenedores; **regla fuerte** 1 px `--border-strong` (tinta) bajo cabeceras de tabla, sobre bandas de KPIs y listados editoriales — un recurso de prensa financiera clásica.
 - **Tarjetas:** fondo blanco, filete 1 px, sin sombra, cabecera con overline + título serif 22 px, pie separado por filete. Variante hundida (`--muted`) e inversa (marino).
 - **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
-- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical.
+- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical; detrás del formulario el fondo es liso.
 - **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
 - **Layout:** contenedor 1200 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 248 px y cabecera pegajosa 72 px.
 - **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.

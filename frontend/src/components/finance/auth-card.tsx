@@ -57,7 +57,8 @@ export async function AuthCard({
         <p className="text-muted-foreground text-center text-sm text-balance lg:hidden">
           {t("tagline")}
         </p>
-        <div className="flex flex-1 items-center justify-center">
+        {/* Solid backdrop, stacked above the drifting gradient. */}
+        <div className="bg-background relative z-10 flex flex-1 items-center justify-center">
           <div className="flex w-full max-w-xs flex-col gap-6">
             <header className="flex flex-col items-center gap-1 text-center">
               <h1 className="text-2xl font-medium">{title}</h1>
