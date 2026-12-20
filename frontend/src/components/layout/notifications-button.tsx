@@ -27,7 +27,11 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
     await getApiClient(),
   ];
   const result = await attempt(
-    Promise.all([api.getNotifications(), api.getConnections()]),
+    Promise.all([
+      api.getNotifications(),
+      api.getConnections(),
+      api.getSummary(),
+    ]),
   );
   if (!result.ok) {
     // the header must survive a failing backend: a disabled bell that says why
@@ -44,7 +48,9 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
       </Button>
     );
   }
-  const [list, connections] = result.data;
+  const [list, connections, summary] = result.data;
+  // the overview only has a card for providers with holdings
+  const cards = new Set(summary.by_provider.map((p) => p.provider_id));
   const names = new Map(providerNameEntries(connections.items));
 
   const items: NotificationView[] = list.items.map((n) => {
@@ -53,14 +59,16 @@ export async function NotificationsButton(): Promise<React.JSX.Element> {
     const date = (iso: string | undefined): string =>
       iso ? formatDateTime(iso, locale) : "";
     // only the private APIs can be renewed from the app, with a token on the provider card
+    const card = n.provider_id !== null && cards.has(n.provider_id);
+    // the id names the connection: a provider may also have a PSD2 one, which no token renews
     const token =
-      n.code === "needs-reauth" &&
+      card &&
       connections.items.some(
-        (c) => c.provider_id === n.provider_id && c.channel === "private-api",
+        (c) => n.id === `needs-reauth:${c.id}` && c.channel === "private-api",
       );
     return {
       id: n.id,
-      href: n.provider_id ? `/#entidad-${n.provider_id}` : null,
+      href: card ? `/#entidad-${n.provider_id}` : null,
       severity: n.severity,
       severityLabel: t(`severity.${n.severity}`),
       title: t(`${n.code}.title`, { provider }),
