@@ -10,7 +10,9 @@ export type TokenResult = "ok" | "skipped" | "locked" | "failed" | "error";
 function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    // chained proxies send a list: the first is ours, as in Next's server actions
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ??
+    request.headers.get("host");
   return URL.parse(origin ?? "")?.host === host;
 }
 

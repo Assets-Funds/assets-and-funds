@@ -32,7 +32,7 @@ function Hero({ onContact }) {
     <section style={{ ...wrap, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 64, padding: '96px 40px 88px', alignItems: 'end' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
         <span style={ov}>Gestión patrimonial independiente</span>
-        <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(40px, 5vw, 68px)', lineHeight: 1.04, letterSpacing: '-0.02em', textWrap: 'balance' }}>Preservar y hacer crecer su patrimonio, <em>con criterio</em>.</h1>
+        <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(40px, 5vw, 68px)', lineHeight: 1.04, letterSpacing: '-0.02em', textWrap: 'balance' }}>Preservar y hacer crecer tu patrimonio, <em>con criterio</em>.</h1>
         <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: 'var(--muted-foreground)', maxWidth: 520, textWrap: 'pretty' }}>Carteras diseñadas para cada cliente, gestionadas con disciplina y con total transparencia en costes y resultados.</p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <SB.Button size="lg" iconRight="ArrowRight" onClick={onContact}>Hablar con un asesor</SB.Button>
@@ -97,7 +97,7 @@ function Approach() {
       <div style={{ ...wrap, padding: '112px 40px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 64 }}>
         <blockquote style={{ margin: 0, fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontSize: 40, lineHeight: 1.25, letterSpacing: '-0.01em' }}>«No intentamos adivinar el mercado. Construimos carteras que resisten cuando el mercado se equivoca.»</blockquote>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-          {[['Disciplina', 'Rebalanceo sistemático y límites de riesgo acordados por escrito.'], ['Transparencia', 'Costes totales visibles y un informe claro cada trimestre.'], ['Alineación', 'Sin productos propios que colocar: solo su interés.']].map(([t, d]) => (
+          {[['Disciplina', 'Rebalanceo sistemático y límites de riesgo acordados por escrito.'], ['Transparencia', 'Costes totales visibles y un informe claro cada trimestre.'], ['Alineación', 'Sin productos propios que colocar: solo tu interés.']].map(([t, d]) => (
             <div key={t} style={{ borderTop: '1px solid oklch(1 0 0 / 18%)', paddingTop: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{t}</span>
               <span style={{ fontSize: 15, lineHeight: 1.6, color: 'oklch(0.85 0.02 240)' }}>{d}</span>
@@ -138,10 +138,10 @@ function Contact() {
       <div style={{ ...wrap, padding: '96px 40px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 56 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <span style={ov}>Contacto</span>
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 44, lineHeight: 1.12, letterSpacing: '-0.015em' }}>Conversemos sobre sus objetivos.</h2>
+          <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 44, lineHeight: 1.12, letterSpacing: '-0.015em' }}>Conversemos sobre tus objetivos.</h2>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: 'var(--muted-foreground)', maxWidth: 420 }}>Un asesor se pondrá en contacto contigo en un plazo de 24 horas laborables.</p>
         </div>
-        {sent ? <div style={{ alignSelf: 'center', fontFamily: 'var(--font-serif)', fontSize: 26 }}>Gracias. Le llamaremos en breve.</div> : (
+        {sent ? <div style={{ alignSelf: 'center', fontFamily: 'var(--font-serif)', fontSize: 26 }}>Gracias. Te llamaremos en breve.</div> : (
           <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             <SB.Input label="Nombre" placeholder="Nombre y apellidos" />
             <SB.Input label="Teléfono" placeholder="+34" />

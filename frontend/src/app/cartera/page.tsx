@@ -253,7 +253,7 @@ export default async function CarteraPage({
       api.getPositions(), // the whole portfolio, so weights do not change with filters
       api.getAccounts(common),
       api.getConnections(),
-      api.getSummary(), // for its warnings
+      attempt(api.getSummary()), // only for its warnings: may fail alone
     ]),
   );
   if (!result.ok) {
@@ -484,7 +484,10 @@ export default async function CarteraPage({
     })),
   ];
 
-  const troubled = troubledProviders(connections.items, summary.warnings);
+  const troubled = troubledProviders(
+    connections.items,
+    summary.ok ? summary.data.warnings : [],
+  );
   const noData = (
     rows: readonly { provider_id: string }[],
   ): string | undefined =>
@@ -643,6 +646,7 @@ export default async function CarteraPage({
                 <dd className="text-foreground text-base font-semibold">
                   <Amount
                     value={positions.total_value}
+                    noData={noData(kept)}
                     locale={locale}
                     hidden={hidden}
                     hiddenLabel={tv("amountHidden")}
@@ -770,6 +774,7 @@ export default async function CarteraPage({
                               <TableCell className="px-1.5 text-right text-sm font-semibold sm:px-3 sm:text-base">
                                 <Amount
                                   value={{ amount: sub.value, currency: "EUR" }}
+                                  noData={noData(all)}
                                   locale={locale}
                                   hidden={hidden}
                                   hiddenLabel={tv("amountHidden")}
@@ -907,6 +912,7 @@ export default async function CarteraPage({
                               <TableCell className="text-foreground text-right text-sm font-semibold sm:text-base">
                                 <Amount
                                   value={p.value_eur}
+                                  noData={noData([p])}
                                   locale={locale}
                                   hidden={hidden}
                                   hiddenLabel={tv("amountHidden")}

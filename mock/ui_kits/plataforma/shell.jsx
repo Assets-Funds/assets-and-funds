@@ -122,7 +122,7 @@ function SearchDialog() {
 }
 
 function Topbar({ collapsed, toggleSidebar }) {
-  const { hidden, setHidden, dark, setDark, signOut } = useContext(Ctx);
+  const { hidden, setHidden, theme, setTheme, signOut } = useContext(Ctx);
   return (
     <header className="topbar">
       <button className="icon-btn toggle" aria-label={collapsed ? 'Mostrar el menú lateral' : 'Ocultar el menú lateral'} onClick={toggleSidebar}><Icon name="PanelLeft" size={20} /></button>
@@ -133,7 +133,14 @@ function Topbar({ collapsed, toggleSidebar }) {
         <Popover icon="Settings" label="Ajustes">
           <button className="item" data-close onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'Eye' : 'EyeOff'} />{hidden ? 'Ver valores' : 'Incógnito'}</button>
           <button className="item" data-close disabled style={{ opacity: 0.6 }}><Icon name="Languages" />Inglés</button>
-          <button className="item" data-close onClick={() => setDark(!dark)}><Icon name={dark ? 'Sun' : 'Moon'} />{dark ? 'Modo claro' : 'Modo oscuro'}</button>
+          <div className="theme-row">
+            <span aria-hidden="true">Tema</span>
+            <div role="group" aria-label="Tema" className="segmented">
+              {[['light', 'Sun', 'Modo claro'], ['dark', 'Moon', 'Modo oscuro'], ['auto', 'Clock', 'Automático']].map(([v, icon, label]) => (
+                <button key={v} data-close aria-label={label} title={label} aria-pressed={theme === v} onClick={() => setTheme(v)}><Icon name={icon} /></button>
+              ))}
+            </div>
+          </div>
         </Popover>
         <Popover icon={<span className="avatar">EM</span>} label="Cuenta">
           <div className="head"><strong className="sm">Elena Marín</strong><span className="muted xs">elena@ejemplo.com</span></div>
@@ -145,9 +152,9 @@ function Topbar({ collapsed, toggleSidebar }) {
   );
 }
 
-function Psd2Notice() {
+function Psd2Notice({ show }) {
   const [open, setOpen] = useState(true);
-  if (!open) return null;
+  if (!open || !show) return null;
   return (
     <div className="psd2" role="note"><Icon name="Info" size={16} />
       <span style={{ flex: 1 }}>Lectura PSD2 de {dateTime('2026-12-12T20:15:00Z')}. Este saldo puede diferir del que muestra tu banco.</span>

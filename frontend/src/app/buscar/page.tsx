@@ -9,6 +9,7 @@ import { Delta } from "@/components/finance/delta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { getApiClient } from "@/lib/api/client";
 import { providerNameEntries, troubledProviders } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
@@ -130,7 +131,7 @@ export default async function BuscarPage({
       api.getMovements(page),
       api.getDocuments(page),
       api.getConnections(),
-      api.getSummary(), // for its warnings
+      attempt(api.getSummary()), // only for its warnings: may fail alone
     ]),
   );
   if (!result.ok) return shell(<ApiErrorState error={result.error} />);
@@ -143,7 +144,10 @@ export default async function BuscarPage({
     connections,
     summary,
   ] = result.data;
-  const troubled = troubledProviders(connections.items, summary.warnings);
+  const troubled = troubledProviders(
+    connections.items,
+    summary.ok ? summary.data.warnings : [],
+  );
   const names = new Map(providerNameEntries(connections.items));
   const name = (id: string): string => names.get(id) ?? id;
   const enc = encodeURIComponent(q);
@@ -155,7 +159,7 @@ export default async function BuscarPage({
       documents.total ===
     0;
 
-  return shell(
+  const results = shell(
     <>
       <p className="text-muted-foreground text-sm">{t("summary", { q })}</p>
       {empty && (
@@ -189,6 +193,7 @@ export default async function BuscarPage({
             </span>
             <Amount
               value={p.value_eur}
+              noData={troubled.has(p.provider_id) ? tv("noData") : undefined}
               locale={locale}
               hidden={hidden}
               hiddenLabel={tv("amountHidden")}
@@ -286,5 +291,11 @@ export default async function BuscarPage({
         ))}
       </Group>
     </>,
+  );
+  return (
+    <>
+      <Psd2Notice />
+      {results}
+    </>
   );
 }
