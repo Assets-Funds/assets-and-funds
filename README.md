@@ -47,6 +47,18 @@ Después, según lo que necesites:
 
 El frontend queda en <http://localhost:3000>. Crea tu usuario en `/registro`.
 
+## Copias de seguridad
+
+Todo lo que guarda la app (movimientos, posiciones, documentos y ficheros importados) está en PostgreSQL, así que una copia de la base de datos lo cubre. `just backup` la vuelca desde el contenedor `db`, la cifra con la clave maestra y la guarda en `data/backups/` (se conservan las 14 últimas). Sin la clave maestra no se puede abrir: guárdala también fuera de este equipo.
+
+```bash
+just backup                                  # copia ahora
+just backup-verify data/backups/<fichero>    # restaura en una base temporal y compara los totales
+just backup-restore data/backups/<fichero> aaf_restore
+```
+
+Para que sea diaria, `just backup-schedule` instala un agente de `launchd` (03:00); los detalles y cómo guardar una copia fuera del Mac están en [deploy/README.md](deploy/README.md). Una copia solo vale si se ha restaurado: `backup-verify` falla si alguna tabla no tiene las mismas filas que la base viva (si una sincronización escribe entre la copia y la prueba, repite la prueba con una copia nueva).
+
 ## Desarrollo
 
 ```bash
@@ -55,10 +67,20 @@ just format          # Ruff y Prettier
 just test            # pytest y vitest
 ```
 
+`just clean` elimina cachés del proyecto (incluidas las de Python, Next.js y Vite), logs,
+archivos temporales y otros artefactos regenerables. Conserva `tmp/`, `data/`, las credenciales
+y las dependencias instaladas.
+
+`just delete-data` muestra qué rutas de `data/` se borrarían, incluidos los ficheros de entrada
+y las copias locales. Para borrarlas, ejecuta `just delete-data apply`. Verás de nuevo la lista
+y tendrás que escribir `DELETE` en una terminal. La receta conserva el directorio `data/` y
+el volumen de PostgreSQL.
+
 ## Más información
 
 - [Frontend](frontend/README.md): variables de entorno, usuarios y modo mock o backend real.
 - [Documentación por fases](docs/): fuentes de datos, arquitectura, plan de backend y de frontend.
 - [Guía de diseño](mock/readme.md): tono, color, tipografía e iconos.
+- [Mock publicado](https://assets-funds.github.io/assets-and-funds/): réplica navegable de la aplicación con datos ficticios, desplegada desde `mock/ui_kits/plataforma`.
 
 Los datos del mock y las cifras de ejemplo son ficticios.

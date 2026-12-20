@@ -16,7 +16,7 @@
 ```text
 H0 base ─► H1 contrato ─► H2 persistencia ─► H3 Trading 212 ─┬─► H4 ficheros y precios ─┬─► H6 Trade Republic ─┐
               │                                              │                          └─► H9 radiografía ────┤
-              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H11 servidor ─► H12 VPN
+              └─► frontend (fase 5)                          └─► H5 PSD2 ─► H7 MyInvestor ─► H8 derivados ─────┴─► H10 documentos ─► H13 GCP ─► H14 monolito ─► H12 dominio ─► H15 operación (cierra H11)
 ```
 
 ---
@@ -72,7 +72,7 @@ Todo es `GET`. Reglas comunes:
 | `GET /documents/{id}/file` | Documentos | El fichero original, sin modificar |
 | `GET /connections` | Notificaciones, Resumen | Estado, última lectura, caducidad del consentimiento y formatos de fichero aceptados |
 | `GET /notifications` | Notificaciones | Avisos **calculados** a partir del estado (reautenticar, dato antiguo, descuadre) |
-| `GET /callbacks/psd2` | — | Retorno del consentimiento bancario (§5) |
+| `GET /callbacks/psd2` | — | Reservado para el retorno del banco; hoy rechaza toda petición (§5) |
 | `GET /health` | — | Estado del proceso y de la base de datos |
 
 Los campos exactos que necesita cada pantalla están en la [fase 5, §6](fase-5-plan-frontend.md#6-capa-de-datos). No hay endpoint de búsqueda: el buscador usa el filtro `q` de los listados.
@@ -105,8 +105,8 @@ Un comando, `aaf`, que llama a los mismos servicios que la API. Con Docker se ej
 2. **El portátil estará apagado a las 00:00 UTC.** Al arrancar, si falta el *snapshot* del día, se hace en ese momento y se guarda la hora real en `captured_at`. Los días perdidos quedan como hueco: no se inventan.
 3. **Dos sincronizaciones a la vez** (planificador y CLI): un *advisory lock* de PostgreSQL por conexión. La segunda avisa y termina.
 4. **Un solo proceso de Uvicorn**, porque el planificador vive dentro. Con varios, el *snapshot* se ejecutaría varias veces.
-5. **API sin autenticación en `localhost`.** Cualquier web abierta en el navegador puede intentar llamarla. Solo la llama el servidor de Next.js, así que CORS queda **desactivado** (ningún origen web puede leer las respuestas) y se añade una lista de `Host` permitidos (`TrustedHostMiddleware`). El puerto se publica en `127.0.0.1` solo por el callback de PSD2.
-6. **El callback de PSD2 cambia estado aunque sea `GET`.** Solo acepta un `state` aleatorio, de un solo uso y con caducidad, creado antes por la CLI. ⚠️ Falta comprobar si Enable Banking admite una URL de retorno en `http://localhost`.
+5. **API sin autenticación en `localhost`.** Cualquier web abierta en el navegador puede intentar llamarla. Solo la llama el servidor de Next.js, así que CORS queda **desactivado** (ningún origen web puede leer las respuestas) y se añade una lista de `Host` permitidos (`TrustedHostMiddleware`). El puerto se publica solo en `127.0.0.1`; el consentimiento de PSD2 no necesita que el backend reciba el retorno del banco.
+6. **El callback de PSD2 no cambia estado.** `GET /callbacks/psd2` existe, pero hoy rechaza toda petición con `400 invalid-state`. El consentimiento lo completa `aaf psd2 link`: el usuario pega en la CLI la URL de retorno del banco y la CLI comprueba el `state` (aleatorio, de un solo uso y con caducidad) antes de abrir la sesión. Así ninguna petición web puede alterar el estado. Si algún día el retorno llega al backend, el `state` seguirá siendo obligatorio. Ver el [flujo de consentimiento](fase-3-arquitectura.md#64-consentimiento-psd2).
 7. **Límites de los proveedores.** PSD2 permite 4 consultas al día por cuenta sin el usuario presente, y Trading 212 limita por endpoint. El límite se declara en el adaptador y se aplica también a `aaf sync`.
 8. **Contraseñas.** MyInvestor parece exigir guardar la contraseña para entrar cada día (fase 1, §3.4). Es la credencial más sensible: su conexión se activa aparte y se puede borrar con `aaf connections disable`.
 
@@ -148,7 +148,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Cerrado (2026-12-13):** funcionan el importador, la entrada manual, el formato `aaf-valued` y los precios diarios por ISIN con Yahoo Finance (símbolos fijados con `aaf prices map`). Con los datos reales de MyInvestor (7 posiciones, 18.792,99 €) el total del resumen cuadra con la app. Sin verificar: la revalorización a medianoche, y los parsers de Revolut, Trade Republic y Abanca, aplazados.
 
 ### H5 — PSD2 con Enable Banking (L)
-- **Hace:** consentimiento desde la CLI y callback; saldos y movimientos de BBVA, Santander, Abanca, MyInvestor, Revolut y Trade Republic ⚠️ (según cobertura); normalización por banco; sustitución de pendientes por contabilizados; avisos de caducidad; `/movements` y `/notifications`.
+- **Hace:** consentimiento desde la CLI (el usuario pega la URL de retorno del banco); saldos y movimientos de BBVA, Santander, Abanca, MyInvestor, Revolut y Trade Republic ⚠️ (según cobertura); normalización por banco; sustitución de pendientes por contabilizados; avisos de caducidad; `/movements` y `/notifications`.
 - **Commits:** `feat(psd2): add consent flow` · `feat(psd2): read balances and transactions` · `feat(movements): normalize and deduplicate bank movements` · `feat(notifications): derive alerts from connection state`
 - **Terminado cuando:** al menos dos bancos reales cuadran con su app y un consentimiento caducado pasa la conexión a `needs-reauth` sin perder datos.
 - **Estado y decisiones (14 dic 2026):** BBVA cuadra con su app; Santander cuadra salvo las retenciones, que Redsys ya no devuelve (la app muestra el saldo contabilizado, el banco el disponible; el aviso de PSD2 lo cubre). La caducidad está probada con un banco simulado (`test_expired_consent_needs_reauth_and_keeps_the_last_data`): un 401/403 pasa la conexión a `needs-reauth`, conserva saldos y movimientos y genera el aviso crítico. Decisiones:
@@ -188,14 +188,43 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 - **Commits:** `feat(documents): store third-party files` · `feat(documents): render x-ray report from shared template`
 - **Terminado cuando:** el PDF con privacidad no contiene importes **tampoco en el texto extraído**, no solo a la vista.
 
-### H11 — Copias y servidor propio (M)
-- **Hace:** copia diaria cifrada de la base de datos y los ficheros, configuración del servidor.
+### H11 — Copias cifradas (M)
+- **Hace:** copia diaria cifrada de la base de datos y los ficheros. El servidor pasa a H13–H15 (17 dic 2026): H11 se cierra cuando H15 restaure una copia en una VM vacía.
 - **Commits:** `feat(backup): add encrypted daily backup` · `docs(deploy): document server setup`
 - **Terminado cuando:** se ha **restaurado** una copia en un entorno vacío y los totales coinciden. Este hito puede adelantarse: la copia local conviene desde que haya datos que no se puedan volver a descargar.
+- **Estado (15 dic 2026):** hecho `aaf backup create | restore | verify` (`services/backup.py`): `pg_dump` desde el contenedor `db`, cifrado con la clave maestra (Fernet), fichero `0600` en `data/backups/` y retención de 14 copias. `verify` restaura en una base temporal y compara las filas de cada tabla con la viva; probado con la base real (todas coinciden). `just backup` y `just backup-verify` lo lanzan. El servidor es el propio Mac del usuario (decisión del 15 dic 2026): `deploy/backup.sh` y un agente de `launchd` (`just backup-schedule`, 03:00) y `deploy/README.md` con la copia fuera del Mac y la restauración en un Mac vacío. El agente de `launchd` (`com.assets-and-funds.backup`) está instalado y corre a las 03:00 solo si el Mac está despierto; si está dormido, no hace la copia esa noche. No se prevé mantenerlo despierto por ahora, así que la copia diaria depende del traslado a un servidor (GCP, epic nuevo). Pendiente: probar la restauración en un Mac vacío.
 
-### H12 — Acceso por VPN (S)
-- **Hace:** acceso por VPN al servidor de H11. Separado de H11 el 15 dic 2026: de momento no se añade.
-- **Terminado cuando:** al servidor solo se llega por la VPN y los puertos de la API quedan cerrados fuera de ella.
+- **Correcciones de la [PR #62](https://github.com/Assets-Funds/assets-and-funds/pull/62).**
+  Las recetas de restauración y verificación interpretan las rutas desde la raíz y cargan la
+  clave del llavero. La creación rechaza una retención inferior a una copia antes de tocar los
+  ficheros. La [guía de recuperación](../deploy/README.md#restaurar-en-un-mac-vacío) documenta
+  la inicialización de PostgreSQL y el cambio a la base restaurada.
+
+### Despliegue en Google Cloud (H12–H15)
+
+La aplicación pasa a una VM de Google Cloud siempre encendida, como monolito y accesible solo
+por VPN en `assets-and-funds.com` ([arquitectura, §9.1](fase-3-arquitectura.md#91-despliegue-en-google-cloud)).
+Orden previsto: H13, H14, H12 y H15.
+
+### H12 — Dominio y TLS sobre la VPN (S) · [#82](https://github.com/Assets-Funds/assets-and-funds/issues/82)
+- **Hace:** zona de Cloud DNS delegada desde el registrador, certificado de Let's Encrypt por reto DNS-01 en Caddy (solo en `wg0`), `BETTER_AUTH_URL` y URL de retorno de PSD2 en el nuevo dominio. Antes de `aaf psd2 link` hay que abrir sesión en la aplicación en el mismo navegador: sin sesión, el proxy redirige a `/acceso` y se pierde la URL que hay que pegar.
+- **Commits:** `feat(deploy): serve the app on the private domain`
+- **Terminado cuando:** desde fuera de la VPN solo responde UDP 51820, y dentro `https://app.assets-and-funds.com` abre la aplicación con un certificado válido.
+
+### H13 — Infraestructura en GCP (M) · [#83](https://github.com/Assets-Funds/assets-and-funds/issues/83)
+- **Hace:** Terraform en `deploy/gcp/`: proyecto, presupuesto de 30 €/mes, VPC y cortafuegos, IP estática, VM e2-small en `europe-southwest1`, disco con instantáneas, cuenta de servicio, Secret Manager, bucket de copias, Ops Agent y alertas. WireGuard en la VM (`wg0`, 10.8.0.1) y perfiles de cliente, que hasta H12 usan la IP estática como `Endpoint`; el bucket borra las copias a los 30 días con una regla de ciclo de vida.
+- **Commits:** `feat(deploy): define gcp infrastructure with terraform` · `feat(deploy): add wireguard access`
+- **Terminado cuando:** `terraform apply` crea todo desde cero, la VM solo admite SSH por IAP y WireGuard, el portátil y el móvil establecen el túnel, y el bucket rechaza borrados desde la VM.
+
+### H14 — Monolito en producción (M) · [#84](https://github.com/Assets-Funds/assets-and-funds/issues/84)
+- **Hace:** imagen del frontend y Caddy en Compose (escucha en `wg0`, creada en H13), con una imagen propia de Caddy (`xcaddy` y el módulo `googleclouddns`), `docker-compose.prod.yml` (frontend con `API_MODE=http` y `API_BASE_URL=http://backend:8000`), secretos leídos de Secret Manager en ficheros 0400 del UID de `aaf`, regla del host que impide a `frontend` y `db` llegar al servidor de metadatos (`169.254.169.254`), `aaf-compose.service` y `docker.service` con `After=` y `Requires=wg-quick@wg0.service`, imágenes construidas en GitHub Actions y publicadas en Artifact Registry con Workload Identity Federation, `just deploy`.
+- **Commits:** `feat(deploy): add production compose` · `chore(ci): publish images to artifact registry`
+- **Terminado cuando:** la aplicación muestra los datos del backend, no los de ejemplo; tras reiniciar la VM vuelve sola, y `just deploy` actualiza a una imagen nueva sin pasos manuales.
+
+### H15 — Copias y operación en GCP (M) · [#85](https://github.com/Assets-Funds/assets-and-funds/issues/85)
+- **Hace:** `aaf backup` dentro del contenedor `backend` (`pg_dump`, `pg_restore`, `psql`, `createdb` y `dropdb` 18 por la red de Compose, sin `docker compose exec`; la forma de invocarlos es configurable para que `just backup`, `backup-verify` y `backup-restore` sigan funcionando en el Mac), con un volumen escribible para `data/backups`, con la clave de Secret Manager y subida al bucket, `aaf-backup.timer` a las 03:00, migración de la base del Mac con su clave maestra actual cargada en Secret Manager (no se genera otra), actualizaciones automáticas, alertas de copia fallida y retirada del agente de `launchd`.
+- **Commits:** `feat(backup): upload encrypted backups to cloud storage` · `docs(deploy): document the gcp runbook`
+- **Terminado cuando:** los totales coinciden tras migrar desde el Mac y tras restaurar en una VM vacía una copia del bucket, descargada por el operador, enviada por IAP y dejada en `data/inbox` (cierra H11); después, `aaf sync` descifra las credenciales migradas.
 
 **Después de la v1:** criptomonedas (fase 2, §8), radiografía de nivel 2, segunda tanda de proveedores y escritura desde la web.
 
@@ -226,6 +255,7 @@ Tamaño relativo: **S**, **M** o **L**. Cada línea de «Commits» es un commit 
 | H6 | Aceptar el riesgo de usar `pytr` (fase 1, §3.2) y hacer el 2FA | Solo CSV |
 | H7 | Aceptar que se guarde la contraseña de MyInvestor cifrada | Solo PSD2 y ficheros |
 | H9 | Plan de EODHD con *Fundamentals*, tras medir su cobertura | Clasificación manual de los fondos principales |
+| H13 | Proyecto de GCP con facturación y el dominio `assets-and-funds.com` registrado | La aplicación sigue en el Mac, sin copia diaria fiable |
 
 Las claves y contraseñas las introduce usted en la CLI. No deben pegarse en el chat ni en un fichero del repositorio.
 

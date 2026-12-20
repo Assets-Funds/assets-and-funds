@@ -14,7 +14,7 @@ Sistema de diseño para una firma de gestión de activos y patrimonios: web púb
   - `core/` Icon · `actions/` Button, IconButton · `forms/` Input, Select, Checkbox, Radio, Switch
   - `surfaces/` Card, Dialog, Tooltip · `feedback/` Badge, Toast · `navigation/` Tabs
   - `data/` Stat, Delta, DataTable, RiskScale
-- `ui_kits/plataforma/` — área de cliente (login, resumen, cartera, operar).
+- `ui_kits/plataforma/` — réplica de la aplicación actual con datos ficticios (acceso, resumen, cartera, operaciones, documentos); se publica en GitHub Pages.
 - `ui_kits/sitio/` — web pública (inicio).
 - `ds-loader.js` — carga `_ds_bundle.js` o, si aún no existe, compila `components/` en el navegador (para kits y tarjetas).
 - `SKILL.md` — uso como Agent Skill.

@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { TriangleAlert } from "lucide-react";
+import {
+  Banknote,
+  Briefcase,
+  CalendarRange,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import {
@@ -17,6 +23,7 @@ import { PerformanceChart } from "@/components/finance/performance-chart";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HoverTip } from "@/components/ui/hover-tip";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
@@ -209,10 +216,11 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
         >
           <Card className="justify-center">
             <CardHeader>
-              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <Briefcase aria-hidden className="size-3.5" />
                 {t("total")}
               </h2>
-              <div className="font-heading font-serif text-3xl leading-snug font-medium">
+              <div className="font-sans text-3xl leading-snug font-bold">
                 <Amount
                   value={summary.total_value}
                   locale={locale}
@@ -224,7 +232,8 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <TrendingUp aria-hidden className="size-3.5" />
                 {t("gain")}
               </h2>
               <div className="font-heading text-xl leading-snug font-medium">
@@ -240,27 +249,30 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <CalendarRange aria-hidden className="size-3.5" />
                 {t("change")}
               </h2>
-              <div className="font-heading text-xl leading-snug font-medium">
-                <Delta
-                  gain={summary.change_ytd}
-                  wrap
-                  locale={locale}
-                  hidden={hidden}
-                  hiddenLabel={tv("amountHidden")}
-                />
-              </div>
-              <p className="text-muted-foreground text-xs">{t("changeNote")}</p>
+              <HoverTip tip={t("changeNote")} className="w-full">
+                <div className="font-heading text-xl leading-snug font-medium">
+                  <Delta
+                    gain={summary.change_ytd}
+                    wrap
+                    locale={locale}
+                    hidden={hidden}
+                    hiddenLabel={tv("amountHidden")}
+                  />
+                </div>
+              </HoverTip>
             </CardHeader>
           </Card>
           <Card className="justify-center">
             <CardHeader>
-              <h2 className="text-muted-foreground text-xs tracking-widest uppercase">
+              <h2 className="text-muted-foreground flex items-center gap-2 text-xs tracking-widest uppercase">
+                <Banknote aria-hidden className="size-3.5" />
                 {t("cash")}
               </h2>
-              <div className="font-heading text-xl leading-snug font-medium">
+              <div className="font-sans text-xl leading-snug font-bold">
                 <Amount
                   value={summary.cash_total}
                   locale={locale}
