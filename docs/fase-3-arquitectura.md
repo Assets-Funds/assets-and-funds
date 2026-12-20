@@ -112,7 +112,7 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 
 ![Seguridad](diagrams/fase-3-09-seguridad.svg)
 
-- **Secretos:** cifrados en reposo (llavero del sistema en local, KMS en servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
+- **Secretos:** cifrados en reposo (llavero del sistema en local, Secret Manager en el servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
@@ -160,7 +160,9 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
   sube las copias a Cloud Storage.
 - **Riesgos.** MyInvestor y Trade Republic pueden bloquear o pedir verificación desde una IP de
   centro de datos, y el emparejamiento de Trade Republic se hace por SSH. La URL de retorno de
-  PSD2 cambia al nuevo dominio.
+  PSD2 cambia al nuevo dominio. `caddy` y `backend` comparten la cuenta de servicio de la VM,
+  con acceso a los secretos: quien comprometa `caddy` puede leer la clave maestra. Se acepta
+  porque Caddy solo escucha en la VPN.
 - **Hitos.** H12 a H15 del [plan de backend](fase-4-plan-backend.md#6-hitos).
 
 ---
