@@ -8,7 +8,7 @@ import { Dismissible } from "./dismissible";
 import { formatDateTime, type Locale } from "@/lib/format";
 
 /**
- * Warning for the screens with balances (Resumen, Cartera) while any comes from a PSD2 reading.
+ * Warning for the screens with balances (Resumen, Cartera, search results) while any comes from a PSD2 reading.
  * The date is the latest `as_of` among the PSD2 accounts. Renders nothing
  * when there is no PSD2 data or the API fails (each screen shows its own error), nor after the
  * reader closed it for that same reading (a newer reading shows it again).

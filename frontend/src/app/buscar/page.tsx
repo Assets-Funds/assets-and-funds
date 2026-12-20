@@ -9,6 +9,7 @@ import { Delta } from "@/components/finance/delta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Psd2Notice } from "@/components/layout/psd2-notice";
 import { getApiClient } from "@/lib/api/client";
 import { providerNameEntries, troubledProviders } from "@/lib/providers";
 import { attempt } from "@/lib/api/errors";
@@ -158,7 +159,7 @@ export default async function BuscarPage({
       documents.total ===
     0;
 
-  return shell(
+  const results = shell(
     <>
       <p className="text-muted-foreground text-sm">{t("summary", { q })}</p>
       {empty && (
@@ -192,6 +193,7 @@ export default async function BuscarPage({
             </span>
             <Amount
               value={p.value_eur}
+              noData={troubled.has(p.provider_id) ? tv("noData") : undefined}
               locale={locale}
               hidden={hidden}
               hiddenLabel={tv("amountHidden")}
@@ -289,5 +291,11 @@ export default async function BuscarPage({
         ))}
       </Group>
     </>,
+  );
+  return (
+    <>
+      <Psd2Notice />
+      {results}
+    </>
   );
 }
