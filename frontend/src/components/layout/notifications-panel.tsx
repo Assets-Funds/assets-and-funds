@@ -1,7 +1,6 @@
 "use client";
 
 import { Bell, Check, Copy } from "lucide-react";
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,14 +126,15 @@ export function NotificationsPanel({
               <strong className="font-medium">{n.title}</strong>
               <span>{n.detail}</span>
               <span className="text-muted-foreground text-xs">{n.when}</span>
+              {/* not next/link: its pushState does not update `:target`, which rings the card */}
               {n.href && (
-                <Link
+                <a
                   href={n.href}
                   onClick={() => onOpenChange(false)}
                   className="w-fit font-medium underline"
                 >
                   {labels.view}
-                </Link>
+                </a>
               )}
               {n.command && (
                 <details>
