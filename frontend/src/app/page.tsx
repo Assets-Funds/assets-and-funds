@@ -462,7 +462,7 @@ export default async function OverviewPage(): Promise<React.JSX.Element> {
                     </p>
                     <span aria-hidden className="bg-muted block h-1.5">
                       <span
-                        className="bg-primary block h-full"
+                        className="bg-chart-1 block h-full"
                         style={{
                           width: `${Math.round(Number(p.weight) * 100)}%`,
                         }}

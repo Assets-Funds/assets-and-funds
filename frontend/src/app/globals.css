@@ -112,6 +112,24 @@ SOFTWARE.
 }
 
 /* Page heading: heavier and larger than the figures, with a brand accent bar. */
+/* The one focus rule: a 1 px ring-coloured edge plus a 3 px halo, with or without a border. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px var(--ring-soft);
+  }
+}
+
+/* Same rule for blue fills, where a blue edge would not show: a gap, then the ring. */
+@utility focus-ring-fill {
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
 @utility page-title {
   @apply font-serif text-4xl font-semibold sm:text-5xl;
 
@@ -744,6 +762,10 @@ SOFTWARE.
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-destructive-text: var(--destructive-text);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-primary-hover: var(--primary-hover);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -799,11 +821,12 @@ SOFTWARE.
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.925 0.005 214.3);
   --input: oklch(0.65 0.015 214.3);
-  --ring: oklch(0.723 0.014 214.4);
+  --ring: var(--primary);
   --chart-1: #1565c0;
-  --chart-2: #2ec4b6;
-  --chart-3: #f2a900;
+  --chart-2: #14877d;
+  --chart-3: #a67400;
   --chart-4: #7c4dff;
+  --chart-6: #6b7a7d;
   --chart-5: oklch(0.65 0.15 12);
   --radius: 0rem;
   --sidebar: #f5f5f5;
@@ -813,7 +836,7 @@ SOFTWARE.
   --sidebar-accent: #ececec;
   --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
   --sidebar-border: oklch(0.925 0.005 214.3);
-  --sidebar-ring: oklch(0.723 0.014 214.4);
+  --sidebar-ring: var(--ring);
 
   /* Extensiones */
   --primary-hover: oklch(0.44 0.12 242.749);
@@ -822,6 +845,8 @@ SOFTWARE.
   --primary-deep-foreground: oklch(0.977 0.013 236.62);
   --link: oklch(0.5 0.134 242.749);
   --muted-hover: oklch(0.935 0.003 214);
+  --destructive-text: var(--destructive-hover);
+  --destructive-soft: oklch(0.577 0.245 27.325 / 10%);
   --destructive-hover: oklch(0.52 0.22 27.325);
   --positive: oklch(0.5 0.11 158);
   --positive-soft: oklch(0.962 0.028 158);
@@ -837,8 +862,8 @@ SOFTWARE.
   --panel: #ffffff;
   --card-raised: #ffffff;
   --card-shadow: rgba(0, 0, 0, 0.22);
-  --chart-up: #1a9e6a;
-  --chart-down: #d0433f;
+  --chart-up: var(--positive);
+  --chart-down: var(--negative);
   --chart-amber: #b8862f;
 }
 
@@ -860,12 +885,13 @@ SOFTWARE.
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.021 213.5);
+  --input: oklch(1 0 0 / 35%);
+  --ring: var(--link);
   --chart-1: #3b82f6;
   --chart-2: #5eead4;
   --chart-3: #fbbf24;
   --chart-4: #a78bfa;
+  --chart-6: #9ca8ab;
   --chart-5: oklch(0.72 0.15 12);
   --sidebar: #1e1e1e;
   --sidebar-foreground: #dedede;
@@ -874,7 +900,7 @@ SOFTWARE.
   --sidebar-accent: #272727;
   --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+  --sidebar-ring: var(--ring);
 
   --primary-hover: oklch(0.5 0.12 240.79);
   --primary-soft: oklch(0.26 0.04 240);
@@ -882,6 +908,8 @@ SOFTWARE.
   --primary-deep-foreground: oklch(0.977 0.013 236.62);
   --link: oklch(0.76 0.11 237);
   --muted-hover: oklch(0.31 0.011 216.9);
+  --destructive-text: var(--destructive);
+  --destructive-soft: oklch(0.704 0.191 22.216 / 10%);
   --destructive-hover: oklch(0.65 0.19 22.216);
   --positive: oklch(0.74 0.13 158);
   --positive-soft: oklch(0.29 0.05 158);
@@ -897,14 +925,14 @@ SOFTWARE.
   --panel: #0e121b;
   --card-raised: #10141e;
   --card-shadow: rgba(0, 0, 0, 0.8);
-  --chart-up: #34c28a;
-  --chart-down: #e06a6a;
+  --chart-up: var(--positive);
+  --chart-down: var(--negative);
   --chart-amber: #e8b45a;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground font-sans;

@@ -64,7 +64,7 @@ export function FeatureCarousel({
               inert={i !== index}
               className="flex w-full shrink-0 flex-col gap-2 pr-4"
             >
-              <span aria-hidden className="text-primary [&_svg]:size-5">
+              <span aria-hidden className="text-link [&_svg]:size-5">
                 {item.icon}
               </span>
               <h3 className="font-serif text-xl">{item.title}</h3>
@@ -84,7 +84,7 @@ export function FeatureCarousel({
               aria-label={item.title}
               aria-current={i === index}
               onClick={() => setIndex(i)}
-              className="focus-visible:outline-ring flex h-8 items-center px-1 outline-offset-0 focus-visible:outline-2"
+              className="focus-ring flex h-8 items-center px-1"
             >
               <span
                 aria-hidden

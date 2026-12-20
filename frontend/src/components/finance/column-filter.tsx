@@ -65,7 +65,7 @@ export function ColumnFilter({
           const r = button.current?.getBoundingClientRect();
           setPos(open || !r ? null : { left: r.left, top: r.bottom + 4 });
         }}
-        className={`hover:bg-muted focus-visible:ring-ring ml-1 inline-flex size-7 items-center justify-center align-middle transition-colors duration-150 outline-none focus-visible:ring-2 ${active ? "text-primary" : "text-muted-foreground"}`}
+        className={`hover:bg-muted focus-ring ml-1 inline-flex size-7 items-center justify-center align-middle transition-colors duration-150 outline-none ${active ? "text-link" : "text-muted-foreground"}`}
       >
         <Icon aria-hidden className="size-4" />
       </button>

@@ -739,7 +739,7 @@ export default async function CarteraPage({
                         >
                           <KindIcon
                             kind={kind}
-                            className="text-primary -mt-1 mr-3 inline size-5"
+                            className="text-link -mt-1 mr-3 inline size-5"
                           />
                           {t(`kind.${kind}`)}
                           <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">
@@ -1062,7 +1062,7 @@ export default async function CarteraPage({
                             <group.Icon
                               aria-hidden
                               strokeWidth={1.5}
-                              className="text-primary -mt-1 mr-3 inline size-5"
+                              className="text-link -mt-1 mr-3 inline size-5"
                             />
                             {t(`cashKind.${group.key}`)}
                             <span className="text-muted-foreground ml-2 font-sans text-sm font-normal">

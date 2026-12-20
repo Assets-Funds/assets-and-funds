@@ -62,14 +62,14 @@ export function ContactForm({
           name="message"
           required
           rows={6}
-          className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 w-full resize-y border px-2 py-1.5 text-sm outline-none focus-visible:ring-3"
+          className="border-input bg-background focus-ring w-full resize-y border px-2 py-1.5 text-sm outline-none"
         />
       </label>
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
           disabled={!to}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-10 items-center gap-2 px-5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-ring inline-flex h-10 items-center gap-2 px-5 text-sm font-medium transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send aria-hidden className="size-4" />
           {labels.send}

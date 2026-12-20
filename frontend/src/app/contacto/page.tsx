@@ -35,7 +35,7 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
       className="mx-auto flex w-full max-w-4xl flex-col gap-10 p-6"
     >
       <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-primary text-xs font-medium tracking-wider uppercase">
+        <p className="text-link text-xs font-medium tracking-wider uppercase">
           {t("eyebrow")}
         </p>
         <h1 className="page-title">{t("title")}</h1>
@@ -66,7 +66,7 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-muted/40 hover:bg-muted focus-visible:ring-ring flex items-center gap-3 px-4 py-3 text-sm no-underline transition-colors duration-150 outline-none focus-visible:ring-2"
+                className="bg-muted/40 hover:bg-muted focus-ring flex items-center gap-3 px-4 py-3 text-sm no-underline transition-colors duration-150 outline-none"
               >
                 <Icon className="size-5" />
                 <span>

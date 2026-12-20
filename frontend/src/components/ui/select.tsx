@@ -39,7 +39,7 @@ export function Select({
     >
       <SelectPrimitive.Trigger
         className={cn(
-          "group border-input bg-background hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 data-popup-open:border-ring flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none focus-visible:ring-3",
+          "group border-input bg-background hover:bg-muted focus-ring data-popup-open:border-ring flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none",
           className,
         )}
       >

@@ -484,10 +484,7 @@ function OrdersCards({
   return (
     <ul className="flex flex-col divide-y sm:hidden">
       {items.map((o) => (
-        <li
-          key={o.id}
-          className={`py-3 ${o.status === "cancelled" ? "opacity-60" : ""}`}
-        >
+        <li key={o.id} className="py-3">
           <div className="flex items-start gap-3">
             <span className="text-muted-foreground text-xs whitespace-nowrap">
               {o.executed_at
@@ -565,7 +562,6 @@ function OrdersTable({
           <ExpandableRow
             key={o.id}
             columns={6}
-            className={o.status === "cancelled" ? "opacity-60" : undefined}
             labels={{ show: t("showDetails"), hide: t("hideDetails") }}
             detail={<OrderDetail order={o} ctx={ctx} />}
             cells={

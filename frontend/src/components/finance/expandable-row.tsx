@@ -38,7 +38,7 @@ export function ExpandableRow({
             aria-expanded={open}
             aria-label={open ? labels.hide : labels.show}
             onClick={() => setOpen(!open)}
-            className="hover:bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center transition-colors duration-150 outline-none focus-visible:ring-2 sm:size-8"
+            className="hover:bg-muted text-muted-foreground hover:text-foreground focus-ring inline-flex size-6 items-center justify-center transition-colors duration-150 outline-none sm:size-8"
           >
             <ChevronDown
               aria-hidden

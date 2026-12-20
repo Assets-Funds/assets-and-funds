@@ -165,7 +165,7 @@ export function InteractivePie({
                     type="button"
                     aria-pressed={pinned === s.key}
                     {...control(s)}
-                    className={`hover:bg-muted focus-visible:ring-ring flex w-full flex-col gap-1.5 p-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 ${on ? "bg-muted" : ""}`}
+                    className={`hover:bg-muted focus-ring flex w-full flex-col gap-1.5 p-3 text-left transition-colors duration-150 outline-none ${on ? "bg-muted" : ""}`}
                   >
                     <span className="flex items-center gap-3">
                       <span
@@ -215,7 +215,7 @@ export function InteractivePie({
                     <span className="text-lg font-semibold">
                       {active.value}
                     </span>
-                    <span className="bg-primary/15 text-primary px-2 py-0.5 text-sm font-medium">
+                    <span className="bg-primary/15 text-link px-2 py-0.5 text-sm font-medium">
                       {formatPercent(active.weight, locale)} {labels.share}
                     </span>
                   </p>
@@ -232,7 +232,7 @@ export function InteractivePie({
                       <span className="font-medium tabular-nums">
                         {it.value}
                       </span>
-                      <span className="text-primary w-16 text-right tabular-nums">
+                      <span className="text-link w-16 text-right tabular-nums">
                         {formatPercent(it.weight, locale)}
                       </span>
                     </li>

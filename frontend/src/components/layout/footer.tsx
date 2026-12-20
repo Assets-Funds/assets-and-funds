@@ -41,7 +41,7 @@ export async function Footer(): Promise<React.JSX.Element> {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t(key)}
-                  className="hover:text-foreground hover:bg-muted focus-visible:ring-ring inline-flex size-10 items-center justify-center transition-colors duration-150 outline-none focus-visible:ring-2"
+                  className="hover:text-foreground hover:bg-muted focus-ring inline-flex size-10 items-center justify-center transition-colors duration-150 outline-none"
                 >
                   <Icon className="size-5" />
                 </a>

@@ -109,7 +109,7 @@ export function PriceHistoryChart({
             onClick={() => {
               setRange(r);
             }}
-            className={`focus-visible:outline-ring h-7 border-b-2 px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 ${
+            className={`focus-ring h-7 border-b-2 px-2 text-xs transition-colors ${
               r === range
                 ? "border-primary text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground border-transparent"

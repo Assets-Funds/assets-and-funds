@@ -23,7 +23,7 @@ export async function LegalPage({
       className="mx-auto flex w-full max-w-5xl flex-col gap-10 p-6"
     >
       <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-primary text-xs font-medium tracking-wider uppercase">
+        <p className="text-link text-xs font-medium tracking-wider uppercase">
           {t("eyebrow")}
         </p>
         <h1 className="page-title">{t("title")}</h1>
@@ -47,7 +47,7 @@ export async function LegalPage({
                   href={`#${s}`}
                   className="hover:bg-muted flex gap-2 px-2 py-1.5 no-underline"
                 >
-                  <span className="text-primary tabular-nums">{i + 1}.</span>
+                  <span className="text-link tabular-nums">{i + 1}.</span>
                   {t(`sections.${s}.title`)}
                 </a>
               </li>
@@ -63,7 +63,7 @@ export async function LegalPage({
             >
               <span
                 aria-hidden
-                className="bg-primary/15 text-primary inline-flex size-10 shrink-0 items-center justify-center font-serif text-xl"
+                className="bg-primary/15 text-link inline-flex size-10 shrink-0 items-center justify-center font-serif text-xl"
               >
                 {i + 1}
               </span>
