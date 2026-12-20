@@ -133,10 +133,13 @@ function Topbar({ collapsed, toggleSidebar }) {
         <Popover icon="Settings" label="Ajustes">
           <button className="item" data-close onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'Eye' : 'EyeOff'} />{hidden ? 'Ver valores' : 'Incógnito'}</button>
           <button className="item" data-close disabled style={{ opacity: 0.6 }}><Icon name="Languages" />Inglés</button>
-          <div role="group" aria-label="Tema">
-            {[['light', 'Sun', 'Claro'], ['dark', 'Moon', 'Oscuro'], ['auto', 'Clock', 'Automático']].map(([v, icon, label]) => (
-              <button key={v} className="item" data-close aria-pressed={theme === v} onClick={() => setTheme(v)}><Icon name={icon} />{label}</button>
-            ))}
+          <div className="theme-row">
+            <span aria-hidden="true">Tema</span>
+            <div role="group" aria-label="Tema" className="segmented">
+              {[['light', 'Sun', 'Modo claro'], ['dark', 'Moon', 'Modo oscuro'], ['auto', 'Clock', 'Automático']].map(([v, icon, label]) => (
+                <button key={v} data-close aria-label={label} title={label} aria-pressed={theme === v} onClick={() => setTheme(v)}><Icon name={icon} /></button>
+              ))}
+            </div>
           </div>
         </Popover>
         <Popover icon={<span className="avatar">EM</span>} label="Cuenta">

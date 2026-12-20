@@ -14,10 +14,10 @@ const OPTIONS = [
 const neverChanges = (): (() => void) => () => undefined;
 
 /**
- * Settings rows that pick the light, dark or scheduled theme.
+ * Settings row with one segmented control: light, dark or scheduled theme.
  *
- * @param label - Accessible name of the group.
- * @param labels - Visible name of each option.
+ * @param label - Visible name of the control.
+ * @param labels - Accessible name and tooltip of each option.
  */
 export function ThemeToggle({
   label,
@@ -34,25 +34,31 @@ export function ThemeToggle({
     () => false,
   );
   return (
-    <div role="group" aria-label={label} className="flex flex-col">
-      {OPTIONS.map(({ value, Icon }) => (
-        <Button
-          key={value}
-          variant="ghost"
-          aria-pressed={mounted && theme === value}
-          className="aria-pressed:bg-muted h-10 w-full justify-start gap-3 px-3"
-          onClick={() => {
-            // `theme-fade` (globals.css) turns colour changes into a short transition
-            const root = document.documentElement;
-            root.classList.add("theme-fade");
-            setTheme(value);
-            window.setTimeout(() => root.classList.remove("theme-fade"), 400);
-          }}
-        >
-          <Icon aria-hidden />
-          {labels[value]}
-        </Button>
-      ))}
+    <div className="flex h-12 items-center justify-between gap-3 pr-1 pl-3">
+      <span aria-hidden className="text-sm font-medium">
+        {label}
+      </span>
+      <div role="group" aria-label={label} className="flex border">
+        {OPTIONS.map(({ value, Icon }) => (
+          <Button
+            key={value}
+            variant="ghost"
+            aria-label={labels[value]}
+            title={labels[value]}
+            aria-pressed={mounted && theme === value}
+            className="aria-pressed:bg-muted size-10 p-0"
+            onClick={() => {
+              // `theme-fade` (globals.css) turns colour changes into a short transition
+              const root = document.documentElement;
+              root.classList.add("theme-fade");
+              setTheme(value);
+              window.setTimeout(() => root.classList.remove("theme-fade"), 400);
+            }}
+          >
+            <Icon aria-hidden />
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }
