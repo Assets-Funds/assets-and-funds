@@ -84,3 +84,10 @@ el volumen de PostgreSQL.
 - [Mock publicado](https://assets-funds.github.io/assets-and-funds/): réplica navegable de la aplicación con datos ficticios, desplegada desde `mock/ui_kits/plataforma`.
 
 Los datos del mock y las cifras de ejemplo son ficticios.
+
+### Alias de cuentas PSD2
+
+Para asignar el mismo alias a las cuentas PSD2 existentes de un usuario, ejecuta
+`uv run --project backend aaf psd2 alias <id-de-usuario> "Cuenta corriente"`. El alias
+se conserva al sincronizar y no modifica el nombre recibido del banco. Repite el comando
+si añades cuentas nuevas.

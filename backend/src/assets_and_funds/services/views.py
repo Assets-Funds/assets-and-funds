@@ -25,6 +25,7 @@ from assets_and_funds.queries import (
     PositionFilters,
 )
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.schemas.activity import (
     CashMovement,
     GainLot,
@@ -59,7 +60,7 @@ from assets_and_funds.schemas.portfolio import (
     Summary,
 )
 from assets_and_funds.services.gains import fifo
-from assets_and_funds.services.notifications import derive
+from assets_and_funds.services.notifications import balance_mismatch, derive
 from assets_and_funds.services.valuation import Valuation, ValuedPosition, cents, valuate
 
 EUR = "EUR"
@@ -280,7 +281,12 @@ async def accounts(session: AsyncSession, user_id: str, f: ListFilters) -> Accou
         a for a in v.accounts
         if (not f.provider or a.connection.provider_id == f.provider)
         and (not f.account or a.account.id == f.account)
-        and (not f.q or f.q.lower() in f"{a.account.name} {a.connection.provider_id}".lower())
+        and (
+            not f.q
+            or f.q.lower() in (
+                f"{a.account.alias or a.account.name} " f"{a.connection.provider_id}"
+            ).lower()
+        )
     ]  # fmt: skip
     start = (f.page - 1) * f.page_size
     return AccountList(
@@ -288,7 +294,7 @@ async def accounts(session: AsyncSession, user_id: str, f: ListFilters) -> Accou
             Account(
                 id=a.account.id,
                 provider_id=a.connection.provider_id,
-                name=a.account.name,
+                name=a.account.alias or a.account.name,
                 iban_masked=a.account.iban_masked,
                 balance=Money(amount=cents(a.account.balance), currency=a.account.currency),
                 balance_eur=eur(a.balance_eur),
@@ -351,7 +357,11 @@ async def movements(session: AsyncSession, user_id: str, f: MovementFilters) -> 
                 booking_date=m.booking_date,
                 value_date=m.value_date,
                 amount=Money(amount=cents(m.amount), currency=m.currency),
-                balance_after=None,
+                balance_after=(
+                    Money(amount=cents(m.balance_after), currency=m.balance_after_currency)
+                    if m.balance_after is not None and m.balance_after_currency is not None
+                    else None
+                ),
                 concept=m.concept,
                 counterparty=m.counterparty,
                 category=None,
@@ -502,11 +512,23 @@ async def realized_gains(
 
 async def notifications(session: AsyncSession, user_id: str, f: ListFilters) -> NotificationList:
     """Alerts derived from the connections, filtered by provider and paged."""
-    rows = [
-        n
-        for n in derive(await ConnectionRepository(session).owned_by(user_id), datetime.now(UTC))
-        if not f.provider or n.provider_id == f.provider
-    ]
+    rows = derive(await ConnectionRepository(session).owned_by(user_id), datetime.now(UTC))
+    by_account: dict[str, list[Movement]] = defaultdict(list)
+    context: dict[str, tuple[AccountRow, ConnectionRow]] = {}
+    for movement, account, connection in await PortfolioRepository(session).latest_psd2_movements(
+        user_id
+    ):
+        by_account[account.id].append(movement)
+        context[account.id] = (account, connection)
+    for account_id, movements in by_account.items():
+        account, connection = context[account_id]
+        if note := balance_mismatch(account, connection, movements):
+            rows.append(note)
+    rows = sorted(
+        (n for n in rows if not f.provider or n.provider_id == f.provider),
+        key=lambda n: n.created_at,
+        reverse=True,
+    )
     start = (f.page - 1) * f.page_size
     return NotificationList(
         items=rows[start : start + f.page_size], page=f.page, page_size=f.page_size, total=len(rows)

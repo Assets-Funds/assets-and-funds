@@ -210,8 +210,8 @@
       "detail": "No se ha podido leer la entidad. Verás los últimos datos válidos hasta que la conexión se recupere."
     },
     "balance-mismatch": {
-      "title": "{provider}: diferencia con el informe fiscal",
-      "detail": "El saldo calculado no coincide con el del informe de la entidad."
+      "title": "{provider}: posible diferencia de saldo",
+      "detail": "Los saldos posteriores a dos movimientos no cuadran con el importe registrado. Puede deberse a retenciones o a movimientos que el banco no haya facilitado."
     },
     "command": "Cómo hacerlo desde la terminal",
     "view": "Ver la entidad"

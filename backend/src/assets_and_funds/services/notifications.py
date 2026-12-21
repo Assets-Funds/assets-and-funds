@@ -1,9 +1,10 @@
 """Alerts derived from the state of the connections; nothing is stored."""
 
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from decimal import Decimal
 
-from assets_and_funds.models import Connection
+from assets_and_funds.models import Account, Connection, Movement
 from assets_and_funds.schemas.connections import Notification
 from assets_and_funds.services.valuation import STALE_AFTER
 
@@ -51,6 +52,38 @@ def derive(connections: Sequence[Connection], now: datetime) -> list[Notificatio
                     )
                 )
     return sorted(found, key=lambda n: n.created_at, reverse=True)
+
+
+def balance_mismatch(
+    account: Account, connection: Connection, movements: Sequence[Movement]
+) -> Notification | None:
+    """Report a difference between two unambiguously dated provider balance checkpoints."""
+    if len(movements) < 2:
+        return None
+    latest, previous = movements[:2]
+    if latest.booking_date == previous.booking_date:
+        return None
+    if len(movements) > 2 and movements[2].booking_date == previous.booking_date:
+        return None
+    if (
+        latest.balance_after is None
+        or previous.balance_after is None
+        or latest.balance_after_currency != account.currency
+        or previous.balance_after_currency != account.currency
+        or latest.currency != account.currency
+    ):
+        return None
+    difference = latest.balance_after - previous.balance_after - latest.amount
+    if abs(difference) <= Decimal("0.01"):
+        return None
+    return Notification(
+        id=f"balance-mismatch:{account.id}",
+        code="balance-mismatch",
+        severity="warning",
+        provider_id=connection.provider_id,
+        created_at=datetime.combine(latest.booking_date, time.min, tzinfo=UTC),
+        params={},
+    )
 
 
 def _note(

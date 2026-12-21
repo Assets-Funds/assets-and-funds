@@ -78,6 +78,8 @@ class MovementRead:
     counterparty: str | None
     kind: Literal["transfer", "card", "interest", "dividend", "fee", "tax", "other"]
     status: Literal["booked", "pending"]
+    balance_after: Decimal | None = None
+    balance_after_currency: str | None = None
 
 
 @runtime_checkable

@@ -210,8 +210,8 @@
       "detail": "The provider could not be read. The last valid data is shown until the connection recovers."
     },
     "balance-mismatch": {
-      "title": "{provider}: difference with the tax report",
-      "detail": "The calculated balance does not match the provider's report."
+      "title": "{provider}: possible balance difference",
+      "detail": "The balances after two transactions do not match the recorded amount. This may be due to holds or transactions not provided by the bank."
     },
     "command": "How to do it from the terminal",
     "view": "View provider"

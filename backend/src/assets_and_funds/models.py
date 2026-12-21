@@ -106,6 +106,7 @@ class Account(Base):
     connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
     external_id: Mapped[str]
     name: Mapped[str]
+    alias: Mapped[str | None]
     iban_masked: Mapped[str | None]
     currency: Mapped[str] = mapped_column(String(3))
     balance: Mapped[Decimal]
@@ -142,6 +143,8 @@ class Movement(Base):
     value_date: Mapped[date | None] = mapped_column(Date)
     amount: Mapped[Decimal]
     currency: Mapped[str] = mapped_column(String(3))
+    balance_after: Mapped[Decimal | None]
+    balance_after_currency: Mapped[str | None] = mapped_column(String(3))
     concept: Mapped[str]
     counterparty: Mapped[str | None]
     kind: Mapped[str] = mapped_column(String(10))
