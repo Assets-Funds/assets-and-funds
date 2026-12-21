@@ -6,7 +6,7 @@ Tu patrimonio de bancos, neobancos y brókers en un solo sitio. Aplicación de *
 
 - **Resumen y cartera**: patrimonio total, evolución, posiciones por proveedor y gráfico de precios con el detalle de cada activo.
 - **Operaciones y documentos**: movimientos, órdenes y documentos de terceros guardados tal cual.
-- **Varias fuentes**: API oficial (Trading 212), PSD2 (bancos), API privada (MyInvestor) e importación de ficheros.
+- **Varias fuentes**: API oficial (Trading 212), PSD2 (bancos), API privada (MyInvestor) e importación de ficheros. Los CSV de movimientos de MyInvestor complementan su conexión activa sin duplicar saldos.
 - **Modo privacidad**: oculta importes y precios con un clic.
 - **Interfaz bilingüe** (castellano e inglés) y tema claro/oscuro automático.
 - **Cuentas de usuario** con correo y contraseña; cada usuario solo ve sus datos.

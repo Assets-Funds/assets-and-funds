@@ -53,6 +53,7 @@ repos:
         entry: uv run --project backend pytest
         language: system
         files: ^backend/.*/test_.*\.py$
+        require_serial: true # database fixtures reset the same isolated PostgreSQL schema
       - id: frontend-format
         name: frontend format (check)
         entry: bun run --cwd frontend format:check

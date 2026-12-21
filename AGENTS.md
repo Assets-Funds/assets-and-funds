@@ -71,3 +71,12 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   clave del llavero a la CLI. Valida que la retención sea positiva antes de crear o podar
   copias, porque un valor negativo podía eliminar también el fichero recién escrito.
   [PR #62](https://github.com/Assets-Funds/assets-and-funds/pull/62).
+
+- **Importación de movimientos MyInvestor.** La cuenta de respaldo de fichero puede estar
+  desactivada para evitar duplicar saldos. Importa el CSV de movimientos en la conexión
+  `private-api` activa, sin cambiar su estado de sincronización y conservando la procedencia
+  `file-import`. Deduplica por conexión y hash para permitir reimportaciones desde el respaldo.
+  [issue #100](https://github.com/Assets-Funds/assets-and-funds/issues/100).
+- **Pruebas con PostgreSQL.** El hook de pytest debe ejecutarse en serie: varias ejecuciones
+  simultáneas reconstruyen el mismo esquema de `AAF_TEST_DATABASE_URL` y se interfieren.
+  [issue #100](https://github.com/Assets-Funds/assets-and-funds/issues/100).

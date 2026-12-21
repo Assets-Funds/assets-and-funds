@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.exceptions import ParseError
@@ -13,6 +14,7 @@ from assets_and_funds.imports.formats import detect, read_rows
 from assets_and_funds.models import Account, ImportFile
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.services.classifier import classified
 from assets_and_funds.telemetry import logged
 
 FILE_CHANNELS = ("file-import", "manual")
@@ -40,18 +42,26 @@ async def import_file(
 ) -> ImportResult:
     """Import one file into a connection.
 
-    The same bytes twice change nothing. Any invalid row rejects the whole file. A positions file
-    replaces all positions of the connection; a cash file updates the accounts it names.
+    The same bytes twice on one connection change nothing. Any invalid row rejects the whole file.
+    MyInvestor movement files can supplement a private API connection without updating its state.
+    A positions file replaces all positions of the connection; a cash file updates its accounts.
 
     Raises:
         ParseError: Unknown format, unexpected column, invalid value or wrong connection channel.
         ConnectionNotFoundError: If ``connection_id`` is unknown.
     """
     connection = await ConnectionRepository(session).get(connection_id)
-    if connection.channel not in FILE_CHANNELS:
+    private_myinvestor = (
+        connection.provider_id == "myinvestor" and connection.channel == "private-api"
+    )
+    if connection.channel not in FILE_CHANNELS and not private_myinvestor:
         raise ParseError(f"connection reads through {connection.channel}, not from files")
     sha = hashlib.sha256(content).hexdigest()
-    known = await session.scalar(select(ImportFile).where(ImportFile.sha256 == sha))
+    known = await session.scalar(
+        select(ImportFile).where(
+            ImportFile.connection_id == connection_id, ImportFile.sha256 == sha
+        )
+    )
     if known is not None:
         return ImportResult("duplicate", known.format_id, 0, 0)
     try:
@@ -60,9 +70,12 @@ async def import_file(
         raise ParseError("the file is not UTF-8 text") from None
     header, rows = read_rows(text)
     fmt = detect(header)
+    is_movement_format = fmt.format_id == "myinvestor-movements"
+    if private_myinvestor and not is_movement_format:
+        raise ParseError("MyInvestor private-api accepts only movement files")
     parsed = fmt.parse(rows, now)  # everything is validated before anything is stored
     movements = parsed.movements
-    if movements:
+    if is_movement_format:
         if connection.provider_id != "myinvestor":
             raise ParseError("MyInvestor movements require a MyInvestor connection")
         accounts = list(
@@ -77,21 +90,32 @@ async def import_file(
         return ImportResult(
             "dry-run", fmt.format_id, len(parsed.positions), len(parsed.cash), len(movements)
         )
-    record = ImportFile(
+    stmt = insert(ImportFile).values(
         connection_id=connection_id, filename=filename, sha256=sha, format_id=fmt.format_id,
         content=content,
     )  # fmt: skip
-    session.add(record)
-    await session.flush()
+    record_id = await session.scalar(
+        stmt.on_conflict_do_nothing(index_elements=["connection_id", "sha256"]).returning(
+            ImportFile.id
+        )
+    )
+    if record_id is None:
+        return ImportResult("duplicate", fmt.format_id, 0, 0)
     repo = PortfolioRepository(session)
     if parsed.cash:
         await repo.save_cash(connection_id, parsed.cash)
     if movements:
-        await repo.save_movements(connection_id, movements, replace_pending=False)
+        await repo.save_movements(
+            connection_id,
+            classified(movements),
+            replace_pending=False,
+            source_channel="file-import",
+        )
     if parsed.positions:
-        await repo.save_positions(connection_id, connection.channel, parsed.positions, record.id)
-    connection.set_state("ok", None, now)
-    connection.last_success_at = now
+        await repo.save_positions(connection_id, connection.channel, parsed.positions, record_id)
+    if not private_myinvestor:
+        connection.set_state("ok", None, now)
+        connection.last_success_at = now
     return ImportResult(
         "imported", fmt.format_id, len(parsed.positions), len(parsed.cash), len(movements)
     )

@@ -357,7 +357,9 @@ async def movements(session: AsyncSession, user_id: str, f: MovementFilters) -> 
                 category=None,
                 kind=cast(_Kind, m.kind),
                 status=cast(Literal["booked", "pending"], m.status),
-                source=Source(provider=c.provider_id, channel=cast(Channel, c.channel)),
+                source=Source(
+                    provider=c.provider_id, channel=cast(Channel, m.source_channel or c.channel)
+                ),
             )
             for m, a, c in rows
         ],
