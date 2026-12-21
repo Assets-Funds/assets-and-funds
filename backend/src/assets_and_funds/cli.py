@@ -223,7 +223,10 @@ def accounts_set(
 @app.command("import")
 def import_command(
     path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
-    connection: Annotated[str, typer.Option(help="Connection id (channel file-import or manual).")],
+    connection: Annotated[
+        str,
+        typer.Option(help="Connection id (file-import, manual, or MyInvestor private-api)."),
+    ],
     dry_run: Annotated[bool, typer.Option(help="Validate and count, store nothing.")] = False,
 ) -> None:
     """Import a file into a connection; importing the same file twice changes nothing."""
