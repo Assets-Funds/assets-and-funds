@@ -25,6 +25,7 @@ from assets_and_funds.main import app as api
 from assets_and_funds.models import Snapshot
 from assets_and_funds.reference import prices as yahoo
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.common import Channel
 from assets_and_funds.services.backup import create_backup, restore_backup, verify_backup
@@ -443,6 +444,19 @@ def psd2_banks(app_id: AppId, key_file: KeyFile, country: str = "ES") -> None:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from None
     typer.echo("\n".join(f"{name}  ({secs // 86400} days)" for name, secs in sorted(banks.items())))
+
+
+@psd2_app.command("alias")
+def psd2_alias(user_id: str, name: str) -> None:
+    """Set the display alias on a user's existing PSD2 accounts."""
+    alias = name.strip()
+    if not alias:
+        raise typer.BadParameter("the alias cannot be empty", param_hint="name")
+
+    async def action(repo: ConnectionRepository) -> int:
+        return await PortfolioRepository(repo.session).set_psd2_alias(user_id, alias)
+
+    typer.echo(f"updated {_run(action)} account(s)")
 
 
 @psd2_app.command("link")

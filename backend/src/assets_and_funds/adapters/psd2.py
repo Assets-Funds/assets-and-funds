@@ -235,6 +235,7 @@ class _Party(BaseModel):
 class _Transaction(BaseModel):
     entry_reference: str | None = None
     transaction_amount: _Amount
+    balance_after_transaction: _Amount | None = None
     credit_debit_indicator: Literal["CRDT", "DBIT"]
     status: str
     booking_date: date | None = None
@@ -393,4 +394,7 @@ def _movement(uid: str, t: _Transaction, seen: dict[str, int]) -> MovementRead |
     return MovementRead(
         uid, key, day, t.value_date, signed, t.transaction_amount.currency, concept, party.name,
         "other", status,
+        t.balance_after_transaction.amount if t.balance_after_transaction else None,
+        t.balance_after_transaction.currency if t.balance_after_transaction else None,
+        t.booking_date is not None,
     )  # fmt: skip

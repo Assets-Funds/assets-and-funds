@@ -41,6 +41,18 @@ class PortfolioRepository:
             account.interest_configured = b.interest_configured
             account.interest_effective = b.interest_effective
 
+    async def set_psd2_alias(self, user_id: str, alias: str) -> int:
+        """Set the alias of existing PSD2 accounts owned by one user."""
+        accounts = await self._session.scalars(
+            select(Account)
+            .join(Connection, Account.connection_id == Connection.id)
+            .where(Connection.user_id == user_id, Connection.channel == "psd2")
+        )
+        rows = list(accounts)
+        for account in rows:
+            account.alias = alias
+        return len(rows)
+
     async def latest_booking(self, connection_id: str) -> date | None:
         """Return the date of the newest booked movement of a connection."""
         return await self._session.scalar(
@@ -79,6 +91,9 @@ class PortfolioRepository:
                 "account_id": ids[r.external_account_id], "key": r.key,
                 "booking_date": r.booking_date, "value_date": r.value_date, "amount": r.amount,
                 "currency": r.currency, "concept": r.concept, "counterparty": r.counterparty,
+                "booking_date_known": r.booking_date_known,
+                "balance_after": r.balance_after,
+                "balance_after_currency": r.balance_after_currency,
                 "kind": r.kind, "status": r.status, "source_channel": source_channel,
             }
             for r in reads
@@ -91,7 +106,17 @@ class PortfolioRepository:
                     index_elements=["account_id", "key"],
                     set_={
                         c: getattr(stmt.excluded, c)
-                        for c in ("value_date", "concept", "status", "kind", "source_channel")
+                        for c in (
+                            "booking_date",
+                            "value_date",
+                            "concept",
+                            "status",
+                            "kind",
+                            "source_channel",
+                            "booking_date_known",
+                            "balance_after",
+                            "balance_after_currency",
+                        )
                     },
                 )
             )
@@ -179,6 +204,40 @@ class PortfolioRepository:
         instrument.currency = r.currency
         await self._session.flush()
         return instrument
+
+    async def latest_psd2_movements(
+        self, user_id: str
+    ) -> list[tuple[Movement, Account, Connection]]:
+        """Return up to three recent booked movements for each owned PSD2 account."""
+        ranked = (
+            select(
+                Movement.id,
+                func.row_number()
+                .over(
+                    partition_by=Movement.account_id,
+                    order_by=(Movement.booking_date.desc(), Movement.id),
+                )
+                .label("position"),
+            )
+            .join(Account, Movement.account_id == Account.id)
+            .join(Connection, Account.connection_id == Connection.id)
+            .where(
+                Connection.user_id == user_id,
+                Connection.channel == "psd2",
+                Connection.enabled,
+                Movement.status == "booked",
+            )
+            .subquery()
+        )
+        rows = await self._session.execute(
+            select(Movement, Account, Connection)
+            .join(ranked, ranked.c.id == Movement.id)
+            .join(Account, Movement.account_id == Account.id)
+            .join(Connection, Account.connection_id == Connection.id)
+            .where(ranked.c.position <= 3)
+            .order_by(Account.id, ranked.c.position)
+        )
+        return [(movement, account, connection) for movement, account, connection in rows]
 
     async def positions(self, user_id: str | None) -> list[tuple[Position, Instrument, Connection]]:
         """Return the positions of a user (``None``: the unclaimed ones) with their context."""

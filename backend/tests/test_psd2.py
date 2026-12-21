@@ -113,7 +113,8 @@ def _accounts(request: httpx.Request) -> httpx.Response:
                 _tx("x", "1.00", "DBIT", "CNCL", "2026-12-12", "Cancelled"),
             ]})  # fmt: skip
         return httpx.Response(200, json={"continuation_key": "k2", "transactions": [
-            _tx("e1", "100.00", "CRDT", "BOOK", "2026-12-10", "Salary"),
+            {**_tx("e1", "100.00", "CRDT", "BOOK", "2026-12-10", "Salary"),
+             "balance_after_transaction": {"amount": "825.00", "currency": "EUR"}},
         ]})  # fmt: skip
     assert request.url.path == "/accounts/u1/balances"
     return httpx.Response(
@@ -153,6 +154,17 @@ async def test_movements_follow_pages_sign_the_amounts_and_keep_identical_pendin
         ("booked", Decimal("100.00")), ("pending", Decimal("-5.00")), ("pending", Decimal("-5.00")),
     ]  # fmt: skip
     assert moves[0].key == "e1"
+    assert moves[0].booking_date_known
+    fallback = psd2._Transaction(
+        transaction_amount=psd2._Amount(currency="EUR", amount=Decimal("1")),
+        credit_debit_indicator="CRDT",
+        status="BOOK",
+        transaction_date=NOW.date(),
+    )
+    fallback_movement = psd2._movement("u1", fallback, {})
+    assert fallback_movement is not None and not fallback_movement.booking_date_known
+    assert (moves[0].balance_after, moves[0].balance_after_currency) == (Decimal("825.00"), "EUR")
+    assert moves[1].balance_after is None
     assert moves[1].key != moves[2].key  # two identical coffees are two movements, none lost
 
 
@@ -188,6 +200,8 @@ async def test_available_balance_subtracts_pending_and_rereads_replace_them() ->
     async with AsyncSession(engine) as session:
         rows = (await session.scalars(select(Movement))).all()
         assert sorted(m.status for m in rows) == ["booked", "pending", "pending"]
+        booked = next(m for m in rows if m.status == "booked")
+        assert (booked.balance_after, booked.balance_after_currency) == (Decimal("825.00"), "EUR")
         from assets_and_funds.models import Account
 
         [account] = (await session.scalars(select(Account))).all()
@@ -247,4 +261,92 @@ async def test_expired_consent_needs_reauth_and_keeps_the_last_data() -> None:
         assert account.balance == Decimal("843.94")  # nothing was lost
         assert len((await session.scalars(select(Movement))).all()) == 3
         assert [n.code for n in derive([conn], later)] == ["needs-reauth"]
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_psd2_alias_is_isolated_and_survives_synchronization() -> None:
+    from dataclasses import replace
+
+    from sqlalchemy import select
+
+    from assets_and_funds.adapters.base import CashBalance, MovementRead
+    from assets_and_funds.models import Account, AuthUser, Movement
+    from assets_and_funds.queries import ListFilters, MovementFilters
+    from assets_and_funds.repositories.portfolio import PortfolioRepository
+    from assets_and_funds.services.views import accounts, movements, notifications
+
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        session.add_all(
+            [
+                AuthUser(id="u1", name="One", email="one@example.test", created_at=NOW),
+                AuthUser(id="u2", name="Two", email="two@example.test", created_at=NOW),
+            ]
+        )
+        await session.flush()
+        connections = ConnectionRepository(session)
+        first = await connections.add("bbva", "BBVA", "psd2", None)
+        second = await connections.add("santander", "Santander", "psd2", None)
+        first.user_id, second.user_id = "u1", "u2"
+        portfolio = PortfolioRepository(session)
+        cash = CashBalance("u1", "Bank name", "EUR", Decimal("100"), NOW)
+        await portfolio.save_cash(first.id, [cash])
+        await portfolio.save_cash(second.id, [cash])
+        await session.flush()
+        assert await portfolio.set_psd2_alias("u1", "Cuenta corriente") == 1
+        await portfolio.save_cash(first.id, [cash])
+        await session.flush()
+        rows = (await session.scalars(select(Account).order_by(Account.alias.nulls_last()))).all()
+        assert [(a.name, a.alias) for a in rows] == [
+            ("Bank name", "Cuenta corriente"),
+            ("Bank name", None),
+        ]
+        result = await accounts(session, "u1", ListFilters(q="corriente"))
+        assert [a.name for a in result.items] == ["Cuenta corriente"]
+        other = await accounts(session, "u2", ListFilters())
+        assert [a.name for a in other.items] == ["Bank name"]
+        adapter = psd2.Psd2Adapter("bbva", "BBVA", transport=httpx.MockTransport(_accounts))
+        reads = await adapter.get_movements(_credentials(), NOW.date())
+        await portfolio.save_movements(first.id, reads)
+        await session.flush()
+        movement_page = await movements(session, "u1", MovementFilters())
+        booked = next(m for m in movement_page.items if m.status == "booked")
+        assert booked.balance_after is not None
+        assert (booked.balance_after.amount, booked.balance_after.currency) == (
+            Decimal("825.00"),
+            "EUR",
+        )
+        older = MovementRead(
+            "u1",
+            "older",
+            NOW.date() - timedelta(days=4),
+            None,
+            Decimal("1.00"),
+            "EUR",
+            "Earlier",
+            None,
+            "other",
+            "booked",
+            Decimal("700.00"),
+            "EUR",
+            True,
+        )
+        estimated = replace(
+            older, booking_date=NOW.date() - timedelta(days=5), booking_date_known=False
+        )
+        await portfolio.save_movements(first.id, [estimated], replace_pending=False)
+        await portfolio.save_movements(first.id, [older], replace_pending=False)
+        await session.flush()
+        older_row = await session.scalar(select(Movement).where(Movement.key == "older"))
+        assert older_row is not None
+        assert older_row.booking_date_known and older_row.booking_date == older.booking_date
+        alerts = await notifications(session, "u1", ListFilters())
+        assert [n.code for n in alerts.items] == ["balance-mismatch"]
+        assert (await notifications(session, "u2", ListFilters())).total == 0
+        booked_row = await session.scalar(select(Movement).where(Movement.key == "e1"))
+        assert booked_row is not None
+        booked_row.balance_after = Decimal("800.00")
+        await session.flush()
+        assert (await notifications(session, "u1", ListFilters())).total == 0
     await engine.dispose()
