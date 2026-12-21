@@ -143,6 +143,7 @@ class Movement(Base):
     value_date: Mapped[date | None] = mapped_column(Date)
     amount: Mapped[Decimal]
     currency: Mapped[str] = mapped_column(String(3))
+    booking_date_known: Mapped[bool] = mapped_column(default=False, server_default="false")
     balance_after: Mapped[Decimal | None]
     balance_after_currency: Mapped[str | None] = mapped_column(String(3))
     concept: Mapped[str]

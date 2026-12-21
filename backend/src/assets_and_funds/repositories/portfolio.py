@@ -91,6 +91,7 @@ class PortfolioRepository:
                 "account_id": ids[r.external_account_id], "key": r.key,
                 "booking_date": r.booking_date, "value_date": r.value_date, "amount": r.amount,
                 "currency": r.currency, "concept": r.concept, "counterparty": r.counterparty,
+                "booking_date_known": r.booking_date_known,
                 "balance_after": r.balance_after,
                 "balance_after_currency": r.balance_after_currency,
                 "kind": r.kind, "status": r.status, "source_channel": source_channel,
@@ -106,11 +107,13 @@ class PortfolioRepository:
                     set_={
                         c: getattr(stmt.excluded, c)
                         for c in (
+                            "booking_date",
                             "value_date",
                             "concept",
                             "status",
                             "kind",
                             "source_channel",
+                            "booking_date_known",
                             "balance_after",
                             "balance_after_currency",
                         )

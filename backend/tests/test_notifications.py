@@ -65,6 +65,7 @@ def test_balance_mismatch_requires_unambiguous_comparable_checkpoints() -> None:
     account = Account(id="a1", currency="EUR")
     latest = Movement(
         booking_date=date(2026, 12, 12),
+        booking_date_known=True,
         amount=Decimal("20.00"),
         currency="EUR",
         balance_after=Decimal("125.00"),
@@ -72,6 +73,7 @@ def test_balance_mismatch_requires_unambiguous_comparable_checkpoints() -> None:
     )
     previous = Movement(
         booking_date=date(2026, 12, 10),
+        booking_date_known=True,
         amount=Decimal("1.00"),
         currency="EUR",
         balance_after=Decimal("100.00"),
@@ -79,6 +81,12 @@ def test_balance_mismatch_requires_unambiguous_comparable_checkpoints() -> None:
     )
     note = balance_mismatch(account, _c(), [latest, previous])
     assert note is not None and note.id == "balance-mismatch:a1"
+    latest.booking_date_known = False
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    latest.booking_date_known = True
+    previous.booking_date_known = False
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    previous.booking_date_known = True
     latest.balance_after = Decimal("120.00")
     assert balance_mismatch(account, _c(), [latest, previous]) is None
     latest.balance_after = None

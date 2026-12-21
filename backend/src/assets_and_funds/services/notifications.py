@@ -61,6 +61,8 @@ def balance_mismatch(
     if len(movements) < 2:
         return None
     latest, previous = movements[:2]
+    if not latest.booking_date_known or not previous.booking_date_known:
+        return None
     if latest.booking_date == previous.booking_date:
         return None
     if len(movements) > 2 and movements[2].booking_date == previous.booking_date:

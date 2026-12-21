@@ -396,4 +396,5 @@ def _movement(uid: str, t: _Transaction, seen: dict[str, int]) -> MovementRead |
         "other", status,
         t.balance_after_transaction.amount if t.balance_after_transaction else None,
         t.balance_after_transaction.currency if t.balance_after_transaction else None,
+        t.booking_date is not None,
     )  # fmt: skip

@@ -154,6 +154,15 @@ async def test_movements_follow_pages_sign_the_amounts_and_keep_identical_pendin
         ("booked", Decimal("100.00")), ("pending", Decimal("-5.00")), ("pending", Decimal("-5.00")),
     ]  # fmt: skip
     assert moves[0].key == "e1"
+    assert moves[0].booking_date_known
+    fallback = psd2._Transaction(
+        transaction_amount=psd2._Amount(currency="EUR", amount=Decimal("1")),
+        credit_debit_indicator="CRDT",
+        status="BOOK",
+        transaction_date=NOW.date(),
+    )
+    fallback_movement = psd2._movement("u1", fallback, {})
+    assert fallback_movement is not None and not fallback_movement.booking_date_known
     assert (moves[0].balance_after, moves[0].balance_after_currency) == (Decimal("825.00"), "EUR")
     assert moves[1].balance_after is None
     assert moves[1].key != moves[2].key  # two identical coffees are two movements, none lost
@@ -257,6 +266,8 @@ async def test_expired_consent_needs_reauth_and_keeps_the_last_data() -> None:
 
 @pytest.mark.usefixtures("database")
 async def test_psd2_alias_is_isolated_and_survives_synchronization() -> None:
+    from dataclasses import replace
+
     from sqlalchemy import select
 
     from assets_and_funds.adapters.base import CashBalance, MovementRead
@@ -319,9 +330,17 @@ async def test_psd2_alias_is_isolated_and_survives_synchronization() -> None:
             "booked",
             Decimal("700.00"),
             "EUR",
+            True,
         )
+        estimated = replace(
+            older, booking_date=NOW.date() - timedelta(days=5), booking_date_known=False
+        )
+        await portfolio.save_movements(first.id, [estimated], replace_pending=False)
         await portfolio.save_movements(first.id, [older], replace_pending=False)
         await session.flush()
+        older_row = await session.scalar(select(Movement).where(Movement.key == "older"))
+        assert older_row is not None
+        assert older_row.booking_date_known and older_row.booking_date == older.booking_date
         alerts = await notifications(session, "u1", ListFilters())
         assert [n.code for n in alerts.items] == ["balance-mismatch"]
         assert (await notifications(session, "u2", ListFilters())).total == 0

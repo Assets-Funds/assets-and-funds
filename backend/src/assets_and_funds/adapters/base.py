@@ -80,6 +80,7 @@ class MovementRead:
     status: Literal["booked", "pending"]
     balance_after: Decimal | None = None
     balance_after_currency: str | None = None
+    booking_date_known: bool = False
 
 
 @runtime_checkable
