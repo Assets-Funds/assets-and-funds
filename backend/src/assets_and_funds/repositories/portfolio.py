@@ -50,7 +50,12 @@ class PortfolioRepository:
         )
 
     async def save_movements(
-        self, connection_id: str, reads: list[MovementRead], *, replace_pending: bool = True
+        self,
+        connection_id: str,
+        reads: list[MovementRead],
+        *,
+        replace_pending: bool = True,
+        source_channel: str | None = None,
     ) -> None:
         """Store booked movements idempotently and replace every pending one of the accounts.
 
@@ -74,7 +79,7 @@ class PortfolioRepository:
                 "account_id": ids[r.external_account_id], "key": r.key,
                 "booking_date": r.booking_date, "value_date": r.value_date, "amount": r.amount,
                 "currency": r.currency, "concept": r.concept, "counterparty": r.counterparty,
-                "kind": r.kind, "status": r.status,
+                "kind": r.kind, "status": r.status, "source_channel": source_channel,
             }
             for r in reads
             if r.external_account_id in ids
@@ -86,7 +91,7 @@ class PortfolioRepository:
                     index_elements=["account_id", "key"],
                     set_={
                         c: getattr(stmt.excluded, c)
-                        for c in ("value_date", "concept", "status", "kind")
+                        for c in ("value_date", "concept", "status", "kind", "source_channel")
                     },
                 )
             )

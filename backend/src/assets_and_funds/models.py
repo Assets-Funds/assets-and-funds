@@ -146,6 +146,7 @@ class Movement(Base):
     counterparty: Mapped[str | None]
     kind: Mapped[str] = mapped_column(String(10))
     status: Mapped[str] = mapped_column(String(10))
+    source_channel: Mapped[str | None] = mapped_column(String(20))
 
 
 class BrokerOrder(Base):
@@ -179,14 +180,15 @@ class PriceSource(Base):
 
 
 class ImportFile(Base):
-    """A file imported by hand. The hash makes importing it twice a no-op."""
+    """A file imported by hand. The hash makes reimporting on the same connection a no-op."""
 
     __tablename__ = "import_file"
+    __table_args__ = (UniqueConstraint("connection_id", "sha256"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
     filename: Mapped[str]
-    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    sha256: Mapped[str] = mapped_column(String(64))
     format_id: Mapped[str]
     # The original bytes live here, not on disk: no volume to permission, one backup.
     content: Mapped[bytes] = mapped_column(LargeBinary)
