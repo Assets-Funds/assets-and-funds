@@ -1,8 +1,10 @@
 """A&F X-ray (fase 2, §7.2) and third-party documents."""
 
+import re
+from decimal import Decimal
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from assets_and_funds.schemas.common import (
     ConnectionWarning,
@@ -13,7 +15,68 @@ from assets_and_funds.schemas.common import (
     Source,
 )
 
-Dimension = Literal["asset-class", "region", "country", "sector", "currency"]
+Dimension = Literal["asset-class", "region", "country", "sector", "currency", "provider"]
+BreakdownDimension = Literal["asset-class", "region", "country", "sector", "currency"]
+BUCKETS = {
+    "asset-class": frozenset(
+        {"cash", "equity", "fixed-income", "money-market", "real-estate", "mixed", "other"}
+    ),
+    "region": frozenset(
+        {"north-america", "latin-america", "europe", "africa", "middle-east", "asia-pacific"}
+    ),
+    "sector": frozenset(
+        {
+            "communication-services",
+            "consumer-discretionary",
+            "consumer-staples",
+            "energy",
+            "financials",
+            "health-care",
+            "industrials",
+            "information-technology",
+            "materials",
+            "real-estate",
+            "utilities",
+        }
+    ),
+}
+
+
+class BreakdownInput(BaseModel):
+    """A dated instrument allocation supplied by its owner."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    isin: str = Field(min_length=12, max_length=12, pattern=r"^[A-Z0-9]{12}$")
+    dimension: BreakdownDimension
+    as_of: AwareDatetime
+    source: str = Field(min_length=1, max_length=200)
+    buckets: dict[str, Decimal] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_weights(self) -> BreakdownInput:
+        """Reject invalid or excessive allocations instead of normalising them."""
+        if not self.source.strip():
+            raise ValueError("source cannot be blank")
+        if any(
+            not k or k == "unclassified" or not k.replace("-", "").isalnum() for k in self.buckets
+        ):
+            raise ValueError("invalid bucket code")
+        if self.dimension in BUCKETS and not set(self.buckets) <= BUCKETS[self.dimension]:
+            raise ValueError("unknown bucket for dimension")
+        if self.dimension == "country" and any(
+            not re.fullmatch(r"[A-Z]{2}", k) for k in self.buckets
+        ):
+            raise ValueError("country buckets must be ISO alpha-2 codes")
+        if self.dimension == "currency" and any(
+            not re.fullmatch(r"[A-Z]{3}", k) for k in self.buckets
+        ):
+            raise ValueError("currency buckets must be ISO currency codes")
+        if any(not v.is_finite() or v <= 0 or v > 1 for v in self.buckets.values()):
+            raise ValueError("weights must be finite and between zero and one")
+        if sum(self.buckets.values(), Decimal(0)) > 1:
+            raise ValueError("weights cannot sum above one")
+        return self
 
 
 class DimensionCoverage(BaseModel):

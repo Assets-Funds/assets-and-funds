@@ -80,7 +80,8 @@ export const zDimensionCoverage = z.object({
         'region',
         'country',
         'sector',
-        'currency'
+        'currency',
+        'provider'
     ]),
     covered: z.string().regex(/^-?\d+(\.\d+)?$/),
     as_of: z.iso.datetime()
@@ -97,7 +98,8 @@ export const zExposure = z.object({
         'region',
         'country',
         'sector',
-        'currency'
+        'currency',
+        'provider'
     ]),
     buckets: z.array(zBucket)
 });

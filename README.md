@@ -91,3 +91,37 @@ Para asignar el mismo alias a las cuentas PSD2 existentes de un usuario, ejecuta
 `uv run --project backend aaf psd2 alias <id-de-usuario> "Cuenta corriente"`. El alias
 se conserva al sincronizar y no modifica el nombre recibido del banco. Repite el comando
 si añades cuentas nuevas.
+
+### Composición para la radiografía
+
+`GET /xray` calcula los pesos sobre la cartera valorada en euros e indica la cobertura
+de cada dimensión. El efectivo se clasifica por activo y divisa, y las acciones directas
+como renta variable; no se supone la composición de fondos ni la divisa de sus subyacentes.
+Las asignaciones que faltan aparecen como `unclassified`. La concentración mide las
+posiciones directas, con todo el efectivo agrupado; no incluye el interior de los fondos.
+Los pesos se redondean a cuatro decimales y una parte desconocida positiva se muestra
+con al menos `0.0001`, para que el redondeo no aparente una cobertura completa.
+
+Para completar o corregir una composición, crea un fichero JSON local y ejecútalo para
+el usuario propietario: `uv run --project backend aaf xray import-breakdowns <id-de-usuario>
+<fichero.json>`. Una nueva entrada sustituye la anterior para el mismo instrumento y
+dimensión. El instrumento debe estar en una conexión activa del usuario. Ejemplo ficticio:
+
+```json
+[
+  {
+    "isin": "US0000000001",
+    "dimension": "sector",
+    "as_of": "2026-01-01T00:00:00Z",
+    "source": "Ficha de la gestora",
+    "buckets": {"information-technology": "0.60", "financials": "0.25"}
+  }
+]
+```
+
+Los pesos son fracciones positivas cuya suma no puede superar 1; el resto queda sin
+clasificar. Las dimensiones son `asset-class`, `region`, `country`, `sector` y `currency`.
+Los códigos de país y divisa usan dos y tres letras mayúsculas, respectivamente. Los
+códigos de clase, región y sector están definidos en `schemas/xray.py`. La fecha y la
+fuente identifican la composición aportada; no se descargan automáticamente ni se supone
+su actualidad. Las categorías de regiones y sectores sin datos quedan sin clasificar.
