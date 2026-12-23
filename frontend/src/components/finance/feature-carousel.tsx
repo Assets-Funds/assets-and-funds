@@ -68,7 +68,7 @@ export function FeatureCarousel({
                 {item.icon}
               </span>
               <h3 className="font-serif text-xl">{item.title}</h3>
-              <p className="text-muted-foreground text-sm text-pretty">
+              <p className="text-muted-foreground max-w-[60ch] text-base text-pretty">
                 {item.body}
               </p>
             </div>
