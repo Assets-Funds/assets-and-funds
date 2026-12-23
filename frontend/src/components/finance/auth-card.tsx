@@ -93,23 +93,25 @@ export async function AuthCard({
         </nav>
       </div>
       <aside className="bg-card hidden flex-col justify-center gap-6 border-l px-10 py-8 lg:flex">
-        <h2 className="max-w-xl font-serif text-4xl leading-tight text-balance">
-          {t("tagline")}
-        </h2>
-        <AuthPerformance
-          locale={locale}
-          series={tp("series")}
-          sample={tp("sample")}
-          summary={tp.raw("summary")}
-        />
-        <FeatureCarousel
-          items={features}
-          labels={{
-            group: tf("group"),
-            pause: tf("pause"),
-            play: tf("play"),
-          }}
-        />
+        <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+          <h2 className="font-serif text-4xl leading-tight text-balance">
+            {t("tagline")}
+          </h2>
+          <AuthPerformance
+            locale={locale}
+            series={tp("series")}
+            sample={tp("sample")}
+            summary={tp.raw("summary")}
+          />
+          <FeatureCarousel
+            items={features}
+            labels={{
+              group: tf("group"),
+              pause: tf("pause"),
+              play: tf("play"),
+            }}
+          />
+        </div>
       </aside>
     </main>
   );
