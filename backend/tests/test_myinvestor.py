@@ -5,7 +5,11 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from assets_and_funds.adapters.myinvestor import MyInvestorAdapter
+from assets_and_funds.adapters.myinvestor import (
+    MyInvestorAdapter,
+    _Investment,
+    _kind,
+)
 from assets_and_funds.exceptions import ParseError, ReauthRequired
 
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
@@ -160,6 +164,16 @@ async def test_cash_is_the_available_balance_and_sends_the_bearer() -> None:
 async def test_cash_reads_the_remuneration_as_a_fraction() -> None:
     [cash] = await adapter().get_cash(CREDS)
     assert (cash.interest_configured, cash.interest_effective) == (Decimal("0.003"), None)
+
+
+@pytest.mark.parametrize(
+    ("group", "product"), [("MANAGED_FUND", None), ("MANAGED_FUND", "RV"), ("BROKER", None)]
+)
+def test_kind_of_unconfirmed_share_is_not_stock(group: str, product: str | None) -> None:
+    investment = _Investment.model_validate(
+        _inv("IE0000000004", "1", "10", brokerProductType=product)
+    )
+    assert _kind(group, investment) == "other"
 
 
 async def test_positions_map_funds_shares_and_etfs() -> None:

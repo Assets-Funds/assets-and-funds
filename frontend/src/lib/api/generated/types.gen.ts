@@ -262,7 +262,7 @@ export type DimensionCoverage = {
     /**
      * Dimension
      */
-    dimension: 'asset-class' | 'region' | 'country' | 'sector' | 'currency';
+    dimension: 'asset-class' | 'region' | 'country' | 'sector' | 'currency' | 'provider';
     /**
      * Covered
      */
@@ -343,7 +343,7 @@ export type Exposure = {
     /**
      * Dimension
      */
-    dimension: 'asset-class' | 'region' | 'country' | 'sector' | 'currency';
+    dimension: 'asset-class' | 'region' | 'country' | 'sector' | 'currency' | 'provider';
     /**
      * Buckets
      */

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated, get_args
 
 import typer
-from pydantic import SecretStr
+from pydantic import SecretStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,10 +24,12 @@ from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
 from assets_and_funds.models import Snapshot
 from assets_and_funds.reference import prices as yahoo
+from assets_and_funds.repositories.breakdowns import BreakdownRepository
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.common import Channel
+from assets_and_funds.schemas.xray import BreakdownInput
 from assets_and_funds.services.backup import create_backup, restore_backup, verify_backup
 from assets_and_funds.services.daily import load_ecb_rates, refresh_prices, run_daily
 from assets_and_funds.vault import generate_key, load_box
@@ -49,9 +51,31 @@ prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
 app.add_typer(prices_app, name="prices")
 myinvestor_app = typer.Typer(no_args_is_help=True, help="MyInvestor through its web API.")
 app.add_typer(myinvestor_app, name="myinvestor")
+xray_app = typer.Typer(no_args_is_help=True, help="Portfolio composition data.")
+app.add_typer(xray_app, name="xray")
 
 backup_app = typer.Typer(no_args_is_help=True, help="Encrypted database backups.")
 app.add_typer(backup_app, name="backup")
+
+
+@xray_app.command("import-breakdowns")
+def import_breakdowns(user_id: str, path: Path) -> None:
+    """Import dated instrument allocations from a JSON file for one user."""
+    try:
+        items = TypeAdapter(list[BreakdownInput]).validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise typer.BadParameter("cannot read valid breakdown JSON", param_hint="path") from exc
+    if not items or len(items) > 10000:
+        raise typer.BadParameter("supply between 1 and 10000 breakdowns", param_hint="path")
+    if any(item.as_of > datetime.now(UTC) for item in items):
+        raise typer.BadParameter("breakdown dates cannot be in the future", param_hint="path")
+
+    async def action(repo: ConnectionRepository) -> int:
+        await BreakdownRepository(repo.session).save(user_id, items)
+        return len(items)
+
+    typer.echo(f"imported {_run(action)} breakdown(s)")
+
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]

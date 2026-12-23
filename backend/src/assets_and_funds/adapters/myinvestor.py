@@ -197,7 +197,10 @@ def _stock_orders(raws: list[tuple[str, object]]) -> list[OrderRead]:
 def _kind(group: str, investment: _Investment) -> InstrumentKind:
     if group == "INDEXED_FUND":
         return "fund"
-    return "etf" if investment.brokerProductType == "ETF" else "stock"
+    if investment.brokerProductType == "ETF":
+        return "etf"
+    # Only a confirmed share is a stock: the X-ray counts every stock as equity.
+    return "stock" if group == "BROKER" and investment.brokerProductType == "RV" else "other"
 
 
 class MyInvestorAdapter:

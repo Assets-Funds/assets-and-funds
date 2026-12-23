@@ -130,6 +130,21 @@ class Instrument(Base):
     currency: Mapped[str] = mapped_column(String(3))
 
 
+class InstrumentBreakdown(Base):
+    """One user's dated manual breakdown of an instrument and dimension."""
+
+    __tablename__ = "instrument_breakdown"
+    __table_args__ = (UniqueConstraint("user_id", "instrument_id", "dimension"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("auth.user.id", ondelete="CASCADE"))
+    instrument_id: Mapped[str] = mapped_column(ForeignKey("instrument.id", ondelete="CASCADE"))
+    dimension: Mapped[str] = mapped_column(String(20))
+    as_of: Mapped[datetime]
+    source: Mapped[str]
+    buckets: Mapped[dict[str, str]] = mapped_column(JSON)
+
+
 class Movement(Base):
     """A cash movement. ``key`` makes a re-read idempotent; pending ones are replaced each read."""
 
