@@ -105,7 +105,10 @@ con al menos `0.0001`, para que el redondeo no aparente una cobertura completa.
 Para completar o corregir una composición, crea un fichero JSON local y ejecútalo para
 el usuario propietario: `uv run --project backend aaf xray import-breakdowns <id-de-usuario>
 <fichero.json>`. Una nueva entrada sustituye la anterior para el mismo instrumento y
-dimensión. El instrumento debe estar en una conexión activa del usuario. Ejemplo ficticio:
+dimensión. El instrumento debe estar en una conexión activa del usuario y tener ISIN: las
+posiciones identificadas solo por símbolo no admiten reparto y quedan sin clasificar.
+Las posiciones y saldos negativos quedan fuera de los pesos y del total, con un aviso
+`missing-data`. Ejemplo ficticio:
 
 ```json
 [
@@ -121,7 +124,7 @@ dimensión. El instrumento debe estar en una conexión activa del usuario. Ejemp
 
 Los pesos son fracciones positivas cuya suma no puede superar 1; el resto queda sin
 clasificar. Las dimensiones son `asset-class`, `region`, `country`, `sector` y `currency`.
-Los códigos de país y divisa usan dos y tres letras mayúsculas, respectivamente. Los
+Los códigos de país y divisa deben ser ISO 3166-1 alfa-2 y ISO 4217. Los
 códigos de clase, región y sector están definidos en `schemas/xray.py`. La fecha y la
 fuente identifican la composición aportada; no se descargan automáticamente ni se supone
 su actualidad. Las categorías de regiones y sectores sin datos quedan sin clasificar.

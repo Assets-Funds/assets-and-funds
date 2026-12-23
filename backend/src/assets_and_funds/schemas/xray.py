@@ -1,6 +1,5 @@
 """A&F X-ray (fase 2, §7.2) and third-party documents."""
 
-import re
 from decimal import Decimal
 from typing import Literal
 
@@ -14,6 +13,7 @@ from assets_and_funds.schemas.common import (
     ProviderId,
     Source,
 )
+from assets_and_funds.schemas.iso import COUNTRIES, CURRENCIES
 
 Dimension = Literal["asset-class", "region", "country", "sector", "currency", "provider"]
 BreakdownDimension = Literal["asset-class", "region", "country", "sector", "currency"]
@@ -64,13 +64,9 @@ class BreakdownInput(BaseModel):
             raise ValueError("invalid bucket code")
         if self.dimension in BUCKETS and not set(self.buckets) <= BUCKETS[self.dimension]:
             raise ValueError("unknown bucket for dimension")
-        if self.dimension == "country" and any(
-            not re.fullmatch(r"[A-Z]{2}", k) for k in self.buckets
-        ):
+        if self.dimension == "country" and not set(self.buckets) <= COUNTRIES:
             raise ValueError("country buckets must be ISO alpha-2 codes")
-        if self.dimension == "currency" and any(
-            not re.fullmatch(r"[A-Z]{3}", k) for k in self.buckets
-        ):
+        if self.dimension == "currency" and not set(self.buckets) <= CURRENCIES:
             raise ValueError("currency buckets must be ISO currency codes")
         if any(not v.is_finite() or v <= 0 or v > 1 for v in self.buckets.values()):
             raise ValueError("weights must be finite and between zero and one")

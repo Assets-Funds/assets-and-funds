@@ -42,6 +42,22 @@ def test_breakdown_rejects_invalid_weights() -> None:
             BreakdownInput(**base, buckets=buckets)
 
 
+@pytest.mark.parametrize(
+    ("dimension", "code"), [("country", "UK"), ("country", "EU"), ("currency", "ABC")]
+)
+def test_breakdown_rejects_non_iso_codes(dimension: str, code: str) -> None:
+    with pytest.raises(ValidationError):
+        BreakdownInput.model_validate(
+            {
+                "isin": "US0000000001",
+                "dimension": dimension,
+                "as_of": datetime.now(UTC),
+                "source": "factsheet",
+                "buckets": {code: "1"},
+            }
+        )
+
+
 def test_rounded_weights_preserve_total_and_unclassified() -> None:
     buckets = _rounded_weights(
         {"a": Decimal(1), "b": Decimal(1), "unclassified": Decimal(1)}, Decimal(3)
@@ -123,6 +139,9 @@ async def test_xray_exposes_partial_coverage_and_isolates_users(tmp_path: Path) 
         assert coverage["asset-class"] == Decimal("0.6667")
         assert coverage["provider"] == 1
         assert coverage["currency"] == Decimal("0.3333")
+        dates = {c["dimension"]: datetime.fromisoformat(c["as_of"]) for c in data["coverage"]}
+        # The sector breakdown is newer than its position; region has no data at all.
+        assert dates["sector"] == dates["region"] == dates["provider"]
         assert Decimal(data["concentration_index"]) == Decimal("0.3333")
         assert {b["bucket"] for b in exposures["asset-class"]} == {
             "cash",
@@ -138,6 +157,7 @@ async def test_xray_exposes_partial_coverage_and_isolates_users(tmp_path: Path) 
             assert account is not None
             account.balance = Decimal("-1")
         client.headers["Authorization"] = f"Bearer {token}"
-        negative = client.get("/xray")
-        assert (negative.status_code, negative.json()["code"]) == (400, "invalid-state")
+        overdrawn = client.get("/xray").json()
+        assert overdrawn["total_value"]["amount"] == "200.00"
+        assert "missing-data" in {w["code"] for w in overdrawn["warnings"]}
     await engine.dispose()
