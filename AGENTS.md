@@ -76,7 +76,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   desactivada para evitar duplicar saldos. Importa el CSV de movimientos en la conexión
   `private-api` activa, sin cambiar su estado de sincronización y conservando la procedencia
   `file-import`. Deduplica por conexión y hash para permitir reimportaciones desde el respaldo.
-  [issue #100](https://github.com/Assets-Funds/assets-and-funds/issues/100).
+  [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
 - **Pruebas con PostgreSQL.** El hook de pytest debe ejecutarse en serie: varias ejecuciones
   simultáneas reconstruyen el mismo esquema de `AAF_TEST_DATABASE_URL` y se interfieren.
-  [issue #100](https://github.com/Assets-Funds/assets-and-funds/issues/100).
+  [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
