@@ -30,11 +30,13 @@ function SignIn({ onLogin }) {
         <nav className="muted xs" style={{ display: 'flex', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}><span>Política de privacidad</span><span>Términos y condiciones</span><span>Contacto</span></nav>
       </div>
       <aside className="side">
-        <p className="serif" style={{ fontSize: 34, lineHeight: 1.15, letterSpacing: '-0.01em' }}>Gestión eficaz de patrimonio. Todo desde un solo sitio.</p>
-        <div style={{ background: 'var(--card)', color: 'var(--foreground)' }}><PerformanceChart points={SAMPLE} title="Cartera de ejemplo" seriesLabel="Cartera de ejemplo" sample="Datos inventados, solo ilustrativos." /></div>
-        <div className="card-s" role="group" aria-label="Funciones principales">
-          <div style={{ display: 'flex', gap: 12 }}><Icon name={f[0]} size={22} /><div><strong>{f[1]}</strong><p className="sm" style={{ opacity: 0.8 }}>{f[2]}</p></div></div>
-          <div className="dots" style={{ marginTop: 12 }}>{FEATURES.map((_, k) => <button key={k} aria-label={'Función ' + (k + 1)} aria-current={k === i} onClick={() => setI(k)} />)}</div>
+        <div className="side-content">
+          <p className="serif" style={{ fontSize: 34, lineHeight: 1.15, letterSpacing: '-0.01em' }}>Gestión eficaz de patrimonio. Todo desde un solo sitio.</p>
+          <div style={{ background: 'var(--card)', color: 'var(--foreground)' }}><PerformanceChart points={SAMPLE} title="Cartera de ejemplo" seriesLabel="Cartera de ejemplo" sample="Datos inventados, solo ilustrativos." /></div>
+          <div className="card-s" role="group" aria-label="Funciones principales">
+            <div style={{ display: 'flex', gap: 12 }}><Icon name={f[0]} size={22} /><div><strong>{f[1]}</strong><p className="sm" style={{ opacity: 0.8 }}>{f[2]}</p></div></div>
+            <div className="dots" style={{ marginTop: 12 }}>{FEATURES.map((_, k) => <button key={k} aria-label={'Función ' + (k + 1)} aria-current={k === i} onClick={() => setI(k)} />)}</div>
+          </div>
         </div>
       </aside>
     </main>

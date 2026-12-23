@@ -40,6 +40,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Tarjetas:** fondo blanco, filete 1 px, sin sombra, cabecera con overline + título serif 22 px, pie separado por filete. Variante hundida (`--muted`) e inversa (marino).
 - **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
 - **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical; detrás del formulario el fondo es liso.
+- **Acceso:** en escritorio, el formulario y el bloque de presentación se centran dentro de sus respectivas mitades, con espacio equilibrado a ambos lados. En móvil se muestra solo el formulario.
 - **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
 - **Layout:** contenedor 1152 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 240 px y cabecera pegajosa 56 px (medidas de la app).
 - **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.
