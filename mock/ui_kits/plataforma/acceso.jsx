@@ -15,10 +15,11 @@ function SignIn({ onLogin }) {
   const f = FEATURES[i];
   return (
     <main id="main" className="auth">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 40 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', paddingBlock: 40 }}>
+        <div className="main-content">
         <Brand />
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <form onSubmit={(e) => { e.preventDefault(); onLogin(); }} style={{ display: 'flex', width: '100%', maxWidth: 320, flexDirection: 'column', gap: 20 }}>
+          <form onSubmit={(e) => { e.preventDefault(); onLogin(); }} style={{ display: 'flex', width: '100%', maxWidth: 384, paddingInline: 16, flexDirection: 'column', gap: 20 }}>
             <header style={{ textAlign: 'center' }}><h1 style={{ fontSize: 24, fontWeight: 500 }}>Acceso</h1><p className="muted sm">Entra para ver tu patrimonio.</p></header>
             <div className="field"><label htmlFor="em">Correo electrónico</label><input id="em" className="input" type="email" defaultValue="elena@ejemplo.com" required /></div>
             <div className="field"><label htmlFor="pw">Contraseña</label><input id="pw" className="input" type="password" defaultValue="contraseña-de-ejemplo" required /></div>
@@ -28,6 +29,7 @@ function SignIn({ onLogin }) {
           </form>
         </div>
         <nav className="muted xs" style={{ display: 'flex', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}><span>Política de privacidad</span><span>Términos y condiciones</span><span>Contacto</span></nav>
+        </div>
       </div>
       <aside className="side">
         <div className="side-content">
