@@ -125,7 +125,7 @@ Los tests van junto al fichero que prueban (`format.test.ts`).
 
 ### 5.2 *Tokens* → tema de Tailwind
 
-Los *tokens* de [`mock/tokens/`](../mock/tokens/) se copian a `globals.css` (`:root` y `.dark`) y se exponen con `@theme inline`. La nomenclatura ya es la de shadcn, pero **copiarlos sin revisar rompe cosas**:
+Los *tokens* viven en `globals.css` (`:root` y `.dark`), se exponen con `@theme inline` y son la fuente: [`mock/tokens/colors.css`](../mock/tokens/colors.css) replica los colores compartidos y un test del frontend lo comprueba. La primera copia partió del mock y **copiarlos sin revisar rompía cosas**:
 
 | Problema | Solución |
 |---|---|

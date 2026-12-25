@@ -43,6 +43,22 @@ API_MODE=http API_BASE_URL=http://host:8000 bun run dev
 
 Cada respuesta se valida con los esquemas Zod generados. Si el backend no responde, devuelve `application/problem+json` o contesta algo que no cumple el contrato, la pantalla muestra un aviso con su causa y el resto de la interfaz sigue funcionando. Con `API_MODE=mock`, la cookie `scenario=down` simula un backend caído.
 
+## Mock estático
+
+`build:mock` genera en `mock-dist/site` una copia estática de la aplicación con datos ficticios, para publicarla bajo cualquier ruta (GitHub Pages usa `/assets-and-funds/`). Compila y arranca la aplicación con `API_MODE=mock`, registra un usuario ficticio (en la copia aparece siempre como `demo@example.com`), guarda cada pantalla como HTML sin los scripts de la aplicación y comprueba el resultado; las capturas de esa comprobación quedan en `mock-dist/screenshots`.
+
+Necesita un PostgreSQL desechable, ya migrado, en `MOCK_DATABASE_URL`: el host debe ser local (loopback) y el nombre de la base terminar en `_mock`. El script no usa `DATABASE_URL` ni los ficheros `.env` (Next sí carga `.env.local`, y las variables con datos reales se anulan).
+
+```bash
+docker run -d --name aaf-mock-pg -e POSTGRES_PASSWORD=mock -e POSTGRES_DB=aaf_mock -p 127.0.0.1:55432:5432 postgres:18-alpine
+(cd ../backend && AAF_DATABASE_URL=postgresql+asyncpg://postgres:mock@127.0.0.1:55432/aaf_mock uv run alembic upgrade head)
+bunx playwright install chromium   # solo la primera vez
+MOCK_DATABASE_URL=postgres://postgres:mock@127.0.0.1:55432/aaf_mock bun run build:mock
+docker rm -f -v aaf-mock-pg
+```
+
+En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañas, filtros, orden y páginas enlazadas desde cada pantalla; un enlace a una vista no capturada lleva a la más parecida, sin salir de la pestaña o del filtro), los menús de ajustes y de cuenta, el selector de tema y la pausa del fondo animado del acceso; el resto de controles (idioma, diálogos, búsqueda, modo privacidad, acceso y cierre de sesión) están desactivados. Una pantalla nueva en `src/app` debe añadirse a las rutas de `scripts/mock-lib.ts` o el script falla.
+
 ## Logos de entidades
 
 Cada entidad se muestra solo con su logo (el nombre va en su texto alternativo) si existen `public/providers/<id>.svg` (tema claro) y `public/providers/<id>-dark.svg` (tema oscuro); el `id` es el `provider_id` de la API sin guiones (`trading212` sirve para `trading-212` y `trading212`). Si no, se usa un monograma con el nombre. Un saldo cero de una entidad con problemas de conexión se muestra como «—», porque el backend no distingue un cero real de una lectura fallida. En las filas de las tablas (`ProviderLead`), donde el nombre no cabe, se muestra solo un monograma cuadrado y el nombre queda para los lectores de pantalla. Los logos (Trading 212, Santander, BBVA y MyInvestor) los aportó el propietario. Santander, Trading 212 y MyInvestor se muestran como icono (sin texto) en un lienzo 1:1 de 32 px de alto; BBVA conserva la proporción de su logotipo. El enlace a la web de cada entidad está en `src/lib/providers.ts`.
