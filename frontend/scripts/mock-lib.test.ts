@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertMockDatabase,
   assetFile,
+  blockedIbans,
   fileFor,
   missingRoutes,
   normalizeRoute,
@@ -99,6 +100,20 @@ describe("missingRoutes", () => {
     const pages = ["page.tsx", "(legal)/terminos/page.tsx", "nueva/page.tsx"];
 
     expect(missingRoutes(pages, ["/", "/terminos"])).toEqual(["/nueva"]);
+  });
+});
+
+describe("blockedIbans", () => {
+  it("blocks_the_iban_variable_of_every_provider", () => {
+    const fixtures = [
+      '[{"provider_id": "trading-212"}]',
+      '{"provider_id":"ing"}',
+    ];
+
+    expect(blockedIbans(fixtures)).toEqual({
+      TRADING_212_IBAN: "enc:",
+      ING_IBAN: "enc:",
+    });
   });
 });
 

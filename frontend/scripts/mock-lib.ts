@@ -66,6 +66,30 @@ export function missingRoutes(
 }
 
 /**
+ * IBAN variables of every provider in the mock data, set so that `ibanOf` cannot fall back to a
+ * real value: an `enc:` value without a payload counts as not configured.
+ *
+ * @param fixtures - Text of the fixture files.
+ * @returns The variables to add to the environment of the app.
+ */
+export function blockedIbans(
+  fixtures: readonly string[],
+): Record<string, string> {
+  const ids = fixtures.flatMap((text) =>
+    [...text.matchAll(/"provider_id"\s*:\s*"([^"]+)"/g)].map(
+      ([, id = ""]) => id,
+    ),
+  );
+  // same variable name as `ibanOf`
+  return Object.fromEntries(
+    ids.map((id) => [
+      `${id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_IBAN`,
+      "enc:",
+    ]),
+  );
+}
+
+/**
  * One spelling for each view: sorted parameters, without the empty ones or the hash.
  *
  * @param href - Path with optional query and hash.

@@ -27,6 +27,7 @@ import {
 import {
   assertMockDatabase,
   assetFile,
+  blockedIbans,
   fileFor,
   missingRoutes,
   normalizeRoute,
@@ -58,17 +59,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
 };
-const PROVIDERS = [
-  "ABANCA",
-  "BBVA",
-  "MYINVESTOR",
-  "REVOLUT",
-  "SANTANDER",
-  "TRADE_REPUBLIC",
-  "TRADEREPUBLIC",
-  "TRADING_212",
-  "TRADING212",
-];
 
 async function freePort(): Promise<number> {
   const server = createServer().listen(0, "127.0.0.1");
@@ -79,10 +69,18 @@ async function freePort(): Promise<number> {
 }
 
 /** Environment of the app: nothing is inherited, and local `.env` values are overridden. */
-function appEnv(database: string, origin: string): NodeJS.ProcessEnv {
-  // `ibanOf` reads the root `.env` when a variable is empty. An `enc:` value without a payload
-  // blocks that and counts as not configured, so pages show the masked IBAN of the mock data
-  const ibans = Object.fromEntries(PROVIDERS.map((p) => [`${p}_IBAN`, "enc:"]));
+async function appEnv(
+  database: string,
+  origin: string,
+): Promise<NodeJS.ProcessEnv> {
+  // `ibanOf` reads the root `.env` when a variable is empty: blocked, so pages show the masked
+  // IBAN of the mock data
+  const fixtures = join(ROOT, "src/lib/mocks/fixtures");
+  const ibans = blockedIbans(
+    await Promise.all(
+      (await readdir(fixtures)).map((f) => readFile(join(fixtures, f), "utf8")),
+    ),
+  );
   return {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
