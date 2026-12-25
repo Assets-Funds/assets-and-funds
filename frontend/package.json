@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:mock": "bun --no-env-file scripts/build-mock.ts",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
@@ -40,6 +41,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
