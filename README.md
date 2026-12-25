@@ -82,7 +82,7 @@ el volumen de PostgreSQL.
 - [Documentación por fases](docs/): fuentes de datos, arquitectura, plan de backend y de frontend.
 - [Agentes de Claude Code y Codex](AGENTS.md#agentes-de-claude-code-y-codex): planner, builder y explorer, con sus límites.
 - [Guía de diseño](mock/readme.md): tono, color, tipografía e iconos.
-- [Mock publicado](https://assets-funds.github.io/assets-and-funds/): réplica navegable de la aplicación con datos ficticios, desplegada desde `mock/ui_kits/plataforma`.
+- [Mock publicado](https://assets-funds.github.io/assets-and-funds/): réplica navegable de la aplicación con datos ficticios, generada desde `frontend/` por el workflow [`pages`](.github/workflows/pages.yaml) en cada cambio en `main`.
 
 Los datos del mock y las cifras de ejemplo son ficticios.
 

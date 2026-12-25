@@ -1,4 +1,5 @@
-# Publishes the mock (mock/ui_kits/plataforma, fictitious data) on GitHub Pages after each merge into main.
+# Builds the static mock from frontend/ (fictitious data) and checks that it renders; on main it
+# also publishes it on GitHub Pages.
 # One-off setup: repository Settings -> Pages -> Source: "GitHub Actions".
 name: pages
 
@@ -6,31 +7,82 @@ on:
   push:
     branches: [main]
     paths:
-      - "mock/**"
+      - "frontend/**"
+      - "backend/migrations/**"
+      - ".github/workflows/pages.yaml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "backend/migrations/**"
       - ".github/workflows/pages.yaml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    services:
+      # throwaway database: the mock needs it only for the session of its fictitious user
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: mock
+          POSTGRES_DB: aaf_mock
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aaf_mock"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: oven-sh/setup-bun@v2
+      - run: uv sync --project backend --locked
+      - run: uv run alembic upgrade head
+        working-directory: backend
+        env:
+          AAF_DATABASE_URL: postgresql+asyncpg://postgres:mock@127.0.0.1:5432/aaf_mock
+      - run: bun install --cwd frontend --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: bun run --cwd frontend build:mock
+        env:
+          MOCK_DATABASE_URL: postgres://postgres:mock@127.0.0.1:5432/aaf_mock
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }} # also when the render check fails
+        with:
+          name: screenshots
+          path: frontend/mock-dist/screenshots
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/mock-dist/site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      # the kit is the site root, so the link is https://<owner>.github.io/<repo>/
-      - run: mkdir _site && cp -r mock/ui_kits/plataforma/. _site/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
