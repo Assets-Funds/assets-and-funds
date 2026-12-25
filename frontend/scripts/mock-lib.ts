@@ -113,8 +113,33 @@ export function relativePath(from: string, to: string): string {
 }
 
 /**
- * Turns a link of the app into a link of the site. A view that was not captured goes to the base
- * page of its route; external links and bare anchors stay as they are.
+ * The captured view of the same path that adds no parameter of its own and keeps most of the
+ * wanted ones, so sorting a tab or a filtered view stays on it. Ties go to the current page.
+ */
+function closestView(
+  view: string,
+  route: string,
+  captured: ReadonlySet<string>,
+): string {
+  const [path = "", query] = view.split("?");
+  const wanted = new URLSearchParams(query);
+  let best = path;
+  let kept = 0;
+  for (const candidate of [route, ...captured]) {
+    const [candidatePath, candidateQuery] = candidate.split("?");
+    if (candidatePath !== path || !captured.has(candidate)) continue;
+    const params = [...new URLSearchParams(candidateQuery)];
+    if (params.length > kept && params.every(([k, v]) => wanted.get(k) === v)) {
+      best = candidate;
+      kept = params.length;
+    }
+  }
+  return best;
+}
+
+/**
+ * Turns a link of the app into a link of the site. A view that was not captured goes to the
+ * closest one that was (see `closestView`); external links and bare anchors stay as they are.
  *
  * @param href - Value of the `href` attribute.
  * @param route - Route of the page that holds it.
@@ -130,7 +155,7 @@ export function rewriteLink(
   const url = new URL(href, new URL(route, ANY_ORIGIN));
   if (url.origin !== ANY_ORIGIN) return href;
   const view = normalizeRoute(`${url.pathname}${url.search}`);
-  const target = captured.has(view) ? view : url.pathname;
+  const target = captured.has(view) ? view : closestView(view, route, captured);
   return relativePath(fileFor(route), fileFor(target)) + url.hash;
 }
 

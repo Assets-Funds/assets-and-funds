@@ -65,6 +65,23 @@ describe("rewriteLink", () => {
     );
   });
 
+  it.each([
+    ["/operaciones?vista=movimientos", "?vista=movimientos&orden=amount"],
+    ["/cartera?tipo=etf", "?tipo=etf&orden=name"],
+  ])("stays_on_%s_when_sorting_is_not_captured", (route, href) => {
+    const views = new Set([
+      "/operaciones",
+      "/operaciones?vista=movimientos",
+      "/cartera",
+      "/cartera?orden=name",
+      "/cartera?tipo=etf",
+    ]);
+
+    expect(rewriteLink(href, route, views)).toBe(
+      fileFor(route).replace(/^.*\//, ""),
+    );
+  });
+
   it("sends_uncaptured_views_to_the_base_page_of_the_route", () => {
     expect(rewriteLink("/cartera?pagina=9", "/", captured)).toBe(
       "cartera/index.html",
