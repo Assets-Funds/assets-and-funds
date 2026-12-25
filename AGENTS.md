@@ -25,6 +25,24 @@ Revisa qué documentos quedan afectados por cada cambio y actualízalos en el mi
   [CLAUDE.md](CLAUDE.md) importa esta guía común. Actualiza el changelog cuando exista
   y el cambio corresponda a su ámbito.
 
+## Agentes de Claude Code
+
+[.claude/agents/](.claude/agents/) define tres agentes con funciones separadas:
+
+- **planner** (Opus): crea el plan de implementación y delega en los otros dos. No edita código.
+- **builder** (Sonnet): implementa los pasos del plan y se encarga de git y GitHub.
+- **explorer** (Haiku): solo lee. Es el único que abre ficheros grandes (más de 300 líneas o
+  40 kB), documentos, `data/` y la base de datos. builder puede leer tramos de hasta 300 líneas
+  de un fichero grande de código, porque los necesita para editarlo.
+
+Para trabajar con el planner como agente principal, ejecuta `claude --agent planner`. El hook
+[agent_guard.py](.claude/hooks/agent_guard.py) aplica estos límites; si lo cambias, ejecuta
+`python3 .claude/hooks/test_agent_guard.py`. En la terminal de builder cubre los comandos
+habituales, no todas las formas posibles de leer un fichero.
+
+explorer genera dos índices en la raíz, ignorados por git: `CODEBASE.md` (árbol del código con
+símbolos y dependencias) y `DOCUMENTS.md` (qué contiene cada documento leído y dónde).
+
 ## Pre-commit
 
 Revisa [la configuración de pre-commit](.pre-commit-config.yaml) para conocer los hooks activos.
