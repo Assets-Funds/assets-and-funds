@@ -33,7 +33,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - Ejemplos: «Preservar y hacer crecer su patrimonio, con criterio.» · «Las órdenes recibidas antes de las 14:00 se tramitan con el valor liquidativo del día.»
 
 ## VISUAL FOUNDATIONS
-- **Color:** blanco puro + tinta fría casi negra (`--foreground`). Un único acento: azul institucional `--primary` para acciones y datos. `--primary-deep` (marino) para bloques de autoridad: login, cita de enfoque, pie, tarjeta inversa. Verde `--positive` / rojo `--negative` solo en cifras; `--destructive` solo en acciones irreversibles. Gráficos: escala monocromática azul `--chart-1…5`.
+- **Color:** blanco puro + tinta casi negra (`--foreground`). Un único acento: azul institucional `--primary` para acciones y datos. `--primary-deep` (marino) para bloques de autoridad: login, cita de enfoque, pie, tarjeta inversa. Verde `--positive` / rojo `--negative` solo en cifras; `--destructive` solo en acciones irreversibles. Gráficos: un color por serie, `--chart-1…5` (azul, verde azulado, ámbar, violeta y rosa).
 - **Tipografía:** *Newsreader* (serif, toque clásico) para titulares, cifras principales y citas; *IBM Plex Sans* para UI y texto; *IBM Plex Mono* para ISIN y referencias. Numerales tabulares en todo dato. Titulares con tracking negativo ligero; overlines 11 px, 0,14 em, mayúsculas.
 - **Radio:** 0 en todo (botones, campos, tarjetas, diálogos, interruptores). Única excepción: radio buttons y puntos de aviso.
 - **Bordes y reglas:** filete 1 px `--border` para contenedores; **regla fuerte** 1 px `--border-strong` (tinta) bajo cabeceras de tabla, sobre bandas de KPIs y listados editoriales — un recurso de prensa financiera clásica.
