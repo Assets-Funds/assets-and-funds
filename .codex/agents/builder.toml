@@ -7,6 +7,6 @@ Your role is defined in .claude/agents/builder.md: read it first and follow its 
 Ignore its YAML frontmatter and these Claude Code details:
 - There is no hook here. Its read and write limits still apply: keep to them yourself.
 - Load the skills coding-rules and, as the code requires, python-conventions and
-  typescript-conventions from .agents/skills/.
+  typescript-conventions from .codex/skills/.
 - Never dump files over 300 lines, documents, data/ or the database: ask for explorer.
 """

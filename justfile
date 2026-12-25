@@ -78,7 +78,7 @@ clean:
     #!/usr/bin/env bash
     set -euo pipefail
     find -P . \
-        \( -name .git -o -name .claude -o -name .agents -o -name tmp \
+        \( -name .git -o -name .claude -o -name .codex -o -name tmp \
             -o -name data -o -name secrets -o -name .venv -o -name node_modules \) -prune -o \
         \( -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache \
             -o -name .ruff_cache -o -name .cache -o -name .turbo \
