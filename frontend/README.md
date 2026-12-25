@@ -57,7 +57,7 @@ MOCK_DATABASE_URL=postgres://postgres:mock@127.0.0.1:55432/aaf_mock bun run buil
 docker rm -f -v aaf-mock-pg
 ```
 
-En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañas, filtros, orden y páginas enlazadas desde cada pantalla; un enlace a una vista no capturada lleva a la más parecida, sin salir de la pestaña o del filtro), el selector de tema y la pausa del fondo animado del acceso; el resto de controles (menús, diálogos, búsqueda, modo privacidad, acceso) están desactivados. Una pantalla nueva en `src/app` debe añadirse a las rutas de `scripts/mock-lib.ts` o el script falla.
+En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañas, filtros, orden y páginas enlazadas desde cada pantalla; un enlace a una vista no capturada lleva a la más parecida, sin salir de la pestaña o del filtro), los menús de ajustes y de cuenta, el selector de tema y la pausa del fondo animado del acceso; el resto de controles (idioma, diálogos, búsqueda, modo privacidad, acceso y cierre de sesión) están desactivados. Una pantalla nueva en `src/app` debe añadirse a las rutas de `scripts/mock-lib.ts` o el script falla.
 
 ## Logos de entidades
 

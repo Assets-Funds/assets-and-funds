@@ -1,5 +1,5 @@
-// The only script of the static mock: the settings panel with its theme selector and the tabs of
-// narrow screens.
+// The only script of the static mock: the settings and account menus, the theme selector and the
+// tabs of narrow screens.
 (function () {
   var KEY = "mock-theme";
 
@@ -26,17 +26,22 @@
     });
   }
 
-  function showPanel(open) {
-    var panel = document.getElementById("settings-panel");
-    var button = document.querySelector("[data-mock-settings]");
-    if (!panel || !button) return;
-    ["visible", "scale-100", "opacity-100"].forEach(function (name) {
-      panel.classList.toggle(name, open);
+  // opens the menu of `button` and closes the others; without a button, closes all
+  function showPanel(button) {
+    document.querySelectorAll("[data-mock-panel]").forEach(function (other) {
+      var panel = document.getElementById(
+        other.getAttribute("data-mock-panel"),
+      );
+      if (!panel) return;
+      var open = other === button;
+      ["visible", "scale-100", "opacity-100"].forEach(function (name) {
+        panel.classList.toggle(name, open);
+      });
+      ["invisible", "scale-95", "opacity-0"].forEach(function (name) {
+        panel.classList.toggle(name, !open);
+      });
+      other.setAttribute("aria-expanded", String(open));
     });
-    ["invisible", "scale-95", "opacity-0"].forEach(function (name) {
-      panel.classList.toggle(name, !open);
-    });
-    button.setAttribute("aria-expanded", String(open));
   }
 
   document.addEventListener("change", function (event) {
@@ -58,11 +63,14 @@
       apply(choice);
       return;
     }
-    var button = event.target.closest("[data-mock-settings]");
-    if (button) showPanel(button.getAttribute("aria-expanded") !== "true");
-    else if (!event.target.closest("#settings-panel")) showPanel(false);
+    var button = event.target.closest("[data-mock-panel]");
+    if (button)
+      showPanel(
+        button.getAttribute("aria-expanded") === "true" ? null : button,
+      );
+    else if (!event.target.closest("#settings-panel, #user-panel")) showPanel();
   });
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") showPanel(false);
+    if (event.key === "Escape") showPanel();
   });
 })();

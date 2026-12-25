@@ -263,10 +263,11 @@ async function freeze(
         )
         .forEach((node) => node.remove());
 
-      const settings = document.querySelector(
-        '[aria-controls="settings-panel"]',
-      );
-      settings?.setAttribute("data-mock-settings", "");
+      // menus that `mock-site.js` opens and closes
+      for (const panel of ["settings-panel", "user-panel"])
+        document
+          .querySelector(`[aria-controls="${panel}"]`)
+          ?.setAttribute("data-mock-panel", panel);
       for (const [icon, choice] of [
         ["sun", "light"],
         ["moon", "dark"],
@@ -309,7 +310,7 @@ async function freeze(
       document
         .querySelectorAll(
           // the pause switch of the animated background works with CSS alone
-          "button:not([data-mock-settings], [data-mock-theme]), " +
+          "button:not([data-mock-panel], [data-mock-theme]), " +
             "input:not([data-drift-pause]), select:not([data-mock-tabs]), textarea",
         )
         .forEach((control) => {
