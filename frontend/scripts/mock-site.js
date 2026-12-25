@@ -53,6 +53,19 @@
   document.addEventListener("DOMContentLoaded", function () {
     apply(read());
   });
+  // after loading, and when Back restores the page as it was left
+  window.addEventListener("pageshow", function () {
+    apply(read());
+    // the dropdown keeps the chosen view, which could then not be chosen again
+    document.querySelectorAll("[data-mock-tabs]").forEach(function (tabs) {
+      tabs.selectedIndex = Array.prototype.findIndex.call(
+        tabs.options,
+        function (option) {
+          return option.defaultSelected;
+        },
+      );
+    });
+  });
   document.addEventListener("click", function (event) {
     var option = event.target.closest("[data-mock-theme]");
     if (option) {
