@@ -7,6 +7,6 @@ Your role is defined in .claude/agents/planner.md: read it first and follow its 
 Ignore its YAML frontmatter and these Claude Code details:
 - There is no hook here. Its read and write limits still apply: keep to them yourself.
 - Delegate only to the explorer and builder agents, without overriding their model.
-- Before planning, also read .agents/skills/coding-rules/SKILL.md.
+- Before planning, also read .codex/skills/coding-rules/SKILL.md.
 - Never open files over 300 lines, documents, data/ or the database: ask explorer.
 """

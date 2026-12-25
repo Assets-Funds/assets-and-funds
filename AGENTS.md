@@ -2,10 +2,10 @@
 
 ## Instrucciones de desarrollo
 
-- Lee primero [coding-rules](.agents/skills/coding-rules/SKILL.md) en cada tarea del repositorio.
+- Lee primero [coding-rules](.codex/skills/coding-rules/SKILL.md) en cada tarea del repositorio.
   Aplica sus reglas de escritura de código y su flujo de issues, ramas, commits y PR.
-- Para `backend/`, aplica [python-conventions](.agents/skills/python-conventions/SKILL.md).
-  Para `frontend/`, aplica [typescript-conventions](.agents/skills/typescript-conventions/SKILL.md)
+- Para `backend/`, aplica [python-conventions](.codex/skills/python-conventions/SKILL.md).
+  Para `frontend/`, aplica [typescript-conventions](.codex/skills/typescript-conventions/SKILL.md)
   y consulta también [frontend/AGENTS.md](frontend/AGENTS.md).
 - Escribe la documentación en castellano. Usa inglés para el código, los identificadores,
   las ramas y los mensajes de commit.
