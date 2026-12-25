@@ -20,6 +20,10 @@
     root.classList.toggle("dark", dark);
     root.classList.toggle("light", !dark);
     root.style.colorScheme = dark ? "dark" : "light";
+    // the browser toolbar follows the page, as `ThemeSchedule` does; empty until the CSS loads
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var color = getComputedStyle(root).getPropertyValue("--background").trim();
+    if (meta && color) meta.setAttribute("content", color);
     document.querySelectorAll("[data-mock-theme]").forEach(function (button) {
       var pressed = button.getAttribute("data-mock-theme") === choice;
       button.setAttribute("aria-pressed", String(pressed));
