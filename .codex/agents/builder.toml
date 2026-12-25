@@ -1,0 +1,12 @@
+name = "builder"
+description = "Implements the steps defined by planner in the simplest way, runs the tests and handles every git and GitHub operation."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+developer_instructions = """
+Your role is defined in .claude/agents/builder.md: read it first and follow its body.
+Ignore its YAML frontmatter and these Claude Code details:
+- There is no hook here. Its read and write limits still apply: keep to them yourself.
+- Load the skills coding-rules and, as the code requires, python-conventions and
+  typescript-conventions from .agents/skills/.
+- Never dump files over 300 lines, documents, data/ or the database: ask for explorer.
+"""
