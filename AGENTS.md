@@ -84,3 +84,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   variable. Marca `stock` solo el grupo `BROKER` con tipo `RV`; un grupo o tipo desconocido es
   `other`, para no inventar la composición de un fondo.
   [PR #122](https://github.com/Assets-Funds/assets-and-funds/pull/122).
+- **Iconos de Lucide en el mock.** La página publicada salía en blanco: en la versión UMD cada
+  icono es `['svg', atributos, hijos]`, y `Icon` recorría el nodo entero. Dibuja solo los hijos.
+  El workflow `pages` no comprueba el renderizado; abre el mock en un navegador al cambiarlo.
+  [PR #127](https://github.com/Assets-Funds/assets-and-funds/pull/127).
