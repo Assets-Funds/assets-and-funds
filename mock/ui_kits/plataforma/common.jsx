@@ -28,7 +28,8 @@ D.connections.items.forEach((c) => { providerNames[c.provider_id] = c.provider_n
 const providerName = (id) => providerNames[id] || id;
 
 function Icon({ name, size = 18, stroke = 1.5, className }) {
-  const node = (window.lucide && window.lucide.icons[name]) || [];
+  // UMD icons are ['svg', defaultAttrs, children]; only the children are drawn here
+  const node = window.lucide?.icons[name]?.[2] || [];
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
