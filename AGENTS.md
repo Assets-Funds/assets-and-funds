@@ -25,7 +25,7 @@ Revisa qué documentos quedan afectados por cada cambio y actualízalos en el mi
   [CLAUDE.md](CLAUDE.md) importa esta guía común. Actualiza el changelog cuando exista
   y el cambio corresponda a su ámbito.
 
-## Agentes de Claude Code
+## Agentes de Claude Code y Codex
 
 [.claude/agents/](.claude/agents/) define tres agentes con funciones separadas:
 
@@ -42,6 +42,10 @@ habituales, no todas las formas posibles de leer un fichero.
 
 explorer genera dos índices en la raíz, ignorados por git: `CODEBASE.md` (árbol del código con
 símbolos y dependencias) y `DOCUMENTS.md` (qué contiene cada documento leído y dónde).
+
+Codex usa los mismos agentes desde [.codex/agents/](.codex/agents/). Cada TOML fija su modelo y
+remite a las instrucciones de `.claude/agents/`, así que los cambios de función se hacen allí.
+En Codex no se aplica el hook: los límites dependen solo de las instrucciones.
 
 ## Pre-commit
 
