@@ -107,7 +107,8 @@ function runNext(args: string[], env: NodeJS.ProcessEnv): ChildProcess {
 }
 
 function stop(child: ChildProcess): void {
-  if (child.pid && child.exitCode === null) process.kill(-child.pid);
+  if (child.pid && child.exitCode === null && child.signalCode === null)
+    process.kill(-child.pid);
 }
 
 async function waitForServer(url: string, child: ChildProcess): Promise<void> {
@@ -657,19 +658,20 @@ async function main(): Promise<void> {
   await rm(OUT, { recursive: true, force: true });
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
-  const env = appEnv(database, origin);
+  const env = await appEnv(database, origin);
 
-  let app = runNext(["build"], env);
+  let app: ChildProcess | undefined;
+  // a signal would leave the detached build or server running
+  for (const signal of ["SIGINT", "SIGTERM"] as const)
+    process.once(signal, () => {
+      if (app) stop(app);
+      process.exit(1);
+    });
+  app = runNext(["build"], env);
   const [code] = await once(app, "exit");
   if (code !== 0) throw new Error("next build failed");
 
   app = runNext(["start", "-H", "127.0.0.1", "-p", String(port)], env);
-  // a signal would leave the detached server running
-  for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.once(signal, () => {
-      stop(app);
-      process.exit(1);
-    });
   const browser = await chromium.launch();
   try {
     await waitForServer(`${origin}/acceso`, app);
