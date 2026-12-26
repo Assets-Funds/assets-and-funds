@@ -79,6 +79,14 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
 - **Solo lectura y aislamiento.** La aplicación agrega datos; nunca opera ni mueve dinero.
   Cada usuario accede únicamente a sus propios datos. Consulta la
   [arquitectura](docs/fase-3-arquitectura.md).
+- **Datos privados del perfil.** `/profile` guarda edad, lugar de residencia, ingresos y gastos.
+  El valor manual vive en su propia fila y prevalece sobre el inferido: una inferencia no lo
+  toca; sin filas es desconocido y cero es un valor. No registres importes ni lugares, ni los
+  lleves a la sesión pública. Una escritura nueva en la API se añade a la lista de
+  [test_contract.py](backend/tests/test_contract.py) y a la
+  [fase 3, §7](docs/fase-3-arquitectura.md). Para comprobar rutas usa `iter_route_contexts`:
+  `app.routes` no muestra las de los routers incluidos.
+  [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
 - **Importes y divisas.** Conserva la precisión decimal y la divisa. La API envía importes como
   cadenas decimales y el backend calcula totales y conversiones. Consulta el
   [plan de frontend](docs/fase-5-plan-frontend.md).
@@ -113,3 +121,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
 - **Renderizado del mock publicado.** La página llegó a publicarse en blanco. El workflow `pages`
   comprueba que cada pantalla se renderiza antes de publicar; no elimines esa comprobación.
   [PR #127](https://github.com/Assets-Funds/assets-and-funds/pull/127).
+- **Borrado de cuenta con datos sincronizados.** Cerrar la cuenta fallaba porque varias claves
+  foráneas hacia `connection` no tenían acción de borrado. Toda tabla nueva que cuelgue de un
+  usuario o de una conexión necesita `ON DELETE CASCADE` y una prueba de borrado.
+  [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).

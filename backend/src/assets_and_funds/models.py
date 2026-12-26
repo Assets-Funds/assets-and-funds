@@ -103,7 +103,7 @@ class Account(Base):
     __table_args__ = (UniqueConstraint("connection_id", "external_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     external_id: Mapped[str]
     name: Mapped[str]
     alias: Mapped[str | None]
@@ -205,7 +205,7 @@ class ImportFile(Base):
     __table_args__ = (UniqueConstraint("connection_id", "sha256"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     filename: Mapped[str]
     sha256: Mapped[str] = mapped_column(String(64))
     format_id: Mapped[str]
@@ -221,7 +221,7 @@ class Position(Base):
     __table_args__ = (UniqueConstraint("connection_id", "instrument_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     instrument_id: Mapped[str] = mapped_column(ForeignKey("instrument.id"))
     quantity: Mapped[Decimal]
     average_cost: Mapped[Decimal]
@@ -255,7 +255,7 @@ class SyncRun(Base):
     __tablename__ = "sync_run"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     started_at: Mapped[datetime] = mapped_column(default=_now)
     finished_at: Mapped[datetime | None]
     status: Mapped[str] = mapped_column(String(20))
@@ -286,3 +286,44 @@ class Document(Base):
     # shortcut: the bytes live in PostgreSQL (about 100 kB each); move to files if they grow.
     content: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class Profile(Base):
+    """Private personal data of a user. NULL is "unknown"."""
+
+    __tablename__ = "profile"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("auth.user.id", ondelete="CASCADE"), primary_key=True
+    )
+    age: Mapped[int | None]
+    age_as_of: Mapped[date | None] = mapped_column(Date)
+    community: Mapped[str | None] = mapped_column(String(2))
+    province: Mapped[str | None] = mapped_column(String(2))
+    city: Mapped[str | None] = mapped_column(String(100))
+    updated_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class ProfileValueRow(Base):
+    """A recurring income or expense, one row per origin so inference never overwrites a manual one.
+
+    Coverage and confidence belong to inferred rows only.
+    """
+
+    __tablename__ = "profile_value"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("auth.user.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(36), primary_key=True)
+    origin: Mapped[str] = mapped_column(String(8), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    label: Mapped[str | None] = mapped_column(String(100))
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(String(3))
+    frequency: Mapped[str] = mapped_column(String(10))
+    basis: Mapped[str | None] = mapped_column(String(5))
+    coverage_start: Mapped[date | None] = mapped_column(Date)
+    coverage_end: Mapped[date | None] = mapped_column(Date)
+    confidence: Mapped[str | None] = mapped_column(String(6))
+    updated_at: Mapped[datetime] = mapped_column(default=_now)

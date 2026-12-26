@@ -1,0 +1,125 @@
+"""Private simulation inputs: personal data, suggestions and manual overrides."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from assets_and_funds.schemas.common import CurrencyCode, DecimalStr
+from assets_and_funds.schemas.geo import COMMUNITIES, PROVINCES
+from assets_and_funds.schemas.iso import CURRENCIES
+
+ValueKind = Literal[
+    "base-salary",
+    "variable-pay",
+    "other-income",
+    "subscription",
+    "loan",
+    "bill",
+    "other-spending",
+]
+INCOME_KINDS = frozenset({"base-salary", "variable-pay", "other-income"})
+Frequency = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "annual"]
+Basis = Literal["gross", "net"]
+Origin = Literal["inferred", "manual"]
+Confidence = Literal["low", "medium", "high"]
+
+# A fixed key, or the lowercase UUID of one subscription, loan or bill.
+ProfileKey = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^(base-salary|variable-pay|other-income|other-spending"
+        r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    ),
+]
+# PostgreSQL text cannot hold NUL.
+_NO_NUL = r"^[^\x00]*$"
+City = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=_NO_NUL)
+]
+Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100, pattern=_NO_NUL)]
+
+
+class PersonalData(BaseModel):
+    """Age on a reference date and place of residence; ``null`` means unknown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    age: int | None = Field(default=None, ge=0, le=120)
+    age_as_of: date | None = None
+    community: str | None = None
+    province: str | None = None
+    city: City | None = None
+
+    @model_validator(mode="after")
+    def validate_consistency(self) -> PersonalData:
+        """Require a dated age and a matching geography. The city is not checked."""
+        if (self.age is None) != (self.age_as_of is None):
+            raise ValueError("age and age_as_of go together")
+        # Tomorrow in UTC: the user's local date may be ahead.
+        if self.age_as_of and self.age_as_of > datetime.now(UTC).date() + timedelta(days=1):
+            raise ValueError("age_as_of cannot be in the future")
+        if self.community is not None and self.community not in COMMUNITIES:
+            raise ValueError("unknown community")
+        if self.province is not None:
+            if self.province not in PROVINCES:
+                raise ValueError("unknown province")
+            if PROVINCES[self.province] != self.community:
+                raise ValueError("province needs its community")
+        if self.city is not None and self.province is None:
+            raise ValueError("city needs a province")
+        return self
+
+
+class ProfileValueInput(BaseModel):
+    """A recurring income or expense. An amount of zero is zero, not unknown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ValueKind
+    label: Label | None = None
+    amount: DecimalStr = Field(ge=Decimal(0), max_digits=14, decimal_places=2)
+    currency: CurrencyCode
+    frequency: Frequency
+    basis: Basis | None = None
+
+    @model_validator(mode="after")
+    def validate_currency_and_basis(self) -> ProfileValueInput:
+        """Require a known currency, and a basis for income only."""
+        if self.currency not in CURRENCIES:
+            raise ValueError("unknown currency")
+        if (self.kind in INCOME_KINDS) != (self.basis is not None):
+            raise ValueError("basis is required for income and not allowed for expenses")
+        return self
+
+
+class SuggestedValue(ProfileValueInput):
+    """A value inferred from the user's data, with the period it was read from."""
+
+    coverage_start: date
+    coverage_end: date
+    confidence: Confidence
+
+    @model_validator(mode="after")
+    def validate_coverage(self) -> SuggestedValue:
+        """Reject a period that ends before it starts."""
+        if self.coverage_start > self.coverage_end:
+            raise ValueError("coverage_start cannot be after coverage_end")
+        return self
+
+
+class ProfileValue(BaseModel):
+    """One concept: ``override`` wins over ``suggestion``; ``origin`` says which one applies."""
+
+    key: ProfileKey
+    origin: Origin
+    suggestion: SuggestedValue | None
+    override: ProfileValueInput | None
+
+
+class FinancialProfile(BaseModel):
+    """The private inputs of the user. A concept that is absent is unknown."""
+
+    personal: PersonalData
+    values: list[ProfileValue]
