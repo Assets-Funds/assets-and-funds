@@ -379,7 +379,7 @@ export const zProfileValueInput = z.object({
         'other-spending'
     ]),
     label: z.string().max(100).regex(/^[^\x00]*$/).nullish(),
-    amount: z.string().regex(/^-?\d+(\.\d+)?$/),
+    amount: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
     currency: z.string().regex(/^[A-Z]{3}$/),
     frequency: z.enum([
         'weekly',
@@ -677,7 +677,7 @@ export const zSuggestedValue = z.object({
         'other-spending'
     ]),
     label: z.string().max(100).regex(/^[^\x00]*$/).nullish(),
-    amount: z.string().regex(/^-?\d+(\.\d+)?$/),
+    amount: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
     currency: z.string().regex(/^[A-Z]{3}$/),
     frequency: z.enum([
         'weekly',

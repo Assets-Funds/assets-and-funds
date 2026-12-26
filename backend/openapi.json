@@ -4498,7 +4498,7 @@
           },
           "amount": {
             "type": "string",
-            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
             "title": "Amount",
             "examples": [
               "1234.56"
@@ -4776,7 +4776,7 @@
           },
           "amount": {
             "type": "string",
-            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
             "title": "Amount",
             "examples": [
               "1234.56"

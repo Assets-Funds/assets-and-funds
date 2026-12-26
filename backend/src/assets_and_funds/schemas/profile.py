@@ -4,9 +4,16 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    WithJsonSchema,
+    model_validator,
+)
 
-from assets_and_funds.schemas.common import CurrencyCode, DecimalStr
+from assets_and_funds.schemas.common import CurrencyCode
 from assets_and_funds.schemas.geo import COMMUNITIES, PROVINCES
 from assets_and_funds.schemas.iso import CURRENCIES
 
@@ -39,6 +46,13 @@ City = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=_NO_NUL)
 ]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100, pattern=_NO_NUL)]
+# Tells the contract the bounds that ``ProfileValueInput.amount`` enforces.
+Amount = Annotated[
+    Decimal,
+    WithJsonSchema(
+        {"type": "string", "pattern": r"^\d{1,12}(\.\d{1,2})?$", "examples": ["1234.56"]}
+    ),
+]
 
 
 class PersonalData(BaseModel):
@@ -79,7 +93,7 @@ class ProfileValueInput(BaseModel):
 
     kind: ValueKind
     label: Label | None = None
-    amount: DecimalStr = Field(ge=Decimal(0), max_digits=14, decimal_places=2)
+    amount: Amount = Field(ge=Decimal(0), max_digits=14, decimal_places=2)
     currency: CurrencyCode
     frequency: Frequency
     basis: Basis | None = None
