@@ -23,7 +23,8 @@ _RULES: tuple[tuple[Kind, tuple[str, ...]], ...] = (
 )
 
 
-def _plain(text: str) -> str:
+def plain_text(text: str) -> str:
+    """Return the text in lower case and without accents, ready to match words."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
@@ -33,7 +34,7 @@ def classify(concept: str, counterparty: str | None = None, amount: Decimal | No
 
     A fee only takes money out: an incoming amount with a fee-like concept falls to the next rule.
     """
-    text = _plain(f"{concept} {counterparty or ''}")
+    text = plain_text(f"{concept} {counterparty or ''}")
     incoming = amount is not None and amount > 0
     return next(
         (

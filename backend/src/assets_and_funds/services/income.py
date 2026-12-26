@@ -1,0 +1,664 @@
+"""Estimate annual pay and other income from booked movements. Pure: no database and no I/O."""
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from decimal import Decimal
+from statistics import median
+from typing import Literal, get_args
+
+from assets_and_funds.services.classifier import plain_text
+from assets_and_funds.services.valuation import cents
+
+SourceKind = Literal["base-salary", "variable-pay", "other-income"]
+Confidence = Literal["low", "medium", "high"]
+ReviewReason = Literal[
+    "short-history",
+    "stale-history",
+    "instalments-unconfirmed",
+    "multiple-employers",
+    "unidentified-payer",
+    "partial-pay",
+    "possible-payroll",
+    "missing-rate",
+]
+ExclusionReason = Literal[
+    "duplicate",
+    "own-transfer",
+    "investment-income",
+    "refund",
+    "loan-proceeds",
+    "investment-sale",
+    "peer-transfer",
+    "one-off",
+    "irregular",
+    "ended",
+    "insufficient-history",
+    "missing-rate",
+]
+
+WINDOW_MONTHS = 12
+COMPLETE_END_DAY = 25  # a month whose last movement is this late is taken as complete
+COMPLETE_START_DAY = 5  # a first month that starts this early is taken as complete
+STALE_MONTHS = 3
+MATCH_DAYS = 3
+REFUND_DAYS = 90
+LOWEST_REGULAR = Decimal("0.75")
+HIGHEST_REGULAR = Decimal("1.35")
+LOWEST_EXTRA = Decimal("0.6")
+HIGHEST_EXTRA = Decimal("1.4")
+EXTRA_MONTHS = (6, 7, 12)
+MAX_EXTRAS = 2
+BASE_PAYMENTS = 3
+MIN_REGULAR = 2
+MIN_OTHER_MONTHS = 3
+SHORT_MONTHS = 6
+MAX_SPREAD = Decimal("0.25")
+PERIODS_BY_GAP: dict[float, int] = {1: 12, 3: 4}  # months between payments: per year
+
+PAYROLL_WORDS = (
+    "nomina",
+    "nominas",
+    "salario",
+    "sueldo",
+    "haberes",
+    "payroll",
+    "salary",
+    "paga extra",
+)
+BONUS_WORDS = ("bonus", "bono", "incentivo", "incentivos", "retribucion variable")
+REFUND_WORDS = ("devolucion", "reembolso", "refund", "retrocesion", "anulacion")
+LOAN_WORDS = ("prestamo", "hipoteca", "financiacion", "loan")
+SALE_WORDS = ("venta", "rescate", "valores", "acciones", "fondo", "fondos", "etf")
+MONTH_NAMES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "setiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+# "extra" goes too: "nomina extra junio" must not become a payer of its own.
+CONCEPT_NOISE = (
+    *PAYROLL_WORDS,
+    *BONUS_WORDS,
+    *MONTH_NAMES,
+    "transferencia",
+    "abono",
+    "de",
+    "extra",
+)
+LEGAL_SUFFIXES = ("s l u", "s a u", "s l", "s a", "slu", "sau", "sl", "sa")
+
+
+@dataclass(frozen=True)
+class IncomeMovement:
+    """A booked movement. ``amount_eur`` is ``None`` when there is no exchange rate."""
+
+    id: str
+    account_id: str
+    provider_id: str
+    source_channel: str
+    day: date
+    amount: Decimal
+    currency: str
+    concept: str
+    counterparty: str | None
+    kind: str
+    amount_eur: Decimal | None
+
+
+@dataclass(frozen=True)
+class Source:
+    """One estimated annual income with the evidence behind it."""
+
+    kind: SourceKind
+    payer: str | None
+    instalments: Literal[12, 14] | None
+    annual_net: Decimal
+    coverage_start: date
+    coverage_end: date
+    confidence: Confidence
+    review: tuple[ReviewReason, ...]
+    movement_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Exclusion:
+    """Inflows left out of every source for one reason."""
+
+    reason: ExclusionReason
+    movement_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Estimate:
+    """The estimated sources and exclusions over the evidence period."""
+
+    coverage_start: date | None
+    coverage_end: date | None
+    sources: tuple[Source, ...]
+    exclusions: tuple[Exclusion, ...]
+
+
+@dataclass(frozen=True)
+class _Window:
+    start: date
+    end: date
+    stale: bool
+
+
+@dataclass(frozen=True)
+class _Payment:
+    movement: IncomeMovement
+    amount: Decimal  # EUR
+
+    @property
+    def month(self) -> int:
+        return _month_index(self.movement.day)
+
+
+@dataclass(frozen=True)
+class _Extra:
+    payment: _Payment
+    amount: Decimal  # the whole payment, or the excess of a split one
+
+
+Excluded = list[tuple[ExclusionReason, IncomeMovement]]
+
+
+def _month_index(day: date) -> int:
+    return day.year * 12 + day.month - 1
+
+
+def _first_day(month_index: int) -> date:
+    return date(month_index // 12, month_index % 12 + 1, 1)
+
+
+def _window(movements: Sequence[IncomeMovement], today: date) -> _Window | None:
+    if not movements:
+        return None
+    first, latest = movements[0].day, movements[-1].day
+    last_complete = _month_index(today) - 1
+    end_month = _month_index(latest)
+    if latest.day < COMPLETE_END_DAY:
+        end_month -= 1
+    end_month = min(end_month, last_complete)
+    start_month = end_month - (WINDOW_MONTHS - 1)
+    if _month_index(first) >= start_month:
+        start_month = _month_index(first) + (first.day > COMPLETE_START_DAY)
+    if start_month > end_month:
+        return None
+    return _Window(
+        start=_first_day(start_month),
+        end=_first_day(end_month + 1) - timedelta(days=1),
+        stale=_month_index(today) - end_month > STALE_MONTHS,
+    )
+
+
+def _words(*texts: str | None) -> str:
+    joined = plain_text(" ".join(t for t in texts if t))
+    return f" {' '.join(re.findall(r'[a-z0-9]+', joined))} "
+
+
+def _text(movement: IncomeMovement) -> str:
+    return _words(movement.concept, movement.counterparty)
+
+
+def _has(text: str, words: Iterable[str]) -> bool:
+    return any(f" {word} " in text for word in words)
+
+
+def _payer_key(movement: IncomeMovement) -> str:
+    named = bool(movement.counterparty)
+    raw = movement.counterparty if named else movement.concept
+    text = _words(re.sub(r"\d", " ", raw or ""))
+    if not named:
+        for word in CONCEPT_NOISE:
+            while f" {word} " in text:
+                text = text.replace(f" {word} ", " ")
+    key = text.strip()
+    while suffix := next((s for s in LEGAL_SUFFIXES if f" {key}".endswith(f" {s}")), None):
+        key = key.removesuffix(suffix).strip()
+    return key
+
+
+def _match(
+    candidates: Iterable[tuple[tuple[object, ...], IncomeMovement, IncomeMovement]],
+) -> list[tuple[IncomeMovement, IncomeMovement]]:
+    # Greedy one to one: the best ranked pair first, and each movement only once.
+    used: set[str] = set()
+    pairs = []
+    for _, one, other in sorted(candidates, key=lambda c: (c[0], c[1].id, c[2].id)):
+        if one.id not in used and other.id not in used:
+            used |= {one.id, other.id}
+            pairs.append((one, other))
+    return pairs
+
+
+def _days_apart(one: IncomeMovement, other: IncomeMovement) -> int:
+    return abs((one.day - other.day).days)
+
+
+def _split_duplicates(
+    movements: Sequence[IncomeMovement],
+) -> tuple[list[IncomeMovement], list[IncomeMovement]]:
+    by_value: dict[tuple[str, Decimal, str], list[IncomeMovement]] = {}
+    for m in movements:
+        by_value.setdefault((m.provider_id, m.amount, m.currency), []).append(m)
+    pairs = _match(
+        ((_days_apart(a, b), a.day), a, b)
+        for group in by_value.values()
+        for index, a in enumerate(group)
+        for b in group[index + 1 :]
+        if a.source_channel != b.source_channel and _days_apart(a, b) <= MATCH_DAYS
+    )
+    dropped = [
+        min(pair, key=lambda m: (bool(m.counterparty), m.source_channel == "psd2"))
+        for pair in pairs
+    ]
+    dropped_ids = {m.id for m in dropped}
+    return [m for m in movements if m.id not in dropped_ids], dropped
+
+
+def _paired_own_transfers(movements: Sequence[IncomeMovement]) -> set[str]:
+    outflows: dict[tuple[Decimal, str], list[IncomeMovement]] = {}
+    for m in movements:
+        if m.amount < 0:
+            outflows.setdefault((-m.amount, m.currency), []).append(m)
+    pairs = _match(
+        ((_has(_text(inflow), PAYROLL_WORDS), _days_apart(inflow, out), inflow.day), inflow, out)
+        for inflow in movements
+        if inflow.amount > 0
+        for out in outflows.get((inflow.amount, inflow.currency), [])
+        if out.account_id != inflow.account_id and _days_apart(inflow, out) <= MATCH_DAYS
+    )
+    return {inflow.id for inflow, _ in pairs}
+
+
+def _is_refunded_purchase(inflow: IncomeMovement, outflows: Sequence[IncomeMovement]) -> bool:
+    key = _payer_key(inflow)
+    return bool(key) and any(
+        out.currency == inflow.currency
+        and -out.amount >= inflow.amount
+        and 0 <= (inflow.day - out.day).days <= REFUND_DAYS
+        and _payer_key(out) == key
+        for out in outflows
+    )
+
+
+def _outcome(
+    inflow: IncomeMovement,
+    *,
+    own_tokens: set[str],
+    paired: set[str],
+    employers: set[str],
+    outflows: Sequence[IncomeMovement],
+) -> ExclusionReason | Literal["payroll", "candidate"]:
+    text = _text(inflow)
+    named = _words(inflow.counterparty).split()
+    if (
+        inflow.id in paired
+        or (len(own_tokens) >= 2 and own_tokens <= set(named))
+        or _has(text, ("traspaso",))
+    ):
+        return "own-transfer"
+    if _has(text, PAYROLL_WORDS) or (
+        _has(text, BONUS_WORDS) and bool(inflow.counterparty) and _payer_key(inflow) in employers
+    ):
+        return "payroll"
+    if inflow.kind in ("dividend", "interest"):
+        return "investment-income"
+    if (
+        inflow.kind in ("tax", "card")
+        or _has(text, REFUND_WORDS)
+        or _is_refunded_purchase(inflow, outflows)
+    ):
+        return "refund"
+    if _has(text, LOAN_WORDS):
+        return "loan-proceeds"
+    if _has(text, SALE_WORDS):
+        return "investment-sale"
+    if _has(text, ("bizum",)):
+        return "peer-transfer"
+    return "candidate"
+
+
+def _ordered(movements: Iterable[IncomeMovement]) -> tuple[str, ...]:
+    return tuple(m.id for m in sorted(movements, key=lambda m: (m.day, m.id)))
+
+
+def _payer_name(payments: Sequence[_Payment]) -> str | None:
+    return next(
+        (p.movement.counterparty for p in reversed(payments) if p.movement.counterparty), None
+    )
+
+
+def _reviews(*flags: tuple[bool, ReviewReason]) -> tuple[ReviewReason, ...]:
+    return tuple(reason for applies, reason in flags if applies)
+
+
+def _says_extra(payment: _Payment) -> bool:
+    return _has(_text(payment.movement), ("extra",))
+
+
+def _split_payments(
+    payments: Sequence[_Payment],
+) -> tuple[list[_Payment], list[_Extra], list[_Payment], Decimal]:
+    """Split pay without bonus words into regular pay, extra items and partial pay."""
+    reference = median(p.amount for p in payments) if payments else Decimal(0)
+    regulars: list[_Payment] = []
+    extras: list[_Extra] = []
+    partials: list[_Payment] = []
+    for month in sorted({p.month for p in payments}):
+        in_month = [p for p in payments if p.month == month]
+        closest = min(in_month, key=lambda p: (abs(p.amount - reference), _says_extra(p)))
+        extras += [_Extra(p, p.amount) for p in in_month if p is not closest]
+        if closest.amount > HIGHEST_REGULAR * reference:
+            regulars.append(replace(closest, amount=reference))
+            extras.append(_Extra(closest, closest.amount - reference))
+        elif closest.amount < LOWEST_REGULAR * reference:
+            partials.append(closest)
+        else:
+            regulars.append(closest)
+    return regulars, extras, partials, reference
+
+
+def _extra_instalments(extras: Sequence[_Extra], reference: Decimal) -> list[_Extra]:
+    found: list[_Extra] = []
+    taken: set[str] = set()
+    for extra in sorted(
+        extras,
+        key=lambda e: (
+            not _says_extra(e.payment),
+            abs(e.amount - reference),
+            e.payment.movement.id,
+        ),
+    ):
+        month = extra.payment.movement.day.month
+        slot = ("december" if month == 12 else "summer") if month in EXTRA_MONTHS else None
+        usual_size = LOWEST_EXTRA * reference <= extra.amount <= HIGHEST_EXTRA * reference
+        if len(found) < MAX_EXTRAS and slot not in taken:
+            if _says_extra(extra.payment) or (slot and usual_size):
+                found.append(extra)
+                if slot:
+                    taken.add(slot)
+    return found
+
+
+def _covers_extra_months(first_month: int, last_month: int) -> bool:
+    months = {index % 12 + 1 for index in range(first_month, last_month + 1)}
+    return bool(months & {6, 7}) and 12 in months
+
+
+@dataclass(frozen=True)
+class _Employer:
+    payments: list[_Payment]
+    regulars: list[_Payment]
+    extras: list[_Extra]
+    partials: list[_Payment]
+    bonuses: list[_Payment]
+    reference: Decimal
+
+
+def _employer(
+    payments: list[_Payment], window: _Window
+) -> tuple[_Employer | None, ExclusionReason | None]:
+    bonuses = [p for p in payments if _has(_text(p.movement), BONUS_WORDS)]
+    regulars, extras, partials, reference = _split_payments(
+        [p for p in payments if p not in bonuses]
+    )
+    last_month = _month_index(window.end)
+    if not any(p.month >= last_month - 1 for p in regulars):
+        return None, "ended"
+    if len(regulars) < MIN_REGULAR:
+        return None, "insufficient-history"
+    return _Employer(payments, regulars, extras, partials, bonuses, reference), None
+
+
+def _salary_sources(
+    employer: _Employer,
+    window: _Window,
+    *,
+    concurrent: bool,
+    unidentified: bool,
+    missing_rate: bool,
+) -> list[Source]:
+    first_month = employer.payments[0].month
+    last_month = _month_index(window.end)
+    months = last_month - first_month + 1
+    found = _extra_instalments(employer.extras, employer.reference)
+    instalments: Literal[12, 14] | None = None
+    if len(found) == MAX_EXTRAS:
+        instalments = 14
+    elif not found and _covers_extra_months(first_month, last_month):
+        instalments = 12
+    review = _reviews(
+        (months < SHORT_MONTHS, "short-history"),
+        (window.stale, "stale-history"),
+        (instalments is None, "instalments-unconfirmed"),
+        (concurrent, "multiple-employers"),
+        (unidentified, "unidentified-payer"),
+        (bool(employer.partials), "partial-pay"),
+        (missing_rate, "missing-rate"),
+    )
+    confidence: Confidence = "low"
+    if instalments and months >= WINDOW_MONTHS and not review:
+        confidence = "high"
+    elif instalments and months >= SHORT_MONTHS:
+        confidence = "medium"
+    base = median(p.amount for p in employer.regulars[-BASE_PAYMENTS:])
+    variable = [_Extra(p, p.amount) for p in employer.bonuses]
+    variable += [e for e in employer.extras if e not in found]
+    base_movements = [p.movement for p in (*employer.regulars, *employer.partials)]
+    base_movements += [e.payment.movement for e in found]
+    start = _first_day(first_month)
+    name = _payer_name(employer.payments)
+    sources = [
+        Source(
+            kind="base-salary",
+            payer=name,
+            instalments=instalments,
+            annual_net=cents(base * 12 + sum((e.amount for e in found), Decimal(0))),
+            coverage_start=start,
+            coverage_end=window.end,
+            confidence=confidence,
+            review=review,
+            movement_ids=_ordered({m.id: m for m in base_movements}.values()),
+        )
+    ]
+    if variable:
+        sources.append(
+            Source(
+                kind="variable-pay",
+                payer=name,
+                instalments=None,
+                annual_net=cents(sum((e.amount for e in variable), Decimal(0))),
+                coverage_start=start,
+                coverage_end=window.end,
+                confidence="medium" if months >= WINDOW_MONTHS else "low",
+                review=_reviews(
+                    (months < WINDOW_MONTHS, "short-history"),
+                    (window.stale, "stale-history"),
+                    (concurrent, "multiple-employers"),
+                    (unidentified, "unidentified-payer"),
+                    (missing_rate, "missing-rate"),
+                ),
+                # A split payment is also in the base; only its excess is counted here.
+                movement_ids=_ordered(e.payment.movement for e in variable),
+            )
+        )
+    return sources
+
+
+def _payroll(
+    by_payer: dict[str, list[_Payment]], window: _Window, missing: set[str]
+) -> tuple[list[Source], Excluded]:
+    employers: dict[str, _Employer] = {}
+    excluded: Excluded = []
+    for payer, payments in sorted(by_payer.items()):
+        employer, reason = _employer(payments, window)
+        if employer:
+            employers[payer] = employer
+        elif reason:
+            excluded += [(reason, p.movement) for p in payments]
+    sources = [
+        source
+        for payer, employer in employers.items()
+        for source in _salary_sources(
+            employer,
+            window,
+            concurrent=len(employers) > 1,
+            unidentified=not payer,
+            missing_rate=payer in missing,
+        )
+    ]
+    return sources, excluded
+
+
+def _other_source(
+    payments: list[_Payment], window: _Window, *, unidentified: bool, missing_rate: bool
+) -> tuple[Source | None, ExclusionReason | None]:
+    totals: dict[int, Decimal] = {}
+    for p in payments:
+        totals[p.month] = totals.get(p.month, Decimal(0)) + p.amount
+    months_paid = sorted(totals)
+    if len(months_paid) < MIN_OTHER_MONTHS:
+        return None, "one-off"
+    gap = median(b - a for a, b in zip(months_paid, months_paid[1:], strict=False))
+    periods = PERIODS_BY_GAP.get(gap)
+    if periods is None:
+        return None, "irregular"
+    last_month = _month_index(window.end)
+    if last_month - months_paid[-1] > gap + 1:
+        return None, "ended"
+    typical = median(totals.values())
+    months = last_month - months_paid[0] + 1
+    spread = (max(totals.values()) - min(totals.values())) / typical
+    return Source(
+        kind="other-income",
+        payer=_payer_name(payments),
+        instalments=None,
+        annual_net=cents(typical * periods),
+        coverage_start=_first_day(months_paid[0]),
+        coverage_end=window.end,
+        confidence="medium" if months >= SHORT_MONTHS and spread <= MAX_SPREAD else "low",
+        review=_reviews(
+            (window.stale, "stale-history"),
+            (unidentified, "unidentified-payer"),
+            (periods == PERIODS_BY_GAP[1], "possible-payroll"),
+            (missing_rate, "missing-rate"),
+        ),
+        movement_ids=_ordered(p.movement for p in payments),
+    ), None
+
+
+def _other_income(
+    by_payer: dict[str, list[_Payment]], window: _Window, missing: set[str]
+) -> tuple[list[Source], Excluded]:
+    sources: list[Source] = []
+    excluded: Excluded = []
+    for payer, payments in sorted(by_payer.items()):
+        source, reason = _other_source(
+            payments, window, unidentified=not payer, missing_rate=payer in missing
+        )
+        if source:
+            sources.append(source)
+        elif reason:
+            excluded += [(reason, p.movement) for p in payments]
+    return sources, excluded
+
+
+def _exclusions(excluded: Excluded) -> tuple[Exclusion, ...]:
+    return tuple(
+        Exclusion(reason, _ordered(found))
+        for reason in get_args(ExclusionReason)
+        if (found := [m for r, m in excluded if r == reason])
+    )
+
+
+def estimate_income(
+    movements: Sequence[IncomeMovement], own_name: str | None, today: date
+) -> Estimate:
+    """Estimate the annual net pay and other income behind the booked movements.
+
+    Args:
+        movements: Booked movements of one user, inflows and outflows, in any order.
+        own_name: Name of the user, to tell their own transfers apart.
+        today: Day of the estimate; its month is never part of the evidence.
+
+    Returns:
+        The evidence period, the estimated sources and the excluded inflows of the period.
+    """
+    ordered = sorted(movements, key=lambda m: (m.day, m.id))
+    window = _window(ordered, today)
+    if window is None:
+        return Estimate(None, None, (), ())
+    kept, duplicates = _split_duplicates(ordered)
+    excluded: Excluded = [
+        ("duplicate", m) for m in duplicates if m.amount > 0 and window.start <= m.day <= window.end
+    ]
+    paired = _paired_own_transfers(kept)
+    outflows = [m for m in kept if m.amount < 0]
+    employers = {_payer_key(m) for m in kept if m.amount > 0 and _has(_text(m), PAYROLL_WORDS)}
+    own_tokens = set(_words(own_name).split())
+    payroll: dict[str, list[_Payment]] = {}
+    other: dict[str, list[_Payment]] = {}
+    missing: set[str] = set()
+    inflows = [m for m in kept if m.amount > 0 and window.start <= m.day <= window.end]
+    outcomes = [
+        (
+            m,
+            _outcome(
+                m,
+                own_tokens=own_tokens,
+                paired=paired,
+                employers=employers,
+                outflows=outflows,
+            ),
+        )
+        for m in inflows
+    ]
+    identified = {_payer_key(m) for m, outcome in outcomes if outcome == "payroll"} - {""}
+    for movement, outcome in outcomes:
+        if outcome != "payroll" and outcome != "candidate":
+            excluded.append((outcome, movement))
+            continue
+        key = _payer_key(movement)
+        if outcome == "payroll" and not key and len(identified) == 1:
+            (key,) = identified
+        if movement.amount_eur is None:
+            excluded.append(("missing-rate", movement))
+            missing.add(key)
+            continue
+        group = payroll if outcome == "payroll" else other
+        group.setdefault(key, []).append(_Payment(movement, movement.amount_eur))
+    salary_sources, salary_excluded = _payroll(payroll, window, missing)
+    other_sources, other_excluded = _other_income(other, window, missing)
+    kinds = get_args(SourceKind)
+    return Estimate(
+        coverage_start=window.start,
+        coverage_end=window.end,
+        sources=tuple(sorted((*salary_sources, *other_sources), key=lambda s: kinds.index(s.kind))),
+        exclusions=_exclusions(excluded + salary_excluded + other_excluded),
+    )
