@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from itertools import count
 
+import pytest
+
 from assets_and_funds.services.income import Estimate, IncomeMovement, Source, estimate_income
 
 TODAY = date(2026, 1, 10)  # the window is 2025
@@ -355,3 +357,13 @@ def test_estimate_income_lowers_confidence_for_stale_or_unconverted_pay() -> Non
 
     assert only(stale, "base-salary").confidence == "low"
     assert only(unconverted, "base-salary").confidence == "low"
+
+
+@pytest.mark.parametrize(("later", "annual"), [("3000", "36000"), ("1200", "14400")])
+def test_estimate_income_follows_a_change_of_pay_level(later: str, annual: str) -> None:
+    payments = monthly("2000", months=range(1, 9)) + monthly(later, months=range(9, 13))
+
+    result = estimate(payments)
+
+    assert [(s.kind, s.annual_net) for s in result.sources] == [("base-salary", Decimal(annual))]
+    assert excluded(result) == {}

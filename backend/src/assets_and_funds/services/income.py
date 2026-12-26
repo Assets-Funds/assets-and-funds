@@ -46,6 +46,7 @@ MATCH_DAYS = 3
 REFUND_DAYS = 90
 EARLY_PAY_DAY = 5  # pay this early in a month may belong to the month before
 LATE_PAY_DAYS = 3  # pay in the last days of a month may belong to the month after
+REFERENCE_MONTHS = 2  # months on each side that set the usual pay of a month
 LOWEST_REGULAR = Decimal("0.75")
 HIGHEST_REGULAR = Decimal("1.35")
 LOWEST_EXTRA = Decimal("0.6")
@@ -181,6 +182,7 @@ class _Payment:
 class _Extra:
     payment: _Payment
     amount: Decimal  # the whole payment, or the excess of a split one
+    reference: Decimal  # the usual pay around its month
 
 
 Excluded = list[tuple[ExclusionReason, IncomeMovement]]
@@ -403,42 +405,53 @@ def _assign_pay_months(
     return [replace(p, month=moved.get(p.movement.id, p.month)) for p in payments]
 
 
+def _reference(loaded: Sequence[_Payment], month: int) -> Decimal:
+    """Return the usual pay around a month, so that a raise or a cut moves it."""
+    return median(p.amount for p in loaded if abs(p.month - month) <= REFERENCE_MONTHS)
+
+
 def _split_payments(
-    payments: Sequence[_Payment],
-) -> tuple[list[_Payment], list[_Extra], list[_Payment], Decimal]:
-    """Split pay without bonus words into regular pay, extra items and partial pay."""
-    reference = median(p.amount for p in payments) if payments else Decimal(0)
+    payments: Sequence[_Payment], loaded: Sequence[_Payment]
+) -> tuple[list[_Payment], list[_Extra], list[_Payment]]:
+    """Split pay without bonus words into regular pay, extra items and partial pay.
+
+    ``payments`` are the ones to split; ``loaded`` also holds those around the evidence period,
+    which only set the usual pay.
+    """
     regulars: list[_Payment] = []
     extras: list[_Extra] = []
     partials: list[_Payment] = []
     for month in sorted({p.month for p in payments}):
+        reference = _reference(loaded, month)
         in_month = [p for p in payments if p.month == month]
         closest = min(in_month, key=lambda p: (abs(p.amount - reference), _says_extra(p)))
-        extras += [_Extra(p, p.amount) for p in in_month if p is not closest]
+        extras += [_Extra(p, p.amount, reference) for p in in_month if p is not closest]
         if closest.amount > HIGHEST_REGULAR * reference:
             regulars.append(replace(closest, amount=reference))
-            extras.append(_Extra(closest, closest.amount - reference))
+            extras.append(_Extra(closest, closest.amount - reference, reference))
         elif closest.amount < LOWEST_REGULAR * reference:
             partials.append(closest)
         else:
             regulars.append(closest)
-    return regulars, extras, partials, reference
+    return regulars, extras, partials
 
 
-def _extra_instalments(extras: Sequence[_Extra], reference: Decimal) -> list[_Extra]:
+def _extra_instalments(extras: Sequence[_Extra]) -> list[_Extra]:
     found: list[_Extra] = []
     taken: set[str] = set()
     for extra in sorted(
         extras,
         key=lambda e: (
             not _says_extra(e.payment),
-            abs(e.amount - reference),
+            abs(e.amount - e.reference),
             e.payment.movement.id,
         ),
     ):
         month = extra.payment.month % 12 + 1
         slot = ("december" if month == 12 else "summer") if month in EXTRA_MONTHS else None
-        usual_size = LOWEST_EXTRA * reference <= extra.amount <= HIGHEST_EXTRA * reference
+        usual_size = (
+            LOWEST_EXTRA * extra.reference <= extra.amount <= HIGHEST_EXTRA * extra.reference
+        )
         if len(found) < MAX_EXTRAS and slot not in taken:
             if _says_extra(extra.payment) or (slot and usual_size):
                 found.append(extra)
@@ -459,22 +472,21 @@ class _Employer:
     extras: list[_Extra]
     partials: list[_Payment]
     bonuses: list[_Payment]
-    reference: Decimal
 
 
 def _employer(
-    payments: list[_Payment], window: _Window
+    payments: list[_Payment], loaded: Sequence[_Payment], window: _Window
 ) -> tuple[_Employer | None, ExclusionReason | None]:
     bonuses = [p for p in payments if _is_bonus(p)]
-    regulars, extras, partials, reference = _split_payments(
-        [p for p in payments if p not in bonuses]
+    regulars, extras, partials = _split_payments(
+        [p for p in payments if not _is_bonus(p)], [p for p in loaded if not _is_bonus(p)]
     )
     last_month = _month_index(window.end)
     if not any(p.month >= last_month - 1 for p in regulars):
         return None, "ended"
     if len(regulars) < MIN_REGULAR:
         return None, "insufficient-history"
-    return _Employer(payments, regulars, extras, partials, bonuses, reference), None
+    return _Employer(payments, regulars, extras, partials, bonuses), None
 
 
 def _salary_sources(
@@ -488,7 +500,7 @@ def _salary_sources(
     first_month = employer.payments[0].month
     last_month = _month_index(window.end)
     months = last_month - first_month + 1
-    found = _extra_instalments(employer.extras, employer.reference)
+    found = _extra_instalments(employer.extras)
     instalments: Literal[12, 14] | None = None
     if len(found) == MAX_EXTRAS:
         instalments = 14
@@ -511,8 +523,9 @@ def _salary_sources(
     elif instalments and months >= SHORT_MONTHS:
         confidence = "medium"
     base = median(p.amount for p in employer.regulars[-BASE_PAYMENTS:])
-    variable = [_Extra(p, p.amount) for p in employer.bonuses]
-    variable += [e for e in employer.extras if e not in found]
+    variable = [e for e in employer.extras if e not in found]
+    others = [(p.movement, p.amount) for p in employer.bonuses]
+    others += [(e.payment.movement, e.amount) for e in variable]
     base_movements = [p.movement for p in (*employer.regulars, *employer.partials)]
     base_movements += [e.payment.movement for e in found]
     start = _first_day(first_month)
@@ -530,13 +543,13 @@ def _salary_sources(
             movement_ids=_ordered({m.id: m for m in base_movements}.values()),
         )
     ]
-    if variable:
+    if others:
         sources.append(
             Source(
                 kind="variable-pay",
                 payer=name,
                 instalments=None,
-                annual_net=cents(sum((e.amount for e in variable), Decimal(0))),
+                annual_net=cents(sum((amount for _, amount in others), Decimal(0))),
                 coverage_start=start,
                 coverage_end=window.end,
                 confidence="medium" if months >= WINDOW_MONTHS else "low",
@@ -548,19 +561,22 @@ def _salary_sources(
                     (missing_rate, "missing-rate"),
                 ),
                 # A split payment is also in the base; only its excess is counted here.
-                movement_ids=_ordered(e.payment.movement for e in variable),
+                movement_ids=_ordered(movement for movement, _ in others),
             )
         )
     return sources
 
 
 def _payroll(
-    by_payer: dict[str, list[_Payment]], window: _Window, missing: set[str]
+    by_payer: dict[str, list[_Payment]],
+    loaded: dict[str, list[_Payment]],
+    window: _Window,
+    missing: set[str],
 ) -> tuple[list[Source], Excluded]:
     employers: dict[str, _Employer] = {}
     excluded: Excluded = []
     for payer, payments in sorted(by_payer.items()):
-        employer, reason = _employer(payments, window)
+        employer, reason = _employer(payments, loaded[payer], window)
         if employer:
             employers[payer] = employer
         elif reason:
@@ -706,7 +722,7 @@ def estimate_income(
             group.setdefault(key, []).append(payment)
     payroll: dict[str, list[_Payment]] = {}
     for key, payments in payslips.items():
-        assigned = _assign_pay_months(
+        payslips[key] = assigned = _assign_pay_months(
             payments,
             first_month=_month_index(ordered[0].day),
             running_month=_month_index(today),
@@ -716,7 +732,7 @@ def estimate_income(
         ]
         if in_months:
             payroll[key] = sorted(in_months, key=lambda p: (p.month, p.movement.day, p.movement.id))
-    salary_sources, salary_excluded = _payroll(payroll, window, missing)
+    salary_sources, salary_excluded = _payroll(payroll, payslips, window, missing)
     other_sources, other_excluded = _other_income(other, window, missing)
     kinds = get_args(SourceKind)
     return Estimate(
