@@ -65,6 +65,12 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 - Todo dato lleva `source` (proveedor y canal) y, si viene de un fichero, la referencia a `IMPORT_FILE`.
 - Importes en `NUMERIC` con su divisa; fechas en UTC.
 - `SNAPSHOT` es inmutable: guarda la foto diaria (posiciones, valoración y radiografía) para ver la evolución sin recalcular.
+- Los datos privados de simulación cuelgan del usuario y se borran con él: `profile` (edad con su
+  fecha de referencia, comunidad, provincia y ciudad) y `profile_value` (ingresos y gastos
+  recurrentes). Cada concepto tiene como máximo una fila inferida y otra manual: la manual
+  prevalece, una nueva inferencia solo cambia la inferida y restablecer borra la manual. Sin filas,
+  el valor es desconocido, que no es lo mismo que cero. La provincia se valida contra la comunidad
+  (códigos INE); la ciudad no se comprueba contra la provincia.
 
 ---
 
@@ -205,7 +211,7 @@ assets-and-funds/
 |---|---|---|
 | PSD2 | Modo restringido de Enable Banking (cuentas propias) | Contrato con el agregador bajo su licencia (fase 1, §7) |
 | APIs privadas | Activadas por decisión del titular | Desactivadas por defecto; solo importación y APIs oficiales |
-| Usuarios | Registro y acceso con Better Auth; `user_id` en `connection` y `snapshot` (todo lo demás cuelga de la conexión) | Más usuarios sobre el mismo diseño; `user_id` en cada tabla nueva que no cuelgue de una conexión |
+| Usuarios | Registro y acceso con Better Auth; `user_id` en `connection`, `snapshot`, `instrument_breakdown`, `profile` y `profile_value` (lo demás cuelga de la conexión) | Más usuarios sobre el mismo diseño; `user_id` en cada tabla nueva que no cuelgue de una conexión |
 | Escrituras propias | CLI | Endpoints autenticados de subida y conexión |
 | Planificador | APScheduler en proceso | ARQ con Redis y trabajadores separados |
 | Datos de referencia | Licencias de uso personal | Revisar licencias de redistribución (EODHD, gestoras) |
