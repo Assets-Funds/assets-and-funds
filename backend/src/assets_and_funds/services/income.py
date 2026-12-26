@@ -44,6 +44,8 @@ COMPLETE_START_DAY = 5  # a first month that starts this early is taken as compl
 STALE_MONTHS = 3
 MATCH_DAYS = 3
 REFUND_DAYS = 90
+EARLY_PAY_DAY = 5  # pay this early in a month may belong to the month before
+LATE_PAY_DAYS = 3  # pay in the last days of a month may belong to the month after
 LOWEST_REGULAR = Decimal("0.75")
 HIGHEST_REGULAR = Decimal("1.35")
 LOWEST_EXTRA = Decimal("0.6")
@@ -172,10 +174,7 @@ class _Window:
 class _Payment:
     movement: IncomeMovement
     amount: Decimal  # EUR
-
-    @property
-    def month(self) -> int:
-        return _month_index(self.movement.day)
+    month: int  # the month the money is for: the pay month of a payslip
 
 
 @dataclass(frozen=True)
@@ -362,6 +361,48 @@ def _says_extra(payment: _Payment) -> bool:
     return _has(_text(payment.movement), ("extra",))
 
 
+def _is_bonus(payment: _Payment) -> bool:
+    return _has(_text(payment.movement), BONUS_WORDS)
+
+
+def _assign_pay_months(
+    payments: Sequence[_Payment], *, first_month: int, running_month: int
+) -> list[_Payment]:
+    """Move payslips of regular size paid around a month boundary to the month they pay."""
+    ordinary = [p for p in payments if not _is_bonus(p)]
+    if not ordinary:
+        return list(payments)
+    reference = median(p.amount for p in ordinary)
+    by_month: dict[int, list[_Payment]] = {}
+    for p in sorted(ordinary, key=lambda p: (p.movement.day, p.movement.id)):
+        if not _says_extra(p) and (
+            LOWEST_REGULAR * reference <= p.amount <= HIGHEST_REGULAR * reference
+        ):
+            by_month.setdefault(p.month, []).append(p)
+    occupied = set(by_month)
+    moved: dict[str, int] = {}
+    for month, found in sorted(by_month.items()):
+        earliest, latest = found[0], found[-1]
+        several = len(found) > 1
+        before, after = month - 1, month + 1
+        if (
+            (several or month == running_month)
+            and earliest.movement.day.day <= EARLY_PAY_DAY
+            and before >= first_month
+            and before not in occupied
+        ):
+            moved[earliest.movement.id] = before
+            occupied.add(before)
+        elif (
+            several
+            and latest.movement.day > _first_day(after) - timedelta(days=LATE_PAY_DAYS + 1)
+            and after not in occupied
+        ):
+            moved[latest.movement.id] = after
+            occupied.add(after)
+    return [replace(p, month=moved.get(p.movement.id, p.month)) for p in payments]
+
+
 def _split_payments(
     payments: Sequence[_Payment],
 ) -> tuple[list[_Payment], list[_Extra], list[_Payment], Decimal]:
@@ -395,7 +436,7 @@ def _extra_instalments(extras: Sequence[_Extra], reference: Decimal) -> list[_Ex
             e.payment.movement.id,
         ),
     ):
-        month = extra.payment.movement.day.month
+        month = extra.payment.month % 12 + 1
         slot = ("december" if month == 12 else "summer") if month in EXTRA_MONTHS else None
         usual_size = LOWEST_EXTRA * reference <= extra.amount <= HIGHEST_EXTRA * reference
         if len(found) < MAX_EXTRAS and slot not in taken:
@@ -424,7 +465,7 @@ class _Employer:
 def _employer(
     payments: list[_Payment], window: _Window
 ) -> tuple[_Employer | None, ExclusionReason | None]:
-    bonuses = [p for p in payments if _has(_text(p.movement), BONUS_WORDS)]
+    bonuses = [p for p in payments if _is_bonus(p)]
     regulars, extras, partials, reference = _split_payments(
         [p for p in payments if p not in bonuses]
     )
@@ -463,7 +504,9 @@ def _salary_sources(
         (missing_rate, "missing-rate"),
     )
     confidence: Confidence = "low"
-    if instalments and months >= WINDOW_MONTHS and not review:
+    if window.stale or missing_rate:
+        confidence = "low"
+    elif instalments and months >= WINDOW_MONTHS and not review:
         confidence = "high"
     elif instalments and months >= SHORT_MONTHS:
         confidence = "medium"
@@ -615,17 +658,16 @@ def estimate_income(
     if window is None:
         return Estimate(None, None, (), ())
     kept, duplicates = _split_duplicates(ordered)
-    excluded: Excluded = [
-        ("duplicate", m) for m in duplicates if m.amount > 0 and window.start <= m.day <= window.end
-    ]
+
+    def in_window(movement: IncomeMovement) -> bool:
+        return window.start <= movement.day <= window.end
+
+    excluded: Excluded = [("duplicate", m) for m in duplicates if m.amount > 0 and in_window(m)]
     paired = _paired_own_transfers(kept)
     outflows = [m for m in kept if m.amount < 0]
     employers = {_payer_key(m) for m in kept if m.amount > 0 and _has(_text(m), PAYROLL_WORDS)}
     own_tokens = set(_words(own_name).split())
-    payroll: dict[str, list[_Payment]] = {}
-    other: dict[str, list[_Payment]] = {}
-    missing: set[str] = set()
-    inflows = [m for m in kept if m.amount > 0 and window.start <= m.day <= window.end]
+    # Every loaded inflow is classified: pay outside the window decides the pay months.
     outcomes = [
         (
             m,
@@ -637,22 +679,43 @@ def estimate_income(
                 outflows=outflows,
             ),
         )
-        for m in inflows
+        for m in kept
+        if m.amount > 0
     ]
-    identified = {_payer_key(m) for m, outcome in outcomes if outcome == "payroll"} - {""}
+    identified = {
+        _payer_key(m) for m, outcome in outcomes if outcome == "payroll" and in_window(m)
+    } - {""}
+    payslips: dict[str, list[_Payment]] = {}
+    other: dict[str, list[_Payment]] = {}
+    missing: set[str] = set()
     for movement, outcome in outcomes:
         if outcome != "payroll" and outcome != "candidate":
-            excluded.append((outcome, movement))
+            if in_window(movement):
+                excluded.append((outcome, movement))
             continue
         key = _payer_key(movement)
         if outcome == "payroll" and not key and len(identified) == 1:
             (key,) = identified
         if movement.amount_eur is None:
-            excluded.append(("missing-rate", movement))
-            missing.add(key)
-            continue
-        group = payroll if outcome == "payroll" else other
-        group.setdefault(key, []).append(_Payment(movement, movement.amount_eur))
+            if in_window(movement):
+                excluded.append(("missing-rate", movement))
+                missing.add(key)
+        elif outcome == "payroll" or in_window(movement):
+            group = payslips if outcome == "payroll" else other
+            payment = _Payment(movement, movement.amount_eur, _month_index(movement.day))
+            group.setdefault(key, []).append(payment)
+    payroll: dict[str, list[_Payment]] = {}
+    for key, payments in payslips.items():
+        assigned = _assign_pay_months(
+            payments,
+            first_month=_month_index(ordered[0].day),
+            running_month=_month_index(today),
+        )
+        in_months = [
+            p for p in assigned if _month_index(window.start) <= p.month <= _month_index(window.end)
+        ]
+        if in_months:
+            payroll[key] = sorted(in_months, key=lambda p: (p.month, p.movement.day, p.movement.id))
     salary_sources, salary_excluded = _payroll(payroll, window, missing)
     other_sources, other_excluded = _other_income(other, window, missing)
     kinds = get_args(SourceKind)

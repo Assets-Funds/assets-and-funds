@@ -272,3 +272,86 @@ def test_estimate_income_flags_stale_history() -> None:
 
     assert "stale-history" in only(result, "base-salary").review
     assert result.coverage_end == date(2025, 12, 31)
+
+
+def paid_on(*days: date, amount: str = "2000") -> list[IncomeMovement]:
+    return [movement(day, amount) for day in days]
+
+
+def every_28th(*months: int) -> list[date]:
+    return [date(2025, month, 28) for month in months]
+
+
+def test_estimate_income_counts_pay_arriving_early_next_month_in_its_pay_month() -> None:
+    days = [*every_28th(1, 2, 3, 4), date(2025, 6, 1), *every_28th(6, 7, 8, 9, 10, 11, 12)]
+
+    base = only(estimate(paid_on(*days)), "base-salary")
+
+    assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
+
+
+def test_estimate_income_counts_pay_brought_forward_in_its_pay_month() -> None:
+    days = [date(2025, month, 1) for month in (1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12)]
+
+    base = only(estimate(paid_on(*days, date(2025, 4, 30))), "base-salary")
+
+    assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
+
+
+def test_estimate_income_leaves_out_pay_of_the_month_before_the_window() -> None:
+    late = paid_on(date(2025, 1, 1))
+
+    base = only(estimate([*late, *paid_on(*every_28th(*range(1, 13)))]), "base-salary")
+
+    assert late[0].id not in base.movement_ids
+    assert (base.annual_net, base.instalments, len(base.movement_ids)) == (Decimal("24000"), 12, 12)
+
+
+def test_estimate_income_counts_pay_brought_forward_into_the_window() -> None:
+    days = [date(2025, month, 1) for month in range(2, 13)]
+    early = paid_on(date(2024, 12, 31))
+
+    result = estimate([*early, *paid_on(date(2024, 12, 1), *days)])
+
+    base = only(result, "base-salary")
+    assert early[0].id in base.movement_ids
+    assert (len(base.movement_ids), base.coverage_start) == (12, date(2025, 1, 1))
+
+
+def test_estimate_income_counts_last_month_pay_arriving_in_the_running_month() -> None:
+    late = paid_on(date(2026, 1, 1))
+
+    result = estimate([*paid_on(*every_28th(*range(1, 12))), *late])
+
+    base = only(result, "base-salary")
+    assert late[0].id in base.movement_ids
+    assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
+
+
+def test_estimate_income_leaves_out_pay_brought_forward_from_the_running_month() -> None:
+    days = [date(2025, month, 1) for month in range(1, 13)]
+    early = paid_on(date(2025, 12, 31))
+
+    result = estimate([*paid_on(*days), *early])
+
+    base = only(result, "base-salary")
+    assert early[0].id not in base.movement_ids
+    assert (len(base.movement_ids), base.instalments) == (12, 12)
+    assert excluded(result) == {}
+
+
+def test_estimate_income_keeps_real_extra_pay_labelled_as_payroll() -> None:
+    days = [*every_28th(*range(1, 13)), date(2025, 6, 15), date(2025, 12, 15)]
+
+    base = only(estimate(paid_on(*days)), "base-salary")
+
+    assert (base.annual_net, base.instalments) == (Decimal("28000"), 14)
+
+
+def test_estimate_income_lowers_confidence_for_stale_or_unconverted_pay() -> None:
+    stale = estimate(monthly("2000"), today=date(2026, 6, 10))
+    foreign = movement(date(2025, 3, 15), "500", "Bonus", rate=False)
+    unconverted = estimate([*monthly("2000"), foreign])
+
+    assert only(stale, "base-salary").confidence == "low"
+    assert only(unconverted, "base-salary").confidence == "low"
