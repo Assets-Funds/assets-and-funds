@@ -10,11 +10,12 @@ import pytest_asyncio
 from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
-from sqlalchemy import delete, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.db import make_engine
+from assets_and_funds.imports import service
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import create_app
 from assets_and_funds.models import (
@@ -22,6 +23,7 @@ from assets_and_funds.models import (
     AuthSession,
     AuthUser,
     Connection,
+    ImportFile,
     Movement,
     Snapshot,
 )
@@ -291,3 +293,29 @@ async def test_an_import_refreshes_the_owner(engine: AsyncEngine) -> None:
         await import_file(session, connection.id, "moves.csv", movements, NOW)
 
     assert await stored(engine) == suggested()
+
+
+@pytest.mark.parametrize("database_error", [False, True])
+async def test_a_failing_estimate_keeps_the_import(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, database_error: bool
+) -> None:
+    await add_account(engine, "u1", provider="myinvestor")
+
+    async def fail(session: AsyncSession, user_id: str, now: datetime) -> None:
+        await income_profile.refresh_income(session, user_id, now)
+        if database_error:
+            await session.execute(text("SELECT 1 / 0"))
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(service, "refresh_income", fail)
+    rows = "".join(f"{d:%d/%m/%Y};{d:%d/%m/%Y};Nomina;2.000,00;EUR\n" for d in PAYDAYS)
+    content = f"Fecha de operación;Fecha de valor;Concepto;Importe;Divisa\n{rows}".encode()
+    async with AsyncSession(engine) as session, session.begin():
+        connection_id = (await session.scalars(select(Connection.id))).one()
+        result = await import_file(session, connection_id, "moves.csv", content, NOW)
+
+    assert result.status == "imported"
+    async with AsyncSession(engine) as session:
+        assert await session.scalar(select(func.count(Movement.id))) == len(PAYDAYS)
+        assert await session.scalar(select(func.count(ImportFile.id))) == 1
+    assert await stored(engine) == {}

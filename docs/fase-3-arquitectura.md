@@ -75,7 +75,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   cotización (de 0 a 0,6). Vacío es desconocido y entonces el bruto se calcula con una aproximación.
 - Las sugerencias de `base-salary`, `variable-pay` y `other-income` se guardan como filas
   inferidas y se recalculan tras el trabajo diario (una transacción por usuario; el fallo de uno no
-  afecta a los demás), al importar movimientos y al cambiar los datos personales. Solo cuentan las
+  afecta a los demás), al importar movimientos y al cambiar los datos personales. Si el cálculo
+  falla al importar, la importación se conserva y el trabajo diario lo reintenta. Solo cuentan las
   conexiones activas. Un concepto sin evidencia pierde su sugerencia: queda desconocido, no a
   cero. Las filas manuales no se tocan.
 
