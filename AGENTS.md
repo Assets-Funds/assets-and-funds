@@ -57,6 +57,11 @@ Para implementar una issue de principio a fin con los tres agentes, usa la skill
 [.cursor/skills/](.cursor/skills/build/SKILL.md) debe ser idéntica; cambia las dos a la
 vez. Cursor toma los agentes de `.claude/agents/` o `.codex/agents/`, así que no se duplican.
 
+Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
+[pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
+Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
+dos a la vez.
+
 ## Pre-commit
 
 Revisa [la configuración de pre-commit](.pre-commit-config.yaml) para conocer los hooks activos.
