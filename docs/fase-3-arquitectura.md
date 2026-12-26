@@ -13,7 +13,7 @@
 | 2 | **Planificador dentro del mismo proceso** (APScheduler) para el *snapshot* diario | Evita una cola y un segundo despliegue. Si el multiusuario lo exige, se pasa a ARQ con Redis sin tocar servicios. |
 | 3 | **PostgreSQL** con SQLAlchemy 2.0 y Alembic | `NUMERIC` exacto para importes (`Decimal`), JSON para datos crudos del proveedor y el mismo motor en local y en producción. |
 | 4 | **Solo lectura hacia los proveedores** (invariante): ningún adaptador puede construir una petición de escritura | Requisito de la v1 y medida de seguridad (fase 1, §7). |
-| 5 | **API de datos solo `GET`**; las acciones sobre el propio A&F (subir un fichero, alta de conexión, refresco) van por **CLI** en la v1 (§7) | Mantiene la API de la v1 estrictamente de lectura, como pide el encargo. |
+| 5 | **API de datos en `GET`, con una lista cerrada de escrituras sobre el estado propio de A&F** (token de sesión y ajustes privados del perfil, §7); el resto de acciones (subir un fichero, alta de conexión, refresco) van por **CLI** en la v1 | La invariante de solo lectura es hacia los proveedores; los ajustes del usuario necesitan guardarse desde la web. |
 | 6 | **`backend/openapi.json` versionado** como contrato; el frontend genera su cliente y sus esquemas Zod desde él | Un único origen de los tipos para Python y TypeScript. |
 | 7 | **Frontend Next.js** (Bun, shadcn/ui, Tailwind, `next-intl`) que solo habla con el backend a través del cliente generado; en la v1 funciona con **datos mock** detrás de la misma interfaz | Permite construir y probar la interfaz antes que el backend. |
 | 8 | **Secretos cifrados** (tokens de sesión y de consentimiento, claves de API) y nunca contraseñas cuando el proveedor lo permite | Fase 1, §7. |
@@ -65,6 +65,12 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 - Todo dato lleva `source` (proveedor y canal) y, si viene de un fichero, la referencia a `IMPORT_FILE`.
 - Importes en `NUMERIC` con su divisa; fechas en UTC.
 - `SNAPSHOT` es inmutable: guarda la foto diaria (posiciones, valoración y radiografía) para ver la evolución sin recalcular.
+- Los datos privados de simulación cuelgan del usuario y se borran con él: `profile` (edad con su
+  fecha de referencia, comunidad, provincia y ciudad) y `profile_value` (ingresos y gastos
+  recurrentes). Cada concepto tiene como máximo una fila inferida y otra manual: la manual
+  prevalece, una nueva inferencia solo cambia la inferida y restablecer borra la manual. Sin filas,
+  el valor es desconocido, que no es lo mismo que cero. La provincia se valida contra la comunidad
+  (códigos INE); la ciudad no se comprueba contra la provincia.
 
 ---
 
@@ -100,11 +106,26 @@ pero hoy rechaza toda petición.
 
 ## 7. La v1 como «solo lectura»: qué pasa con las escrituras propias
 
-El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **estado del propio A&F** (no de los proveedores): subir un fichero, dar de alta una conexión, renovar un consentimiento PSD2 o forzar un refresco.
+La invariante de solo lectura se aplica **hacia los proveedores** y no cambia nunca. Algunas
+operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
 
-- **Decisión para la v1 (confirmada):** la API web queda **estrictamente en `GET`**. Esas operaciones van por una **CLI de administración** (`uv run` + comando) que llama a los mismos servicios. Para un único usuario es suficiente y no abre superficie de escritura en la API.
+- **Escrituras permitidas en la API web** (todas exigen sesión y solo tocan datos del usuario):
+
+  | Ruta | Qué hace |
+  |---|---|
+  | `POST /connections/{id}/session` | Guarda cifrado el token web de una conexión `private-api` y la lee al instante. |
+  | `PUT /profile/personal` | Sustituye los datos personales; un campo vacío o `null` lo borra. |
+  | `PUT /profile/values/{key}` | Fija el valor manual de un ingreso o gasto. |
+  | `DELETE /profile/values/{key}` | Restablece: borra el valor manual y vuelve a la sugerencia. Se puede repetir. |
+
+  La lista está cerrada en `backend/tests/test_contract.py`: una escritura nueva exige decidirlo
+  aquí. Los ajustes del perfil son un canal aparte del acceso a los proveedores: no llaman a
+  ningún adaptador. Los datos de identidad (nombre, correo) siguen en Better Auth.
+- **El resto de operaciones** (subir un fichero, dar de alta una conexión, renovar un
+  consentimiento PSD2, forzar un refresco) van por una **CLI de administración** (`uv run` +
+  comando) que llama a los mismos servicios.
 - **El consentimiento PSD2** necesita una redirección del navegador al banco y una URL de retorno. La CLI abre el enlace del agregador y el usuario pega en ella la URL de retorno; el backend no recibe el código ([§6.4](#64-consentimiento-psd2)).
-- **Después de la v1:** cuando la interfaz deba permitir subir ficheros o conectar cuentas, se añaden endpoints de escritura **solo sobre el estado de A&F**, con autenticación. La invariante de solo lectura **hacia los proveedores** no cambia nunca.
+- **Después de la v1:** cuando la interfaz deba permitir subir ficheros o conectar cuentas, se añaden endpoints de escritura **solo sobre el estado de A&F**, con autenticación.
 
 ---
 
@@ -115,6 +136,9 @@ El encargo pide **solo `GET`** en la v1. Hay operaciones que modifican el **esta
 - **Secretos:** cifrados en reposo (llavero del sistema en local, Secret Manager en el servidor), envueltos en `SecretStr`, nunca en logs, ficheros versionados ni fixtures. Se guardan tokens, no contraseñas, siempre que el proveedor lo permita.
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
+- **Datos privados del perfil:** edad, lugar de residencia, ingresos y gastos se sirven solo en
+  `/profile` al propio usuario. No se escriben en los logs, en los errores (un 422 solo nombra el
+  campo) ni en los datos públicos de la sesión, y se borran con la cuenta.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.
 
@@ -176,7 +200,7 @@ assets-and-funds/
 │   ├── openapi.json                # contrato versionado
 │   ├── alembic/                    # migraciones
 │   ├── src/assets_and_funds/
-│   │   ├── routers/                # solo GET
+│   │   ├── routers/                # GET y escrituras propias (§7)
 │   │   ├── services/               # sync, merge, reconciliation, gains, xray, valuation, import, documents
 │   │   ├── repositories/
 │   │   ├── models/                 # ORM (SQLAlchemy)
@@ -205,8 +229,8 @@ assets-and-funds/
 |---|---|---|
 | PSD2 | Modo restringido de Enable Banking (cuentas propias) | Contrato con el agregador bajo su licencia (fase 1, §7) |
 | APIs privadas | Activadas por decisión del titular | Desactivadas por defecto; solo importación y APIs oficiales |
-| Usuarios | Registro y acceso con Better Auth; `user_id` en `connection` y `snapshot` (todo lo demás cuelga de la conexión) | Más usuarios sobre el mismo diseño; `user_id` en cada tabla nueva que no cuelgue de una conexión |
-| Escrituras propias | CLI | Endpoints autenticados de subida y conexión |
+| Usuarios | Registro y acceso con Better Auth; `user_id` en `connection`, `snapshot`, `instrument_breakdown`, `profile` y `profile_value` (lo demás cuelga de la conexión) | Más usuarios sobre el mismo diseño; `user_id` en cada tabla nueva que no cuelgue de una conexión |
+| Escrituras propias | CLI y ajustes del perfil | Endpoints autenticados de subida y conexión |
 | Planificador | APScheduler en proceso | ARQ con Redis y trabajadores separados |
 | Datos de referencia | Licencias de uso personal | Revisar licencias de redistribución (EODHD, gestoras) |
 
@@ -214,6 +238,6 @@ assets-and-funds/
 
 ## 12. Preguntas abiertas
 
-- [x] CLI en la v1 para las escrituras propias (§7): **confirmado**.
+- [x] CLI en la v1 para las escrituras propias (§7): **confirmado**, salvo la lista cerrada de la API.
 - [x] PostgreSQL frente a SQLite: **PostgreSQL** (decisión 3).
 - [x] Dónde se ejecuta la v1: **primero en local, después en una VM de Google Cloud por VPN** (decisión 11, §9).

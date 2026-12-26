@@ -22,7 +22,7 @@ Follow the `ponytail` skill (level `full`) on every task:
 Project rules:
 
 - The frontend consumes the backend only through the client **generated from `backend/openapi.json`** (orval or `@hey-api/openapi-ts`), the committed contract, never from a running server. Regenerate the client whenever that file changes. Never hand-write API types or fetchers that duplicate it.
-- v1 is read-only: no mutations, no `POST/PUT/PATCH/DELETE`.
+- v1 is read-only towards providers. The only mutations are the writes of A&F's own state that the contract declares (`docs/fase-3-arquitectura.md`, §7); add none without that decision.
 - Screens: Resumen, Cartera, Operaciones, Documentos, search, notifications, light/dark mode, **privacy mode** (amounts hidden) and a **language switch button** (Spanish / English). Any component that renders an amount goes through the shared amount component so privacy mode always applies.
 - Mock data lives behind the same client interface so it can be swapped for the real API.
 

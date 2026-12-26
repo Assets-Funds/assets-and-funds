@@ -10,6 +10,7 @@ Tu patrimonio de bancos, neobancos y brókers en un solo sitio. Aplicación de *
 - **Modo privacidad**: oculta importes y precios con un clic.
 - **Interfaz bilingüe** (castellano e inglés) y tema claro/oscuro automático.
 - **Cuentas de usuario** con correo y contraseña; cada usuario solo ve sus datos.
+- **Datos privados del perfil** (solo API, todavía sin pantalla): edad, lugar de residencia, ingresos y gastos recurrentes, con valores manuales que prevalecen sobre las sugerencias.
 - **Credenciales cifradas**: la clave maestra vive en el llavero de macOS, no en el repositorio.
 
 ## Estructura

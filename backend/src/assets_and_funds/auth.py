@@ -33,7 +33,7 @@ async def claim_unowned(session: AsyncSession, user_id: str) -> None:
 
 async def current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_session, scope="function")],
 ) -> str:
     """Return the id of the user owning a live session token.
 

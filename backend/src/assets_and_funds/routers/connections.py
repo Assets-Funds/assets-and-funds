@@ -48,7 +48,7 @@ async def post_connection_session(
 ) -> SessionUpdate:
     """Store a fresh web token of a private-API connection and read it at once.
 
-    The only write in the API and it never reaches a provider: the token is the user's own,
+    It writes A&F's own state and never reaches a provider: the token is the user's own,
     kept encrypted. The bank's login needs a browser reCAPTCHA, so the user brings the token.
     """
     box = load_box(get_settings())

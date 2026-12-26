@@ -41,7 +41,7 @@ const TONE = {
 
 /**
  * Bell with the alert list. "Read" is the time of the last visit, kept in `localStorage`
- * because the v1 API is read-only.
+ * because the API has no write for it.
  */
 export function NotificationsPanel({
   items,
