@@ -1,9 +1,9 @@
-import { Building2, CircleDashed, Layers, PieChart } from "lucide-react";
+import { Building2, CircleDashed, Coins, Layers } from "lucide-react";
 
 const ICONS = {
   stock: Building2, // a company
   etf: Layers, // a basket of securities traded like a share
-  fund: PieChart, // a pooled fund
+  fund: Coins, // a pooled fund
   other: CircleDashed,
 } as const;
 

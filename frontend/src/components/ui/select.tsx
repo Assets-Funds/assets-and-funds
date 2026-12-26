@@ -39,7 +39,7 @@ export function Select({
     >
       <SelectPrimitive.Trigger
         className={cn(
-          "group border-input bg-background hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 data-popup-open:border-ring flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none focus-visible:ring-3",
+          "group border-input bg-background hover:bg-muted focus-ring data-popup-open:border-ring flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none",
           className,
         )}
       >
@@ -54,7 +54,7 @@ export function Select({
           alignItemWithTrigger={false}
           className="isolate z-50"
         >
-          <SelectPrimitive.Popup className="bg-background text-foreground border-input max-h-72 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto border shadow-md transition-[opacity,transform] duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+          <SelectPrimitive.Popup className="bg-background text-foreground border-border max-h-72 min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto border shadow-md transition-[opacity,transform] duration-150 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             <SelectPrimitive.List className="flex flex-col py-1">
               {options.map((o) => (
                 <SelectPrimitive.Item

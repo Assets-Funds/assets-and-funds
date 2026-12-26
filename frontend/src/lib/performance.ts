@@ -201,3 +201,8 @@ export function smoothPath(
   }
   return d;
 }
+
+/** Period of the chart as read from the URL (untrusted): one year when missing or unknown. */
+export function parseRange(value: string | null): PerformanceRange {
+  return RANGES.find((r) => r === value) ?? "1y";
+}

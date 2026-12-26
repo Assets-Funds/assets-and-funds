@@ -42,7 +42,7 @@ export function UserMenu({
         aria-controls="user-panel"
         aria-label={label}
         onClick={() => setOpen(!open)}
-        className="transition-transform duration-150 active:scale-90 motion-reduce:transition-none"
+        className="transition-transform duration-150 motion-reduce:transition-none"
       >
         {avatar}
       </Button>

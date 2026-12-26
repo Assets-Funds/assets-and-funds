@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { LogOut } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/app/actions";
@@ -5,6 +7,10 @@ import { DeleteAccount } from "@/components/finance/delete-account";
 import { ProfileForm } from "@/components/finance/profile-form";
 import { Button } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth/session";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("profile");
+}
 
 /** Profile page: name, picture, sign out and closing the account. */
 export default async function ProfilePage(): Promise<React.JSX.Element> {
@@ -16,14 +22,11 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-10 p-6"
+      className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6"
     >
-      <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-primary text-xs font-medium tracking-wider uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-3xl text-base text-balance">
+      <header className="flex flex-col gap-2">
+        <h1 className="page-title">{t("title")}</h1>
+        <p className="text-muted-foreground max-w-3xl text-sm">
           {t("intro", { email: user.email })}
         </p>
       </header>

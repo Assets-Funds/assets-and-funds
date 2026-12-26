@@ -56,7 +56,7 @@ Todos los canales devuelven los mismos modelos. Importes siempre `Decimal` con s
 ### 3.1 PSD2 (bancos y neobancos)
 
 - **Datos:** movimientos de cuentas de pago, contabilizados y pendientes, con importe, fecha, concepto y, según el banco, contraparte y código de operación (`bankTransactionCode`, información de remesa estructurada o no).
-- **Saldo tras movimiento:** no es obligatorio en PSD2. Si el banco no lo da, A&F lo **reconstruye** a partir del saldo actual y los movimientos, y lo contrasta con el saldo contabilizado.
+- **Saldo tras movimiento:** no es obligatorio en PSD2. Un saldo reconstruido a partir del saldo actual y los movimientos no es una referencia independiente para detectar descuadres. El saldo posterior al movimiento que ofrecen algunos bancos puede ser disponible; antes de compararlo hay que verificar que la fecha, la divisa y el tipo de saldo sean compatibles.
 - **Histórico:** muchos bancos limitan la consulta a **90 días sin autenticación fuerte** y a unos 12–24 meses con ella. ⚠️ Hay que medirlo por banco. El historial anterior se completa con fichero.
 - **Variabilidad:** los conceptos y campos cambian por banco, incluso con el mismo agregador. Se necesita una capa de **normalización por banco** (reglas de limpieza del concepto y detección de intereses y comisiones).
 - ⚠️ Enable Banking declara un esquema armonizado de transacciones; falta comprobar cómo mapea la información de remesa y el código de operación para cada banco de la lista.
@@ -147,7 +147,7 @@ El encargo original pide, en la pantalla **Documentos**, «solo el resumen de Mo
 
 **Decisión propuesta:** la pantalla Documentos guarda el X-Ray de MyInvestor como documento, y la **Radiografía A&F** (§7.2) es la vista global de toda la cartera. Los datos de `mstarpy` quedan fuera salvo que se resuelva su licencia.
 
-**Diseño unificado de los documentos generados:** todo documento que genere A&F (la Radiografía A&F, informes, resúmenes y exportaciones en PDF o HTML) sigue un **diseño único inspirado en el mock actual del frontend**: mismos *tokens* (`mock/tokens/*.css`: colores, tipografía, espaciado, bordes y sombras), mismos componentes visuales y mismas pautas de contenido de [`mock/readme.md`](../mock/readme.md) (español de España, tratamiento de usted, formatos `es-ES`). Se respeta el modo privacidad (importes ocultos) cuando el documento se genera con él activo, y el **idioma** activo (castellano o inglés). Los documentos de terceros (X-Ray de Morningstar, extractos e informes fiscales de las entidades) se guardan tal cual, sin rediseñar.
+**Diseño unificado de los documentos generados:** todo documento que genere A&F (la Radiografía A&F, informes, resúmenes y exportaciones en PDF o HTML) sigue un **diseño único inspirado en el mock actual del frontend**: mismos *tokens* (`mock/tokens/*.css`: colores, tipografía, espaciado, bordes y sombras), mismos componentes visuales y mismas pautas de contenido de [`mock/readme.md`](../mock/readme.md) (español de España, tratamiento de tú, formatos `es-ES`). Se respeta el modo privacidad (importes ocultos) cuando el documento se genera con él activo, y el **idioma** activo (castellano o inglés). Los documentos de terceros (X-Ray de Morningstar, extractos e informes fiscales de las entidades) se guardan tal cual, sin rediseñar.
 
 ### 7.2 Radiografía A&F: un modelo global tipo X-Ray
 

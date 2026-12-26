@@ -3,7 +3,6 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.auth import CurrentUser, current_user
 from assets_and_funds.config import get_settings
@@ -44,24 +43,25 @@ async def get_notifications(
 
 @router.post("/connections/{connection_id}/session", operation_id="post_connection_session")
 async def post_connection_session(
-    connection_id: str, body: SessionToken, user: CurrentUser, request: Request
+    connection_id: str, body: SessionToken, session: Session, user: CurrentUser, request: Request
 ) -> SessionUpdate:
     """Store a fresh web token of a private-API connection and read it at once.
 
-    The only write in the API and it never reaches a provider: the token is the user's own,
+    It writes A&F's own state and never reaches a provider: the token is the user's own,
     kept encrypted. The bank's login needs a browser reCAPTCHA, so the user brings the token.
     """
     box = load_box(get_settings())
-    engine = request.app.state.engine
-    async with AsyncSession(engine) as session, session.begin():  # committed before the read
-        connection = await session.get(Connection, connection_id)
-        if connection is None or connection.user_id != user or connection.channel != "private-api":
-            raise ApiError(404, "not-found", "No private-API connection with that id")
-        connection.secret = box.seal({"token": body.token})
-        connection.set_state("ok", None, datetime.now(UTC))
-        connection.enabled = True
+    connection = await session.get(Connection, connection_id)
+    if connection is None or connection.user_id != user or connection.channel != "private-api":
+        raise ApiError(404, "not-found", "No private-API connection with that id")
+    connection.secret = box.seal({"token": body.token})
+    connection.set_state("ok", None, datetime.now(UTC))
+    connection.enabled = True
+    # The read uses its own session: commit so it sees the token and this one frees its
+    # database connection.
+    await session.commit()
     outcome = await sync_connection(
-        engine,
+        request.app.state.engine,
         request.app.state.registry,
         lambda: box,
         connection_id,

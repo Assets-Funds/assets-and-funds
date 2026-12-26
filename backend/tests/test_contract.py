@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from assets_and_funds.auth import current_user
@@ -26,13 +26,17 @@ def db_client(database: None) -> TestClient:
     return TestClient(fresh, base_url="http://localhost", raise_server_exceptions=False)
 
 
-SESSION = "/connections/{connection_id}/session"  # the only write: our own stored token
+SESSION = "/connections/{connection_id}/session"
+PERSONAL = "/profile/personal"
+VALUE = "/profile/values/{key}"
+# The only writes, all of A&F's own state: none reaches a provider.
+WRITES = {(SESSION, "post"), (PERSONAL, "put"), (VALUE, "put"), (VALUE, "delete")}
 EXPECTED = {
     "/summary", "/net-worth/history", "/positions", "/accounts", "/movements", "/orders",
     "/withholdings", "/realized-gains", "/xray", "/xray/report", "/documents",
     "/documents/{document_id}/file", "/instruments/{isin}/prices", "/connections",
     "/notifications", "/callbacks/psd2",
-    "/health", SESSION,
+    "/profile", "/health", SESSION, PERSONAL, VALUE,
 }  # fmt: skip
 EMPTY_OK = sorted(
     EXPECTED
@@ -42,16 +46,28 @@ EMPTY_OK = sorted(
         "/instruments/{isin}/prices",
         "/callbacks/psd2",
         SESSION,
+        PERSONAL,
+        VALUE,
     }
 )
 
 
-def test_api_is_read_only() -> None:
-    routes = [r for r in app.routes if isinstance(r, APIRoute)]
-    assert all(r.methods == {"GET"} for r in routes if r.path != SESSION)
-    paths = app.openapi()["paths"]
-    assert all(set(ops) == {"get"} for path, ops in paths.items() if path != SESSION)
-    assert set(paths[SESSION]) == {"post"}  # it stores a token here, it never writes to a provider
+def test_only_the_allowed_routes_write() -> None:
+    # Included routers are nested in ``app.routes``; this also sees routes hidden from OpenAPI.
+    declared = {
+        (route.path, method.lower())
+        for route in iter_route_contexts(app.routes)
+        if isinstance(route.original_route, APIRoute)
+        for method in route.methods or ()
+        if method != "GET"
+    }
+    documented = {
+        (path, method)
+        for path, ops in app.openapi()["paths"].items()
+        for method in ops
+        if method != "get"
+    }
+    assert declared == documented == WRITES
 
 
 def test_every_screen_endpoint_exists_and_nothing_else() -> None:
@@ -60,10 +76,10 @@ def test_every_screen_endpoint_exists_and_nothing_else() -> None:
 
 def test_every_operation_has_an_id_and_a_tag() -> None:
     for ops in app.openapi()["paths"].values():
-        method, op = next(iter(ops.items()))
-        assert op["operationId"].startswith(f"{method}_")
-        assert op["tags"]
-        assert op["description"]
+        for method, op in ops.items():
+            assert op["operationId"].startswith(f"{method}_")
+            assert op["tags"]
+            assert op["description"]
 
 
 @pytest.mark.parametrize("path", EMPTY_OK)
@@ -114,8 +130,10 @@ PRIVATE = sorted(EXPECTED - {"/health", "/callbacks/psd2"})
 def test_private_routes_need_a_session(path: str) -> None:
     app.dependency_overrides.clear()
     url = path.replace("{document_id}", "x").replace("{connection_id}", "x")
-    response = client.post(url, json={"token": "t"}) if path == SESSION else client.get(url)
-    assert (response.status_code, response.json()["code"]) == (401, "unauthenticated")
+    url = url.replace("{key}", "base-salary")
+    for method in app.openapi()["paths"][path]:
+        response = client.request(method, url, json={"token": "t"} if path == SESSION else {})
+        assert (response.status_code, response.json()["code"]) == (401, "unauthenticated"), method
 
 
 def test_health_and_callback_stay_public() -> None:

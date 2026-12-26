@@ -21,7 +21,7 @@ export function UserAvatar({
   return (
     <span
       aria-hidden
-      className={`bg-primary-soft text-primary inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium ${className}`}
+      className={`bg-primary-soft text-link inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium ${className}`}
     >
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element -- small data URL, nothing to optimise

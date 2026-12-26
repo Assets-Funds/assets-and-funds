@@ -19,6 +19,7 @@ from assets_and_funds.routers import (
     health,
     instruments,
     portfolio,
+    profile,
     summary,
     xray,
 )
@@ -38,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
-    """Build the read-only API. CORS stays off: no web origin may read responses."""
+    """Build the API, read-only towards providers. CORS stays off: no web origin may read it."""
     configure_logging(get_settings().log_level)
     app = FastAPI(title="Assets & Funds API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().allowed_hosts)
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
         xray,
         documents,
         connections,
+        profile,
         callbacks,
         health,
     ):

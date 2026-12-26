@@ -19,7 +19,7 @@ export function yahooFinanceUrl(instrument: {
 
 /**
  * Public page of an instrument at the provider that holds it, or `undefined` when the API data is
- * not enough to build one: MyInvestor funds by ISIN and US stocks and ETFs at Trading 212.
+ * not enough to build one: MyInvestor instruments by ISIN and US stocks and ETFs at Trading 212.
  *
  * @param providerId - Provider id, in the mock or the backend spelling.
  * @param instrument - Kind and identifiers of the instrument.
@@ -30,10 +30,14 @@ export function providerInstrumentUrl(
 ): string | undefined {
   switch (providerId.replaceAll("-", "")) {
     case "myinvestor":
-      // `name` is the site's own search box: it also takes ISINs, but it is not documented
-      return instrument.kind === "fund" && instrument.isin
-        ? `https://myinvestor.es/inversion/fondos-inversion/buscador/?name=${encodeURIComponent(instrument.isin)}`
-        : undefined;
+      if (!instrument.isin) return undefined;
+      if (instrument.kind === "fund")
+        return `https://myinvestor.es/inversion/fondos-inversion/buscador/?name=${encodeURIComponent(instrument.isin)}`;
+      if (instrument.kind === "stock" || instrument.kind === "etf") {
+        const productType = instrument.kind === "stock" ? "RV" : "ETF";
+        return `https://myinvestor.es/inversion/broker/?suggest=${encodeURIComponent(instrument.isin)}&productType=${productType}`;
+      }
+      return undefined;
     case "trading212": {
       // shortcut: US listings only; the API tickers of other markets do not say which page they
       // have. Cover them when the backend sends the short name and the market.

@@ -1,8 +1,10 @@
 {
   "privacy": {
-    "amountHidden": "Hidden amount"
+    "amountHidden": "Hidden amount",
+    "noData": "No data"
   },
   "nav": {
+    "closeNotice": "Dismiss notice",
     "skip": "Skip to content",
     "loading": "Loading…"
   },
@@ -141,7 +143,7 @@
       },
       "loading": "Loading prices…",
       "unavailable": "No prices available for this holding.",
-      "summary": "Price of {name}, {window}, with 20 and 50 value moving averages"
+      "summary": "Price of {name}, {window}: from {start} to {end}, change {change}. With 20 and 50 value moving averages"
     }
   },
   "psd2": {
@@ -174,7 +176,9 @@
     "themeDark": "Dark mode",
     "signOut": "Sign out",
     "account": "Account",
-    "profile": "Profile"
+    "profile": "Profile",
+    "theme": "Theme",
+    "themeAuto": "Automatic"
   },
   "notifications": {
     "button": "Notifications",
@@ -190,7 +194,8 @@
     },
     "needs-reauth": {
       "title": "{provider}: re-authentication needed",
-      "detail": "The session has expired and data is not updating. Renew it from the terminal."
+      "detail": "The session has expired and data is not updating. It cannot be renewed from the app yet.",
+      "token": "The session has expired and data is not updating. Press “Update” on the provider card and paste a new token."
     },
     "consent-expiring": {
       "title": "{provider}: consent expires soon",
@@ -202,12 +207,14 @@
     },
     "connection-error": {
       "title": "{provider}: connection error",
-      "detail": "The provider could not be read. Check the connection status from the terminal."
+      "detail": "The provider could not be read. The last valid data is shown until the connection recovers."
     },
     "balance-mismatch": {
-      "title": "{provider}: difference with the tax report",
-      "detail": "The calculated balance does not match the provider's report."
-    }
+      "title": "{provider}: possible balance difference",
+      "detail": "The balances after two transactions do not match the recorded amount. This may be due to holds or transactions not provided by the bank."
+    },
+    "command": "How to do it from the terminal",
+    "view": "View provider"
   },
   "overview": {
     "title": "Overview",
@@ -215,7 +222,7 @@
     "total": "Total net worth",
     "gain": "Unrealised gain",
     "change": "Change this year",
-    "changeNote": "Includes deposits and withdrawals; it is not a return.",
+    "changeNote": "Not a return: includes deposits and withdrawals.",
     "cash": "Cash",
     "cashWeight": "{weight} of net worth",
     "allocation": "Asset classes",
@@ -223,11 +230,16 @@
     "token": {
       "open": "Update {provider}",
       "title": "Update the {provider} token",
-      "help": "Copy the token from Chrome's developer tools: Network → any request to api.myinvestor.es → Authorization header (with or without \"Bearer\"). It lasts 15 minutes and is not stored in the browser.",
+      "help": "Copy the token from Chrome:",
+      "step1": "Signed in to MyInvestor, open the developer tools and go to the Network tab.",
+      "step2": "Open any request to api.myinvestor.es.",
+      "step3": "Copy the Authorization header (with or without “Bearer”).",
+      "note": "The token lasts 15 minutes and is not kept in the browser.",
       "field": "Token",
       "submit": "Send",
       "close": "Close",
       "sending": "Sending…",
+      "again": "Try again",
       "result": {
         "ok": "Token updated: the data has been refreshed.",
         "failed": "Token rejected or expired: copy it again.",
@@ -235,7 +247,7 @@
         "error": "The server could not be reached."
       }
     },
-    "warningsIncluded": "The total includes stale or incomplete data from {providers}.",
+    "warningsIncluded": "The total includes old or incomplete data from <list></list>.",
     "warning": {
       "stale-data": "Stale data (last reading: {date})",
       "missing-data": "No data",
@@ -245,7 +257,7 @@
     "statusOk": "Connected",
     "filterClass": "View only this class",
     "performance": {
-      "title": "Performance",
+      "title": "Net worth over time",
       "rangeGroup": "Period",
       "range": {
         "1w": "1W",
@@ -253,15 +265,18 @@
         "3m": "3M",
         "6m": "6M",
         "1y": "1Y",
-        "all": "All"
+        "all": "Max"
       },
-      "series": "Portfolio value",
+      "series": "Net worth",
       "pause": "Pause",
       "play": "Play",
       "replay": "Replay",
-      "summary": "Portfolio value: from {start} to {end}, change {change}.",
-      "summaryHidden": "Portfolio value over time; amounts hidden. Change {change}."
-    }
+      "summary": "Net worth: from {start} to {end}, change {change}.",
+      "summaryHidden": "Net worth over time; amounts hidden. Change {change}.",
+      "note": "Includes contributions and withdrawals; it is not a return."
+    },
+    "mix": "Breakdown",
+    "mixView": "Group by"
   },
   "apiError": {
     "title": "The data could not be loaded",
@@ -364,7 +379,9 @@
         "movimientos": "e.g. payroll"
       },
       "submit": "Filter",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "toggle": "Filters",
+      "active": "{count, plural, one {# active} other {# active}}"
     },
     "pagination": {
       "label": "Pagination",
@@ -476,7 +493,6 @@
     "privacy": "Privacy policy"
   },
   "contact": {
-    "eyebrow": "Contact",
     "title": "Let's talk",
     "intro": "Have a question, a suggestion, or found a bug? Write to me with this form.",
     "linkedin": {
@@ -500,7 +516,6 @@
     }
   },
   "terms": {
-    "eyebrow": "Legal",
     "title": "Terms and conditions of use",
     "intro": "These terms explain what Assets & Funds is, what it is for and what you can expect from it. By using it, you accept them.",
     "updated": "Last updated: 14 December 2026",
@@ -565,6 +580,7 @@
       "summary": "Sample chart: a fictitious portfolio goes from {start} to {end}, change {change}.",
       "summaryHidden": ""
     },
+    "pauseBackground": "Pause the animated background",
     "tagline": "Effective wealth management. Everything in one place.",
     "features": {
       "group": "Main features",
@@ -585,7 +601,6 @@
     }
   },
   "profile": {
-    "eyebrow": "Account",
     "title": "Profile",
     "intro": "Signed in as {email}.",
     "data": "Your details",
@@ -610,7 +625,6 @@
     "wrongPassword": "The password is not correct."
   },
   "policy": {
-    "eyebrow": "Legal",
     "title": "Privacy policy",
     "intro": "This policy explains what data Assets & Funds processes, why, and what rights you have over it.",
     "updated": "Last updated: 14 December 2026",
@@ -651,5 +665,16 @@
     },
     "questions": "Questions about this policy?",
     "contactLink": "Contact me."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "We could not show this page.",
+    "retry": "Try again",
+    "home": "Back to overview"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may have changed or be mistyped.",
+    "home": "Back to overview"
   }
 }

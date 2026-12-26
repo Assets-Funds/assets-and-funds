@@ -1,0 +1,7 @@
+# False positives: the flagged value is the `fileKey` of the design project in the `_runtime`
+# wrappers of mock/, not a secret.
+mock/_runtime/files/guidelines/colors-chart.html.js:generic-api-key:1
+mock/_runtime/files/readme.md.js:generic-api-key:1
+mock/_runtime/files/tokens/colors.css.js:generic-api-key:1
+mock/_runtime/files/ui_kits/sitio/README.md.js:generic-api-key:1
+mock/_runtime/files/ui_kits/sitio/index.html.js:generic-api-key:1

@@ -99,3 +99,19 @@ export function providerNameEntries(
     BRAND_NAMES[c.provider_id] ?? c.provider_name,
   ]);
 }
+
+/**
+ * Providers that could not be read well: a connection that is not `ok`, or a warning.
+ *
+ * @returns Their ids.
+ */
+export function troubledProviders(
+  connections: readonly { provider_id: string; status: string }[],
+  warnings: readonly { provider_id: string }[],
+): Set<string> {
+  return new Set(
+    [...connections.filter((c) => c.status !== "ok"), ...warnings].map(
+      (x) => x.provider_id,
+    ),
+  );
+}

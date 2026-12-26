@@ -1,7 +1,8 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
-from assets_and_funds.models import Connection
-from assets_and_funds.services.notifications import derive
+from assets_and_funds.models import Account, Connection, Movement
+from assets_and_funds.services.notifications import balance_mismatch, derive
 
 NOW = datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
 
@@ -58,3 +59,43 @@ def test_the_status_since_moves_only_when_the_status_changes() -> None:
     c.set_state("error", "provider-unavailable", NOW + timedelta(hours=1))
     c.set_state("error", "provider-unavailable", NOW + timedelta(hours=2))
     assert c.status_since == NOW + timedelta(hours=1)
+
+
+def test_balance_mismatch_requires_unambiguous_comparable_checkpoints() -> None:
+    account = Account(id="a1", currency="EUR")
+    latest = Movement(
+        booking_date=date(2026, 12, 12),
+        booking_date_known=True,
+        amount=Decimal("20.00"),
+        currency="EUR",
+        balance_after=Decimal("125.00"),
+        balance_after_currency="EUR",
+    )
+    previous = Movement(
+        booking_date=date(2026, 12, 10),
+        booking_date_known=True,
+        amount=Decimal("1.00"),
+        currency="EUR",
+        balance_after=Decimal("100.00"),
+        balance_after_currency="EUR",
+    )
+    note = balance_mismatch(account, _c(), [latest, previous])
+    assert note is not None and note.id == "balance-mismatch:a1"
+    latest.booking_date_known = False
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    latest.booking_date_known = True
+    previous.booking_date_known = False
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    previous.booking_date_known = True
+    latest.balance_after = Decimal("120.00")
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    latest.balance_after = None
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    latest.balance_after = Decimal("125.00")
+    previous.balance_after_currency = "USD"
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    previous.balance_after_currency = "EUR"
+    latest.booking_date = previous.booking_date
+    assert balance_mismatch(account, _c(), [latest, previous]) is None
+    latest.booking_date = date(2026, 12, 12)
+    assert balance_mismatch(account, _c(), [latest, previous, previous]) is None

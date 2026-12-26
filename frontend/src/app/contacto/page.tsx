@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 import { ContactForm } from "@/components/finance/contact-form";
 import { getTranslations } from "next-intl/server";
 import { GithubIcon, LinkedinIcon } from "@/components/layout/brand-icons";
@@ -17,6 +19,10 @@ const CHANNELS = [
   },
 ] as const;
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("contact");
+}
+
 /** Contact page: where to reach the author, as one card per channel. */
 export default async function ContactPage(): Promise<React.JSX.Element> {
   const [t, tp] = [
@@ -26,16 +32,11 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-4xl flex-col gap-10 p-6"
+      className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6"
     >
-      <header className="bg-muted/40 flex flex-col gap-3 px-8 py-12">
-        <p className="text-primary text-xs font-medium tracking-wider uppercase">
-          {t("eyebrow")}
-        </p>
-        <h1 className="font-serif text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-muted-foreground max-w-3xl text-base text-balance">
-          {t("intro")}
-        </p>
+      <header className="flex flex-col gap-2">
+        <h1 className="page-title">{t("title")}</h1>
+        <p className="text-muted-foreground max-w-3xl text-sm">{t("intro")}</p>
       </header>
       <ContactForm
         to={process.env.CONTACT_EMAIL}
@@ -60,7 +61,7 @@ export default async function ContactPage(): Promise<React.JSX.Element> {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-muted/40 hover:bg-muted focus-visible:ring-ring flex items-center gap-3 px-4 py-3 text-sm no-underline transition-colors duration-150 outline-none focus-visible:ring-2"
+                className="bg-muted/40 hover:bg-muted focus-ring flex items-center gap-3 px-4 py-3 text-sm no-underline transition-colors duration-150 outline-none"
               >
                 <Icon className="size-5" />
                 <span>

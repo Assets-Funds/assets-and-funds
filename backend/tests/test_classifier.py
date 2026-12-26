@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from assets_and_funds.adapters.base import MovementRead
@@ -35,3 +37,15 @@ def test_a_kind_the_adapter_set_is_kept() -> None:
 
     kept, guessed = classified([read("fee", "Compra tarjeta"), read("other", "Compra tarjeta")])
     assert (kept.kind, guessed.kind) == ("fee", "card")
+
+
+@pytest.mark.parametrize(
+    ("concept", "amount", "kind"),
+    [
+        ("Comisión de mantenimiento", Decimal("-12"), "fee"),  # an outgoing fee is a fee
+        ("Comisión de mantenimiento", Decimal("300"), "other"),  # an incoming one is not
+        ("Comisión transferencia recibida", Decimal("150"), "transfer"),  # falls to the next rule
+    ],
+)
+def test_only_an_outgoing_amount_is_a_fee(concept: str, amount: Decimal, kind: str) -> None:
+    assert classify(concept, None, amount) == kind

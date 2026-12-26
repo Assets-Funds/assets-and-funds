@@ -9,8 +9,11 @@ from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import ParseError
 from assets_and_funds.imports.formats import detect, read_rows
 from assets_and_funds.imports.service import ImportResult, import_file
-from assets_and_funds.models import Account, ImportFile, Position
+from assets_and_funds.models import Account, AuthUser, ImportFile, Movement, Position
+from assets_and_funds.queries import MovementFilters
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.services.valuation import valuate
+from assets_and_funds.services.views import movements
 
 NOW = datetime(2026, 12, 13, 10, 0, tzinfo=UTC)
 POSITIONS = (
@@ -153,3 +156,102 @@ def test_valued_format_derives_price_and_cost() -> None:
         ValuedCsv().parse([{**rows[0], "quantity": ""}], NOW)
     with pytest.raises(ParseError, match="column quantity"):
         ValuedCsv().parse([{**rows[0], "quantity": "0"}], NOW)
+
+
+MOVEMENTS = (
+    "Fecha de operación;Fecha de valor;Concepto;Importe;Divisa\n"
+    "01/12/2026;02/12/2026;Ingreso;1.234,50;EUR\n"
+    "03/12/2026;03/12/2026;Pago;-25,30;EUR\n"
+)
+
+
+def test_myinvestor_movements_parse_spanish_amounts_and_preserve_identical_rows() -> None:
+    header, rows = read_rows(MOVEMENTS + MOVEMENTS.splitlines()[1] + "\n")
+    parsed = detect(header).parse(rows, NOW)
+    assert [m.amount for m in parsed.movements] == [
+        Decimal("1234.50"),
+        Decimal("-25.30"),
+        Decimal("1234.50"),
+    ]
+    assert len({m.key for m in parsed.movements}) == 3
+    assert parsed.movements[0].booking_date.isoformat() == "2026-12-01"
+    for invalid in ("NaN", "1.5", "1,2,3"):
+        with pytest.raises(ParseError, match="column Importe"):
+            detect(header).parse([{**rows[0], "Importe": invalid}], NOW)
+
+
+@pytest.mark.usefixtures("database")
+async def test_myinvestor_movements_reimport_overlapping_rows_without_duplicates() -> None:
+    from assets_and_funds.models import Movement
+
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        c = await ConnectionRepository(session).add("myinvestor", "MyInvestor", "file-import", None)
+        await import_file(session, c.id, "cash.csv", CASH.encode(), NOW)
+        result = await import_file(session, c.id, "movements.csv", MOVEMENTS.encode(), NOW)
+        assert result.movements == 2
+        overlap = MOVEMENTS + "04/12/2026;04/12/2026;Compra;-5,00;EUR\n"
+        await import_file(session, c.id, "overlap.csv", overlap.encode(), NOW)
+        assert await count(session, Movement) == 3
+    await engine.dispose()
+
+
+@pytest.mark.usefixtures("database")
+async def test_myinvestor_movements_require_an_existing_account() -> None:
+    with pytest.raises(ParseError, match="exactly one account"):
+        await run(MOVEMENTS)
+
+
+@pytest.mark.usefixtures("database")
+async def test_myinvestor_movements_supplement_private_api_and_keep_sync_state() -> None:
+    engine = make_engine()
+    # Roll back: global hash uniqueness cannot be restored after cross-connection reimports.
+    async with AsyncSession(engine) as session:
+        session.add(AuthUser(id="owner", name="Test", email="owner@example.test", created_at=NOW))
+        await session.flush()
+        connections = ConnectionRepository(session)
+        fallback = await connections.add("myinvestor", "MyInvestor", "file-import", None)
+        active = await connections.add("myinvestor", "MyInvestor", "private-api", None)
+        fallback.user_id = active.user_id = "owner"
+        fallback.enabled = False
+        await import_file(session, fallback.id, "cash.csv", CASH.encode(), NOW)
+        session.add(
+            Account(
+                connection_id=active.id,
+                external_id="ES01",
+                name="Cash",
+                currency="EUR",
+                balance=Decimal("1500.25"),
+                balance_as_of=NOW,
+            )
+        )
+        active.set_state("needs-reauth", "expired", NOW)
+        active.last_success_at = NOW
+        export = MOVEMENTS + "04/12/2026;04/12/2026;Intereses;5,00;EUR\n"
+        await import_file(session, fallback.id, "movements.csv", export.encode(), NOW)
+        result = await import_file(session, active.id, "movements.csv", export.encode(), NOW)
+        again = await import_file(session, active.id, "movements.csv", export.encode(), NOW)
+        assert (result.movements, again.status) == (3, "duplicate")
+        assert (active.status, active.reason, active.last_success_at) == (
+            "needs-reauth",
+            "expired",
+            NOW,
+        )
+        assert (await valuate(session, "owner", NOW)).cash_eur == Decimal("1500.25")
+        page = await movements(session, "owner", MovementFilters(kind="interest"))
+        assert page.total == 1
+        assert page.items[0].source.channel == "file-import"
+        assert (await movements(session, "owner", MovementFilters())).total == 3
+        assert (await movements(session, "other", MovementFilters())).total == 0
+        assert await count(session, Movement) == 6
+        overlap = export + "05/12/2026;05/12/2026;Comisión;-1,00;EUR\n"
+        await import_file(session, active.id, "overlap.csv", overlap.encode(), NOW)
+        assert (await movements(session, "owner", MovementFilters())).total == 4
+        assert (await movements(session, "owner", MovementFilters(kind="fee"))).total == 1
+        with pytest.raises(ParseError, match="only movement files"):
+            await import_file(session, active.id, "cash.csv", CASH.encode(), NOW)
+        with pytest.raises(ParseError, match="matching currency"):
+            await import_file(
+                session, active.id, "usd.csv", export.replace("EUR", "USD").encode(), NOW, True
+            )
+    await engine.dispose()

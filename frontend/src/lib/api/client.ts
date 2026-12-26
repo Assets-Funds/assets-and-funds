@@ -57,7 +57,7 @@ export type ApiClient = {
     query?: NonNullable<GetDocumentsData["query"]>,
   ): Promise<DocumentPage>;
   /**
-   * The only write of v1: hands a private-API provider's web token to the backend, which stores
+   * The only write the frontend makes: hands a private-API provider's web token to the backend, which stores
    * it encrypted and reads the provider once. The token is never kept on this side.
    */
   postConnectionSession(

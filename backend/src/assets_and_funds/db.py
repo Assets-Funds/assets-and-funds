@@ -24,7 +24,8 @@ def database_url(settings: Settings) -> str:
 
 def make_engine(settings: Settings | None = None) -> AsyncEngine:
     """Create the engine for the given (or default) settings."""
-    return create_async_engine(database_url(settings or get_settings()))
+    # Bound values (amounts, personal data) must not reach tracebacks or logs.
+    return create_async_engine(database_url(settings or get_settings()), hide_parameters=True)
 
 
 async def session_scope(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated, get_args
 
 import typer
-from pydantic import SecretStr
+from pydantic import SecretStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,9 +24,13 @@ from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import app as api
 from assets_and_funds.models import Snapshot
 from assets_and_funds.reference import prices as yahoo
+from assets_and_funds.repositories.breakdowns import BreakdownRepository
 from assets_and_funds.repositories.connections import ConnectionRepository
+from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.common import Channel
+from assets_and_funds.schemas.xray import BreakdownInput
+from assets_and_funds.services.backup import create_backup, restore_backup, verify_backup
 from assets_and_funds.services.daily import load_ecb_rates, refresh_prices, run_daily
 from assets_and_funds.vault import generate_key, load_box
 
@@ -47,6 +51,31 @@ prices_app = typer.Typer(no_args_is_help=True, help="Daily prices by ISIN.")
 app.add_typer(prices_app, name="prices")
 myinvestor_app = typer.Typer(no_args_is_help=True, help="MyInvestor through its web API.")
 app.add_typer(myinvestor_app, name="myinvestor")
+xray_app = typer.Typer(no_args_is_help=True, help="Portfolio composition data.")
+app.add_typer(xray_app, name="xray")
+
+backup_app = typer.Typer(no_args_is_help=True, help="Encrypted database backups.")
+app.add_typer(backup_app, name="backup")
+
+
+@xray_app.command("import-breakdowns")
+def import_breakdowns(user_id: str, path: Path) -> None:
+    """Import dated instrument allocations from a JSON file for one user."""
+    try:
+        items = TypeAdapter(list[BreakdownInput]).validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise typer.BadParameter("cannot read valid breakdown JSON", param_hint="path") from exc
+    if not items or len(items) > 10000:
+        raise typer.BadParameter("supply between 1 and 10000 breakdowns", param_hint="path")
+    if any(item.as_of > datetime.now(UTC) for item in items):
+        raise typer.BadParameter("breakdown dates cannot be in the future", param_hint="path")
+
+    async def action(repo: ConnectionRepository) -> int:
+        await BreakdownRepository(repo.session).save(user_id, items)
+        return len(items)
+
+    typer.echo(f"imported {_run(action)} breakdown(s)")
+
 
 CONTRACT = Path(__file__).resolve().parents[2] / "openapi.json"
 Fields = Annotated[list[str], typer.Option("--field", help="A credential to ask for; repeatable.")]
@@ -219,7 +248,10 @@ def accounts_set(
 @app.command("import")
 def import_command(
     path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
-    connection: Annotated[str, typer.Option(help="Connection id (channel file-import or manual).")],
+    connection: Annotated[
+        str,
+        typer.Option(help="Connection id (file-import, manual, or MyInvestor private-api)."),
+    ],
     dry_run: Annotated[bool, typer.Option(help="Validate and count, store nothing.")] = False,
 ) -> None:
     """Import a file into a connection; importing the same file twice changes nothing."""
@@ -230,7 +262,7 @@ def import_command(
         )
         return (
             f"{result.status}: format {result.format_id}, "
-            f"{result.positions} positions, {result.cash} accounts"
+            f"{result.positions} positions, {result.cash} accounts, {result.movements} movements"
         )
 
     typer.echo(_run(action))
@@ -438,6 +470,19 @@ def psd2_banks(app_id: AppId, key_file: KeyFile, country: str = "ES") -> None:
     typer.echo("\n".join(f"{name}  ({secs // 86400} days)" for name, secs in sorted(banks.items())))
 
 
+@psd2_app.command("alias")
+def psd2_alias(user_id: str, name: str) -> None:
+    """Set the display alias on a user's existing PSD2 accounts."""
+    alias = name.strip()
+    if not alias:
+        raise typer.BadParameter("the alias cannot be empty", param_hint="name")
+
+    async def action(repo: ConnectionRepository) -> int:
+        return await PortfolioRepository(repo.session).set_psd2_alias(user_id, alias)
+
+    typer.echo(f"updated {_run(action)} account(s)")
+
+
 @psd2_app.command("link")
 def psd2_link(  # noqa: PLR0913
     provider_id: str,
@@ -486,3 +531,45 @@ def psd2_link(  # noqa: PLR0913
     typer.echo(f"linked {len(linked.accounts)} account(s) until {linked.expires_at:%Y-%m-%d}")
     typer.echo(f"connection {connection_id}")
     typer.echo("If this bank was entered by hand, run `aaf connections disable` on that one.")
+
+
+BACKUP_DIR = Path(__file__).resolve().parents[3] / "data" / "backups"
+
+
+def _guard[T](action: Callable[[], T]) -> T:
+    """Report expected failures without a traceback."""
+    try:
+        return action()
+    except AafError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from None
+
+
+@backup_app.command("create")
+def backup_create(
+    directory: Path = BACKUP_DIR,
+    keep: Annotated[int, typer.Option(help="Copies to keep (at least one).")] = 14,
+) -> None:
+    """Dump the database through the ``db`` container and store it encrypted."""
+    path = _guard(
+        lambda: create_backup(load_box(get_settings()), directory, datetime.now(UTC), keep)
+    )
+    typer.echo(f"backup written: {path}")
+
+
+@backup_app.command("restore")
+def backup_restore(file: Path, database: str) -> None:
+    """Restore a backup into a new, empty database (never the live one)."""
+    _guard(lambda: restore_backup(load_box(get_settings()), file, database))
+    typer.echo(f"restored into database {database}")
+
+
+@backup_app.command("verify")
+def backup_verify(file: Path) -> None:
+    """Restore a backup into a scratch database and compare its row counts with the live one."""
+    differences = _guard(lambda: verify_backup(load_box(get_settings()), file))
+    if differences:
+        for table, (live, restored) in differences.items():
+            typer.echo(f"{table}: live {live}, backup {restored}", err=True)
+        raise typer.Exit(1)
+    typer.echo("backup restores and every table has the same row count")

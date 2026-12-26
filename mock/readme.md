@@ -14,7 +14,7 @@ Sistema de diseño para una firma de gestión de activos y patrimonios: web púb
   - `core/` Icon · `actions/` Button, IconButton · `forms/` Input, Select, Checkbox, Radio, Switch
   - `surfaces/` Card, Dialog, Tooltip · `feedback/` Badge, Toast · `navigation/` Tabs
   - `data/` Stat, Delta, DataTable, RiskScale
-- `ui_kits/plataforma/` — área de cliente (login, resumen, cartera, operar).
+- [Mock publicado](https://assets-funds.github.io/assets-and-funds/) — la aplicación con datos ficticios; se genera desde `frontend/` y no tiene copia aquí.
 - `ui_kits/sitio/` — web pública (inicio).
 - `ds-loader.js` — carga `_ds_bundle.js` o, si aún no existe, compila `components/` en el navegador (para kits y tarjetas).
 - `SKILL.md` — uso como Agent Skill.
@@ -24,7 +24,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 
 ## CONTENT FUNDAMENTALS
 - **Idioma:** español de España. Formato es-ES: `2.847.315,42 €`, `+6,84 %` (espacio antes de %), fechas `8 de diciembre de 2026` o `08 dic 2026`.
-- **Tratamiento:** de **usted** («Acceda a su cuenta», «Revise los datos»). La firma habla en **nosotros**.
+- **Tratamiento:** de **tú** («Entra en tu cuenta», «Revisa los datos»). La firma habla en **nosotros**.
 - **Tono:** sereno, preciso, sin superlativos ni urgencia. Nada de «¡», «increíble», «maximiza». Se prefiere «con criterio», «disciplina», «transparencia».
 - **Mayúsculas:** tipo frase en títulos y botones («Nueva operación», no «Nueva Operación»). Versalitas espaciadas solo en overlines y badges.
 - **Cifras:** siempre con signo en variaciones (+ / − tipográfico), dos decimales en importes de cliente, sin decimales en cifras redondas de marketing.
@@ -33,18 +33,19 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - Ejemplos: «Preservar y hacer crecer su patrimonio, con criterio.» · «Las órdenes recibidas antes de las 14:00 se tramitan con el valor liquidativo del día.»
 
 ## VISUAL FOUNDATIONS
-- **Color:** blanco puro + tinta fría casi negra (`--foreground`). Un único acento: azul institucional `--primary` para acciones y datos. `--primary-deep` (marino) para bloques de autoridad: login, cita de enfoque, pie, tarjeta inversa. Verde `--positive` / rojo `--negative` solo en cifras; `--destructive` solo en acciones irreversibles. Gráficos: escala monocromática azul `--chart-1…5`.
+- **Color:** blanco puro + tinta casi negra (`--foreground`). Un único acento: azul institucional `--primary` para acciones y datos. `--primary-deep` (marino) para bloques de autoridad: login, cita de enfoque, pie, tarjeta inversa. Verde `--positive` / rojo `--negative` solo en cifras; `--destructive` solo en acciones irreversibles. Gráficos: un color por serie, `--chart-1…5` (azul, verde azulado, ámbar, violeta y rosa).
 - **Tipografía:** *Newsreader* (serif, toque clásico) para titulares, cifras principales y citas; *IBM Plex Sans* para UI y texto; *IBM Plex Mono* para ISIN y referencias. Numerales tabulares en todo dato. Titulares con tracking negativo ligero; overlines 11 px, 0,14 em, mayúsculas.
 - **Radio:** 0 en todo (botones, campos, tarjetas, diálogos, interruptores). Única excepción: radio buttons y puntos de aviso.
 - **Bordes y reglas:** filete 1 px `--border` para contenedores; **regla fuerte** 1 px `--border-strong` (tinta) bajo cabeceras de tabla, sobre bandas de KPIs y listados editoriales — un recurso de prensa financiera clásica.
 - **Tarjetas:** fondo blanco, filete 1 px, sin sombra, cabecera con overline + título serif 22 px, pie separado por filete. Variante hundida (`--muted`) e inversa (marino).
 - **Sombras:** ninguna en superficies. `--shadow-pop` solo en capas flotantes (diálogo, toast, menú).
-- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones.
+- **Fondos:** planos. Sin gradientes, texturas ni ilustraciones. Alternancia blanco / `--muted` / marino para ritmo de secciones. Única excepción: en el acceso, un degradado muy tenue del color de marca que se desplaza en vertical; detrás del formulario el fondo es liso.
+- **Acceso:** en escritorio, el formulario y el bloque de presentación ocupan dos tercios de su mitad (máximo 608 px) y quedan a un 10 % del divisor, de modo que los márgenes exteriores son mayores que el hueco entre ambos. En móvil se muestra solo el formulario.
 - **Imagen:** fotografía sobria — arquitectura, materiales, retratos naturales; tonos fríos o b/n, luz natural, sin stock sonriente. Marcadores rayados con etiqueta mono hasta disponer de fotos reales.
-- **Layout:** contenedor 1200 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 248 px y cabecera pegajosa 72 px.
+- **Layout:** contenedor 1152 px, márgenes 40 px, escala de 4 px (`--space-*`). Mucho aire vertical en web (96–112 px por sección); densidad media en la plataforma. Lateral fijo 240 px y cabecera pegajosa 56 px (medidas de la app).
 - **Hover:** fondos pasan a `--muted` (ghost/outline) o a `--primary-hover` (primario); enlaces subrayan. Sin escalados.
 - **Pulsado / foco:** foco con borde tinta + halo `--ring-soft` 3 px. Sin efecto de encogido.
-- **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes.
+- **Animación:** mínima y funcional: 120–280 ms, `cubic-bezier(0.2,0,0,1)`, solo color, posición del interruptor y opacidad. Sin rebotes. El degradado del acceso dura 16 s en bucle y queda quieto si se pide reducir el movimiento.
 - **Transparencia/desenfoque:** solo el velo `--overlay` de los diálogos. Sin blur.
 - **Modo oscuro:** `class="dark"` en `<html>` (los alias semánticos se resuelven en :root).
 

@@ -28,8 +28,21 @@ describe("providerInstrumentUrl", () => {
     expect(
       providerInstrumentUrl("myinvestor", { ...fund, isin: null }),
     ).toBeUndefined();
-    // the search only lists funds
-    expect(providerInstrumentUrl("myinvestor", stock)).toBeUndefined();
+  });
+
+  it("searches MyInvestor stocks and ETFs by ISIN", () => {
+    expect(providerInstrumentUrl("myinvestor", stock)).toBe(
+      "https://myinvestor.es/inversion/broker/?suggest=US0378331005&productType=RV",
+    );
+    expect(providerInstrumentUrl("myinvestor", { ...stock, kind: "etf" })).toBe(
+      "https://myinvestor.es/inversion/broker/?suggest=US0378331005&productType=ETF",
+    );
+    expect(
+      providerInstrumentUrl("myinvestor", { ...stock, isin: null }),
+    ).toBeUndefined();
+    expect(
+      providerInstrumentUrl("myinvestor", { ...stock, kind: "other" }),
+    ).toBeUndefined();
   });
 
   it("links US listings at Trading 212, in both id spellings", () => {

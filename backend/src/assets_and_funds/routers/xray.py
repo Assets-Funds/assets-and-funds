@@ -1,31 +1,21 @@
 """Radiografía screen."""
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, Depends, Response
 
-from assets_and_funds.auth import current_user
+from assets_and_funds.auth import CurrentUser, current_user
 from assets_and_funds.errors import PRIVATE_RESPONSES, ApiError
 from assets_and_funds.queries import ReportQuery, ScopeQuery
-from assets_and_funds.schemas.common import ZERO_EUR
-from assets_and_funds.schemas.xray import PortfolioXRay, XRayCosts
+from assets_and_funds.routers.summary import Session
+from assets_and_funds.schemas.xray import PortfolioXRay
+from assets_and_funds.services.xray import portfolio_xray
 
 router = APIRouter(tags=["xray"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)])
 
 
 @router.get("/xray", operation_id="get_xray")
-async def get_xray(scope: ScopeQuery) -> PortfolioXRay:
+async def get_xray(scope: ScopeQuery, session: Session, user: CurrentUser) -> PortfolioXRay:
     """A&F X-ray of the portfolio, with the coverage and age of each dimension."""
-    return PortfolioXRay(
-        as_of=datetime.now(UTC),
-        total_value=ZERO_EUR,
-        coverage=[],
-        exposures=[],
-        top_holdings=[],
-        concentration_index=None,
-        costs=XRayCosts(weighted_ter=None, annual_cost=None),
-        warnings=[],
-    )
+    return await portfolio_xray(session, user, scope)
 
 
 @router.get(

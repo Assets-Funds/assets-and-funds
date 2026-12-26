@@ -8,6 +8,7 @@ bank account: they only ask the user, in the bank's own page, to allow *reading*
 import base64
 import hashlib
 import json
+import re
 import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -234,6 +235,7 @@ class _Party(BaseModel):
 class _Transaction(BaseModel):
     entry_reference: str | None = None
     transaction_amount: _Amount
+    balance_after_transaction: _Amount | None = None
     credit_debit_indicator: Literal["CRDT", "DBIT"]
     status: str
     booking_date: date | None = None
@@ -248,6 +250,9 @@ class _Transactions(BaseModel):
     transactions: list[_Transaction]
     continuation_key: str | None = None
 
+
+# Santander sends "<date>.<n>" sometimes: the position of the movement in its day, not an id.
+_POSITIONAL_REFERENCE = re.compile(r"\d{4}-\d{2}-\d{2}\.\d+")
 
 _STATUS: dict[str, Literal["booked", "pending"]] = {
     "BOOK": "booked",
@@ -377,8 +382,9 @@ def _movement(uid: str, t: _Transaction, seen: dict[str, int]) -> MovementRead |
     party = (t.creditor if outgoing else t.debtor) or _Party()
     concept = " ".join(t.remittance_information or []) or party.name or "-"
     signed = -t.transaction_amount.amount if outgoing else t.transaction_amount.amount
-    if t.entry_reference and status == "booked":
-        key = t.entry_reference
+    reference = t.entry_reference
+    if reference and status == "booked" and not _POSITIONAL_REFERENCE.fullmatch(reference):
+        key = reference
     else:
         # No stable id: hash what identifies it, counting identical ones so none is lost.
         base = f"{day}|{signed}|{concept}"
@@ -388,4 +394,7 @@ def _movement(uid: str, t: _Transaction, seen: dict[str, int]) -> MovementRead |
     return MovementRead(
         uid, key, day, t.value_date, signed, t.transaction_amount.currency, concept, party.name,
         "other", status,
+        t.balance_after_transaction.amount if t.balance_after_transaction else None,
+        t.balance_after_transaction.currency if t.balance_after_transaction else None,
+        t.booking_date is not None,
     )  # fmt: skip

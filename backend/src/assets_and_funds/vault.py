@@ -53,6 +53,21 @@ class SecretBox:
             raise SecretsError("Cannot decrypt: wrong master key or corrupted data") from None
         return {name: SecretStr(value) for name, value in plain.items()}
 
+    def encrypt(self, data: bytes) -> bytes:
+        """Encrypt a whole file, such as a database backup."""
+        return self._fernet.encrypt(data)
+
+    def decrypt(self, token: bytes) -> bytes:
+        """Decrypt what ``encrypt`` produced.
+
+        Raises:
+            SecretsError: If the key is wrong or the file was altered.
+        """
+        try:
+            return self._fernet.decrypt(token)
+        except InvalidToken:
+            raise SecretsError("Cannot decrypt: wrong master key or corrupted data") from None
+
 
 def load_box(settings: Settings) -> SecretBox:
     """Build the box from the key file or the environment.

@@ -44,6 +44,22 @@ describe("SmaChart", () => {
     expect(html).not.toContain("$");
   });
 
+  it("sums the range up in the accessible label", () => {
+    const html = renderToStaticMarkup(
+      <SmaChart
+        prices={[100, 110]}
+        times={[NOW - 86_400_000, NOW]}
+        currency="EUR"
+        locale="es-ES"
+        format={String}
+        window="1 día"
+        label="de {start} a {end}, variación {change}"
+        hiddenLabel="Importe oculto"
+      />,
+    );
+    expect(html).toMatch(/de 100,00.€ a 110,00.€, variación \+10,00.%/);
+  });
+
   it("masks every price in privacy mode and keeps the percentage", () => {
     const h = mockPriceHistory("IE00BK5BQT80", "1y", "117.70", "EUR", NOW);
     const html = renderToStaticMarkup(

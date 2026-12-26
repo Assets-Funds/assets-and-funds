@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
- * Settings button with a dropdown panel for the display preferences (privacy mode, language,
+ * Settings button with a dropdown panel for the display preferences (language,
  * theme). The options come in as children, so each keeps its own server action or client logic.
  * Closes with Escape and on outside click.
  *
@@ -40,7 +40,7 @@ export function SettingsMenu({
         aria-controls="settings-panel"
         aria-label={label}
         onClick={() => setOpen(!open)}
-        className="group/settings transition-transform duration-150 active:scale-90 motion-reduce:transition-none"
+        className="group/settings transition-transform duration-150 motion-reduce:transition-none"
       >
         <Settings
           aria-hidden

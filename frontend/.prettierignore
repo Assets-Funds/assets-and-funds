@@ -2,3 +2,4 @@
 node_modules
 bun.lock
 src/lib/api/generated
+mock-dist

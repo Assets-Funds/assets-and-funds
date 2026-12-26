@@ -14,6 +14,7 @@ import {
   smoothPath,
   dayOffsets,
   type PerformancePoint,
+  parseRange,
 } from "./performance";
 
 const points: PerformancePoint[] = Array.from({ length: 400 }, (_, i) => ({
@@ -121,5 +122,13 @@ describe("performance", () => {
     );
 
     expect(Math.min(...ys)).toBe(0);
+  });
+});
+
+describe("parseRange", () => {
+  it("parseRange_unknownValue_fallsBackToOneYear", () => {
+    expect(parseRange("3m")).toBe("3m");
+    expect(parseRange("10y")).toBe("1y");
+    expect(parseRange(null)).toBe("1y");
   });
 });

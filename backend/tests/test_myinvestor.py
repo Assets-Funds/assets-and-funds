@@ -5,7 +5,11 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from assets_and_funds.adapters.myinvestor import MyInvestorAdapter
+from assets_and_funds.adapters.myinvestor import (
+    MyInvestorAdapter,
+    _Investment,
+    _kind,
+)
 from assets_and_funds.exceptions import ParseError, ReauthRequired
 
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
@@ -162,6 +166,16 @@ async def test_cash_reads_the_remuneration_as_a_fraction() -> None:
     assert (cash.interest_configured, cash.interest_effective) == (Decimal("0.003"), None)
 
 
+@pytest.mark.parametrize(
+    ("group", "product"), [("MANAGED_FUND", None), ("MANAGED_FUND", "RV"), ("BROKER", None)]
+)
+def test_kind_of_unconfirmed_share_is_not_stock(group: str, product: str | None) -> None:
+    investment = _Investment.model_validate(
+        _inv("IE0000000004", "1", "10", brokerProductType=product)
+    )
+    assert _kind(group, investment) == "other"
+
+
 async def test_positions_map_funds_shares_and_etfs() -> None:
     positions = await adapter().get_positions(CREDS)
     assert [p.kind for p in positions] == ["fund", "stock", "etf"]
@@ -225,6 +239,7 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from fastapi.testclient import TestClient
+    from sqlalchemy import event
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from assets_and_funds.adapters.registry import Registry
@@ -250,6 +265,12 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
     app = create_app()
     app.state.registry = registry
     app.router.lifespan_context = _no_job
+    held: list[int] = []  # connections out of the pool at each checkout
+    event.listen(
+        app.state.engine.sync_engine,
+        "checkout",
+        lambda *_: held.append(app.state.engine.pool.checkedout()),
+    )
     url = f"/connections/{row_id}/session"
     with TestClient(app, base_url="http://localhost") as client:
         denied = client.post(
@@ -260,6 +281,7 @@ async def test_the_session_endpoint_stores_the_token_and_reads(
         assert ok.json() == {"outcome": "ok"}
         again = client.post(url, json={"token": "t"}, headers={"Authorization": f"Bearer {owner}"})
         assert again.json() == {"outcome": "ok"}  # the same day replaces the X-Ray, never doubles
+        assert max(held) == 1  # a request never waits on the pool while holding a connection
         mine = {"Authorization": f"Bearer {owner}"}
         listed = client.get("/documents?kind=morningstar-xray", headers=mine).json()
         assert (listed["total"], listed["items"][0]["size_bytes"]) == (1, len(PDF))

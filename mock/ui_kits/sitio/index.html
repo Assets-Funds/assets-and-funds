@@ -14,7 +14,7 @@
 function App() {
   const go = (id) => { const el = document.getElementById(id); if (el) window.scrollTo({ top: el.offsetTop - 80, behavior: 'smooth' }); };
   return <div>
-    <SiteHeader onClientAccess={() => { window.location.href = '../plataforma/index.html'; }} />
+    <SiteHeader onClientAccess={() => { window.location.href = 'https://assets-funds.github.io/assets-and-funds/'; }} />
     <Hero onContact={() => go('contacto')} />
     <Facts />
     <Strategies />

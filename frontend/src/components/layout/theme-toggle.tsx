@@ -1,40 +1,64 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Clock, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 
-/** Settings row that switches between light and dark; both icons are in the HTML and CSS picks one, so there is no hydration flash. */
+const OPTIONS = [
+  { value: "light", Icon: Sun },
+  { value: "dark", Icon: Moon },
+  { value: "auto", Icon: Clock },
+] as const;
+
+const neverChanges = (): (() => void) => () => undefined;
+
+/**
+ * Settings row with one segmented control: light, dark or scheduled theme.
+ *
+ * @param label - Visible name of the control.
+ * @param labels - Accessible name and tooltip of each option.
+ */
 export function ThemeToggle({
+  label,
   labels,
 }: {
-  labels: { light: string; dark: string };
+  label: string;
+  labels: Record<(typeof OPTIONS)[number]["value"], string>;
 }): React.JSX.Element {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  // the server does not know the stored choice: mark it only once in the browser
+  const mounted = useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
   return (
-    <Button
-      variant="ghost"
-      className="h-10 w-full justify-start gap-3 px-3"
-      onClick={() => {
-        // `theme-fade` (globals.css) turns colour changes into a short transition, only for this switch
-        const root = document.documentElement;
-        root.classList.add("theme-fade");
-        // the class on <html> is the truth: the theme itself may be `auto`
-        setTheme(root.classList.contains("dark") ? "light" : "dark");
-        window.setTimeout(() => root.classList.remove("theme-fade"), 400);
-      }}
-    >
-      <Sun
-        className="hidden dark:block dark:animate-[icon-spin_300ms_ease-out]"
-        aria-hidden
-      />
-      <Moon
-        className="animate-[icon-spin_300ms_ease-out] dark:hidden"
-        aria-hidden
-      />
-      {/* names the mode you switch to; CSS picks the one to show, as with the icons */}
-      <span className="dark:hidden">{labels.dark}</span>
-      <span className="hidden dark:inline">{labels.light}</span>
-    </Button>
+    <div className="flex h-12 items-center justify-between gap-3 pr-1 pl-3">
+      <span aria-hidden className="text-sm font-medium">
+        {label}
+      </span>
+      <div role="group" aria-label={label} className="flex border">
+        {OPTIONS.map(({ value, Icon }) => (
+          <Button
+            key={value}
+            variant="ghost"
+            aria-label={labels[value]}
+            title={labels[value]}
+            aria-pressed={mounted && theme === value}
+            className="aria-pressed:bg-muted size-10 p-0"
+            onClick={() => {
+              // `theme-fade` (globals.css) turns colour changes into a short transition
+              const root = document.documentElement;
+              root.classList.add("theme-fade");
+              setTheme(value);
+              window.setTimeout(() => root.classList.remove("theme-fade"), 400);
+            }}
+          >
+            <Icon aria-hidden />
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }

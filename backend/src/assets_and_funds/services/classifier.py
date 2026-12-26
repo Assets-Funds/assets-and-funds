@@ -2,6 +2,7 @@
 
 import unicodedata
 from dataclasses import replace
+from decimal import Decimal
 from typing import Literal, get_args
 
 from assets_and_funds.adapters.base import MovementRead
@@ -27,15 +28,26 @@ def _plain(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
-def classify(concept: str, counterparty: str | None = None) -> Kind:
-    """Return the kind a concept points at, or ``other`` when no rule matches."""
+def classify(concept: str, counterparty: str | None = None, amount: Decimal | None = None) -> Kind:
+    """Return the kind a concept points at, or ``other`` when no rule matches.
+
+    A fee only takes money out: an incoming amount with a fee-like concept falls to the next rule.
+    """
     text = _plain(f"{concept} {counterparty or ''}")
-    return next((kind for kind, words in _RULES if any(w in text for w in words)), "other")
+    incoming = amount is not None and amount > 0
+    return next(
+        (
+            kind
+            for kind, words in _RULES
+            if not (incoming and kind == "fee") and any(w in text for w in words)
+        ),
+        "other",
+    )
 
 
 def classified(movements: list[MovementRead]) -> list[MovementRead]:
     """Give a kind to the movements the adapter left as ``other``; a kind it set stays."""
     return [
-        replace(m, kind=classify(m.concept, m.counterparty)) if m.kind == "other" else m
+        replace(m, kind=classify(m.concept, m.counterparty, m.amount)) if m.kind == "other" else m
         for m in movements
     ]

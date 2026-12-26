@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BrandLink } from "./logo";
-import { NavLink } from "./nav-link";
+import { NavLink, SectionLink } from "./nav-link";
 import { portfolioSections } from "./portfolio-sections";
 
 /** Fixed navigation for `lg` and up. */
@@ -25,13 +24,9 @@ export async function Sidebar(): Promise<React.JSX.Element> {
           <NavLink href="/">{t("overview")}</NavLink>
           <NavLink href="/cartera">{t("portfolio")}</NavLink>
           {portfolioSections(tp).map((s) => (
-            <Link
-              key={s.href}
-              href={s.href}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground py-1.5 pr-3 pl-11 text-sm no-underline"
-            >
+            <SectionLink key={s.href} href={s.href}>
               {s.label}
-            </Link>
+            </SectionLink>
           ))}
           <NavLink href="/operaciones">{t("operations")}</NavLink>
           <NavLink href="/documentos">{t("documents")}</NavLink>

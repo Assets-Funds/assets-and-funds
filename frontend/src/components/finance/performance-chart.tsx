@@ -1,6 +1,8 @@
 "use client";
 
+import { RangeControl } from "@/components/ui/range-control";
 import { Pause, Play, RotateCcw } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -37,6 +39,7 @@ import {
   smoothDomain,
   smoothPath,
   type Domain,
+  parseRange,
   type PerformancePoint,
   type PerformanceRange,
 } from "@/lib/performance";
@@ -44,6 +47,8 @@ import {
 /** Texts of the chart, already translated by the server. `{start}`, `{end}`, `{change}` are placeholders. */
 export type PerformanceLabels = {
   title: string;
+  /** What the line includes, under the title. */
+  note?: string;
   rangeGroup: string;
   ranges: Record<PerformanceRange, string>;
   series: string;
@@ -55,6 +60,7 @@ export type PerformanceLabels = {
   hiddenAmount: string;
 };
 
+const RANGE_PARAM = "periodo";
 const DEFAULT_DURATION_MS = 5000;
 const UI_STEP_MS = 33; // text and ticks refresh at ~30 fps; the line itself moves every frame
 const MARGIN = { top: 16, right: 64, bottom: 26 } as const;
@@ -98,37 +104,32 @@ export function PerformanceChart({
   currency?: string;
   labels: PerformanceLabels;
 }): React.JSX.Element {
-  const [range, setRange] = useState<PerformanceRange>("1y");
+  const range = parseRange(useSearchParams().get(RANGE_PARAM));
+  // native history: Next keeps `useSearchParams` in step without asking the server again
+  const setRange = (next: PerformanceRange): void => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(RANGE_PARAM, next);
+    window.history.replaceState(null, "", url);
+  };
 
   const series = useMemo(() => sliceRange(points, range), [points, range]);
 
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
-        <div
-          role="group"
-          aria-label={labels.rangeGroup}
-          className="flex items-center gap-1"
-        >
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === range}
-              onClick={() => {
-                setRange(r);
-              }}
-              className={`focus-visible:outline-ring h-7 border-b-2 px-2 text-xs outline-offset-2 transition-colors focus-visible:outline-2 ${
-                r === range
-                  ? "border-primary text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground border-transparent"
-              }`}
-            >
-              {labels.ranges[r]}
-            </button>
-          ))}
+        <div>
+          <CardTitle className="font-serif text-2xl">{labels.title}</CardTitle>
+          {labels.note && (
+            <p className="text-muted-foreground text-xs">{labels.note}</p>
+          )}
         </div>
+        <RangeControl
+          label={labels.rangeGroup}
+          ranges={RANGES}
+          names={labels.ranges}
+          value={range}
+          onChange={setRange}
+        />
       </CardHeader>
       <CardContent>
         {series.length > 1 && (
@@ -142,6 +143,7 @@ export function PerformanceChart({
             play={false}
             animate={false}
             controls={false}
+            headline={false}
             onReplay={() => undefined}
           />
         )}
@@ -158,6 +160,7 @@ export function PerformanceChart({
  * @param animate - When false the line is drawn complete from the first paint.
  * @param controls - Shows the pause and replay buttons.
  * @param duration - Milliseconds the line takes to draw.
+ * @param headline - Shows the amount over the line; off where the page already shows the total.
  */
 export function PerformancePlot({
   series,
@@ -170,6 +173,7 @@ export function PerformancePlot({
   controls = true,
   animate = true,
   duration = DEFAULT_DURATION_MS,
+  headline = true,
 }: {
   series: readonly PerformancePoint[];
   locale: Locale;
@@ -181,6 +185,7 @@ export function PerformancePlot({
   controls?: boolean;
   animate?: boolean;
   duration?: number;
+  headline?: boolean;
 }): React.JSX.Element {
   const n = series.length;
   const reduced = useReducedMotion();
@@ -391,14 +396,16 @@ export function PerformancePlot({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-serif text-4xl tabular-nums">
-          <Amount
-            value={{ amount: point.value, currency }}
-            locale={locale}
-            hidden={hidden}
-            hiddenLabel={labels.hiddenAmount}
-          />
-        </span>
+        {headline && (
+          <span className="font-sans text-2xl font-semibold tabular-nums">
+            <Amount
+              value={{ amount: point.value, currency }}
+              locale={locale}
+              hidden={hidden}
+              hiddenLabel={labels.hiddenAmount}
+            />
+          </span>
+        )}
         <span className="text-sm">
           <Delta
             gain={gain}
@@ -417,7 +424,7 @@ export function PerformancePlot({
           viewBox={`0 0 ${width} ${height}`}
           width="100%"
           height={height}
-          className="focus-visible:outline-ring block touch-pan-y overflow-visible outline-offset-4 focus-visible:outline-2"
+          className="focus-ring block touch-pan-y overflow-visible"
           onPointerMove={(e) =>
             moveTo(e.clientX, e.currentTarget.getBoundingClientRect().left)
           }
@@ -476,11 +483,11 @@ export function PerformancePlot({
                 {formatShortDate(date, locale, withYear)}
               </text>
             ))}
-            <path ref={areaEl} fill="var(--primary)" fillOpacity={0.08} />
+            <path ref={areaEl} fill="var(--chart-1)" fillOpacity={0.08} />
             <path
               ref={lineEl}
               fill="none"
-              stroke="var(--primary)"
+              stroke="var(--chart-1)"
               strokeWidth={1.75}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -502,7 +509,7 @@ export function PerformancePlot({
             <circle
               ref={dotEl}
               r={3}
-              fill="var(--primary)"
+              fill="var(--chart-1)"
               stroke="var(--card)"
               strokeWidth={4}
               paintOrder="stroke"
@@ -552,7 +559,7 @@ export function PerformancePlot({
 
       <div className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
         <span className="flex items-center gap-2">
-          <span aria-hidden className="bg-primary inline-block h-0.5 w-4" />
+          <span aria-hidden className="bg-chart-1 inline-block h-0.5 w-4" />
           {labels.series}
           <span aria-hidden>·</span>
           <time dateTime={point.date} className="tabular-nums">
