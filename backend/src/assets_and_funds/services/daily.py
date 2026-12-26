@@ -15,7 +15,8 @@ from assets_and_funds.reference import ecb
 from assets_and_funds.reference.prices import Quote, load_quotes
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.repositories.prices import PriceRepository
-from assets_and_funds.services.income_profile import refresh_income
+from assets_and_funds.repositories.profile import ProfileRepository
+from assets_and_funds.services.income_profile import INCOME_KEYS, refresh_income
 from assets_and_funds.services.snapshot import ensure_snapshot
 from assets_and_funds.services.sync import Outcome, sync_connection
 from assets_and_funds.telemetry import get_logger
@@ -101,5 +102,7 @@ async def run_daily(  # noqa: PLR0913
         owners = list(await session.scalars(select(Connection.user_id).distinct()))
         for user_id in owners:  # one photo per owner; None is the unclaimed data
             await ensure_snapshot(session, user_id, now)
-    await refresh_suggestions(engine, owners, now)
+        # A user without connections left still has to lose the old suggestions.
+        suggested = await ProfileRepository(session).list_users_with_suggestions(INCOME_KEYS)
+    await refresh_suggestions(engine, list(dict.fromkeys([*owners, *suggested])), now)
     return outcomes

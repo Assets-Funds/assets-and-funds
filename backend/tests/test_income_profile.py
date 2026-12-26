@@ -319,3 +319,20 @@ async def test_a_failing_estimate_keeps_the_import(
         assert await session.scalar(select(func.count(Movement.id))) == len(PAYDAYS)
         assert await session.scalar(select(func.count(ImportFile.id))) == 1
     assert await stored(engine) == {}
+
+
+async def test_the_daily_job_clears_suggestions_without_connections(engine: AsyncEngine) -> None:
+    await pay(engine, await add_account(engine, "u1"))
+    await refresh(engine)
+    zero = ProfileValueInput(
+        kind="variable-pay", amount=Decimal(0), currency="EUR", frequency="annual", basis="gross"
+    )
+    async with AsyncSession(engine) as session, session.begin():
+        await save_override(session, "u1", "variable-pay", zero)
+        await session.execute(delete(Connection))
+
+    await run_daily(engine)
+
+    assert await stored(engine) == {("variable-pay", "manual"): Decimal(0)}
+    async with AsyncSession(engine) as session:
+        assert list(await session.scalars(select(Snapshot.user_id))) == []

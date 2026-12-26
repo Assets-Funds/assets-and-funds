@@ -1,5 +1,6 @@
 """Persist the private profile inputs of a user."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
@@ -32,6 +33,16 @@ class ProfileRepository:
                 select(ProfileValueRow)
                 .where(ProfileValueRow.user_id == user_id)
                 .order_by(ProfileValueRow.key, ProfileValueRow.origin)
+            )
+        )
+
+    async def list_users_with_suggestions(self, keys: Sequence[str]) -> list[str]:
+        """Return the users that have a suggestion for any of the concepts."""
+        return list(
+            await self._session.scalars(
+                select(ProfileValueRow.user_id)
+                .where(ProfileValueRow.origin == "inferred", ProfileValueRow.key.in_(keys))
+                .distinct()
             )
         )
 
