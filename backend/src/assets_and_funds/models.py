@@ -103,7 +103,7 @@ class Account(Base):
     __table_args__ = (UniqueConstraint("connection_id", "external_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     external_id: Mapped[str]
     name: Mapped[str]
     alias: Mapped[str | None]
@@ -205,7 +205,7 @@ class ImportFile(Base):
     __table_args__ = (UniqueConstraint("connection_id", "sha256"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     filename: Mapped[str]
     sha256: Mapped[str] = mapped_column(String(64))
     format_id: Mapped[str]
@@ -221,7 +221,7 @@ class Position(Base):
     __table_args__ = (UniqueConstraint("connection_id", "instrument_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     instrument_id: Mapped[str] = mapped_column(ForeignKey("instrument.id"))
     quantity: Mapped[Decimal]
     average_cost: Mapped[Decimal]
@@ -255,7 +255,7 @@ class SyncRun(Base):
     __tablename__ = "sync_run"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id"))
+    connection_id: Mapped[str] = mapped_column(ForeignKey("connection.id", ondelete="CASCADE"))
     started_at: Mapped[datetime] = mapped_column(default=_now)
     finished_at: Mapped[datetime | None]
     status: Mapped[str] = mapped_column(String(20))

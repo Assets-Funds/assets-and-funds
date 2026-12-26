@@ -113,3 +113,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
 - **Renderizado del mock publicado.** La página llegó a publicarse en blanco. El workflow `pages`
   comprueba que cada pantalla se renderiza antes de publicar; no elimines esa comprobación.
   [PR #127](https://github.com/Assets-Funds/assets-and-funds/pull/127).
+- **Borrado de cuenta con datos sincronizados.** Cerrar la cuenta fallaba porque varias claves
+  foráneas hacia `connection` no tenían acción de borrado. Toda tabla nueva que cuelgue de un
+  usuario o de una conexión necesita `ON DELETE CASCADE` y una prueba de borrado.
+  [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
