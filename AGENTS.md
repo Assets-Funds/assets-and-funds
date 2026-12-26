@@ -94,7 +94,8 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
 - **Estimación de ingresos.** Nunca se añade una paga extra no observada; el solape de fichero y
   API cuenta una vez; bruto y neto nunca se suman; las filas manuales no se tocan; pagadores e
-  importes no se escriben en los logs.
+  importes no se escriben en los logs. El CSV no trae pagador y PSD2 sí: el nombre se propaga
+  desde los movimientos duplicados, para no contar dos veces un salario.
   [Issue #109](https://github.com/Assets-Funds/assets-and-funds/issues/109).
 - **Importes y divisas.** Conserva la precisión decimal y la divisa. La API envía importes como
   cadenas decimales y el backend calcula totales y conversiones. Consulta el

@@ -90,6 +90,9 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 - **Nómina:** necesita una palabra de nómina en el concepto o el pagador. Un ingreso mensual sin
   ella es «otro ingreso» marcado como posible nómina. La referencia de cada mes es la mediana de los
   dos meses anteriores y los dos siguientes, para seguir subidas y bajadas.
+- **Pagador:** los ficheros no lo traen y se deduce del concepto. Si un movimiento llega por
+  fichero y por API, el nombre de la API se aplica también al resto de ese concepto. Sin ningún
+  movimiento solapado, dos nombres distintos cuentan como dos pagadores.
 - **Pagas:** 14 si se ven dos extraordinarias; 12 si no hay ninguna y la evidencia cubre
   junio-julio y diciembre; en otro caso queda sin confirmar. Nunca se añade una paga no observada.
   Las variables se suman tal como se observan, sin anualizar.
@@ -193,9 +196,9 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **Datos privados del perfil:** edad, lugar de residencia, ingresos y gastos se sirven solo en
-  `/profile` y `/profile/income` al propio usuario. Los pagadores e importes de la estimación
-  tampoco se escriben en los logs. No se escriben en los logs, en los errores (un 422 solo nombra el
-  campo) ni en los datos públicos de la sesión, y se borran con la cuenta.
+  `/profile` y `/profile/income` al propio usuario. Ni estos datos ni los pagadores e importes de
+  la estimación se escriben en los logs o en los errores (un 422 solo nombra el campo), tampoco van
+  en los datos públicos de la sesión, y se borran con la cuenta.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.
 

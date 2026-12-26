@@ -377,3 +377,24 @@ def test_estimate_income_follows_a_change_of_pay_level(later: str, annual: str) 
 
     assert [(s.kind, s.annual_net) for s in result.sources] == [("base-salary", Decimal(annual))]
     assert excluded(result) == {}
+
+
+@pytest.mark.parametrize("api_months", [(9, 10, 11), (10, 11, 12)])
+def test_estimate_income_joins_a_file_payer_with_its_api_name(api_months: tuple[int, ...]) -> None:
+    file = [
+        movement(date(2025, m, 28), "2000", "Nomina Acme", None, channel="file-import")
+        for m in range(1, 13)
+    ]
+    extras = [
+        movement(date(2025, m, 15), "2000", "Nomina Acme extra", None, channel="file-import")
+        for m in (6, 12)
+    ]
+    api = [
+        movement(date(2025, m, 28), "2000", "Transferencia nomina", "Acme Consulting SL")
+        for m in api_months
+    ]
+
+    base = only(estimate([*file, *extras, *api]), "base-salary")
+
+    assert (base.annual_net, base.instalments) == (Decimal("28000"), 14)
+    assert (base.payer, base.review) == ("Acme Consulting SL", ())

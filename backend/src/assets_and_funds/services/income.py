@@ -272,7 +272,8 @@ def _days_apart(one: IncomeMovement, other: IncomeMovement) -> int:
 
 def _split_duplicates(
     movements: Sequence[IncomeMovement],
-) -> tuple[list[IncomeMovement], list[IncomeMovement]]:
+) -> tuple[list[IncomeMovement], list[tuple[IncomeMovement, IncomeMovement]]]:
+    """Return the movements kept and the (dropped, kept) pair of each duplicate."""
     by_value: dict[tuple[str, Decimal, str], list[IncomeMovement]] = {}
     for m in movements:
         by_value.setdefault((m.provider_id, m.amount, m.currency), []).append(m)
@@ -283,12 +284,31 @@ def _split_duplicates(
         for b in group[index + 1 :]
         if a.source_channel != b.source_channel and _days_apart(a, b) <= MATCH_DAYS
     )
-    dropped = [
-        min(pair, key=lambda m: (bool(m.counterparty), m.source_channel == "psd2"))
-        for pair in pairs
-    ]
-    dropped_ids = {m.id for m in dropped}
-    return [m for m in movements if m.id not in dropped_ids], dropped
+    duplicates = [_dropped_first(*pair) for pair in pairs]
+    dropped_ids = {dropped.id for dropped, _ in duplicates}
+    return [m for m in movements if m.id not in dropped_ids], duplicates
+
+
+def _dropped_first(
+    one: IncomeMovement, other: IncomeMovement
+) -> tuple[IncomeMovement, IncomeMovement]:
+    # The copy that names the payer is kept.
+    def rank(m: IncomeMovement) -> tuple[bool, bool]:
+        return bool(m.counterparty), m.source_channel == "psd2"
+
+    return (one, other) if rank(one) <= rank(other) else (other, one)
+
+
+def _payer_aliases(duplicates: Sequence[tuple[IncomeMovement, IncomeMovement]]) -> dict[str, str]:
+    """Map the payer read from a concept to the named one, as seen in both copies of a movement.
+
+    A concept that points to several payers says nothing and is left as it is.
+    """
+    named: dict[str, set[str]] = {}
+    for dropped, kept in duplicates:
+        if not dropped.counterparty and kept.counterparty and (key := _payer_key(dropped)):
+            named.setdefault(key, set()).add(_payer_key(kept))
+    return {key: next(iter(found)) for key, found in named.items() if len(found) == 1}
 
 
 def _paired_own_transfers(movements: Sequence[IncomeMovement]) -> set[str]:
@@ -692,10 +712,16 @@ def estimate_income(
     def in_window(movement: IncomeMovement) -> bool:
         return window.start <= movement.day <= window.end
 
-    excluded: Excluded = [("duplicate", m) for m in duplicates if m.amount > 0 and in_window(m)]
+    excluded: Excluded = [("duplicate", m) for m, _ in duplicates if m.amount > 0 and in_window(m)]
+    aliases = _payer_aliases(duplicates)
+
+    def payer_of(movement: IncomeMovement) -> str:
+        key = _payer_key(movement)
+        return key if movement.counterparty else aliases.get(key, key)
+
     paired = _paired_own_transfers(kept)
     outflows = [m for m in kept if m.amount < 0]
-    employers = {_payer_key(m) for m in kept if m.amount > 0 and _has(_text(m), PAYROLL_WORDS)}
+    employers = {payer_of(m) for m in kept if m.amount > 0 and _has(_text(m), PAYROLL_WORDS)}
     own_tokens = set(_words(own_name).split())
     # Every loaded inflow is classified: pay outside the window decides the pay months.
     outcomes = [
@@ -713,7 +739,7 @@ def estimate_income(
         if m.amount > 0
     ]
     identified = {
-        _payer_key(m) for m, outcome in outcomes if outcome == "payroll" and in_window(m)
+        payer_of(m) for m, outcome in outcomes if outcome == "payroll" and in_window(m)
     } - {""}
     payslips: dict[str, list[_Payment]] = {}
     other: dict[str, list[_Payment]] = {}
@@ -723,7 +749,7 @@ def estimate_income(
             if in_window(movement):
                 excluded.append((outcome, movement))
             continue
-        key = _payer_key(movement)
+        key = payer_of(movement)
         if outcome == "payroll" and not key and len(identified) == 1:
             (key,) = identified
         if movement.amount_eur is None:
