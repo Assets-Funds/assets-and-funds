@@ -619,7 +619,11 @@ def _salary_sources(
                 annual_net=cents(sum((amount for _, amount in others), Decimal(0))),
                 coverage_start=start,
                 coverage_end=window.end,
-                confidence="medium" if months >= WINDOW_MONTHS else "low",
+                confidence=(
+                    "medium"
+                    if months >= WINDOW_MONTHS and not (window.stale or missing_rate)
+                    else "low"
+                ),
                 review=_reviews(
                     (months < WINDOW_MONTHS, "short-history"),
                     (window.stale, "stale-history"),
@@ -679,6 +683,7 @@ def _other_source(
     if last_month - months_paid[-1] > gap + 1:
         return None, "ended"
     typical = median(totals.values())
+    doubtful = window.stale or missing_rate
     months = last_month - months_paid[0] + 1
     spread = (max(totals.values()) - min(totals.values())) / typical
     return Source(
@@ -688,7 +693,9 @@ def _other_source(
         annual_net=cents(typical * periods),
         coverage_start=_first_day(months_paid[0]),
         coverage_end=window.end,
-        confidence="medium" if months >= SHORT_MONTHS and spread <= MAX_SPREAD else "low",
+        confidence=(
+            "medium" if months >= SHORT_MONTHS and spread <= MAX_SPREAD and not doubtful else "low"
+        ),
         review=_reviews(
             (window.stale, "stale-history"),
             (unidentified, "unidentified-payer"),

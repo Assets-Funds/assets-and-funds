@@ -420,3 +420,18 @@ def test_estimate_income_adds_up_a_salary_paid_in_two_parts() -> None:
     assert [s.kind for s in result.sources] == ["base-salary"]
     assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
     assert set(base.movement_ids) == {m.id for m in parts}
+
+
+@pytest.mark.parametrize(("today", "rate"), [(date(2026, 6, 10), True), (TODAY, False)])
+def test_estimate_income_distrusts_stale_or_unconverted_extras(today: date, rate: bool) -> None:
+    rent = monthly("300", "Alquiler", "Tenant")
+    bonus = movement(date(2025, 3, 15), "900", "Bonus")
+    foreign = [
+        movement(date(2025, 4, 15), "100", concept, payer, rate=rate)
+        for concept, payer in (("Bonus", "Acme SL"), ("Alquiler", "Tenant"))
+    ]
+
+    result = estimate([*monthly("2000"), *rent, bonus, *foreign], today)
+
+    assert only(result, "variable-pay").confidence == "low"
+    assert only(result, "other-income").confidence == "low"

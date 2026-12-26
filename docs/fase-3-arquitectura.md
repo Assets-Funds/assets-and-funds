@@ -98,6 +98,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   junio-julio y diciembre; en otro caso queda sin confirmar. Nunca se añade una paga no observada.
   Las horas extra son retribución variable, no una paga.
   Las variables se suman tal como se observan, sin anualizar.
+- **Confianza:** baja si la evidencia tiene más de tres meses de antigüedad o falta un tipo de
+  cambio.
 - **Exclusiones:** duplicados entre fichero y API, traspasos propios, devoluciones, préstamos,
   ventas de inversiones, Bizum, ingresos puntuales o irregulares y pagadores que ya no pagan.
   Dividendos e intereses quedan fuera porque la proyección modela la rentabilidad aparte.
