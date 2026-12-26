@@ -56,5 +56,12 @@
   "trustedDependencies": [
     "sharp",
     "unrs-resolver"
-  ]
+  ],
+  "overrides": {
+    "@hey-api/shared": {
+      "semver": "^7.8.6"
+    },
+    "cross-spawn": "^7.1.2",
+    "js-yaml": "^4.3.2"
+  }
 }
