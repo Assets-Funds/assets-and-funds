@@ -3,8 +3,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import delete, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, select, text
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.db import make_engine
@@ -126,6 +126,16 @@ async def test_delete_user_with_synced_data_removes_only_their_data() -> None:
             ids = (await session.execute(select(model.id))).scalars().all()
             assert ids == [f"{prefix}-u2"], model.__tablename__
         assert (await session.execute(select(Instrument.id))).scalars().all() == ["i1"]
+    await engine.dispose()
+
+
+async def test_failed_statement_does_not_expose_its_parameters() -> None:
+    engine = make_engine()
+    statement = text("SELECT * FROM missing_table WHERE name = :name")
+    with pytest.raises(ProgrammingError) as error:
+        async with engine.connect() as connection:
+            await connection.execute(statement, {"name": "private-value"})
+    assert "private-value" not in str(error.value)
     await engine.dispose()
 
 
