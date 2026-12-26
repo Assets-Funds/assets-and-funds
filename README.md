@@ -68,6 +68,10 @@ just format          # Ruff y Prettier
 just test            # pytest y vitest
 ```
 
+Las pruebas de base de datos necesitan `AAF_TEST_DATABASE_URL` (`postgresql+asyncpg://…`), que
+apunte a una base desechable: cada una rehace su esquema. Sin ella se omiten. La
+[CI](.github/workflows/ci.yaml) las ejecuta en cada PR contra un PostgreSQL propio.
+
 `just clean` elimina cachés del proyecto (incluidas las de Python, Next.js y Vite), logs,
 archivos temporales y otros artefactos regenerables. Conserva `tmp/`, `data/`, las credenciales
 y las dependencias instaladas.

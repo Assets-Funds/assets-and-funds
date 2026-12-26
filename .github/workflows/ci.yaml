@@ -17,6 +17,20 @@ concurrency:
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
+    services:
+      # throwaway database: each database test rebuilds its schema, so pytest runs serially
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: aaf_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aaf_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -25,7 +39,10 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --project backend --locked
       # --directory so pytest picks up backend/pyproject.toml (asyncio_mode = auto)
-      - run: uv run --directory backend pytest
+      # -rs lists every skipped test with its reason, so a lost database is visible
+      - run: uv run --directory backend pytest -rs
+        env:
+          AAF_TEST_DATABASE_URL: postgresql+asyncpg://postgres:ci@127.0.0.1:5432/aaf_test
 
   frontend-tests:
     runs-on: ubuntu-latest

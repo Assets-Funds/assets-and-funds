@@ -129,6 +129,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
 - **Pruebas con PostgreSQL.** El hook de pytest debe ejecutarse en serie: varias ejecuciones
   simultáneas reconstruyen el mismo esquema de `AAF_TEST_DATABASE_URL` y se interfieren.
+  La CI las ejecuta en serie contra un PostgreSQL desechable.
   [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
 - **Tipo de instrumento de MyInvestor.** La radiografía cuenta toda acción (`stock`) como renta
   variable. Marca `stock` solo el grupo `BROKER` con tipo `RV`; un grupo o tipo desconocido es
