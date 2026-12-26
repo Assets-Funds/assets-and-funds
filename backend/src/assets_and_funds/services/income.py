@@ -384,12 +384,15 @@ def _assign_pay_months(
     if not ordinary:
         return list(payments)
     reference = median(p.amount for p in ordinary)
+    regular = [
+        p
+        for p in sorted(ordinary, key=lambda p: (p.movement.day, p.movement.id))
+        if not _says_extra(p)
+        and LOWEST_REGULAR * reference <= p.amount <= HIGHEST_REGULAR * reference
+    ]
     by_month: dict[int, list[_Payment]] = {}
-    for p in sorted(ordinary, key=lambda p: (p.movement.day, p.movement.id)):
-        if not _says_extra(p) and (
-            LOWEST_REGULAR * reference <= p.amount <= HIGHEST_REGULAR * reference
-        ):
-            by_month.setdefault(p.month, []).append(p)
+    for p in regular:
+        by_month.setdefault(p.month, []).append(p)
     occupied = set(by_month)
     moved: dict[str, int] = {}
     for month, found in sorted(by_month.items()):
@@ -408,6 +411,8 @@ def _assign_pay_months(
             several
             and latest.movement.day > _first_day(after) - timedelta(days=LATE_PAY_DAYS + 1)
             and after not in occupied
+            # Only a payer that usually pays early brings pay forward; else it is an extra.
+            and median(p.movement.day.day for p in regular if p is not latest) <= EARLY_PAY_DAY
         ):
             moved[latest.movement.id] = after
             occupied.add(after)

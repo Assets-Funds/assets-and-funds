@@ -85,7 +85,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 
 - **Periodo:** los últimos 12 meses naturales completos, menos si el historial es más corto. El mes
   en curso no cuenta, salvo una nómina cobrada en sus primeros días que paga el mes anterior. Una
-  nómina cobrada junto a un cambio de mes se asigna al mes que paga.
+  nómina cobrada junto a un cambio de mes se asigna al mes que paga; un cobro de los últimos días
+  solo pasa al mes siguiente si ese pagador suele pagar a principios de mes.
 - **Nómina:** necesita una palabra de nómina en el concepto o el pagador. Un ingreso mensual sin
   ella es «otro ingreso» marcado como posible nómina. La referencia de cada mes es la mediana de los
   dos meses anteriores y los dos siguientes, para seguir subidas y bajadas.

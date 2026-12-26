@@ -342,6 +342,16 @@ def test_estimate_income_leaves_out_pay_brought_forward_from_the_running_month()
     assert excluded(result) == {}
 
 
+def test_estimate_income_keeps_an_extra_paid_at_month_end_in_its_month() -> None:
+    extra = paid_on(date(2025, 12, 30))
+
+    result = estimate([*paid_on(*every_28th(*range(1, 13))), *extra], today=date(2026, 1, 15))
+
+    base = only(result, "base-salary")
+    assert base.movement_ids.count(extra[0].id) == 1
+    assert (base.annual_net, len(base.movement_ids)) == (Decimal("26000"), 13)
+
+
 def test_estimate_income_keeps_real_extra_pay_labelled_as_payroll() -> None:
     days = [*every_28th(*range(1, 13)), date(2025, 6, 15), date(2025, 12, 15)]
 
