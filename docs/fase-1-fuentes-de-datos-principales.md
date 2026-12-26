@@ -482,7 +482,7 @@ Hacen falta cuando el canal da cantidades pero no valor de mercado (importacione
    - FastAPI genera la OpenAPI a partir de ellos, y se exporta a **`backend/openapi.json`**, que se versiona en el repositorio como **contrato** del backend. Se regenera en el mismo commit que cualquier cambio de rutas o esquemas, nunca se edita a mano, y un hook de pre-commit comprobará que está al día.
    - El frontend (Next.js + TypeScript) genera desde ese fichero (no desde un servidor en marcha) su cliente tipado y los esquemas **Zod** (p. ej. con `orval` o `@hey-api/openapi-ts`). Así los tipos no se desincronizan entre lenguajes.
 7. **Capas en FastAPI:**
-   - **Controladores:** `routers` (solo `GET` en la v1).
+   - **Controladores:** `routers` (`GET`, más la lista cerrada de escrituras propias de la [fase 3, §7](fase-3-arquitectura.md#7-la-v1-como-solo-lectura-qué-pasa-con-las-escrituras-propias)).
    - **Servicios:** lógica de negocio (agregación, fusión de adaptadores, rentabilidades).
    - **Repositorios:** persistencia con SQLAlchemy 2.0 (modelos ORM separados de los esquemas Pydantic).
    - **Adaptadores:** un módulo por proveedor y canal.

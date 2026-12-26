@@ -77,7 +77,7 @@ Todo es `GET`. Reglas comunes:
 
 Los campos exactos que necesita cada pantalla están en la [fase 5, §6](fase-5-plan-frontend.md#6-capa-de-datos). No hay endpoint de búsqueda: el buscador usa el filtro `q` de los listados.
 
-**Consecuencia de la API de solo lectura:** A&F no puede guardar desde la web qué notificaciones se han leído. En la v1 el navegador recuerda la fecha de la última visita. Por eso el `created_at` de cada aviso es el momento en que **cambió el estado**, no el de la consulta: si no, todos parecerían siempre nuevos.
+**Consecuencia de la lista cerrada de escrituras** ([fase 3, §7](fase-3-arquitectura.md#7-la-v1-como-solo-lectura-qué-pasa-con-las-escrituras-propias))**:** A&F no puede guardar desde la web qué notificaciones se han leído. En la v1 el navegador recuerda la fecha de la última visita. Por eso el `created_at` de cada aviso es el momento en que **cambió el estado**, no el de la consulta: si no, todos parecerían siempre nuevos.
 
 ---
 
@@ -244,7 +244,7 @@ Orden previsto: H13, H14, H12 y H15.
 | Unitarios | Dinero, FIFO, fusión, conciliación, radiografía | Sin red ni base de datos |
 | De contrato | Cada adaptador frente a respuestas grabadas y anonimizadas | `httpx.MockTransport` o ficheros; si el formato cambia, falla |
 | De repositorio | Consultas, migraciones, idempotencia | PostgreSQL real del `docker compose`, en una base aparte |
-| De API | Esquemas, filtros, errores, solo `GET` | Cliente de pruebas de FastAPI |
+| De API | Esquemas, filtros, errores, solo las escrituras de la [fase 3, §7](fase-3-arquitectura.md#7-la-v1-como-solo-lectura-qué-pasa-con-las-escrituras-propias) | Cliente de pruebas de FastAPI |
 | De cuadre | Totales frente a la app del proveedor | Manual, con datos reales, al cerrar cada hito de proveedor |
 
 **Anonimizar las respuestas grabadas** es un requisito de seguridad: se sustituyen nombres, IBAN, números de cuenta e importes antes de guardarlas. Gitleaks detecta claves, pero **no** datos personales, así que cada fixture se revisa a mano.
