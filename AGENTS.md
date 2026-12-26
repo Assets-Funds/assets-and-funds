@@ -51,6 +51,11 @@ Codex usa los mismos agentes desde [.codex/agents/](.codex/agents/). Cada TOML f
 remite a las instrucciones de `.claude/agents/`, así que los cambios de función se hacen allí.
 En Codex no se aplica el hook: los límites dependen solo de las instrucciones.
 
+Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
+[pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
+Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
+dos a la vez.
+
 ## Pre-commit
 
 Revisa [la configuración de pre-commit](.pre-commit-config.yaml) para conocer los hooks activos.
