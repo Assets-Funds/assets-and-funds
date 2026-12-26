@@ -2337,7 +2337,7 @@
           "connections"
         ],
         "summary": "Post Connection Session",
-        "description": "Store a fresh web token of a private-API connection and read it at once.\n\nThe only write in the API and it never reaches a provider: the token is the user's own,\nkept encrypted. The bank's login needs a browser reCAPTCHA, so the user brings the token.",
+        "description": "Store a fresh web token of a private-API connection and read it at once.\n\nIt writes A&F's own state and never reaches a provider: the token is the user's own,\nkept encrypted. The bank's login needs a browser reCAPTCHA, so the user brings the token.",
         "operationId": "post_connection_session",
         "security": [
           {
@@ -2372,6 +2372,276 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionUpdate"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile",
+        "description": "Personal data, suggestions and manual values. An absent concept is unknown.",
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/profile/personal": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Put Profile Personal",
+        "description": "Replace the personal data; a null or missing field clears it.",
+        "operationId": "put_profile_personal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalData"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/profile/values/{key}": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Put Profile Value",
+        "description": "Set the manual value of a concept, which wins over its suggestion.",
+        "operationId": "put_profile_value",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileValueInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Delete Profile Value",
+        "description": "Reset a concept to its latest suggestion. Safe to repeat.",
+        "operationId": "delete_profile_value",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialProfile"
                 }
               }
             }
@@ -3127,6 +3397,27 @@
         "title": "Exposure",
         "description": "Breakdown of the portfolio along one dimension."
       },
+      "FinancialProfile": {
+        "properties": {
+          "personal": {
+            "$ref": "#/components/schemas/PersonalData"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileValue"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "personal",
+          "values"
+        ],
+        "title": "FinancialProfile",
+        "description": "The private inputs of the user. A concept that is absent is unknown."
+      },
       "Gain": {
         "properties": {
           "amount": {
@@ -3756,6 +4047,75 @@
         "title": "OrderPage",
         "description": "Orders."
       },
+      "PersonalData": {
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "age_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age As Of"
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community"
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PersonalData",
+        "description": "Age on a reference date and place of residence; ``null`` means unknown."
+      },
       "PortfolioXRay": {
         "properties": {
           "as_of": {
@@ -4062,6 +4422,132 @@
         "title": "Problem",
         "description": "``application/problem+json`` error. ``code`` is stable and translatable."
       },
+      "ProfileValue": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+            "title": "Key"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "inferred",
+              "manual"
+            ],
+            "title": "Origin"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileValueInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "origin",
+          "suggestion",
+          "override"
+        ],
+        "title": "ProfileValue",
+        "description": "One concept: ``override`` wins over ``suggestion``; ``origin`` says which one applies."
+      },
+      "ProfileValueInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "base-salary",
+              "variable-pay",
+              "other-income",
+              "subscription",
+              "loan",
+              "bill",
+              "other-spending"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Amount",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "bimonthly",
+              "quarterly",
+              "semiannual",
+              "annual"
+            ],
+            "title": "Frequency"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gross",
+                  "net"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "currency",
+          "frequency"
+        ],
+        "title": "ProfileValueInput",
+        "description": "A recurring income or expense. An amount of zero is zero, not unknown."
+      },
       "ProviderShare": {
         "properties": {
           "provider_id": {
@@ -4259,6 +4745,108 @@
         ],
         "title": "Source",
         "description": "Where a datum comes from, for auditing."
+      },
+      "SuggestedValue": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "base-salary",
+              "variable-pay",
+              "other-income",
+              "subscription",
+              "loan",
+              "bill",
+              "other-spending"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Amount",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "bimonthly",
+              "quarterly",
+              "semiannual",
+              "annual"
+            ],
+            "title": "Frequency"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gross",
+                  "net"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "coverage_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage End"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "currency",
+          "frequency",
+          "coverage_start",
+          "coverage_end",
+          "confidence"
+        ],
+        "title": "SuggestedValue",
+        "description": "A value inferred from the user's data, with the period it was read from."
       },
       "Summary": {
         "properties": {

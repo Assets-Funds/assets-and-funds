@@ -351,6 +351,19 @@ export type Exposure = {
 };
 
 /**
+ * FinancialProfile
+ *
+ * The private inputs of the user. A concept that is absent is unknown.
+ */
+export type FinancialProfile = {
+    personal: PersonalData;
+    /**
+     * Values
+     */
+    values: Array<ProfileValue>;
+};
+
+/**
  * Gain
  *
  * A gain or loss: amount in EUR and its percentage as a decimal fraction (``"0.0325"``).
@@ -688,6 +701,34 @@ export type OrderPage = {
 };
 
 /**
+ * PersonalData
+ *
+ * Age on a reference date and place of residence; ``null`` means unknown.
+ */
+export type PersonalData = {
+    /**
+     * Age
+     */
+    age?: number | null;
+    /**
+     * Age As Of
+     */
+    age_as_of?: string | null;
+    /**
+     * Community
+     */
+    community?: string | null;
+    /**
+     * Province
+     */
+    province?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+};
+
+/**
  * PortfolioXRay
  *
  * A&F's own breakdown of the whole portfolio. Not a Morningstar product.
@@ -858,6 +899,56 @@ export type Problem = {
 };
 
 /**
+ * ProfileValue
+ *
+ * One concept: ``override`` wins over ``suggestion``; ``origin`` says which one applies.
+ */
+export type ProfileValue = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Origin
+     */
+    origin: 'inferred' | 'manual';
+    suggestion: SuggestedValue | null;
+    override: ProfileValueInput | null;
+};
+
+/**
+ * ProfileValueInput
+ *
+ * A recurring income or expense. An amount of zero is zero, not unknown.
+ */
+export type ProfileValueInput = {
+    /**
+     * Kind
+     */
+    kind: 'base-salary' | 'variable-pay' | 'other-income' | 'subscription' | 'loan' | 'bill' | 'other-spending';
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Frequency
+     */
+    frequency: 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'annual';
+    /**
+     * Basis
+     */
+    basis?: 'gross' | 'net' | null;
+};
+
+/**
  * ProviderShare
  *
  * Share of the total held at one provider.
@@ -982,6 +1073,50 @@ export type Source = {
      * Channel
      */
     channel: 'official-api' | 'psd2' | 'private-api' | 'file-import' | 'manual';
+};
+
+/**
+ * SuggestedValue
+ *
+ * A value inferred from the user's data, with the period it was read from.
+ */
+export type SuggestedValue = {
+    /**
+     * Kind
+     */
+    kind: 'base-salary' | 'variable-pay' | 'other-income' | 'subscription' | 'loan' | 'bill' | 'other-spending';
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Frequency
+     */
+    frequency: 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'annual';
+    /**
+     * Basis
+     */
+    basis?: 'gross' | 'net' | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Confidence
+     */
+    confidence: 'low' | 'medium' | 'high';
 };
 
 /**
@@ -2068,6 +2203,148 @@ export type PostConnectionSessionResponses = {
 };
 
 export type PostConnectionSessionResponse = PostConnectionSessionResponses[keyof PostConnectionSessionResponses];
+
+export type GetProfileData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/profile';
+};
+
+export type GetProfileErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
+
+export type GetProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinancialProfile;
+};
+
+export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
+
+export type PutProfilePersonalData = {
+    body: PersonalData;
+    path?: never;
+    query?: never;
+    url: '/profile/personal';
+};
+
+export type PutProfilePersonalErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type PutProfilePersonalError = PutProfilePersonalErrors[keyof PutProfilePersonalErrors];
+
+export type PutProfilePersonalResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinancialProfile;
+};
+
+export type PutProfilePersonalResponse = PutProfilePersonalResponses[keyof PutProfilePersonalResponses];
+
+export type DeleteProfileValueData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/profile/values/{key}';
+};
+
+export type DeleteProfileValueErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type DeleteProfileValueError = DeleteProfileValueErrors[keyof DeleteProfileValueErrors];
+
+export type DeleteProfileValueResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinancialProfile;
+};
+
+export type DeleteProfileValueResponse = DeleteProfileValueResponses[keyof DeleteProfileValueResponses];
+
+export type PutProfileValueData = {
+    body: ProfileValueInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/profile/values/{key}';
+};
+
+export type PutProfileValueErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type PutProfileValueError = PutProfileValueErrors[keyof PutProfileValueErrors];
+
+export type PutProfileValueResponses = {
+    /**
+     * Successful Response
+     */
+    200: FinancialProfile;
+};
+
+export type PutProfileValueResponse = PutProfileValueResponses[keyof PutProfileValueResponses];
 
 export type GetPsd2CallbackData = {
     body?: never;

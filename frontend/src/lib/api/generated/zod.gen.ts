@@ -302,6 +302,19 @@ export const zNotificationList = z.object({
 });
 
 /**
+ * PersonalData
+ *
+ * Age on a reference date and place of residence; ``null`` means unknown.
+ */
+export const zPersonalData = z.object({
+    age: z.int().gte(0).lte(120).nullish(),
+    age_as_of: z.iso.date().nullish(),
+    community: z.string().nullish(),
+    province: z.string().nullish(),
+    city: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish()
+});
+
+/**
  * PricePoint
  *
  * One close of an instrument.
@@ -348,6 +361,35 @@ export const zProblem = z.object({
         'internal-error'
     ]),
     detail: z.string().nullish()
+});
+
+/**
+ * ProfileValueInput
+ *
+ * A recurring income or expense. An amount of zero is zero, not unknown.
+ */
+export const zProfileValueInput = z.object({
+    kind: z.enum([
+        'base-salary',
+        'variable-pay',
+        'other-income',
+        'subscription',
+        'loan',
+        'bill',
+        'other-spending'
+    ]),
+    label: z.string().max(100).regex(/^[^\x00]*$/).nullish(),
+    amount: z.string().regex(/^-?\d+(\.\d+)?$/),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    frequency: z.enum([
+        'weekly',
+        'monthly',
+        'bimonthly',
+        'quarterly',
+        'semiannual',
+        'annual'
+    ]),
+    basis: z.enum(['gross', 'net']).nullish()
 });
 
 /**
@@ -617,6 +659,64 @@ export const zPositionPage = z.object({
     total: z.int(),
     total_value: zMoney,
     subtotals: z.array(zClassSubtotal)
+});
+
+/**
+ * SuggestedValue
+ *
+ * A value inferred from the user's data, with the period it was read from.
+ */
+export const zSuggestedValue = z.object({
+    kind: z.enum([
+        'base-salary',
+        'variable-pay',
+        'other-income',
+        'subscription',
+        'loan',
+        'bill',
+        'other-spending'
+    ]),
+    label: z.string().max(100).regex(/^[^\x00]*$/).nullish(),
+    amount: z.string().regex(/^-?\d+(\.\d+)?$/),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    frequency: z.enum([
+        'weekly',
+        'monthly',
+        'bimonthly',
+        'quarterly',
+        'semiannual',
+        'annual'
+    ]),
+    basis: z.enum(['gross', 'net']).nullish(),
+    coverage_start: z.iso.date(),
+    coverage_end: z.iso.date(),
+    confidence: z.enum([
+        'low',
+        'medium',
+        'high'
+    ])
+});
+
+/**
+ * ProfileValue
+ *
+ * One concept: ``override`` wins over ``suggestion``; ``origin`` says which one applies.
+ */
+export const zProfileValue = z.object({
+    key: z.string().regex(/^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/),
+    origin: z.enum(['inferred', 'manual']),
+    suggestion: zSuggestedValue.nullable(),
+    override: zProfileValueInput.nullable()
+});
+
+/**
+ * FinancialProfile
+ *
+ * The private inputs of the user. A concept that is absent is unknown.
+ */
+export const zFinancialProfile = z.object({
+    personal: zPersonalData,
+    values: z.array(zProfileValue)
 });
 
 /**
@@ -972,6 +1072,38 @@ export const zPostConnectionSessionPath = z.object({
  * Successful Response
  */
 export const zPostConnectionSessionResponse = zSessionUpdate;
+
+/**
+ * Successful Response
+ */
+export const zGetProfileResponse = zFinancialProfile;
+
+export const zPutProfilePersonalBody = zPersonalData;
+
+/**
+ * Successful Response
+ */
+export const zPutProfilePersonalResponse = zFinancialProfile;
+
+export const zDeleteProfileValuePath = z.object({
+    key: z.string().regex(/^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/)
+});
+
+/**
+ * Successful Response
+ */
+export const zDeleteProfileValueResponse = zFinancialProfile;
+
+export const zPutProfileValueBody = zProfileValueInput;
+
+export const zPutProfileValuePath = z.object({
+    key: z.string().regex(/^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/)
+});
+
+/**
+ * Successful Response
+ */
+export const zPutProfileValueResponse = zFinancialProfile;
 
 export const zGetPsd2CallbackQuery = z.object({
     state: z.string(),

@@ -1,0 +1,88 @@
+"""Private profile inputs: merge suggestions with manual overrides."""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from assets_and_funds.errors import ApiError
+from assets_and_funds.models import Profile, ProfileValueRow
+from assets_and_funds.repositories.profile import ProfileRepository
+from assets_and_funds.schemas.profile import (
+    FinancialProfile,
+    PersonalData,
+    ProfileValue,
+    ProfileValueInput,
+    SuggestedValue,
+)
+from assets_and_funds.services.valuation import cents
+
+REPEATABLE_KINDS = frozenset({"subscription", "loan", "bill"})
+UUID_LENGTH = 36  # longer than any fixed key; the route already checked the pattern
+
+
+def _personal(row: Profile | None) -> PersonalData:
+    if row is None:
+        return PersonalData()
+    return PersonalData.model_validate(
+        {name: getattr(row, name) for name in PersonalData.model_fields}
+    )
+
+
+def _value[T: ProfileValueInput](schema: type[T], row: ProfileValueRow) -> T:
+    fields = {name: getattr(row, name) for name in schema.model_fields}
+    fields["amount"] = cents(row.amount)  # a stored zero may come back as 0E-10
+    return schema.model_validate(fields)
+
+
+def _merge(rows: list[ProfileValueRow]) -> list[ProfileValue]:
+    by_key: dict[str, dict[str, ProfileValueRow]] = {}
+    for row in rows:
+        by_key.setdefault(row.key, {})[row.origin] = row
+    return [
+        ProfileValue(
+            key=key,
+            origin="manual" if "manual" in origins else "inferred",
+            suggestion=_value(SuggestedValue, origins["inferred"])
+            if "inferred" in origins
+            else None,
+            override=_value(ProfileValueInput, origins["manual"]) if "manual" in origins else None,
+        )
+        for key, origins in by_key.items()
+    ]
+
+
+async def read_profile(session: AsyncSession, user_id: str) -> FinancialProfile:
+    """Return the private inputs of the user."""
+    repository = ProfileRepository(session)
+    return FinancialProfile(
+        personal=_personal(await repository.get_personal(user_id)),
+        values=_merge(await repository.list_values(user_id)),
+    )
+
+
+async def save_personal(
+    session: AsyncSession, user_id: str, data: PersonalData
+) -> FinancialProfile:
+    """Replace the personal data and return the profile."""
+    await ProfileRepository(session).save_personal(user_id, data)
+    return await read_profile(session, user_id)
+
+
+async def save_override(
+    session: AsyncSession, user_id: str, key: str, value: ProfileValueInput
+) -> FinancialProfile:
+    """Store the manual value of a concept and return the profile.
+
+    Raises:
+        ApiError: 422 if the kind does not belong to the key.
+    """
+    # A fixed key is named after its kind; any other key is the UUID of a repeatable concept.
+    matches = len(key) == UUID_LENGTH if value.kind in REPEATABLE_KINDS else key == value.kind
+    if not matches:
+        raise ApiError(422, "invalid-filter", "The kind does not match the key", "kind")
+    await ProfileRepository(session).save_value(user_id, key, value)
+    return await read_profile(session, user_id)
+
+
+async def reset_value(session: AsyncSession, user_id: str, key: str) -> FinancialProfile:
+    """Remove the manual value of a concept, if any, and return the profile."""
+    await ProfileRepository(session).delete_manual_value(user_id, key)
+    return await read_profile(session, user_id)
