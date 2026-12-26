@@ -71,6 +71,70 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   prevalece, una nueva inferencia solo cambia la inferida y restablecer borra la manual. Sin filas,
   el valor es desconocido, que no es lo mismo que cero. La provincia se valida contra la comunidad
   (códigos INE); la ciudad no se comprueba contra la provincia.
+- `profile.deduction_rate` es la parte del salario bruto que se retiene como impuesto y
+  cotización (de 0 a 0,6). Vacío es desconocido y entonces el bruto se calcula con una aproximación.
+- Las sugerencias de `base-salary`, `variable-pay` y `other-income` se guardan como filas
+  inferidas y se recalculan tras el trabajo diario (una transacción por usuario; el fallo de uno no
+  afecta a los demás; también para quien ya no tiene conexiones pero conserva sugerencias), al
+  importar movimientos y al cambiar los datos personales. Si el cálculo falla al importar, la
+  importación se conserva y el trabajo diario lo reintenta. Solo cuentan las conexiones activas. Un
+  concepto sin evidencia pierde su sugerencia: queda desconocido, no a cero. Las filas manuales no
+  se tocan.
+
+**Estimación de ingresos** (`GET /profile/income`, se calcula en cada lectura y no guarda nada):
+
+- **Periodo:** los últimos 12 meses naturales completos, menos si el historial es más corto. El mes
+  en curso no cuenta, salvo una nómina cobrada en sus primeros días que paga el mes anterior. Una
+  nómina cobrada junto a un cambio de mes se asigna al mes que paga; un cobro de los últimos días
+  solo pasa al mes siguiente si ese pagador suele pagar a principios de mes.
+- **Nómina:** necesita una palabra de nómina en el concepto o el pagador. Un ingreso mensual sin
+  ella es «otro ingreso» marcado como posible nómina. La referencia de cada mes es la mediana de los
+  dos meses anteriores y los dos siguientes, para seguir subidas y bajadas. Si la mayoría de los
+  meses trae varios cobros no marcados como extra, se suman por mes.
+- **Pagador:** los ficheros no lo traen y se deduce del concepto. Si un movimiento llega por
+  fichero y por API, el nombre de la API se aplica también al resto de ese concepto. Sin ningún
+  movimiento solapado, dos nombres distintos cuentan como dos pagadores.
+- **Pagas:** 14 si se ven dos extraordinarias; 12 si no hay ninguna y la evidencia cubre
+  junio-julio y diciembre; en otro caso queda sin confirmar. Nunca se añade una paga no observada.
+  Las horas extra son retribución variable, no una paga.
+  Las variables se suman tal como se observan, sin anualizar.
+- **Confianza:** baja si la evidencia tiene más de tres meses de antigüedad o falta un tipo de
+  cambio.
+- **Exclusiones:** duplicados entre fichero y API, traspasos propios, devoluciones, préstamos,
+  ventas de inversiones, Bizum, ingresos puntuales o irregulares y pagadores que ya no pagan.
+  Dividendos e intereses quedan fuera porque la proyección modela la rentabilidad aparte.
+- **Bruto:** con el tipo del usuario, neto / (1 - tipo). Sin él, la aproximación `es-2026.1`, con un
+  intervalo de ±3 puntos de tipo efectivo.
+- **Neto proyectado:** un neto manual prevalece y se usa tal cual (anualizado). Un bruto manual se
+  convierte a neto con el tipo vigente; una variable bruta tributa por encima del salario base (sin
+  salario base conocido ni tipo propio queda desconocida); para
+  otros ingresos en bruto no hay supuesto y el total queda desconocido. El bruto nunca se suma.
+
+**Supuesto `es-2026.1` (aproximado).** El tipo propio del usuario lo sustituye. Régimen común, una
+persona sin descendientes, sin escala autonómica ni regímenes forales:
+
+| Parámetro | Valor |
+|---|---|
+| Cotización del trabajador | 6,50 % hasta 61.214,40 € |
+| Gastos deducibles | 2.000 € |
+| Reducción por rendimientos del trabajo | 7.302 € hasta 14.852 €; menos 1,75 por euro hasta 17.673,52 €; desde 2.364,34 €, menos 1,14 por euro hasta 19.747,50 € |
+| Escala | 19 % hasta 12.450 €; 24 % hasta 20.200 €; 30 % hasta 35.200 €; 37 % hasta 60.000 €; 45 % hasta 300.000 €; 47 % en adelante |
+| Mínimo personal | 5.550 € |
+
+Estado de las cifras:
+
+- **Contrastado con el BOE y la Seguridad Social:** la cotización del trabajador, 6,50 % con contrato
+  indefinido (6,55 % con temporal; la parte del MEI se leyó con extracción automática de la página);
+  el tope de 61.214,40 € (12 × 5.101,20 € de máximo mensual); los 2.000 € de otros gastos (LIRPF,
+  art. 19.2.f); el mínimo personal de 5.550 € (art. 57), y los tramos de la reducción por
+  rendimientos del trabajo (art. 20; solo se aplica si las demás rentas no superan 6.500 €).
+- **Sin verificar:** los tramos y el tipo máximo de la escala de retención.
+- **Limitaciones (posibles omisiones, sin confirmar):** la minoración para rentas bajas (RIRPF,
+  art. 85.3), el límite excluyente de retener (art. 81), el tope del 43 % sobre la cuota
+  (art. 85.4) y la cotización de solidaridad por encima del tope.
+- **Fuentes:** [Ley 35/2006](https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764),
+  [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
+  [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
 ---
 
@@ -137,8 +201,9 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **Datos privados del perfil:** edad, lugar de residencia, ingresos y gastos se sirven solo en
-  `/profile` al propio usuario. No se escriben en los logs, en los errores (un 422 solo nombra el
-  campo) ni en los datos públicos de la sesión, y se borran con la cuenta.
+  `/profile` y `/profile/income` al propio usuario. Ni estos datos ni los pagadores e importes de
+  la estimación se escriben en los logs o en los errores (un 422 solo nombra el campo), tampoco van
+  en los datos públicos de la sesión, y se borran con la cuenta.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.
 

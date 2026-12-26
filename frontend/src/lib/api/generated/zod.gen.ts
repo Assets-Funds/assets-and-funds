@@ -70,6 +70,17 @@ export const zConnectionWarning = z.object({
 });
 
 /**
+ * DeductionAssumption
+ *
+ * How gross pay is turned into net pay: the user's rate, or the default approximation.
+ */
+export const zDeductionAssumption = z.object({
+    version: z.string(),
+    rate: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    source: z.enum(['default', 'manual'])
+});
+
+/**
  * DimensionCoverage
  *
  * How much of the portfolio the data covers in one dimension, and how old that data is.
@@ -102,6 +113,17 @@ export const zExposure = z.object({
         'provider'
     ]),
     buckets: z.array(zBucket)
+});
+
+/**
+ * GrossPay
+ *
+ * Annual gross base pay estimated from the observed net, with its uncertainty range.
+ */
+export const zGrossPay = z.object({
+    amount: z.string().regex(/^-?\d+(\.\d+)?$/),
+    low: z.string().regex(/^-?\d+(\.\d+)?$/),
+    high: z.string().regex(/^-?\d+(\.\d+)?$/)
 });
 
 /**
@@ -245,6 +267,75 @@ export const zGainYearTotal = z.object({
 });
 
 /**
+ * IncomeEvidence
+ *
+ * One movement behind a source or an exclusion, in its original currency.
+ */
+export const zIncomeEvidence = z.object({
+    id: z.string(),
+    booking_date: z.iso.date(),
+    description: z.string(),
+    amount: zMoney
+});
+
+/**
+ * IncomeExclusion
+ *
+ * Inflows left out of every source for one reason.
+ */
+export const zIncomeExclusion = z.object({
+    reason: z.enum([
+        'duplicate',
+        'own-transfer',
+        'investment-income',
+        'refund',
+        'loan-proceeds',
+        'investment-sale',
+        'peer-transfer',
+        'one-off',
+        'irregular',
+        'ended',
+        'insufficient-history',
+        'missing-rate'
+    ]),
+    movements: z.array(zIncomeEvidence)
+});
+
+/**
+ * IncomeSource
+ *
+ * One estimated annual income, net, in EUR.
+ */
+export const zIncomeSource = z.object({
+    kind: z.enum([
+        'base-salary',
+        'variable-pay',
+        'other-income'
+    ]),
+    payer: z.string().nullable(),
+    instalments: z.union([z.literal(12), z.literal(14)]).nullable(),
+    annual_net: z.string().regex(/^-?\d+(\.\d+)?$/),
+    coverage_start: z.iso.date(),
+    coverage_end: z.iso.date(),
+    confidence: z.enum([
+        'low',
+        'medium',
+        'high'
+    ]),
+    review: z.array(z.enum([
+        'short-history',
+        'stale-history',
+        'instalments-unconfirmed',
+        'multiple-employers',
+        'unidentified-payer',
+        'partial-pay',
+        'possible-payroll',
+        'missing-rate'
+    ])),
+    movements: z.array(zIncomeEvidence)
+});
+
+/**
  * NetWorthPoint
  *
  * Net worth on one day that has a snapshot.
@@ -304,14 +395,15 @@ export const zNotificationList = z.object({
 /**
  * PersonalData
  *
- * Age on a reference date and place of residence; ``null`` means unknown.
+ * Age, place of residence and deduction rate; ``null`` means unknown.
  */
 export const zPersonalData = z.object({
     age: z.int().gte(0).lte(120).nullish(),
     age_as_of: z.iso.date().nullish(),
     community: z.string().nullish(),
     province: z.string().nullish(),
-    city: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish()
+    city: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish(),
+    deduction_rate: z.string().regex(/^0(\.\d{1,4})?$/).nullish()
 });
 
 /**
@@ -737,6 +829,53 @@ export const zSummary = z.object({
 });
 
 /**
+ * TakeHomeItem
+ *
+ * Annual net pay of one kind of income; ``null`` when it cannot be computed.
+ */
+export const zTakeHomeItem = z.object({
+    kind: z.enum([
+        'base-salary',
+        'variable-pay',
+        'other-income'
+    ]),
+    origin: z.enum(['inferred', 'manual']),
+    annual_net: z.string().regex(/^-?\d+(\.\d+)?$/).nullable()
+});
+
+/**
+ * TakeHome
+ *
+ * Projected annual take-home pay; ``total`` is ``null`` when any part is unknown.
+ */
+export const zTakeHome = z.object({
+    items: z.array(zTakeHomeItem),
+    total: z.string().regex(/^-?\d+(\.\d+)?$/).nullable()
+});
+
+/**
+ * IncomeEstimate
+ *
+ * The estimated income of the user, its evidence and the take-home pay. Amounts in EUR.
+ */
+export const zIncomeEstimate = z.object({
+    currency: z.literal('EUR').optional().default('EUR'),
+    coverage_start: z.iso.date().nullable(),
+    coverage_end: z.iso.date().nullable(),
+    assumption: zDeductionAssumption,
+    gross_pay: zGrossPay.nullable(),
+    sources: z.array(zIncomeSource),
+    exclusions: z.array(zIncomeExclusion),
+    take_home: zTakeHome,
+    review: z.array(z.enum([
+        'default-deductions',
+        'missing-deductions',
+        'missing-rate',
+        'no-income'
+    ]))
+});
+
+/**
  * TaxWithholding
  *
  * Tax withheld on a dividend, interest or capital gain. Gross and net are always kept.
@@ -1077,6 +1216,11 @@ export const zPostConnectionSessionResponse = zSessionUpdate;
  * Successful Response
  */
 export const zGetProfileResponse = zFinancialProfile;
+
+/**
+ * Successful Response
+ */
+export const zGetProfileIncomeResponse = zIncomeEstimate;
 
 export const zPutProfilePersonalBody = zPersonalData;
 

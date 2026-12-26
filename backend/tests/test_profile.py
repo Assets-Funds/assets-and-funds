@@ -204,6 +204,7 @@ async def test_personal_data_is_replaced(client: AsyncClient) -> None:
         "community": "13",
         "province": "28",
         "city": "Example",
+        "deduction_rate": None,
     }
     saved = await client.put("/profile/personal", headers=_as("u1"), json=full)
     assert saved.json()["personal"] == full

@@ -15,6 +15,8 @@ from assets_and_funds.reference import ecb
 from assets_and_funds.reference.prices import Quote, load_quotes
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.repositories.prices import PriceRepository
+from assets_and_funds.repositories.profile import ProfileRepository
+from assets_and_funds.services.income_profile import INCOME_KEYS, refresh_income
 from assets_and_funds.services.snapshot import ensure_snapshot
 from assets_and_funds.services.sync import Outcome, sync_connection
 from assets_and_funds.telemetry import get_logger
@@ -62,6 +64,18 @@ async def refresh_prices(engine: AsyncEngine, load: PriceLoader) -> int:
         return sum([await repo.apply(i, quotes[s]) for i, s in sources.items() if s in quotes])
 
 
+async def refresh_suggestions(engine: AsyncEngine, owners: list[str | None], now: datetime) -> None:
+    """Refresh the income suggestions of each owner in its own transaction; a failure only logs."""
+    for user_id in owners:
+        if user_id is None:
+            continue
+        try:
+            async with AsyncSession(engine) as session, session.begin():
+                await refresh_income(session, user_id, now)
+        except Exception as exc:  # one owner must not stop the others; the text may hold data
+            get_logger().warning(f"Income not refreshed: {type(exc).__name__}")
+
+
 async def run_daily(  # noqa: PLR0913
     engine: AsyncEngine,
     registry: Registry,
@@ -85,7 +99,10 @@ async def run_daily(  # noqa: PLR0913
     outcomes = {cid: await sync_connection(engine, registry, box, cid, now) for cid in ids}
     await refresh_prices(engine, load_prices)
     async with AsyncSession(engine) as session, session.begin():
-        owners = await session.scalars(select(Connection.user_id).distinct())
-        for user_id in list(owners):  # one photo per owner; None is the unclaimed data
+        owners = list(await session.scalars(select(Connection.user_id).distinct()))
+        for user_id in owners:  # one photo per owner; None is the unclaimed data
             await ensure_snapshot(session, user_id, now)
+        # A user without connections left still has to lose the old suggestions.
+        suggested = await ProfileRepository(session).list_users_with_suggestions(INCOME_KEYS)
+    await refresh_suggestions(engine, list(dict.fromkeys([*owners, *suggested])), now)
     return outcomes
