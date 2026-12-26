@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
-from sqlalchemy import delete
+from sqlalchemy import delete, event
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
@@ -276,3 +276,18 @@ async def test_invalid_writes_do_not_echo_private_values(
         assert "987654" not in text
         assert "Secretville" not in text
     assert (await client.get("/profile", headers=_as("u1"))).json()["values"] == []
+
+
+async def test_write_uses_a_single_database_connection(database: None) -> None:
+    app = create_app()
+    async with AsyncSession(app.state.engine) as session, session.begin():
+        session.add(AuthUser(id="u1", name="Test", email="u1@example.test", created_at=NOW))
+        await session.flush()
+        expires = datetime.now(UTC) + timedelta(hours=1)
+        session.add(AuthSession(id="s1", token="u1", user_id="u1", expires_at=expires))  # noqa: S106
+    checkouts: list[object] = []
+    event.listen(app.state.engine.sync_engine, "checkout", lambda *args: checkouts.append(args))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as http:
+        response = await http.put("/profile/personal", headers=_as("u1"), json={})
+    await app.state.engine.dispose()
+    assert (response.status_code, len(checkouts)) == (200, 1)

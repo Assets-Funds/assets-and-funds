@@ -15,7 +15,8 @@ from assets_and_funds.services import views
 router = APIRouter(
     tags=["summary"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)]
 )
-Session = Annotated[AsyncSession, Depends(get_session)]
+# One session per request, shared with ``current_user``; it commits before the response is sent.
+Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
 
 
 @router.get("/summary", operation_id="get_summary")
