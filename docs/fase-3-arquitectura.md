@@ -102,9 +102,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   convierte a neto con el tipo vigente; una variable bruta tributa por encima del salario base; para
   otros ingresos en bruto no hay supuesto y el total queda desconocido. El bruto nunca se suma.
 
-**Supuesto `es-2026.1` (aproximado y sin verificar).** Sus cifras no se han contrastado con fuentes
-oficiales: revísalas antes de fiarte de ellas. El tipo propio del usuario las sustituye. Régimen
-común, una persona sin descendientes, sin escala autonómica ni regímenes forales:
+**Supuesto `es-2026.1` (aproximado).** El tipo propio del usuario lo sustituye. Régimen común, una
+persona sin descendientes, sin escala autonómica ni regímenes forales:
 
 | Parámetro | Valor |
 |---|---|
@@ -113,6 +112,21 @@ común, una persona sin descendientes, sin escala autonómica ni regímenes fora
 | Reducción por rendimientos del trabajo | 7.302 € hasta 14.852 €; menos 1,75 por euro hasta 17.673,52 €; desde 2.364,34 €, menos 1,14 por euro hasta 19.747,50 € |
 | Escala | 19 % hasta 12.450 €; 24 % hasta 20.200 €; 30 % hasta 35.200 €; 37 % hasta 60.000 €; 45 % hasta 300.000 €; 47 % en adelante |
 | Mínimo personal | 5.550 € |
+
+Estado de las cifras:
+
+- **Contrastado con el BOE y la Seguridad Social:** la cotización del trabajador, 6,50 % con contrato
+  indefinido (6,55 % con temporal; la parte del MEI se leyó con extracción automática de la página);
+  el tope de 61.214,40 € (12 × 5.101,20 € de máximo mensual); los 2.000 € de otros gastos (LIRPF,
+  art. 19.2.f); el mínimo personal de 5.550 € (art. 57), y los tramos de la reducción por
+  rendimientos del trabajo (art. 20; solo se aplica si las demás rentas no superan 6.500 €).
+- **Sin verificar:** los tramos y el tipo máximo de la escala de retención.
+- **Limitaciones (posibles omisiones, sin confirmar):** la minoración para rentas bajas (RIRPF,
+  art. 85.3), el límite excluyente de retener (art. 81), el tope del 43 % sobre la cuota
+  (art. 85.4) y la cotización de solidaridad por encima del tope.
+- **Fuentes:** [Ley 35/2006](https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764),
+  [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
+  [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
 ---
 

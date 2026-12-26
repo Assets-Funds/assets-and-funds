@@ -1,9 +1,28 @@
 """Approximate the annual net pay of a Spanish gross salary, and the gross behind a net one.
 
 This is an approximation for a suggestion the user reviews, not tax advice: common regime, a
-single person without dependants, no foral regimes and no regional scale. Its figures are
-unverified: they have not been checked against official sources, so review them before relying on
-them. The deduction rate of the user replaces them.
+single person without dependants, no foral regimes and no regional scale. The deduction rate of
+the user replaces it.
+
+Checked against BOE and Seguridad Social:
+
+- Employee contribution of 6.50% on a permanent contract (6.55% on a temporary one); the MEI part
+  was read by automatic page extraction.
+- Contribution cap of 61,214.40 (12 times the monthly maximum of 5,101.20).
+- Other expenses of 2,000 (LIRPF art. 19.2.f) and personal minimum of 5,550 (art. 57).
+- Work income reduction bands (art. 20); the reduction applies only when other income does not
+  exceed 6,500.
+
+NOT verified: the brackets and top rate of the withholding scale.
+
+Limitations, as possible omissions not confirmed: the low-earner reduction (RIRPF art. 85.3), the
+exemption threshold (art. 81), the 43% cap on the quota (art. 85.4) and the solidarity
+contribution above the contribution cap.
+
+Sources:
+    https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764
+    https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820
+    https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537
 """
 
 from decimal import Decimal
@@ -11,7 +30,7 @@ from decimal import Decimal
 from assets_and_funds.services.valuation import CENT, cents
 
 ASSUMPTION_VERSION = "es-2026.1"
-"""Version of the unverified approximation below (common regime, single person, no dependants)."""
+"""Version of the approximation below (common regime, single person, no dependants)."""
 
 SOCIAL_SECURITY_RATE = Decimal("0.0650")
 """Employee share of social security, approximated."""
