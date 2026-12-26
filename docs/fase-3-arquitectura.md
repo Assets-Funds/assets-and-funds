@@ -89,7 +89,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   solo pasa al mes siguiente si ese pagador suele pagar a principios de mes.
 - **Nómina:** necesita una palabra de nómina en el concepto o el pagador. Un ingreso mensual sin
   ella es «otro ingreso» marcado como posible nómina. La referencia de cada mes es la mediana de los
-  dos meses anteriores y los dos siguientes, para seguir subidas y bajadas.
+  dos meses anteriores y los dos siguientes, para seguir subidas y bajadas. Si la mayoría de los
+  meses trae varios cobros no marcados como extra, se suman por mes.
 - **Pagador:** los ficheros no lo traen y se deduce del concepto. Si un movimiento llega por
   fichero y por API, el nombre de la API se aplica también al resto de ese concepto. Sin ningún
   movimiento solapado, dos nombres distintos cuentan como dos pagadores.

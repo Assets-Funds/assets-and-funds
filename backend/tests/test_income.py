@@ -409,3 +409,14 @@ def test_estimate_income_does_not_take_overtime_for_an_instalment(payer: str | N
     base = only(result, "base-salary")
     assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
     assert only(result, "variable-pay").annual_net == Decimal("300")
+
+
+def test_estimate_income_adds_up_a_salary_paid_in_two_parts() -> None:
+    parts = monthly("1000", day=15) + monthly("1000")
+
+    result = estimate(parts)
+
+    base = only(result, "base-salary")
+    assert [s.kind for s in result.sources] == ["base-salary"]
+    assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
+    assert set(base.movement_ids) == {m.id for m in parts}

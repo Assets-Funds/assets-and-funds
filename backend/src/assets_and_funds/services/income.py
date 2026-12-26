@@ -1,6 +1,7 @@
 """Estimate annual pay and other income from booked movements. Pure: no database and no I/O."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -180,6 +181,7 @@ class _Payment:
     movement: IncomeMovement
     amount: Decimal  # EUR
     month: int  # the month the money is for: the pay month of a payslip
+    earlier: tuple[IncomeMovement, ...] = ()  # the other payments added into this one
 
 
 @dataclass(frozen=True)
@@ -443,6 +445,29 @@ def _assign_pay_months(
     return [replace(p, month=moved.get(p.movement.id, p.month)) for p in payments]
 
 
+def _paid_in_parts(payments: Sequence[_Payment]) -> bool:
+    """Tell whether most months hold more than one payment that is not labelled extra."""
+    counts = Counter(p.month for p in payments if not _says_extra(p))
+    return 2 * sum(n > 1 for n in counts.values()) > len(counts)
+
+
+def _join_parts(payments: Sequence[_Payment]) -> list[_Payment]:
+    """Add up the payments of each month; the ones labelled extra stay apart."""
+    by_month: dict[int, list[_Payment]] = {}
+    for p in payments:
+        if not _says_extra(p):
+            by_month.setdefault(p.month, []).append(p)
+    joined = [
+        replace(
+            found[-1],
+            amount=sum((p.amount for p in found), Decimal(0)),
+            earlier=tuple(p.movement for p in found[:-1]),
+        )
+        for found in by_month.values()
+    ]
+    return joined + [p for p in payments if _says_extra(p)]
+
+
 def _reference(loaded: Sequence[_Payment], month: int) -> Decimal:
     """Return the usual pay around a month, so that a raise or a cut moves it."""
     return median(p.amount for p in loaded if abs(p.month - month) <= REFERENCE_MONTHS)
@@ -516,9 +541,11 @@ def _employer(
     payments: list[_Payment], loaded: Sequence[_Payment], window: _Window
 ) -> tuple[_Employer | None, ExclusionReason | None]:
     bonuses = [p for p in payments if _is_bonus(p)]
-    regulars, extras, partials = _split_payments(
-        [p for p in payments if not _is_bonus(p)], [p for p in loaded if not _is_bonus(p)]
-    )
+    ordinary = [p for p in payments if not _is_bonus(p)]
+    around = [p for p in loaded if not _is_bonus(p)]
+    if _paid_in_parts(around):
+        ordinary, around = _join_parts(ordinary), _join_parts(around)
+    regulars, extras, partials = _split_payments(ordinary, around)
     last_month = _month_index(window.end)
     if not any(p.month >= last_month - 1 for p in regulars):
         return None, "ended"
@@ -564,7 +591,9 @@ def _salary_sources(
     variable = [e for e in employer.extras if e not in found]
     others = [(p.movement, p.amount) for p in employer.bonuses]
     others += [(e.payment.movement, e.amount) for e in variable]
-    base_movements = [p.movement for p in (*employer.regulars, *employer.partials)]
+    base_movements = [
+        m for p in (*employer.regulars, *employer.partials) for m in (p.movement, *p.earlier)
+    ]
     base_movements += [e.payment.movement for e in found]
     start = _first_day(first_month)
     name = _payer_name(employer.payments)
