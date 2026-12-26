@@ -125,3 +125,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   foráneas hacia `connection` no tenían acción de borrado. Toda tabla nueva que cuelgue de un
   usuario o de una conexión necesita `ON DELETE CASCADE` y una prueba de borrado.
   [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
+- **Una conexión de base de datos por petición.** La autenticación mantiene abierta la sesión de
+  la petición; abrir otra a la vez puede agotar el pool con muchas llamadas simultáneas. Usa
+  `Session` de la petición y, antes de una lectura con sesión propia, haz `commit`.
+  [Issue #135](https://github.com/Assets-Funds/assets-and-funds/issues/135).
