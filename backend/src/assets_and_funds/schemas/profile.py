@@ -2,12 +2,13 @@
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ModelWrapValidatorHandler,
     StringConstraints,
     WithJsonSchema,
     model_validator,
@@ -66,9 +67,13 @@ class PersonalData(BaseModel):
     province: str | None = None
     city: City | None = None
 
-    @model_validator(mode="after")
-    def validate_consistency(self) -> PersonalData:
+    @model_validator(mode="wrap")
+    @classmethod
+    def validate_consistency(cls, data: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
         """Require a dated age and a matching geography. The city is not checked."""
+        if isinstance(data, cls):
+            return data  # checked on input, or read from storage
+        self = handler(data)
         if (self.age is None) != (self.age_as_of is None):
             raise ValueError("age and age_as_of go together")
         # Tomorrow in UTC: the user's local date may be ahead.
@@ -98,9 +103,15 @@ class ProfileValueInput(BaseModel):
     frequency: Frequency
     basis: Basis | None = None
 
-    @model_validator(mode="after")
-    def validate_currency_and_basis(self) -> ProfileValueInput:
+    @model_validator(mode="wrap")
+    @classmethod
+    def validate_currency_and_basis(
+        cls, data: object, handler: ModelWrapValidatorHandler[Self]
+    ) -> Self:
         """Require a known currency, and a basis for income only."""
+        if isinstance(data, cls):
+            return data  # checked on input, or read from storage
+        self = handler(data)
         if self.currency not in CURRENCIES:
             raise ValueError("unknown currency")
         if (self.kind in INCOME_KINDS) != (self.basis is not None):
@@ -115,9 +126,13 @@ class SuggestedValue(ProfileValueInput):
     coverage_end: date
     confidence: Confidence
 
-    @model_validator(mode="after")
-    def validate_coverage(self) -> SuggestedValue:
+    @model_validator(mode="wrap")
+    @classmethod
+    def validate_coverage(cls, data: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
         """Reject a period that ends before it starts."""
+        if isinstance(data, cls):
+            return data  # checked on input, or read from storage
+        self = handler(data)
         if self.coverage_start > self.coverage_end:
             raise ValueError("coverage_start cannot be after coverage_end")
         return self

@@ -15,7 +15,7 @@ from structlog.testing import capture_logs
 
 from assets_and_funds.db import make_engine
 from assets_and_funds.main import create_app
-from assets_and_funds.models import AuthSession, AuthUser
+from assets_and_funds.models import AuthSession, AuthUser, Profile, ProfileValueRow
 from assets_and_funds.repositories.profile import ProfileRepository
 from assets_and_funds.schemas.geo import COMMUNITIES, PROVINCES
 from assets_and_funds.schemas.profile import PersonalData, ProfileValueInput, SuggestedValue
@@ -291,3 +291,23 @@ async def test_write_uses_a_single_database_connection(database: None) -> None:
         response = await http.put("/profile/personal", headers=_as("u1"), json={})
     await app.state.engine.dispose()
     assert (response.status_code, len(checkouts)) == (200, 1)
+
+
+async def test_rows_that_break_newer_rules_can_be_read_and_reset(client: AsyncClient) -> None:
+    engine = make_engine()
+    async with AsyncSession(engine) as session, session.begin():
+        retired = {"kind": "base-salary", "currency": "XXX", "frequency": "annual"}
+        session.add(
+            ProfileValueRow(
+                user_id="u1", key="base-salary", origin="manual", amount=Decimal(1), **retired
+            )
+        )
+        session.add(Profile(user_id="u1", community="99"))
+    await engine.dispose()
+
+    read = await client.get("/profile", headers=_as("u1"))
+    assert read.status_code == 200
+    assert read.json()["personal"]["community"] == "99"
+    assert read.json()["values"][0]["override"]["currency"] == "XXX"
+    reset = await client.delete("/profile/values/base-salary", headers=_as("u1"))
+    assert (reset.status_code, reset.json()["values"]) == (200, [])

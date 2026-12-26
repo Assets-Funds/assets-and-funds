@@ -1,5 +1,7 @@
 """Private profile inputs: merge suggestions with manual overrides."""
 
+from typing import cast
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.errors import ApiError
@@ -21,15 +23,16 @@ UUID_LENGTH = 36  # longer than any fixed key; the route already checked the pat
 def _personal(row: Profile | None) -> PersonalData:
     if row is None:
         return PersonalData()
-    return PersonalData.model_validate(
-        {name: getattr(row, name) for name in PersonalData.model_fields}
+    # Stored rows are not validated again: a rule changed later must not block reading or reset.
+    return PersonalData.model_construct(
+        **{name: getattr(row, name) for name in PersonalData.model_fields}
     )
 
 
 def _value[T: ProfileValueInput](schema: type[T], row: ProfileValueRow) -> T:
     fields = {name: getattr(row, name) for name in schema.model_fields}
     fields["amount"] = cents(row.amount)  # a stored zero may come back as 0E-10
-    return schema.model_validate(fields)
+    return cast("T", schema.model_construct(**fields))
 
 
 def _merge(rows: list[ProfileValueRow]) -> list[ProfileValue]:
