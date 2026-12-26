@@ -183,7 +183,9 @@ def _take_home(
     def base_gross() -> Decimal | None:
         row = manual.get("base-salary")
         if row is None:
-            net = observed.get("base-salary", Decimal(0))
+            net = observed.get("base-salary")
+            if net is None:  # unknown, not zero; a user rate does not depend on the base
+                return None if rate is None else Decimal(0)
             return gross_from_net(net, rate)
         amount = yearly["base-salary"]
         if amount is None or row.basis == "gross":

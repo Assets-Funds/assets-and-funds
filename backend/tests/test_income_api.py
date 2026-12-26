@@ -222,7 +222,7 @@ async def test_a_manual_gross_variable_is_taxed_on_top_of_the_base(
     http, engine = app_client
     await override(http, "variable-pay", "5000", "gross")
     alone = await read(http)
-    assert total(alone) == net_from_gross(Decimal(5000), None)
+    assert (nets(alone), total(alone)) == ({"variable-pay": None}, None)
     assert alone["review"] == ["default-deductions"]
 
     await add_movements(engine, "u1")
@@ -296,3 +296,13 @@ async def test_reading_the_income_writes_nothing(
         repository = ProfileRepository(session)
         assert await repository.list_values("u1") == []
         assert await repository.get_personal("u1") is None
+
+
+async def test_a_user_rate_covers_a_gross_variable_without_base(
+    app_client: tuple[AsyncClient, AsyncEngine],
+) -> None:
+    http, _ = app_client
+    await http.put("/profile/personal", headers=_as("u1"), json={"deduction_rate": "0.25"})
+    await override(http, "variable-pay", "5000", "gross")
+
+    assert total(await read(http)) == Decimal(3750)

@@ -102,7 +102,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 - **Bruto:** con el tipo del usuario, neto / (1 - tipo). Sin él, la aproximación `es-2026.1`, con un
   intervalo de ±3 puntos de tipo efectivo.
 - **Neto proyectado:** un neto manual prevalece y se usa tal cual (anualizado). Un bruto manual se
-  convierte a neto con el tipo vigente; una variable bruta tributa por encima del salario base; para
+  convierte a neto con el tipo vigente; una variable bruta tributa por encima del salario base (sin
+  salario base conocido ni tipo propio queda desconocida); para
   otros ingresos en bruto no hay supuesto y el total queda desconocido. El bruto nunca se suma.
 
 **Supuesto `es-2026.1` (aproximado).** El tipo propio del usuario lo sustituye. Régimen común, una
