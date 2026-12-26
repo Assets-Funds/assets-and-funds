@@ -311,3 +311,8 @@ async def test_rows_that_break_newer_rules_can_be_read_and_reset(client: AsyncCl
     assert read.json()["values"][0]["override"]["currency"] == "XXX"
     reset = await client.delete("/profile/values/base-salary", headers=_as("u1"))
     assert (reset.status_code, reset.json()["values"]) == (200, [])
+
+
+def test_blank_label_is_unknown() -> None:
+    value = ProfileValueInput.model_validate({**SALARY, "amount": "1", "label": "   "})
+    assert value.label is None

@@ -11,6 +11,7 @@ from pydantic import (
     ModelWrapValidatorHandler,
     StringConstraints,
     WithJsonSchema,
+    field_validator,
     model_validator,
 )
 
@@ -102,6 +103,12 @@ class ProfileValueInput(BaseModel):
     currency: CurrencyCode
     frequency: Frequency
     basis: Basis | None = None
+
+    @field_validator("label")
+    @classmethod
+    def blank_label_is_unknown(cls, label: str | None) -> str | None:
+        """Store a blank label as ``null``."""
+        return label or None
 
     @model_validator(mode="wrap")
     @classmethod
