@@ -79,6 +79,38 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   conexiones activas. Un concepto sin evidencia pierde su sugerencia: queda desconocido, no a
   cero. Las filas manuales no se tocan.
 
+**Estimación de ingresos** (`GET /profile/income`, se calcula en cada lectura y no guarda nada):
+
+- **Periodo:** los últimos 12 meses naturales completos, menos si el historial es más corto. El mes
+  en curso no cuenta, salvo una nómina cobrada en sus primeros días que paga el mes anterior. Una
+  nómina cobrada junto a un cambio de mes se asigna al mes que paga.
+- **Nómina:** necesita una palabra de nómina en el concepto o el pagador. Un ingreso mensual sin
+  ella es «otro ingreso» marcado como posible nómina. La referencia de cada mes es la mediana de los
+  dos meses anteriores y los dos siguientes, para seguir subidas y bajadas.
+- **Pagas:** 14 si se ven dos extraordinarias; 12 si no hay ninguna y la evidencia cubre
+  junio-julio y diciembre; en otro caso queda sin confirmar. Nunca se añade una paga no observada.
+  Las variables se suman tal como se observan, sin anualizar.
+- **Exclusiones:** duplicados entre fichero y API, traspasos propios, devoluciones, préstamos,
+  ventas de inversiones, Bizum, ingresos puntuales o irregulares y pagadores que ya no pagan.
+  Dividendos e intereses quedan fuera porque la proyección modela la rentabilidad aparte.
+- **Bruto:** con el tipo del usuario, neto / (1 - tipo). Sin él, la aproximación `es-2026.1`, con un
+  intervalo de ±3 puntos de tipo efectivo.
+- **Neto proyectado:** un neto manual prevalece y se usa tal cual (anualizado). Un bruto manual se
+  convierte a neto con el tipo vigente; una variable bruta tributa por encima del salario base; para
+  otros ingresos en bruto no hay supuesto y el total queda desconocido. El bruto nunca se suma.
+
+**Supuesto `es-2026.1` (aproximado y sin verificar).** Sus cifras no se han contrastado con fuentes
+oficiales: revísalas antes de fiarte de ellas. El tipo propio del usuario las sustituye. Régimen
+común, una persona sin descendientes, sin escala autonómica ni regímenes forales:
+
+| Parámetro | Valor |
+|---|---|
+| Cotización del trabajador | 6,50 % hasta 61.214,40 € |
+| Gastos deducibles | 2.000 € |
+| Reducción por rendimientos del trabajo | 7.302 € hasta 14.852 €; menos 1,75 por euro hasta 17.673,52 €; desde 2.364,34 €, menos 1,14 por euro hasta 19.747,50 € |
+| Escala | 19 % hasta 12.450 €; 24 % hasta 20.200 €; 30 % hasta 35.200 €; 37 % hasta 60.000 €; 45 % hasta 300.000 €; 47 % en adelante |
+| Mínimo personal | 5.550 € |
+
 ---
 
 ## 6. Flujos principales
@@ -144,7 +176,8 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **Datos privados del perfil:** edad, lugar de residencia, ingresos y gastos se sirven solo en
-  `/profile` al propio usuario. No se escriben en los logs, en los errores (un 422 solo nombra el
+  `/profile` y `/profile/income` al propio usuario. Los pagadores e importes de la estimación
+  tampoco se escriben en los logs. No se escriben en los logs, en los errores (un 422 solo nombra el
   campo) ni en los datos públicos de la sesión, y se borran con la cuenta.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.

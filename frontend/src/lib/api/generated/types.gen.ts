@@ -254,6 +254,26 @@ export type ConnectionWarning = {
 };
 
 /**
+ * DeductionAssumption
+ *
+ * How gross pay is turned into net pay: the user's rate, or the default approximation.
+ */
+export type DeductionAssumption = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Rate
+     */
+    rate: string | null;
+    /**
+     * Source
+     */
+    source: 'default' | 'manual';
+};
+
+/**
  * DimensionCoverage
  *
  * How much of the portfolio the data covers in one dimension, and how old that data is.
@@ -412,6 +432,26 @@ export type GainYearTotal = {
 };
 
 /**
+ * GrossPay
+ *
+ * Annual gross base pay estimated from the observed net, with its uncertainty range.
+ */
+export type GrossPay = {
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Low
+     */
+    low: string;
+    /**
+     * High
+     */
+    high: string;
+};
+
+/**
  * Health
  *
  * Process state and whether the database answers.
@@ -425,6 +465,122 @@ export type Health = {
      * Database
      */
     database: 'ok' | 'unavailable';
+};
+
+/**
+ * IncomeEstimate
+ *
+ * The estimated income of the user, its evidence and the take-home pay. Amounts in EUR.
+ */
+export type IncomeEstimate = {
+    /**
+     * Currency
+     */
+    currency?: 'EUR';
+    /**
+     * Coverage Start
+     */
+    coverage_start: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end: string | null;
+    assumption: DeductionAssumption;
+    gross_pay: GrossPay | null;
+    /**
+     * Sources
+     */
+    sources: Array<IncomeSource>;
+    /**
+     * Exclusions
+     */
+    exclusions: Array<IncomeExclusion>;
+    take_home: TakeHome;
+    /**
+     * Review
+     */
+    review: Array<'default-deductions' | 'missing-deductions' | 'missing-rate' | 'no-income'>;
+};
+
+/**
+ * IncomeEvidence
+ *
+ * One movement behind a source or an exclusion, in its original currency.
+ */
+export type IncomeEvidence = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Booking Date
+     */
+    booking_date: string;
+    /**
+     * Description
+     */
+    description: string;
+    amount: Money;
+};
+
+/**
+ * IncomeExclusion
+ *
+ * Inflows left out of every source for one reason.
+ */
+export type IncomeExclusion = {
+    /**
+     * Reason
+     */
+    reason: 'duplicate' | 'own-transfer' | 'investment-income' | 'refund' | 'loan-proceeds' | 'investment-sale' | 'peer-transfer' | 'one-off' | 'irregular' | 'ended' | 'insufficient-history' | 'missing-rate';
+    /**
+     * Movements
+     */
+    movements: Array<IncomeEvidence>;
+};
+
+/**
+ * IncomeSource
+ *
+ * One estimated annual income, net, in EUR.
+ */
+export type IncomeSource = {
+    /**
+     * Kind
+     */
+    kind: 'base-salary' | 'variable-pay' | 'other-income';
+    /**
+     * Payer
+     */
+    payer: string | null;
+    /**
+     * Instalments
+     */
+    instalments: 12 | 14 | null;
+    /**
+     * Annual Net
+     */
+    annual_net: string;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Confidence
+     */
+    confidence: 'low' | 'medium' | 'high';
+    /**
+     * Review
+     */
+    review: Array<'short-history' | 'stale-history' | 'instalments-unconfirmed' | 'multiple-employers' | 'unidentified-payer' | 'partial-pay' | 'possible-payroll' | 'missing-rate'>;
+    /**
+     * Movements
+     */
+    movements: Array<IncomeEvidence>;
 };
 
 /**
@@ -1155,6 +1311,42 @@ export type Summary = {
      * Warnings
      */
     warnings: Array<ConnectionWarning>;
+};
+
+/**
+ * TakeHome
+ *
+ * Projected annual take-home pay; ``total`` is ``null`` when any part is unknown.
+ */
+export type TakeHome = {
+    /**
+     * Items
+     */
+    items: Array<TakeHomeItem>;
+    /**
+     * Total
+     */
+    total: string | null;
+};
+
+/**
+ * TakeHomeItem
+ *
+ * Annual net pay of one kind of income; ``null`` when it cannot be computed.
+ */
+export type TakeHomeItem = {
+    /**
+     * Kind
+     */
+    kind: 'base-salary' | 'variable-pay' | 'other-income';
+    /**
+     * Origin
+     */
+    origin: 'inferred' | 'manual';
+    /**
+     * Annual Net
+     */
+    annual_net: string | null;
 };
 
 /**
@@ -2242,6 +2434,39 @@ export type GetProfileResponses = {
 };
 
 export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
+
+export type GetProfileIncomeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/profile/income';
+};
+
+export type GetProfileIncomeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type GetProfileIncomeError = GetProfileIncomeErrors[keyof GetProfileIncomeErrors];
+
+export type GetProfileIncomeResponses = {
+    /**
+     * Successful Response
+     */
+    200: IncomeEstimate;
+};
+
+export type GetProfileIncomeResponse = GetProfileIncomeResponses[keyof GetProfileIncomeResponses];
 
 export type PutProfilePersonalData = {
     body: PersonalData;

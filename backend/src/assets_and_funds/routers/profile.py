@@ -5,13 +5,14 @@ from fastapi import APIRouter, Depends
 from assets_and_funds.auth import CurrentUser, current_user
 from assets_and_funds.errors import PRIVATE_RESPONSES
 from assets_and_funds.routers.summary import Session
+from assets_and_funds.schemas.income import IncomeEstimate
 from assets_and_funds.schemas.profile import (
     FinancialProfile,
     PersonalData,
     ProfileKey,
     ProfileValueInput,
 )
-from assets_and_funds.services import profile
+from assets_and_funds.services import income_profile, profile
 
 router = APIRouter(
     tags=["profile"], responses=PRIVATE_RESPONSES, dependencies=[Depends(current_user)]
@@ -22,6 +23,12 @@ router = APIRouter(
 async def get_profile(session: Session, user: CurrentUser) -> FinancialProfile:
     """Personal data, suggestions and manual values. An absent concept is unknown."""
     return await profile.read_profile(session, user)
+
+
+@router.get("/profile/income", operation_id="get_profile_income")
+async def get_profile_income(session: Session, user: CurrentUser) -> IncomeEstimate:
+    """Estimated income with its evidence, exclusions and projected take-home pay."""
+    return await income_profile.read_income(session, user)
 
 
 @router.put("/profile/personal", operation_id="put_profile_personal")

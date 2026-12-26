@@ -2466,6 +2466,63 @@
         ]
       }
     },
+    "/profile/income": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile Income",
+        "description": "Estimated income with its evidence, exclusions and projected take-home pay.",
+        "operationId": "get_profile_income",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeEstimate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/profile/personal": {
       "put": {
         "tags": [
@@ -3234,6 +3291,45 @@
         "title": "ConnectionWarning",
         "description": "A connection whose data is old or missing; the response still carries its last good data."
       },
+      "DeductionAssumption": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "manual"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "rate",
+          "source"
+        ],
+        "title": "DeductionAssumption",
+        "description": "How gross pay is turned into net pay: the user's rate, or the default approximation."
+      },
       "DimensionCoverage": {
         "properties": {
           "dimension": {
@@ -3501,6 +3597,42 @@
         "title": "GainYearTotal",
         "description": "Realized gain of one year, in EUR."
       },
+      "GrossPay": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Amount",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "low": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Low",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "high": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "High",
+            "examples": [
+              "1234.56"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "low",
+          "high"
+        ],
+        "title": "GrossPay",
+        "description": "Annual gross base pay estimated from the observed net, with its uncertainty range."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -3524,6 +3656,265 @@
         ],
         "title": "Health",
         "description": "Process state and whether the database answers."
+      },
+      "IncomeEstimate": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "EUR",
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage End"
+          },
+          "assumption": {
+            "$ref": "#/components/schemas/DeductionAssumption"
+          },
+          "gross_pay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrossPay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeExclusion"
+            },
+            "type": "array",
+            "title": "Exclusions"
+          },
+          "take_home": {
+            "$ref": "#/components/schemas/TakeHome"
+          },
+          "review": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "default-deductions",
+                "missing-deductions",
+                "missing-rate",
+                "no-income"
+              ]
+            },
+            "type": "array",
+            "title": "Review"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage_start",
+          "coverage_end",
+          "assumption",
+          "gross_pay",
+          "sources",
+          "exclusions",
+          "take_home",
+          "review"
+        ],
+        "title": "IncomeEstimate",
+        "description": "The estimated income of the user, its evidence and the take-home pay. Amounts in EUR."
+      },
+      "IncomeEvidence": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_date",
+          "description",
+          "amount"
+        ],
+        "title": "IncomeEvidence",
+        "description": "One movement behind a source or an exclusion, in its original currency."
+      },
+      "IncomeExclusion": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "duplicate",
+              "own-transfer",
+              "investment-income",
+              "refund",
+              "loan-proceeds",
+              "investment-sale",
+              "peer-transfer",
+              "one-off",
+              "irregular",
+              "ended",
+              "insufficient-history",
+              "missing-rate"
+            ],
+            "title": "Reason"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeEvidence"
+            },
+            "type": "array",
+            "title": "Movements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "movements"
+        ],
+        "title": "IncomeExclusion",
+        "description": "Inflows left out of every source for one reason."
+      },
+      "IncomeSource": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "base-salary",
+              "variable-pay",
+              "other-income"
+            ],
+            "title": "Kind"
+          },
+          "payer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payer"
+          },
+          "instalments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  12,
+                  14
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instalments"
+          },
+          "annual_net": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Annual Net",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "coverage_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Coverage End"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence"
+          },
+          "review": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "short-history",
+                "stale-history",
+                "instalments-unconfirmed",
+                "multiple-employers",
+                "unidentified-payer",
+                "partial-pay",
+                "possible-payroll",
+                "missing-rate"
+              ]
+            },
+            "type": "array",
+            "title": "Review"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeEvidence"
+            },
+            "type": "array",
+            "title": "Movements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "payer",
+          "instalments",
+          "annual_net",
+          "coverage_start",
+          "coverage_end",
+          "confidence",
+          "review",
+          "movements"
+        ],
+        "title": "IncomeSource",
+        "description": "One estimated annual income, net, in EUR."
       },
       "Instrument": {
         "properties": {
@@ -4927,6 +5318,83 @@
         ],
         "title": "Summary",
         "description": "Net worth and its breakdown, in EUR."
+      },
+      "TakeHome": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TakeHomeItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TakeHome",
+        "description": "Projected annual take-home pay; ``total`` is ``null`` when any part is unknown."
+      },
+      "TakeHomeItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "base-salary",
+              "variable-pay",
+              "other-income"
+            ],
+            "title": "Kind"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "inferred",
+              "manual"
+            ],
+            "title": "Origin"
+          },
+          "annual_net": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "origin",
+          "annual_net"
+        ],
+        "title": "TakeHomeItem",
+        "description": "Annual net pay of one kind of income; ``null`` when it cannot be computed."
       },
       "TaxWithholding": {
         "properties": {

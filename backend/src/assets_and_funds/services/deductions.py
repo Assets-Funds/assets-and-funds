@@ -1,7 +1,9 @@
 """Approximate the annual net pay of a Spanish gross salary, and the gross behind a net one.
 
 This is an approximation for a suggestion the user reviews, not tax advice: common regime, a
-single person without dependants, no foral regimes and no regional scale.
+single person without dependants, no foral regimes and no regional scale. Its figures are
+unverified: they have not been checked against official sources, so review them before relying on
+them. The deduction rate of the user replaces them.
 """
 
 from decimal import Decimal
@@ -9,7 +11,7 @@ from decimal import Decimal
 from assets_and_funds.services.valuation import CENT, cents
 
 ASSUMPTION_VERSION = "es-2026.1"
-"""Version of the approximation below (common regime, single person, no dependants)."""
+"""Version of the unverified approximation below (common regime, single person, no dependants)."""
 
 SOCIAL_SECURITY_RATE = Decimal("0.0650")
 """Employee share of social security, approximated."""
