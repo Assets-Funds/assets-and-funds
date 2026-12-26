@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from assets_and_funds.models import Profile, ProfileValueRow
+from assets_and_funds.models import AuthUser, Profile, ProfileValueRow
 from assets_and_funds.schemas.profile import PersonalData, ProfileValueInput, SuggestedValue
 
 
@@ -20,6 +20,10 @@ class ProfileRepository:
     async def get_personal(self, user_id: str) -> Profile | None:
         """Return the personal data of the user, if any was saved."""
         return await self._session.scalar(select(Profile).where(Profile.user_id == user_id))
+
+    async def get_user_name(self, user_id: str) -> str | None:
+        """Return the name the user signed up with."""
+        return await self._session.scalar(select(AuthUser.name).where(AuthUser.id == user_id))
 
     async def list_values(self, user_id: str) -> list[ProfileValueRow]:
         """Return the inferred and manual rows of the user, ordered by key."""
@@ -58,5 +62,15 @@ class ProfileRepository:
                 ProfileValueRow.user_id == user_id,
                 ProfileValueRow.key == key,
                 ProfileValueRow.origin == "manual",
+            )
+        )
+
+    async def delete_inferred_value(self, user_id: str, key: str) -> None:
+        """Remove the suggestion of a concept, leaving any manual value in place."""
+        await self._session.execute(
+            delete(ProfileValueRow).where(
+                ProfileValueRow.user_id == user_id,
+                ProfileValueRow.key == key,
+                ProfileValueRow.origin == "inferred",
             )
         )

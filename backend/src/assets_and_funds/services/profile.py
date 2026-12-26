@@ -1,5 +1,6 @@
 """Private profile inputs: merge suggestions with manual overrides."""
 
+from datetime import UTC, datetime
 from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,7 @@ from assets_and_funds.schemas.profile import (
     ProfileValueInput,
     SuggestedValue,
 )
+from assets_and_funds.services.income_profile import refresh_income
 from assets_and_funds.services.valuation import cents
 
 REPEATABLE_KINDS = frozenset({"subscription", "loan", "bill"})
@@ -62,10 +64,11 @@ async def read_profile(session: AsyncSession, user_id: str) -> FinancialProfile:
 
 
 async def save_personal(
-    session: AsyncSession, user_id: str, data: PersonalData
+    session: AsyncSession, user_id: str, data: PersonalData, now: datetime | None = None
 ) -> FinancialProfile:
-    """Replace the personal data and return the profile."""
+    """Replace the personal data, refresh the income suggestions and return the profile."""
     await ProfileRepository(session).save_personal(user_id, data)
+    await refresh_income(session, user_id, now or datetime.now(UTC))
     return await read_profile(session, user_id)
 
 

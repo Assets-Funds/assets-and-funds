@@ -304,14 +304,15 @@ export const zNotificationList = z.object({
 /**
  * PersonalData
  *
- * Age on a reference date and place of residence; ``null`` means unknown.
+ * Age, place of residence and deduction rate; ``null`` means unknown.
  */
 export const zPersonalData = z.object({
     age: z.int().gte(0).lte(120).nullish(),
     age_as_of: z.iso.date().nullish(),
     community: z.string().nullish(),
     province: z.string().nullish(),
-    city: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish()
+    city: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish(),
+    deduction_rate: z.string().regex(/^0(\.\d{1,4})?$/).nullish()
 });
 
 /**

@@ -703,7 +703,7 @@ export type OrderPage = {
 /**
  * PersonalData
  *
- * Age on a reference date and place of residence; ``null`` means unknown.
+ * Age, place of residence and deduction rate; ``null`` means unknown.
  */
 export type PersonalData = {
     /**
@@ -726,6 +726,12 @@ export type PersonalData = {
      * City
      */
     city?: string | null;
+    /**
+     * Deduction Rate
+     *
+     * Share of gross pay withheld as tax and social security, from 0 to 0.6.
+     */
+    deduction_rate?: string | null;
 };
 
 /**

@@ -57,8 +57,15 @@ Amount = Annotated[
 ]
 
 
+# Tells the contract the bounds that ``PersonalData.deduction_rate`` enforces.
+DeductionRate = Annotated[
+    Decimal,
+    WithJsonSchema({"type": "string", "pattern": r"^0(\.\d{1,4})?$", "examples": ["0.2150"]}),
+]
+
+
 class PersonalData(BaseModel):
-    """Age on a reference date and place of residence; ``null`` means unknown."""
+    """Age, place of residence and deduction rate; ``null`` means unknown."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -67,6 +74,14 @@ class PersonalData(BaseModel):
     community: str | None = None
     province: str | None = None
     city: City | None = None
+    deduction_rate: DeductionRate | None = Field(
+        default=None,
+        ge=Decimal(0),
+        le=Decimal("0.6"),
+        max_digits=5,
+        decimal_places=4,
+        description="Share of gross pay withheld as tax and social security, from 0 to 0.6.",
+    )
 
     @model_validator(mode="wrap")
     @classmethod

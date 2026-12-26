@@ -61,6 +61,33 @@ class PortfolioRepository:
             .where(Account.connection_id == connection_id, Movement.status == "booked")
         )
 
+    async def latest_booking_of_user(self, user_id: str) -> date | None:
+        """Return the date of the newest booked movement of the enabled connections of a user."""
+        return await self._session.scalar(
+            select(func.max(Movement.booking_date))
+            .join(Account, Account.id == Movement.account_id)
+            .join(Connection, Connection.id == Account.connection_id)
+            .where(Connection.user_id == user_id, Connection.enabled, Movement.status == "booked")
+        )
+
+    async def booked_movements(
+        self, user_id: str, since: date
+    ) -> list[tuple[Movement, Account, Connection]]:
+        """Return the booked movements of the enabled connections of a user, oldest first."""
+        rows = await self._session.execute(
+            select(Movement, Account, Connection)
+            .join(Account, Account.id == Movement.account_id)
+            .join(Connection, Connection.id == Account.connection_id)
+            .where(
+                Connection.user_id == user_id,
+                Connection.enabled,
+                Movement.status == "booked",
+                Movement.booking_date >= since,
+            )
+            .order_by(Movement.booking_date, Movement.id)
+        )
+        return [(movement, account, connection) for movement, account, connection in rows]
+
     async def save_movements(
         self,
         connection_id: str,

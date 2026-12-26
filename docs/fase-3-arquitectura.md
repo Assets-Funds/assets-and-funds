@@ -71,6 +71,13 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   prevalece, una nueva inferencia solo cambia la inferida y restablecer borra la manual. Sin filas,
   el valor es desconocido, que no es lo mismo que cero. La provincia se valida contra la comunidad
   (códigos INE); la ciudad no se comprueba contra la provincia.
+- `profile.deduction_rate` es la parte del salario bruto que se retiene como impuesto y
+  cotización (de 0 a 0,6). Vacío es desconocido y entonces el bruto se calcula con una aproximación.
+- Las sugerencias de `base-salary`, `variable-pay` y `other-income` se guardan como filas
+  inferidas y se recalculan tras el trabajo diario (una transacción por usuario; el fallo de uno no
+  afecta a los demás), al importar movimientos y al cambiar los datos personales. Solo cuentan las
+  conexiones activas. Un concepto sin evidencia pierde su sugerencia: queda desconocido, no a
+  cero. Las filas manuales no se tocan.
 
 ---
 

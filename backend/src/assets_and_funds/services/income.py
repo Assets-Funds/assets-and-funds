@@ -47,6 +47,7 @@ REFUND_DAYS = 90
 EARLY_PAY_DAY = 5  # pay this early in a month may belong to the month before
 LATE_PAY_DAYS = 3  # pay in the last days of a month may belong to the month after
 REFERENCE_MONTHS = 2  # months on each side that set the usual pay of a month
+LOOKBACK_MONTHS = 4  # history loaded before the window, for refunds and pay months
 LOWEST_REGULAR = Decimal("0.75")
 HIGHEST_REGULAR = Decimal("1.35")
 LOWEST_EXTRA = Decimal("0.6")
@@ -196,15 +197,23 @@ def _first_day(month_index: int) -> date:
     return date(month_index // 12, month_index % 12 + 1, 1)
 
 
+def _end_month(latest: date, today: date) -> int:
+    end_month = _month_index(latest)
+    if latest.day < COMPLETE_END_DAY:
+        end_month -= 1
+    return min(end_month, _month_index(today) - 1)
+
+
+def history_start(latest: date, today: date) -> date:
+    """Return the first day to load for an estimate, given the latest movement."""
+    return _first_day(_end_month(latest, today) - (WINDOW_MONTHS - 1) - LOOKBACK_MONTHS)
+
+
 def _window(movements: Sequence[IncomeMovement], today: date) -> _Window | None:
     if not movements:
         return None
     first, latest = movements[0].day, movements[-1].day
-    last_complete = _month_index(today) - 1
-    end_month = _month_index(latest)
-    if latest.day < COMPLETE_END_DAY:
-        end_month -= 1
-    end_month = min(end_month, last_complete)
+    end_month = _end_month(latest, today)
     start_month = end_month - (WINDOW_MONTHS - 1)
     if _month_index(first) >= start_month:
         start_month = _month_index(first) + (first.day > COMPLETE_START_DAY)

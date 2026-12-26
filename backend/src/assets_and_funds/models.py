@@ -301,6 +301,7 @@ class Profile(Base):
     community: Mapped[str | None] = mapped_column(String(2))
     province: Mapped[str | None] = mapped_column(String(2))
     city: Mapped[str | None] = mapped_column(String(100))
+    deduction_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     updated_at: Mapped[datetime] = mapped_column(default=_now)
 
 

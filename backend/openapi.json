@@ -4109,12 +4109,28 @@
               }
             ],
             "title": "City"
+          },
+          "deduction_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0(\\.\\d{1,4})?$",
+                "examples": [
+                  "0.2150"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deduction Rate",
+            "description": "Share of gross pay withheld as tax and social security, from 0 to 0.6."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "PersonalData",
-        "description": "Age on a reference date and place of residence; ``null`` means unknown."
+        "description": "Age, place of residence and deduction rate; ``null`` means unknown."
       },
       "PortfolioXRay": {
         "properties": {
