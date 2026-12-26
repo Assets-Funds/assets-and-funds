@@ -71,6 +71,7 @@ PAYROLL_WORDS = (
     "salary",
     "paga extra",
 )
+OVERTIME_WORDS = ("hora extra", "horas extra")
 BONUS_WORDS = ("bonus", "bono", "incentivo", "incentivos", "retribucion variable")
 REFUND_WORDS = ("devolucion", "reembolso", "refund", "retrocesion", "anulacion")
 LOAN_WORDS = ("prestamo", "hipoteca", "financiacion", "loan")
@@ -111,6 +112,8 @@ CONCEPT_NOISE = (
     "abono",
     "de",
     "extra",
+    "hora",
+    "horas",
 )
 LEGAL_SUFFIXES = ("s l u", "s a u", "s l", "s a", "slu", "sau", "sl", "sa")
 
@@ -389,7 +392,8 @@ def _reviews(*flags: tuple[bool, ReviewReason]) -> tuple[ReviewReason, ...]:
 
 
 def _says_extra(payment: _Payment) -> bool:
-    return _has(_text(payment.movement), ("extra",))
+    text = _text(payment.movement)
+    return _has(text, ("extra",)) and not _has(text, OVERTIME_WORDS)
 
 
 def _is_bonus(payment: _Payment) -> bool:

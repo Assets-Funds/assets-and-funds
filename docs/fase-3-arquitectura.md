@@ -95,6 +95,7 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   movimiento solapado, dos nombres distintos cuentan como dos pagadores.
 - **Pagas:** 14 si se ven dos extraordinarias; 12 si no hay ninguna y la evidencia cubre
   junio-julio y diciembre; en otro caso queda sin confirmar. Nunca se añade una paga no observada.
+  Las horas extra son retribución variable, no una paga.
   Las variables se suman tal como se observan, sin anualizar.
 - **Exclusiones:** duplicados entre fichero y API, traspasos propios, devoluciones, préstamos,
   ventas de inversiones, Bizum, ingresos puntuales o irregulares y pagadores que ya no pagan.

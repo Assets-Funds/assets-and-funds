@@ -398,3 +398,14 @@ def test_estimate_income_joins_a_file_payer_with_its_api_name(api_months: tuple[
 
     assert (base.annual_net, base.instalments) == (Decimal("28000"), 14)
     assert (base.payer, base.review) == ("Acme Consulting SL", ())
+
+
+@pytest.mark.parametrize("payer", ["Acme SL", None])
+def test_estimate_income_does_not_take_overtime_for_an_instalment(payer: str | None) -> None:
+    overtime = [movement(date(2025, m, 28), "150", "Nomina horas extra", payer) for m in (3, 4)]
+
+    result = estimate([*monthly("2000", counterparty=payer), *overtime])
+
+    base = only(result, "base-salary")
+    assert (base.annual_net, base.instalments) == (Decimal("24000"), 12)
+    assert only(result, "variable-pay").annual_net == Decimal("300")
