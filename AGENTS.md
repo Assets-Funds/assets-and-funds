@@ -51,6 +51,12 @@ Codex usa los mismos agentes desde [.codex/agents/](.codex/agents/). Cada TOML f
 remite a las instrucciones de `.claude/agents/`, así que los cambios de función se hacen allí.
 En Codex no se aplica el hook: los límites dependen solo de las instrucciones.
 
+Para implementar una issue de principio a fin con los tres agentes, usa la skill
+[build](.codex/skills/build/SKILL.md): `$build 42` en Codex o
+`/build 42` en Cursor. La copia de
+[.cursor/skills/](.cursor/skills/build/SKILL.md) debe ser idéntica; cambia las dos a la
+vez. Cursor toma los agentes de `.claude/agents/` o `.codex/agents/`, así que no se duplican.
+
 Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
 [pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
 Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
