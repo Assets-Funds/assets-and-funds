@@ -72,6 +72,13 @@ Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
 Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
 dos a la vez.
 
+## Worktrees
+
+Cuando crees un worktree, elimínalo sin esperar a que te lo pidan en cuanto su rama esté fusionada
+en `main`. Comprueba antes que la PR figura como fusionada, sal del worktree y ejecuta
+`git worktree remove <ruta>` desde el checkout principal. Si tiene cambios sin confirmar o commits
+que no entraron en la PR, no uses `--force`: consérvalo y avisa al usuario.
+
 ## Pre-commit
 
 Revisa [la configuración de pre-commit](.pre-commit-config.yaml) para conocer los hooks activos.
