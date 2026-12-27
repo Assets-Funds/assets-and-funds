@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.1.1] - 2026-12-27
+
+### Style
+
+- **skills:** wrap a long line of the pr review skill
+
+### Chores
+
+- **skills:** delegate the pr review to the shared agents
+- **skills:** report the pr review findings as a table
+
 ## [v0.1.0] - 2026-12-27
 
 ### Features
