@@ -99,10 +99,9 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   anteriores.
 - **Gasto elegible:** cada salida cuenta una vez. Quedan fuera las copias de fichero y API, las
   transferencias propias, las compras de inversiones, las retenciones y las liquidaciones de tarjeta
-  que cuadran con sus compras; las devoluciones restan en la compra. Una liquidación que no cuadra
-  cuenta como gasto y se señala.
-  Una compra con tarjeta no se excluye como transferencia propia o inversión solo porque
-  coincida el importe.
+  que cuadran con sus compras, con o sin las devoluciones del periodo. Las devoluciones restan en la
+  compra. Una liquidación que no cuadra cuenta como gasto y se señala. Una compra con tarjeta no se
+  excluye como transferencia propia o inversión solo porque coincida el importe.
 - **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. El histórico de
   fichero, sin pagador, se une al de la API cuando algún movimiento está en los dos. Los candidatos
   (confianza baja) y lo que el usuario marca `residual` ya están dentro del resto del gasto; los

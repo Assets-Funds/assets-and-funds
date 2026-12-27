@@ -239,6 +239,16 @@ def test_reconcile_outflows_excludes_a_reconciled_card_settlement() -> None:
     assert result.eligible_spending == 60
 
 
+def test_reconcile_outflows_takes_card_refunds_off_a_settlement() -> None:
+    refund = movement(date(2025, 5, 20), "10", "Devolucion Shop", account="card", kind="card")
+    settlement = movement(date(2025, 6, 5), "-50", "Liquidacion tarjeta")
+
+    result = reconcile(*card_purchases(), refund, settlement)
+
+    assert reasons(result) == ["card-settlement"]
+    assert result.eligible_spending == 50
+
+
 @pytest.mark.parametrize(
     ("day", "amount", "account"),
     [

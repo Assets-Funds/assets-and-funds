@@ -183,9 +183,14 @@ def _is_settlement(movement: CashMovement) -> bool:
 
 
 def _settled_purchases(
-    settlement: CashMovement, purchases: Sequence[CashMovement]
+    settlement: CashMovement,
+    purchases: Sequence[CashMovement],
+    refunds: Sequence[CashMovement],
 ) -> list[CashMovement]:
-    """Return the card purchases of one other account that add up to a settlement."""
+    """Return the card movements of one other account that add up to a settlement.
+
+    A statement may charge the purchases of its period with or without its refunds.
+    """
     by_account: dict[str, list[CashMovement]] = {}
     for p in purchases:
         if p.account_id != settlement.account_id and p.currency == settlement.currency:
@@ -196,17 +201,35 @@ def _settled_purchases(
             for length in SETTLEMENT_PERIOD_DAYS:
                 start = end - timedelta(days=length - 1)
                 period = [p for p in found if start <= p.day <= end]
-                if period and sum(p.amount for p in period) == settlement.amount:
+                if not period:
+                    continue
+                total = sum(p.amount for p in period)
+                if total == settlement.amount:
                     return period
+                back = [
+                    r
+                    for r in refunds
+                    if r.account_id == period[0].account_id
+                    and r.currency == settlement.currency
+                    and start <= r.day <= end
+                ]
+                if back and total + sum(r.amount for r in back) == settlement.amount:
+                    return period + back
     return []
 
 
-def _reconciled_settlements(outflows: Sequence[CashMovement]) -> set[str]:
+def _reconciled_settlements(
+    outflows: Sequence[CashMovement], refunds: Sequence[CashMovement]
+) -> set[str]:
     purchases = [m for m in outflows if _is_card_purchase(m)]
     settled: set[str] = set()
-    used: set[str] = set()  # a purchase is charged once
+    used: set[str] = set()  # a purchase or refund is charged once
     for settlement in filter(_is_settlement, outflows):
-        found = _settled_purchases(settlement, [p for p in purchases if p.id not in used])
+        found = _settled_purchases(
+            settlement,
+            [p for p in purchases if p.id not in used],
+            [r for r in refunds if r.id not in used],
+        )
         if found:
             settled.add(settlement.id)
             used |= {p.id for p in found}
@@ -220,6 +243,7 @@ def _exclusion_reasons(
     paired: set[str],
     own_tokens: set[str],
     incomes: Sequence[CashMovement],
+    card_refunds: Sequence[CashMovement],
 ) -> dict[str, ExclusionReason]:
     # Each step only sees what the earlier ones left: that is the precedence.
     reasons: dict[str, ExclusionReason] = {}
@@ -234,7 +258,8 @@ def _exclusion_reasons(
         elif _is_withholding(m, incomes):
             reasons[m.id] = "withholding"
     left = [m for m in outflows if m.id not in reasons]
-    return reasons | dict.fromkeys(_reconciled_settlements(left), "card-settlement")
+    settled = _reconciled_settlements(left, card_refunds)
+    return reasons | dict.fromkeys(settled, "card-settlement")
 
 
 def _is_own(movement: CashMovement, own_tokens: set[str]) -> bool:
@@ -315,6 +340,13 @@ def reconcile_outflows(
         paired={out.id for out, _ in pairs},
         own_tokens=own_tokens,
         incomes=incomes,
+        card_refunds=[
+            m
+            for m in kept
+            if m.amount > 0
+            and not _is_settlement(m)  # the payment of a statement is not a refund
+            and (m.kind == "card" or has_words(movement_text(m), REFUND_WORDS))
+        ],
     )
     excluded = [Exclusion("duplicate", m) for m, _ in duplicates if m.amount < 0]
     excluded += [Exclusion(reasons[m.id], m) for m in outflows if m.id in reasons]
