@@ -61,13 +61,11 @@ cambia las tres a la vez. Cursor toma los agentes de `.claude/agents/` o `.codex
 no se duplican.
 
 Para crear un ticket a partir de una especificación o de una descripción de al menos 50 caracteres,
-usa la skill [plan](.claude/skills/plan/SKILL.md): `/plan mid docs/spec.md` en Claude Code y Cursor,
-o `$plan mid docs/spec.md` en Codex. El primer argumento fija cuánto pregunta: `low` lo infiere todo,
+usa la skill [plan](.claude/skills/plan/SKILL.md): `/plan mid docs/spec.md` en Claude Code o
+`$plan mid docs/spec.md` en Codex. El primer argumento fija cuánto pregunta: `low` lo infiere todo,
 `mid` hace entre 3 y 5 preguntas y `high` hace una entrevista completa. En la terminal de Claude Code
-sustituye al comando integrado `/plan`; el modo plan sigue disponible con `Mayús+Tab`. También tiene
-tres copias idénticas ([.claude/skills/](.claude/skills/plan/SKILL.md),
-[.codex/skills/](.codex/skills/plan/SKILL.md) y [.cursor/skills/](.cursor/skills/plan/SKILL.md));
-cambia las tres a la vez.
+sustituye al comando integrado `/plan`; el modo plan sigue disponible con `Mayús+Tab`. La copia de
+[.codex/skills/](.codex/skills/plan/SKILL.md) debe ser idéntica; cambia las dos a la vez.
 
 Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
 [pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
