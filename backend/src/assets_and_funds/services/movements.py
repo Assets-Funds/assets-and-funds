@@ -13,6 +13,7 @@ COMPLETE_END_DAY = 25  # a month whose last movement is this late is taken as co
 COMPLETE_START_DAY = 5  # a first month that starts this early is taken as complete
 STALE_MONTHS = 3
 MATCH_DAYS = 3
+REFUND_DAYS = 90
 LOOKBACK_MONTHS = 4  # history loaded before the window, for refunds and pay months by default
 
 PAYROLL_WORDS = (
@@ -25,6 +26,7 @@ PAYROLL_WORDS = (
     "salary",
     "paga extra",
 )
+REFUND_WORDS = ("devolucion", "reembolso", "refund", "retrocesion", "anulacion")
 BONUS_WORDS = ("bonus", "bono", "incentivo", "incentivos", "retribucion variable")
 MONTH_NAMES = (
     "enero",
@@ -182,6 +184,15 @@ def match_pairs(
 def days_apart(one: CashMovement, other: CashMovement) -> int:
     """Return the days between two movements."""
     return abs((one.day - other.day).days)
+
+
+def can_refund(inflow: CashMovement, outflow: CashMovement) -> bool:
+    """Tell whether an inflow can give back an outflow by currency, amount and time."""
+    return (
+        outflow.currency == inflow.currency
+        and -outflow.amount >= inflow.amount
+        and 0 <= (inflow.day - outflow.day).days <= REFUND_DAYS
+    )
 
 
 def split_duplicates(

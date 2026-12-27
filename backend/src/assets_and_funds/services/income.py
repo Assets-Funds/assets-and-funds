@@ -11,9 +11,11 @@ from typing import Literal, get_args
 from assets_and_funds.services.movements import (
     BONUS_WORDS,
     PAYROLL_WORDS,
+    REFUND_WORDS,
     WINDOW_MONTHS,
     CashMovement,
     Window,
+    can_refund,
     evidence_window,
     first_day,
     has_words,
@@ -55,7 +57,6 @@ ExclusionReason = Literal[
     "missing-rate",
 ]
 
-REFUND_DAYS = 90
 EARLY_PAY_DAY = 5  # pay this early in a month may belong to the month before
 LATE_PAY_DAYS = 3  # pay in the last days of a month may belong to the month after
 REFERENCE_MONTHS = 2  # months on each side that set the usual pay of a month
@@ -73,7 +74,6 @@ MAX_SPREAD = Decimal("0.25")
 PERIODS_BY_GAP: dict[float, int] = {1: 12, 3: 4}  # months between payments: per year
 
 OVERTIME_WORDS = ("hora extra", "horas extra")
-REFUND_WORDS = ("devolucion", "reembolso", "refund", "retrocesion", "anulacion")
 LOAN_WORDS = ("prestamo", "hipoteca", "financiacion", "loan")
 SALE_WORDS = ("venta", "rescate", "valores", "acciones", "fondo", "fondos", "etf")
 
@@ -131,13 +131,7 @@ Excluded = list[tuple[ExclusionReason, CashMovement]]
 
 def _is_refunded_purchase(inflow: CashMovement, outflows: Sequence[CashMovement]) -> bool:
     key = payer_key(inflow)
-    return bool(key) and any(
-        out.currency == inflow.currency
-        and -out.amount >= inflow.amount
-        and 0 <= (inflow.day - out.day).days <= REFUND_DAYS
-        and payer_key(out) == key
-        for out in outflows
-    )
+    return bool(key) and any(can_refund(inflow, out) and payer_key(out) == key for out in outflows)
 
 
 def _outcome(
