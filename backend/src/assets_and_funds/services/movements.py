@@ -27,6 +27,7 @@ PAYROLL_WORDS = (
     "paga extra",
 )
 REFUND_WORDS = ("devolucion", "reembolso", "refund", "retrocesion", "anulacion")
+LOAN_WORDS = ("prestamo", "hipoteca", "financiacion", "loan")
 BONUS_WORDS = ("bonus", "bono", "incentivo", "incentivos", "retribucion variable")
 MONTH_NAMES = (
     "enero",

@@ -10,6 +10,7 @@ from typing import Literal, get_args
 
 from assets_and_funds.services.movements import (
     BONUS_WORDS,
+    LOAN_WORDS,
     PAYROLL_WORDS,
     REFUND_WORDS,
     WINDOW_MONTHS,
@@ -74,7 +75,6 @@ MAX_SPREAD = Decimal("0.25")
 PERIODS_BY_GAP: dict[float, int] = {1: 12, 3: 4}  # months between payments: per year
 
 OVERTIME_WORDS = ("hora extra", "horas extra")
-LOAN_WORDS = ("prestamo", "hipoteca", "financiacion", "loan")
 SALE_WORDS = ("venta", "rescate", "valores", "acciones", "fondo", "fondos", "etf")
 
 
