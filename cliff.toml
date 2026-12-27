@@ -1,0 +1,46 @@
+# git-cliff configuration (https://git-cliff.org): builds CHANGELOG.md from the commit messages.
+
+[changelog]
+header = "# Changelog\n\n"
+# The <!-- n --> prefix only fixes the order of the groups; striptags removes it.
+body = """
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{{ commit.message | split(pat="\n") | first | trim }}\
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+sort_commits = "oldest"
+# Some commits are titled like the pull request: "[AF-102] - [FEAT] - Summary".
+commit_preprocessors = [
+  { pattern = '^\[AF-\d+\] - \[FEAT\] - ', replace = "feat: " },
+  { pattern = '^\[AF-\d+\] - \[FIX\] - ', replace = "fix: " },
+  { pattern = '^\[AF-\d+\] - \[HOTFIX\] - ', replace = "hotfix: " },
+  { pattern = '^\[AF-\d+\] - \[DOCS\] - ', replace = "docs: " },
+  { pattern = '^\[AF-\d+\] - \[CHORE\] - ', replace = "chore: " },
+  { pattern = '^\[AF-\d+\] - \[TEST\] - ', replace = "test: " },
+  { pattern = '^\[AF-\d+\] - \[STYLE\] - ', replace = "style: " },
+  { pattern = '^\[AF-\d+\] - \[MISC\] - ', replace = "misc: " },
+]
+commit_parsers = [
+  { field = "merge_commit", pattern = "^true$", skip = true },
+  { message = '^chore\(release\): publish v', skip = true },
+  { message = '^feat(\(.*\))?!?:', group = "<!-- 0 -->Features" },
+  { message = '^fix(\(.*\))?!?:', group = "<!-- 1 -->Bug fixes" },
+  { message = '^hotfix(\(.*\))?!?:', group = "<!-- 2 -->Hotfixes" },
+  { message = '^docs(\(.*\))?!?:', group = "<!-- 3 -->Documentation" },
+  { message = '^style(\(.*\))?!?:', group = "<!-- 4 -->Style" },
+  { message = '^test(\(.*\))?!?:', group = "<!-- 5 -->Tests" },
+  { message = '^chore(\(.*\))?!?:', group = "<!-- 6 -->Chores" },
+  { message = '^misc(\(.*\))?!?:', group = "<!-- 7 -->Miscellaneous" },
+  { message = '.*', group = "<!-- 8 -->Other" },
+]
