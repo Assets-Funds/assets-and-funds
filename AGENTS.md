@@ -60,6 +60,13 @@ o un elemento del tablero del proyecto, y pide confirmación antes de elegir uno
 cambia las tres a la vez. Cursor toma los agentes de `.claude/agents/` o `.codex/agents/`, así que
 no se duplican.
 
+Para crear un ticket a partir de una especificación o de una descripción de al menos 50 caracteres,
+usa la skill [plan](.claude/skills/plan/SKILL.md): `/plan mid docs/spec.md` en Claude Code o
+`$plan mid docs/spec.md` en Codex. El primer argumento fija cuánto pregunta: `low` lo infiere todo,
+`mid` hace entre 3 y 5 preguntas y `high` hace una entrevista completa. En la terminal de Claude Code
+sustituye al comando integrado `/plan`; el modo plan sigue disponible con `Mayús+Tab`. La copia de
+[.codex/skills/](.codex/skills/plan/SKILL.md) debe ser idéntica; cambia las dos a la vez.
+
 Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
 [pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
 Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
@@ -90,6 +97,10 @@ y actualízalas en el mismo cambio. Corrige las que hayan quedado desactualizada
 duplicadas y elimina las que ya no sirvan. Si un error está resuelto, conserva su nota solo
 mientras documente una regla vigente o ayude a prevenir una regresión.
 
+- **Campos del tablero.** `gh project item-edit --url` responde que la issue no está en el tablero,
+  aunque esté, y termina sin error. Edita con los identificadores del proyecto, el elemento, el
+  campo y la opción, y comprueba el resultado con `gh project item-list`.
+  [Issue #150](https://github.com/Assets-Funds/assets-and-funds/issues/150).
 - **Solo lectura y aislamiento.** La aplicación agrega datos; nunca opera ni mueve dinero.
   Cada usuario accede únicamente a sus propios datos. Consulta la
   [arquitectura](docs/fase-3-arquitectura.md).
