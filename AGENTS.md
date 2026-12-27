@@ -22,12 +22,25 @@ Revisa qué documentos quedan afectados por cada cambio y actualízalos en el mi
 - [Contrato OpenAPI](backend/openapi.json) si cambia la API. Regenera el archivo con la CLI
   del proyecto y comprueba el resultado.
 - `AGENTS.md` y las skills si cambian las instrucciones de trabajo.
-  [CLAUDE.md](CLAUDE.md) importa esta guía común. Actualiza el changelog cuando exista
-  y el cambio corresponda a su ámbito.
+  [CLAUDE.md](CLAUDE.md) importa esta guía común.
 
 El [mock publicado](https://assets-funds.github.io/assets-and-funds/) no se edita a mano: se genera
 desde `frontend/` ([cómo](frontend/README.md#mock-estático)). Una ruta nueva de `frontend/src/app`
 se añade a la lista de [mock-lib.ts](frontend/scripts/mock-lib.ts).
+
+## Changelog y versiones
+
+[CHANGELOG.md](CHANGELOG.md) se genera: no lo edites a mano. Su fuente son los mensajes de commit,
+así que escribe cada asunto como la entrada que se va a publicar.
+
+En cada push a `main`, el workflow [release](.github/workflows/release.yaml) ejecuta
+[release.sh](.github/scripts/release.sh): por cada merge pendiente añade una sección al changelog,
+crea la etiqueta `vX.Y.Z` en el commit fusionado (`feat` sube la versión menor y el resto, el
+parche) y publica el commit `chore(release): publish vX.Y.Z`. Es el único push directo a `main`.
+El formato está en [cliff.toml](cliff.toml).
+
+Si cambias el script o `cliff.toml`, ejecuta `bash .github/scripts/test_release.sh` (necesita
+`uvx`; solo usa repositorios temporales locales).
 
 ## Agentes de Claude Code y Codex
 

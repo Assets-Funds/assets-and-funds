@@ -91,7 +91,7 @@ Do not repeat types in TSDoc (they are in the signature).
 Before every commit:
 
 1. Run `pre-commit run` on staged files (format, lint, tests) and `bunx tsc --noEmit`; fix failures first.
-2. Update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it.
+2. Update README / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it. `CHANGELOG.md` is generated from the commit messages by the release workflow: never edit it by hand.
 
 Format: `<type>(<domain>): <description>`
 

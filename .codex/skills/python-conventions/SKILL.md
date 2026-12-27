@@ -111,6 +111,6 @@ Each adapter has recorded, anonymised fixtures and a test that fails when the pr
 
 ## 11. Smart commits
 
-Before every commit: `pre-commit run` on staged files and fix failures; update README / CHANGELOG / AGENTS.md / CLAUDE.md in the **same** commit if needed.
+Before every commit: `pre-commit run` on staged files and fix failures; update README / AGENTS.md / CLAUDE.md in the **same** commit if needed. `CHANGELOG.md` is generated from the commit messages by the release workflow: never edit it by hand.
 
 Format `<type>(<domain>): <description>`: types only `feat`, `chore`, `test`, `style`, `misc`, `fix`, `hotfix`, `docs`; description in English, imperative, lowercase, no trailing period. One logical change per commit, committed at each milestone. **Never** add attribution to Claude or any AI/agent (no `Co-Authored-By`, no "Generated with") in commits, PRs, issues or comments.
