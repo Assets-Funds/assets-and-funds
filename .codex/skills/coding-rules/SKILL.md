@@ -103,7 +103,7 @@ Every plan (new feature, fix, chore, docs...) is written in a GitHub issue of `A
 On merge into `main`, GitHub closes the issue named in `Closes #N` and the board's built-in
 workflows (Item closed, Pull request merged) set it to `Done`; do not do it by hand.
 
-- Create the issue before the branch, with the plan in the body (goal, steps, done criteria), in English, and add it to the board as `Backlog`:
+- Create the issue before the branch, with the plan in the body (goal, implementation plan, acceptance criteria, how to test), in English, and add it to the board as `Backlog`. The `plan` skill does it with every field; by hand:
 
   ```bash
   gh issue create --title "<type>(<domain>): <description>" --body-file plan.md --project "Assets & Funds"
