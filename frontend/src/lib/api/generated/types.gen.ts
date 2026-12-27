@@ -1108,6 +1108,30 @@ export type ProfileValueInput = {
      * Basis
      */
     basis?: 'gross' | 'net' | null;
+    /**
+     * Treatment
+     */
+    treatment?: 'count' | 'residual' | 'ignore';
+    /**
+     * Remaining Principal
+     *
+     * Loan principal still owed, in ``currency``, on ``principal_as_of``.
+     */
+    remaining_principal?: string | null;
+    /**
+     * Principal As Of
+     */
+    principal_as_of?: string | null;
+    /**
+     * Interest Rate
+     *
+     * Yearly interest of a loan as a fraction, from 0 to 1.
+     */
+    interest_rate?: string | null;
+    /**
+     * End Date
+     */
+    end_date?: string | null;
 };
 
 /**
@@ -1267,6 +1291,30 @@ export type SuggestedValue = {
      * Basis
      */
     basis?: 'gross' | 'net' | null;
+    /**
+     * Treatment
+     */
+    treatment?: 'count' | 'residual' | 'ignore';
+    /**
+     * Remaining Principal
+     *
+     * Loan principal still owed, in ``currency``, on ``principal_as_of``.
+     */
+    remaining_principal?: string | null;
+    /**
+     * Principal As Of
+     */
+    principal_as_of?: string | null;
+    /**
+     * Interest Rate
+     *
+     * Yearly interest of a loan as a fraction, from 0 to 1.
+     */
+    interest_rate?: string | null;
+    /**
+     * End Date
+     */
+    end_date?: string | null;
     /**
      * Coverage Start
      */

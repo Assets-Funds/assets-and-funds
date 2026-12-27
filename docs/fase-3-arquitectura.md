@@ -71,6 +71,11 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   prevalece, una nueva inferencia solo cambia la inferida y restablecer borra la manual. Sin filas,
   el valor es desconocido, que no es lo mismo que cero. La provincia se valida contra la comunidad
   (códigos INE); la ciudad no se comprueba contra la provincia.
+- Una suscripción, préstamo o recibo (clave UUID) guarda en `profile_value.treatment` si cuenta
+  como gasto recurrente (`count`, por defecto), como otro gasto (`residual`) o no cuenta
+  (`ignore`). Un préstamo admite además el capital pendiente y su fecha (van juntos), el tipo de
+  interés anual (fracción de 0 a 1) y la fecha de fin. Vacío es desconocido, no cero. Solo los
+  escribe el usuario: una sugerencia nunca los rellena, porque una cuota no demuestra una deuda.
 - `profile.deduction_rate` es la parte del salario bruto que se retiene como impuesto y
   cotización (de 0 a 0,6). Vacío es desconocido y entonces el bruto se calcula con una aproximación.
 - Las sugerencias de `base-salary`, `variable-pay` y `other-income` se guardan como filas
@@ -179,7 +184,7 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
   |---|---|
   | `POST /connections/{id}/session` | Guarda cifrado el token web de una conexión `private-api` y la lee al instante. |
   | `PUT /profile/personal` | Sustituye los datos personales; un campo vacío o `null` lo borra. |
-  | `PUT /profile/values/{key}` | Fija el valor manual de un ingreso o gasto. |
+  | `PUT /profile/values/{key}` | Fija el valor manual de un ingreso o gasto, incluidos su tratamiento y las condiciones de un préstamo. |
   | `DELETE /profile/values/{key}` | Restablece: borra el valor manual y vuelve a la sugerencia. Se puede repetir. |
 
   La lista está cerrada en `backend/tests/test_contract.py`: una escritura nueva exige decidirlo

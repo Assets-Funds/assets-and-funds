@@ -29,6 +29,11 @@ ValueKind = Literal[
     "other-spending",
 ]
 INCOME_KINDS = frozenset({"base-salary", "variable-pay", "other-income"})
+# One profile value each, under its own UUID key.
+REPEATABLE_KINDS = frozenset({"subscription", "loan", "bill"})
+# Whether an expense counts as recurring, as other spending or not at all.
+Treatment = Literal["count", "residual", "ignore"]
+LOAN_TERMS = ("remaining_principal", "principal_as_of", "interest_rate", "end_date")
 Frequency = Literal["weekly", "monthly", "bimonthly", "quarterly", "semiannual", "annual"]
 Basis = Literal["gross", "net"]
 Origin = Literal["inferred", "manual"]
@@ -64,6 +69,19 @@ DeductionRate = Annotated[
 ]
 
 
+InterestRate = Annotated[
+    Decimal,
+    WithJsonSchema(
+        {"type": "string", "pattern": r"^(0(\.\d{1,5})?|1(\.0{1,5})?)$", "examples": ["0.0325"]}
+    ),
+]
+
+
+def _is_future(day: date) -> bool:
+    # Tomorrow in UTC is not: the user's local date may be ahead.
+    return day > datetime.now(UTC).date() + timedelta(days=1)
+
+
 class PersonalData(BaseModel):
     """Age, place of residence and deduction rate; ``null`` means unknown."""
 
@@ -92,8 +110,7 @@ class PersonalData(BaseModel):
         self = handler(data)
         if (self.age is None) != (self.age_as_of is None):
             raise ValueError("age and age_as_of go together")
-        # Tomorrow in UTC: the user's local date may be ahead.
-        if self.age_as_of and self.age_as_of > datetime.now(UTC).date() + timedelta(days=1):
+        if self.age_as_of and _is_future(self.age_as_of):
             raise ValueError("age_as_of cannot be in the future")
         if self.community is not None and self.community not in COMMUNITIES:
             raise ValueError("unknown community")
@@ -118,6 +135,24 @@ class ProfileValueInput(BaseModel):
     currency: CurrencyCode
     frequency: Frequency
     basis: Basis | None = None
+    treatment: Treatment = "count"
+    remaining_principal: Amount | None = Field(
+        default=None,
+        ge=Decimal(0),
+        max_digits=14,
+        decimal_places=2,
+        description="Loan principal still owed, in ``currency``, on ``principal_as_of``.",
+    )
+    principal_as_of: date | None = None
+    interest_rate: InterestRate | None = Field(
+        default=None,
+        ge=Decimal(0),
+        le=Decimal(1),
+        max_digits=6,
+        decimal_places=5,
+        description="Yearly interest of a loan as a fraction, from 0 to 1.",
+    )
+    end_date: date | None = None
 
     @field_validator("label")
     @classmethod
@@ -127,10 +162,10 @@ class ProfileValueInput(BaseModel):
 
     @model_validator(mode="wrap")
     @classmethod
-    def validate_currency_and_basis(
+    def validate_consistency_of_value(
         cls, data: object, handler: ModelWrapValidatorHandler[Self]
     ) -> Self:
-        """Require a known currency, and a basis for income only."""
+        """Require a known currency, a basis for income only and terms for a loan only."""
         if isinstance(data, cls):
             return data  # checked on input, or read from storage
         self = handler(data)
@@ -138,6 +173,14 @@ class ProfileValueInput(BaseModel):
             raise ValueError("unknown currency")
         if (self.kind in INCOME_KINDS) != (self.basis is not None):
             raise ValueError("basis is required for income and not allowed for expenses")
+        if self.treatment != "count" and self.kind not in REPEATABLE_KINDS:
+            raise ValueError("only a subscription, loan or bill can change its treatment")
+        if self.kind != "loan" and any(getattr(self, term) is not None for term in LOAN_TERMS):
+            raise ValueError("loan terms are only allowed for a loan")
+        if (self.remaining_principal is None) != (self.principal_as_of is None):
+            raise ValueError("remaining_principal and principal_as_of go together")
+        if self.principal_as_of and _is_future(self.principal_as_of):
+            raise ValueError("principal_as_of cannot be in the future")
         return self
 
 
@@ -155,6 +198,8 @@ class SuggestedValue(ProfileValueInput):
         if isinstance(data, cls):
             return data  # checked on input, or read from storage
         self = handler(data)
+        if any(getattr(self, term) is not None for term in LOAN_TERMS):
+            raise ValueError("a suggestion never states a debt")
         if self.coverage_start > self.coverage_end:
             raise ValueError("coverage_start cannot be after coverage_end")
         return self

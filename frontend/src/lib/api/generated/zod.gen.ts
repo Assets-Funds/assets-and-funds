@@ -481,7 +481,16 @@ export const zProfileValueInput = z.object({
         'semiannual',
         'annual'
     ]),
-    basis: z.enum(['gross', 'net']).nullish()
+    basis: z.enum(['gross', 'net']).nullish(),
+    treatment: z.enum([
+        'count',
+        'residual',
+        'ignore'
+    ]).optional().default('count'),
+    remaining_principal: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/).nullish(),
+    principal_as_of: z.iso.date().nullish(),
+    interest_rate: z.string().regex(/^(0(\.\d{1,5})?|1(\.0{1,5})?)$/).nullish(),
+    end_date: z.iso.date().nullish()
 });
 
 /**
@@ -780,6 +789,15 @@ export const zSuggestedValue = z.object({
         'annual'
     ]),
     basis: z.enum(['gross', 'net']).nullish(),
+    treatment: z.enum([
+        'count',
+        'residual',
+        'ignore'
+    ]).optional().default('count'),
+    remaining_principal: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/).nullish(),
+    principal_as_of: z.iso.date().nullish(),
+    interest_rate: z.string().regex(/^(0(\.\d{1,5})?|1(\.0{1,5})?)$/).nullish(),
+    end_date: z.iso.date().nullish(),
     coverage_start: z.iso.date(),
     coverage_end: z.iso.date(),
     confidence: z.enum([

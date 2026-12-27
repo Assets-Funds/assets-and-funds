@@ -4942,6 +4942,72 @@
               }
             ],
             "title": "Basis"
+          },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "count",
+              "residual",
+              "ignore"
+            ],
+            "title": "Treatment",
+            "default": "count"
+          },
+          "remaining_principal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Principal",
+            "description": "Loan principal still owed, in ``currency``, on ``principal_as_of``."
+          },
+          "principal_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal As Of"
+          },
+          "interest_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0(\\.\\d{1,5})?|1(\\.0{1,5})?)$",
+                "examples": [
+                  "0.0325"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Rate",
+            "description": "Yearly interest of a loan as a fraction, from 0 to 1."
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           }
         },
         "additionalProperties": false,
@@ -5220,6 +5286,72 @@
               }
             ],
             "title": "Basis"
+          },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "count",
+              "residual",
+              "ignore"
+            ],
+            "title": "Treatment",
+            "default": "count"
+          },
+          "remaining_principal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Principal",
+            "description": "Loan principal still owed, in ``currency``, on ``principal_as_of``."
+          },
+          "principal_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal As Of"
+          },
+          "interest_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0(\\.\\d{1,5})?|1(\\.0{1,5})?)$",
+                "examples": [
+                  "0.0325"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Rate",
+            "description": "Yearly interest of a loan as a fraction, from 0 to 1."
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "coverage_start": {
             "type": "string",

@@ -9,6 +9,7 @@ from assets_and_funds.errors import ApiError
 from assets_and_funds.models import Profile, ProfileValueRow
 from assets_and_funds.repositories.profile import ProfileRepository
 from assets_and_funds.schemas.profile import (
+    REPEATABLE_KINDS,
     FinancialProfile,
     PersonalData,
     ProfileValue,
@@ -18,7 +19,6 @@ from assets_and_funds.schemas.profile import (
 from assets_and_funds.services.income_profile import refresh_income
 from assets_and_funds.services.valuation import cents
 
-REPEATABLE_KINDS = frozenset({"subscription", "loan", "bill"})
 UUID_LENGTH = 36  # longer than any fixed key; the route already checked the pattern
 
 
@@ -33,7 +33,10 @@ def _personal(row: Profile | None) -> PersonalData:
 
 def _value[T: ProfileValueInput](schema: type[T], row: ProfileValueRow) -> T:
     fields = {name: getattr(row, name) for name in schema.model_fields}
-    fields["amount"] = cents(row.amount)  # a stored zero may come back as 0E-10
+    # A stored zero may come back as 0E-10.
+    fields["amount"] = cents(row.amount)
+    if row.remaining_principal is not None:
+        fields["remaining_principal"] = cents(row.remaining_principal)
     return cast("T", schema.model_construct(**fields))
 
 

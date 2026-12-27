@@ -7,10 +7,10 @@ from itertools import count
 
 import pytest
 
+from assets_and_funds.schemas.profile import Treatment
 from assets_and_funds.services.expenses import (
     ExpenseEstimate,
     ExpenseItem,
-    Treatment,
     estimate_expenses,
 )
 from assets_and_funds.services.movements import CashMovement

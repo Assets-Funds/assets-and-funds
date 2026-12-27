@@ -9,7 +9,7 @@ from decimal import Decimal
 from statistics import median
 from typing import Literal
 
-from assets_and_funds.schemas.profile import Confidence, Frequency
+from assets_and_funds.schemas.profile import Confidence, Frequency, Treatment
 from assets_and_funds.services.movements import (
     LOAN_WORDS,
     MONTH_NAMES,
@@ -25,7 +25,6 @@ from assets_and_funds.services.movements import (
 from assets_and_funds.services.spending import CARD_WORDS, Reconciliation, Spend
 from assets_and_funds.services.valuation import cents
 
-Treatment = Literal["count", "residual", "ignore"]
 Purpose = Literal["loan", "bill", "subscription"]
 PaymentMethod = Literal["direct-debit", "card", "transfer", "unknown"]
 Status = Literal["active", "cancelled", "candidate", "residual", "ignored"]

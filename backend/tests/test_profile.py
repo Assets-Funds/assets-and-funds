@@ -124,6 +124,99 @@ async def test_manual_zero_survives_reinference_and_reset_returns_latest(databas
     await engine.dispose()
 
 
+LOAN = {"kind": "loan", "amount": "250", "currency": "EUR", "frequency": "monthly"}
+TERMS = {
+    "remaining_principal": "5000.00",
+    "principal_as_of": "2026-01-01",
+    "interest_rate": "0.03250",
+    "end_date": "2030-01-01",
+}
+
+
+def test_value_defaults_to_counting_without_loan_terms() -> None:
+    value = ProfileValueInput.model_validate(LOAN)
+
+    assert value.treatment == "count"
+    assert (value.remaining_principal, value.interest_rate, value.end_date) == (None, None, None)
+
+
+@pytest.mark.parametrize(("principal", "rate"), [("0", "0"), ("999999999999.99", "1")])
+def test_value_accepts_the_limits_of_the_loan_terms(principal: str, rate: str) -> None:
+    value = ProfileValueInput.model_validate(
+        {**LOAN, **TERMS, "remaining_principal": principal, "interest_rate": rate}
+    )
+
+    assert value.remaining_principal == Decimal(principal)
+    assert value.interest_rate == Decimal(rate)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"remaining_principal": "1"},
+        {"principal_as_of": "2026-01-01"},
+        {"remaining_principal": "-0.01", "principal_as_of": "2026-01-01"},
+        {"remaining_principal": "1.001", "principal_as_of": "2026-01-01"},
+        {
+            "remaining_principal": "1",
+            "principal_as_of": (datetime.now(UTC) + timedelta(days=2)).date(),
+        },
+        {"interest_rate": "-0.00001"},
+        {"interest_rate": "1.00001"},
+        {"interest_rate": "0.000001"},
+        {"treatment": "skip"},
+        {"kind": "bill", "interest_rate": "0"},
+        {"kind": "bill", "end_date": "2030-01-01"},
+        {"kind": "other-spending", "treatment": "ignore"},
+    ],
+)
+def test_value_rejects_invalid_expense_corrections(fields: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        ProfileValueInput.model_validate({**LOAN, **fields})
+
+
+def test_suggestion_never_states_a_debt() -> None:
+    with pytest.raises(ValidationError):
+        SuggestedValue.model_validate({**LOAN, **COVERAGE, "interest_rate": "0.01"})
+
+
+async def test_loan_terms_round_trip_and_reset_removes_them(client: AsyncClient) -> None:
+    url = f"/profile/values/{uuid4()}"
+
+    saved = await client.put(
+        url, headers=_as("u1"), json={**LOAN, **TERMS, "treatment": "residual"}
+    )
+    read = await client.get("/profile", headers=_as("u1"))
+
+    assert saved.status_code == 200
+    (value,) = read.json()["values"]
+    assert value["override"] == {
+        **LOAN,
+        **TERMS,
+        "amount": "250.00",
+        "label": None,
+        "basis": None,
+        "treatment": "residual",
+    }
+    assert (await client.delete(url, headers=_as("u1"))).json()["values"] == []
+
+
+async def test_loan_terms_of_zero_are_not_unknown(client: AsyncClient) -> None:
+    body = {
+        **LOAN,
+        "remaining_principal": "0",
+        "principal_as_of": "2026-01-01",
+        "interest_rate": "0",
+    }
+
+    saved = await client.put(f"/profile/values/{uuid4()}", headers=_as("u1"), json=body)
+
+    override = saved.json()["values"][0]["override"]
+    assert override["remaining_principal"] == "0.00"
+    assert Decimal(override["interest_rate"]) == 0
+    assert override["end_date"] is None
+
+
 async def test_delete_user_removes_only_their_profile(database: None) -> None:
     engine = make_engine()
     async with AsyncSession(engine) as session, session.begin():
@@ -136,6 +229,8 @@ async def test_delete_user_removes_only_their_profile(database: None) -> None:
         for user in ("u1", "u2"):
             await repository.save_personal(user, PersonalData(community="13"))
             await repository.save_value(user, "base-salary", _suggestion("1"))
+            loan = ProfileValueInput.model_validate({**LOAN, **TERMS})
+            await repository.save_value(user, str(uuid4()), loan)
     async with AsyncSession(engine) as session, session.begin():
         await session.execute(delete(AuthUser).where(AuthUser.id == "u1"))
     async with AsyncSession(engine) as session:
@@ -143,7 +238,7 @@ async def test_delete_user_removes_only_their_profile(database: None) -> None:
         assert await repository.get_personal("u1") is None
         assert await repository.list_values("u1") == []
         assert await repository.get_personal("u2") is not None
-        assert len(await repository.list_values("u2")) == 1
+        assert len(await repository.list_values("u2")) == 2
     await engine.dispose()
 
 
@@ -260,6 +355,8 @@ async def test_reset_without_suggestion_leaves_the_value_unknown(client: AsyncCl
         ("/profile/values/base-salary", {"amount": "987654.321"}),
         ("/profile/values/base-salary", {"currency": "XXX"}),
         ("/profile/values/base-salary", {"unknown": 1}),
+        ("/profile/values/base-salary", {"treatment": "ignore"}),
+        ("/profile/values/base-salary", {"interest_rate": "0.1"}),
         ("/profile/personal", {"community": "13", "city": "Secretville"}),
     ],
 )
