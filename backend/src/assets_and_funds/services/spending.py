@@ -96,7 +96,7 @@ class Exclusion:
 
 @dataclass(frozen=True)
 class Reconciliation:
-    """Every loaded outflow in one place; totals are in EUR and cover all of them."""
+    """Every loaded outflow in one place."""
 
     window: Window | None
     spending: tuple[Spend, ...]
@@ -104,29 +104,6 @@ class Reconciliation:
     unmatched_refunds: tuple[CashMovement, ...]  # they subtract nothing
     missing_rate: tuple[CashMovement, ...]  # spending without exchange rate, in no total
     duplicates: tuple[tuple[CashMovement, CashMovement], ...]  # (dropped, kept) copies
-
-    @property
-    def complete(self) -> bool:
-        """Whether every spending outflow is in the totals."""
-        return not self.missing_rate
-
-    @property
-    def eligible_spending(self) -> Decimal:
-        """Spending net of refunds."""
-        return sum((s.net_eur for s in self.spending), Decimal(0))
-
-    @property
-    def applied_refunds(self) -> Decimal:
-        """What the refunds took off the spending."""
-        return sum((s.refunded_eur for s in self.spending), Decimal(0))
-
-    @property
-    def system_exclusions(self) -> Decimal:
-        """The excluded outflows that have an exchange rate."""
-        return sum(
-            (-e.movement.amount_eur for e in self.excluded if e.movement.amount_eur is not None),
-            Decimal(0),
-        )
 
 
 def purchase_of(

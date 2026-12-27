@@ -137,14 +137,6 @@ class ExpenseEstimate:
         """Return what the items with any of the statuses paid inside the window."""
         return sum((i.observed for i in self.items if i.status in statuses), Decimal(0))
 
-    @property
-    def annual_recurring(self) -> Decimal:
-        """The projection of a year of the active items."""
-        return sum(
-            (i.annual_amount or Decimal(0) for i in self.items if i.status == "active"),
-            Decimal(0),
-        )
-
 
 @dataclass(frozen=True)
 class _Occurrence:

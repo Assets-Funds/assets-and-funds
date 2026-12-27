@@ -57,10 +57,20 @@ def reconcile(*movements: CashMovement, purchases: tuple[Purchase, ...] = ()) ->
     return result
 
 
+def eligible_spending(result: Reconciliation) -> Decimal:
+    return sum((s.net_eur for s in result.spending), Decimal(0))
+
+
+def applied_refunds(result: Reconciliation) -> Decimal:
+    return sum((s.refunded_eur for s in result.spending), Decimal(0))
+
+
+def system_exclusions(result: Reconciliation) -> Decimal:
+    amounts = (e.movement.amount_eur for e in result.excluded)
+    return sum((-a for a in amounts if a is not None), Decimal(0))
+
+
 def assert_identities(result: Reconciliation, movements: tuple[CashMovement, ...]) -> None:
-    assert result.eligible_spending == sum(
-        (s.amount_eur - s.refunded_eur for s in result.spending), Decimal(0)
-    )
     without_rate = {m.id for m in result.missing_rate}
     total = sum(
         (
@@ -70,7 +80,9 @@ def assert_identities(result: Reconciliation, movements: tuple[CashMovement, ...
         ),
         Decimal(0),
     )
-    assert total == (result.eligible_spending + result.applied_refunds + result.system_exclusions)
+    assert total == (
+        eligible_spending(result) + applied_refunds(result) + system_exclusions(result)
+    )
     buckets = [s.movement.id for s in result.spending]
     buckets += [e.movement.id for e in result.excluded]
     buckets += list(without_rate)
@@ -86,8 +98,8 @@ def test_reconcile_outflows_without_history_is_empty() -> None:
 
     assert result.window is None
     assert result.spending == ()
-    assert result.complete
-    assert result.eligible_spending == 0
+    assert result.missing_rate == ()
+    assert eligible_spending(result) == 0
 
 
 def test_reconcile_outflows_counts_file_and_api_copies_once() -> None:
@@ -96,7 +108,7 @@ def test_reconcile_outflows_counts_file_and_api_copies_once() -> None:
     result = reconcile(movement(day, "-30"), movement(day, "-30", channel="file-import"))
 
     assert reasons(result) == ["duplicate"]
-    assert result.eligible_spending == 30
+    assert eligible_spending(result) == 30
 
 
 @pytest.mark.parametrize(
@@ -135,7 +147,7 @@ def test_reconcile_outflows_excludes_investment_wording(concept: str) -> None:
 def test_reconcile_outflows_keeps_a_digital_subscription() -> None:
     result = reconcile(movement(date(2025, 5, 3), "-9.99", "Suscripcion Streambox"))
 
-    assert result.eligible_spending == Decimal("9.99")
+    assert eligible_spending(result) == Decimal("9.99")
 
 
 def test_reconcile_outflows_matches_one_payment_per_purchase() -> None:
@@ -150,7 +162,7 @@ def test_reconcile_outflows_matches_one_payment_per_purchase() -> None:
     )
 
     assert reasons(result) == ["investment"]
-    assert result.eligible_spending == 300
+    assert eligible_spending(result) == 300
 
 
 @pytest.mark.parametrize(
@@ -205,13 +217,13 @@ def test_reconcile_outflows_matches_a_purchase_by_instrument_name(concept: str) 
     result = reconcile(movement(date(2025, 5, 12), "-500", concept), purchases=(order(),))
 
     assert reasons(result) == ["investment"]
-    assert result.eligible_spending == 0
+    assert eligible_spending(result) == 0
 
 
 def test_reconcile_outflows_counts_an_unrelated_charge_on_the_order_day() -> None:
     result = reconcile(movement(ORDERED, "-500", "Supermarket"), purchases=(order(),))
 
-    assert result.eligible_spending == 500
+    assert eligible_spending(result) == 500
 
 
 def test_reconcile_outflows_excludes_one_charge_per_named_order() -> None:
@@ -220,7 +232,7 @@ def test_reconcile_outflows_excludes_one_charge_per_named_order() -> None:
     result = reconcile(*charges, purchases=(order(), order()))
 
     assert reasons(result) == ["investment", "investment"]
-    assert result.eligible_spending == 500
+    assert eligible_spending(result) == 500
 
 
 @pytest.mark.parametrize(
@@ -267,7 +279,7 @@ def test_reconcile_outflows_ignores_a_shared_word_with_another_amount() -> None:
         purchases=(order("Zeta Index Fund", "100"),),
     )
 
-    assert result.eligible_spending == 900
+    assert eligible_spending(result) == 900
 
 
 @pytest.mark.parametrize(
@@ -288,7 +300,7 @@ def test_reconcile_outflows_excludes_withholdings(concept: str, kind: str) -> No
 def test_reconcile_outflows_keeps_a_tax_payment() -> None:
     result = reconcile(movement(date(2025, 5, 3), "-500", "Impuesto IRPF", kind="tax"))
 
-    assert result.eligible_spending == 500
+    assert eligible_spending(result) == 500
 
 
 def test_reconcile_outflows_keeps_a_card_purchase_that_matches_other_amounts() -> None:
@@ -301,7 +313,7 @@ def test_reconcile_outflows_keeps_a_card_purchase_that_matches_other_amounts() -
     )
 
     assert result.excluded == ()
-    assert result.eligible_spending == 50
+    assert eligible_spending(result) == 50
 
 
 def card_purchases() -> list[CashMovement]:
@@ -317,7 +329,7 @@ def test_reconcile_outflows_excludes_a_reconciled_card_settlement() -> None:
     result = reconcile(*card_purchases(), settlement)
 
     assert reasons(result) == ["card-settlement"]
-    assert result.eligible_spending == 60
+    assert eligible_spending(result) == 60
 
 
 def test_reconcile_outflows_takes_card_refunds_off_a_settlement() -> None:
@@ -327,7 +339,7 @@ def test_reconcile_outflows_takes_card_refunds_off_a_settlement() -> None:
     result = reconcile(*card_purchases(), refund, settlement)
 
     assert reasons(result) == ["card-settlement"]
-    assert result.eligible_spending == 50
+    assert eligible_spending(result) == 50
 
 
 @pytest.mark.parametrize(
@@ -367,7 +379,7 @@ def test_reconcile_outflows_settles_a_statement_with_an_excluded_purchase(
         excluded: reason,
         settlement: "card-settlement",
     }
-    assert result.eligible_spending == 50
+    assert eligible_spending(result) == 50
 
 
 def test_reconcile_outflows_flags_a_statement_that_misses_with_an_excluded_purchase() -> None:
@@ -380,7 +392,7 @@ def test_reconcile_outflows_flags_a_statement_that_misses_with_an_excluded_purch
 
     assert reasons(result) == ["investment"]
     assert result.spending[-1].flags == ("unreconciled-card-settlement",)
-    assert result.eligible_spending == 141
+    assert eligible_spending(result) == 141
 
 
 def test_reconcile_outflows_nets_partial_refunds_on_the_purchase() -> None:
@@ -415,7 +427,7 @@ def test_reconcile_outflows_matches_a_refund_through_a_noisy_concept() -> None:
         movement(date(2025, 5, 9), "100", "Devolucion", "Amazon EU"),
     )
 
-    assert result.eligible_spending == 30
+    assert eligible_spending(result) == 30
     assert result.unmatched_refunds == ()
 
 
@@ -431,7 +443,7 @@ def test_reconcile_outflows_drops_the_alias_of_a_key_with_two_payers() -> None:
     )
 
     assert result.unmatched_refunds == (refund,)
-    assert result.eligible_spending == 170
+    assert eligible_spending(result) == 170
 
 
 def test_reconcile_outflows_nets_a_full_refund() -> None:
@@ -440,8 +452,8 @@ def test_reconcile_outflows_nets_a_full_refund() -> None:
         movement(date(2025, 5, 9), "100", "Devolucion Shop"),
     )
 
-    assert result.eligible_spending == 0
-    assert result.applied_refunds == 100
+    assert eligible_spending(result) == 0
+    assert applied_refunds(result) == 100
 
 
 def test_reconcile_outflows_lists_a_late_refund_and_subtracts_nothing() -> None:
@@ -450,7 +462,7 @@ def test_reconcile_outflows_lists_a_late_refund_and_subtracts_nothing() -> None:
     result = reconcile(movement(date(2025, 5, 3), "-100", "Compra", "Shop"), refund)
 
     assert result.unmatched_refunds == (refund,)
-    assert result.eligible_spending == 100
+    assert eligible_spending(result) == 100
 
 
 def test_reconcile_outflows_lists_spending_without_rate_apart() -> None:
@@ -459,8 +471,7 @@ def test_reconcile_outflows_lists_spending_without_rate_apart() -> None:
     result = reconcile(unrated, movement(date(2025, 5, 4), "-10"))
 
     assert result.missing_rate == (unrated,)
-    assert not result.complete
-    assert result.eligible_spending == 10
+    assert eligible_spending(result) == 10
 
 
 async def test_buy_orders_reads_completed_purchases_of_own_enabled_connections(

@@ -89,6 +89,12 @@ def estimate(
     return result
 
 
+def annual_recurring(result: ExpenseEstimate) -> Decimal:
+    return sum(
+        (i.annual_amount or Decimal(0) for i in result.items if i.status == "active"), Decimal(0)
+    )
+
+
 def only(result: ExpenseEstimate) -> ExpenseItem:
     (item,) = result.items
     return item
@@ -112,7 +118,7 @@ def test_estimate_expenses_proposes_a_single_annual_charge_as_candidate() -> Non
     assert (item.cadence, item.status, item.confidence) == ("annual", "candidate", "low")
     assert result.residual is not None
     assert result.residual.observed == 90
-    assert result.annual_recurring == 0
+    assert annual_recurring(result) == 0
 
 
 def test_estimate_expenses_accepts_two_annual_charges() -> None:
@@ -152,7 +158,7 @@ def test_estimate_expenses_does_not_project_a_cancelled_service() -> None:
     item = only(result)
     assert item.status == "cancelled"
     assert result.observed("cancelled") == 180
-    assert result.annual_recurring == 0
+    assert annual_recurring(result) == 0
 
 
 def test_estimate_expenses_drops_a_service_cancelled_before_the_window() -> None:
@@ -238,7 +244,7 @@ def test_estimate_expenses_applies_the_treatment(
     result = estimate(charges, {key: treatment})
 
     assert only(result).status == status
-    assert result.annual_recurring == recurring
+    assert annual_recurring(result) == recurring
     assert result.residual is not None
     assert result.residual.observed == (180 if treatment == "residual" else 0)
 
