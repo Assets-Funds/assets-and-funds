@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.1] - 2026-12-27
+
+### Chores
+
+- **cursor:** remove build skill copy (#162)
+
 ## [v0.2.0] - 2026-12-27
 
 ### Features
