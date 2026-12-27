@@ -240,14 +240,13 @@ def _purpose(text: str, method: PaymentMethod, *, stable: bool) -> Purpose | Non
 def _status(
     treatment: Treatment | None,
     *,
-    cadence: bool,
     proposed: bool,
     confidence: Confidence,
     cancelled: bool,
 ) -> Status | None:
     if treatment == "ignore":
         return "ignored"
-    if treatment == "residual" or (treatment == "count" and not cadence):
+    if treatment == "residual":
         return "residual"
     if treatment != "count":
         if not proposed:
@@ -284,7 +283,6 @@ def _item(
     cancelled = cadence is not None and age > CANCELLED_PERIODS * PERIOD_DAYS[cadence]
     status = _status(
         treatment,
-        cadence=cadence is not None,
         proposed=proposed,
         confidence=confidence,
         cancelled=cancelled,

@@ -93,6 +93,23 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   el trabajo diario y al importar, ingresos y gastos se calculan por separado: el fallo de uno no
   pierde el otro.
 
+**Desglose de gastos** (`GET /profile/expenses`, se calcula en cada lectura y no guarda nada):
+
+- **Periodo:** el mismo que en ingresos. Para ver dos cargos anuales se leen además los 13 meses
+  anteriores.
+- **Gasto elegible:** cada salida cuenta una vez. Quedan fuera las copias de fichero y API, las
+  transferencias propias, las compras de inversiones, las retenciones y las liquidaciones de tarjeta
+  que cuadran con sus compras; las devoluciones restan en la compra. Una liquidación que no cuadra
+  cuenta como gasto y se señala.
+- **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. Los candidatos
+  (confianza baja) y lo que el usuario marca `residual` ya están dentro del resto del gasto; los
+  `ignore` se muestran aparte; los cancelados cuentan como pagados pero no se proyectan.
+- **Proyección anual:** recurrentes más resto del gasto. El valor manual prevalece; sin pagos
+  recientes se señala; un préstamo con fecha de fin pasada no se proyecta. Sin algún tipo de cambio,
+  el total queda vacío.
+- **Préstamos:** una cuota no establece una deuda. Capital, interés y fin solo los escribe el
+  usuario, y el aviso de condiciones desconocidas desaparece cuando están los tres.
+
 **Estimación de ingresos** (`GET /profile/income`, se calcula en cada lectura y no guarda nada):
 
 - **Periodo:** los últimos 12 meses naturales completos, menos si el historial es más corto. El mes
@@ -191,7 +208,7 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
   |---|---|
   | `POST /connections/{id}/session` | Guarda cifrado el token web de una conexión `private-api` y la lee al instante. |
   | `PUT /profile/personal` | Sustituye los datos personales; un campo vacío o `null` lo borra. |
-  | `PUT /profile/values/{key}` | Fija el valor manual de un ingreso o gasto, incluidos su tratamiento y las condiciones de un préstamo. |
+  | `PUT /profile/values/{key}` | Fija el valor manual de un ingreso o gasto, incluidos su tratamiento y las condiciones de un préstamo. En un gasto, recalcula además sus sugerencias. |
   | `DELETE /profile/values/{key}` | Restablece: borra el valor manual y vuelve a la sugerencia. Se puede repetir. |
 
   La lista está cerrada en `backend/tests/test_contract.py`: una escritura nueva exige decidirlo
@@ -213,8 +230,8 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
 - **Solo lectura por construcción:** cada adaptador expone una lista blanca de operaciones de lectura; no existe código de escritura hacia los proveedores.
 - **Acceso:** en local A&F escucha solo en `localhost`; en servidor, solo detrás de una VPN (o un proxy con autenticación). El multiusuario añadirá autenticación propia y aislamiento de datos por usuario.
 - **Datos privados del perfil:** edad, lugar de residencia, ingresos y gastos se sirven solo en
-  `/profile` y `/profile/income` al propio usuario. Ni estos datos ni los pagadores e importes de
-  la estimación se escriben en los logs o en los errores (un 422 solo nombra el campo), tampoco van
+  `/profile`, `/profile/income` y `/profile/expenses` al propio usuario. Ni estos datos ni los
+  pagadores, comercios e importes de las estimaciones se escriben en los logs o en los errores (un 422 solo nombra el campo), tampoco van
   en los datos públicos de la sesión, y se borran con la cuenta.
 - **APIs privadas:** desactivables por proveedor y fuera del multiusuario salvo revisión legal (fase 1, §7).
 - **Datos sensibles en el frontend:** el modo privacidad oculta importes en pantalla y en documentos generados.

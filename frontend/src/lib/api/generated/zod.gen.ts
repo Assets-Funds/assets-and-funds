@@ -99,6 +99,18 @@ export const zDimensionCoverage = z.object({
 });
 
 /**
+ * ExpenseAccount
+ *
+ * The account a movement belongs to; the IBAN is only ever masked.
+ */
+export const zExpenseAccount = z.object({
+    id: z.string(),
+    name: z.string(),
+    alias: z.string().nullable(),
+    iban_masked: z.string().nullable()
+});
+
+/**
  * Exposure
  *
  * Breakdown of the portfolio along one dimension.
@@ -234,6 +246,44 @@ export const zClassSubtotal = z.object({
 });
 
 /**
+ * ExpenseEvidence
+ *
+ * One movement behind a figure, signed and in its original currency.
+ */
+export const zExpenseEvidence = z.object({
+    id: z.string(),
+    booking_date: z.iso.date(),
+    description: z.string(),
+    amount: zMoney,
+    provider_id: z.string().regex(/^[a-z0-9-]+$/),
+    source_channel: z.enum([
+        'official-api',
+        'psd2',
+        'private-api',
+        'file-import',
+        'manual'
+    ]),
+    account: zExpenseAccount
+});
+
+/**
+ * ExpenseExclusion
+ *
+ * Outflows the system does not count as spending, for one reason.
+ */
+export const zExpenseExclusion = z.object({
+    reason: z.enum([
+        'duplicate',
+        'own-transfer',
+        'investment',
+        'withholding',
+        'card-settlement'
+    ]),
+    total: z.string().regex(/^-?\d+(\.\d+)?$/),
+    movements: z.array(zExpenseEvidence)
+});
+
+/**
  * Gain
  *
  * A gain or loss: amount in EUR and its percentage as a decimal fraction (``"0.0325"``).
@@ -336,6 +386,65 @@ export const zIncomeSource = z.object({
 });
 
 /**
+ * LoanTerms
+ *
+ * What the user stated about a loan; ``null`` is unknown. Payments never fill it in.
+ */
+export const zLoanTerms = z.object({
+    remaining_principal: zMoney.nullable(),
+    principal_as_of: z.iso.date().nullable(),
+    interest_rate: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    end_date: z.iso.date().nullable()
+});
+
+/**
+ * ExpenseConcept
+ *
+ * One subscription, loan or bill. Amounts in EUR; a manual value wins over the payments.
+ */
+export const zExpenseConcept = z.object({
+    key: z.string().regex(/^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/),
+    label: z.string().nullable(),
+    origin: z.enum(['inferred', 'manual']),
+    purpose: z.enum([
+        'loan',
+        'bill',
+        'subscription'
+    ]).nullable(),
+    method: z.enum([
+        'direct-debit',
+        'card',
+        'transfer',
+        'unknown'
+    ]),
+    cadence: z.enum([
+        'weekly',
+        'monthly',
+        'bimonthly',
+        'quarterly',
+        'semiannual',
+        'annual'
+    ]).nullable(),
+    amount: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    annual: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    observed: z.string().regex(/^-?\d+(\.\d+)?$/),
+    confidence: z.enum([
+        'low',
+        'medium',
+        'high'
+    ]).nullable(),
+    flags: z.array(z.enum([
+        'unidentified-purpose',
+        'unknown-loan-terms',
+        'possible-several-contracts',
+        'no-recent-evidence',
+        'ended'
+    ])),
+    loan_terms: zLoanTerms.nullable(),
+    movements: z.array(zExpenseEvidence)
+});
+
+/**
  * NetWorthPoint
  *
  * Net worth on one day that has a snapshot.
@@ -390,6 +499,23 @@ export const zNotificationList = z.object({
     page: z.int(),
     page_size: z.int(),
     total: z.int()
+});
+
+/**
+ * OtherSpending
+ *
+ * The spending that is not recurring. Candidates and ``items`` are already inside it.
+ */
+export const zOtherSpending = z.object({
+    observed: z.string().regex(/^-?\d+(\.\d+)?$/),
+    annual: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    origin: z.enum(['inferred', 'manual']),
+    confidence: z.enum([
+        'low',
+        'medium',
+        'high'
+    ]).nullable(),
+    items: z.array(zExpenseConcept)
 });
 
 /**
@@ -533,6 +659,45 @@ export const zRealizedGainPage = z.object({
     page_size: z.int(),
     total: z.int(),
     totals_by_year: z.array(zGainYearTotal)
+});
+
+/**
+ * ReconciliationTotals
+ *
+ * How the outflows of the period add up: the last one is the sum of the other three.
+ */
+export const zReconciliationTotals = z.object({
+    eligible_spending: z.string().regex(/^-?\d+(\.\d+)?$/),
+    applied_refunds: z.string().regex(/^-?\d+(\.\d+)?$/),
+    system_exclusions: z.string().regex(/^-?\d+(\.\d+)?$/),
+    total_outflows: z.string().regex(/^-?\d+(\.\d+)?$/),
+    complete: z.boolean()
+});
+
+/**
+ * ExpenseBreakdown
+ *
+ * Where the money goes: every eligible payment counts once, in one of the groups.
+ *
+ * ``recurring``, ``cancelled``, ``ignored`` and ``other_spending`` add up to the eligible
+ * spending. ``candidates`` wait for review and are part of ``other_spending``. The yearly
+ * projection is ``recurring`` plus ``other_spending``.
+ */
+export const zExpenseBreakdown = z.object({
+    currency: z.literal('EUR').optional().default('EUR'),
+    coverage_start: z.iso.date().nullable(),
+    coverage_end: z.iso.date().nullable(),
+    reconciliation: zReconciliationTotals.nullable(),
+    recurring: z.array(zExpenseConcept),
+    candidates: z.array(zExpenseConcept),
+    cancelled: z.array(zExpenseConcept),
+    ignored: z.array(zExpenseConcept),
+    other_spending: zOtherSpending.nullable(),
+    annual_total: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    exclusions: z.array(zExpenseExclusion),
+    unmatched_refunds: z.array(zExpenseEvidence),
+    unreconciled_card_settlements: z.array(zExpenseEvidence),
+    missing_rate: z.array(zExpenseEvidence)
 });
 
 /**
@@ -1239,6 +1404,11 @@ export const zGetProfileResponse = zFinancialProfile;
  * Successful Response
  */
 export const zGetProfileIncomeResponse = zIncomeEstimate;
+
+/**
+ * Successful Response
+ */
+export const zGetProfileExpensesResponse = zExpenseBreakdown;
 
 export const zPutProfilePersonalBody = zPersonalData;
 

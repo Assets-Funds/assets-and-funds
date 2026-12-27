@@ -254,3 +254,13 @@ def test_estimate_expenses_without_history_is_empty() -> None:
     result = estimate_expenses(reconcile_outflows((), (), None, TODAY), "u1", {})
 
     assert (result.items, result.residual, result.complete) == ((), None, True)
+
+
+def test_estimate_expenses_counts_a_confirmed_expense_without_cadence() -> None:
+    charges = monthly(["15"] * 12, "Cargo Zeta")
+    key = only(estimate(charges)).key
+
+    result = estimate(charges[-2:], {key: "count"})
+
+    assert (only(result).status, only(result).cadence) == ("active", None)
+    assert result.observed("active") == 30

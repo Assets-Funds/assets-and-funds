@@ -355,6 +355,199 @@ export type DocumentPage = {
 };
 
 /**
+ * ExpenseAccount
+ *
+ * The account a movement belongs to; the IBAN is only ever masked.
+ */
+export type ExpenseAccount = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Alias
+     */
+    alias: string | null;
+    /**
+     * Iban Masked
+     */
+    iban_masked: string | null;
+};
+
+/**
+ * ExpenseBreakdown
+ *
+ * Where the money goes: every eligible payment counts once, in one of the groups.
+ *
+ * ``recurring``, ``cancelled``, ``ignored`` and ``other_spending`` add up to the eligible
+ * spending. ``candidates`` wait for review and are part of ``other_spending``. The yearly
+ * projection is ``recurring`` plus ``other_spending``.
+ */
+export type ExpenseBreakdown = {
+    /**
+     * Currency
+     */
+    currency?: 'EUR';
+    /**
+     * Coverage Start
+     */
+    coverage_start: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end: string | null;
+    reconciliation: ReconciliationTotals | null;
+    /**
+     * Recurring
+     */
+    recurring: Array<ExpenseConcept>;
+    /**
+     * Candidates
+     */
+    candidates: Array<ExpenseConcept>;
+    /**
+     * Cancelled
+     */
+    cancelled: Array<ExpenseConcept>;
+    /**
+     * Ignored
+     */
+    ignored: Array<ExpenseConcept>;
+    other_spending: OtherSpending | null;
+    /**
+     * Annual Total
+     */
+    annual_total: string | null;
+    /**
+     * Exclusions
+     */
+    exclusions: Array<ExpenseExclusion>;
+    /**
+     * Unmatched Refunds
+     */
+    unmatched_refunds: Array<ExpenseEvidence>;
+    /**
+     * Unreconciled Card Settlements
+     */
+    unreconciled_card_settlements: Array<ExpenseEvidence>;
+    /**
+     * Missing Rate
+     */
+    missing_rate: Array<ExpenseEvidence>;
+};
+
+/**
+ * ExpenseConcept
+ *
+ * One subscription, loan or bill. Amounts in EUR; a manual value wins over the payments.
+ */
+export type ExpenseConcept = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string | null;
+    /**
+     * Origin
+     */
+    origin: 'inferred' | 'manual';
+    /**
+     * Purpose
+     */
+    purpose: 'loan' | 'bill' | 'subscription' | null;
+    /**
+     * Method
+     */
+    method: 'direct-debit' | 'card' | 'transfer' | 'unknown';
+    /**
+     * Cadence
+     */
+    cadence: 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'annual' | null;
+    /**
+     * Amount
+     */
+    amount: string | null;
+    /**
+     * Annual
+     */
+    annual: string | null;
+    /**
+     * Observed
+     */
+    observed: string;
+    /**
+     * Confidence
+     */
+    confidence: 'low' | 'medium' | 'high' | null;
+    /**
+     * Flags
+     */
+    flags: Array<'unidentified-purpose' | 'unknown-loan-terms' | 'possible-several-contracts' | 'no-recent-evidence' | 'ended'>;
+    loan_terms: LoanTerms | null;
+    /**
+     * Movements
+     */
+    movements: Array<ExpenseEvidence>;
+};
+
+/**
+ * ExpenseEvidence
+ *
+ * One movement behind a figure, signed and in its original currency.
+ */
+export type ExpenseEvidence = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Booking Date
+     */
+    booking_date: string;
+    /**
+     * Description
+     */
+    description: string;
+    amount: Money;
+    /**
+     * Provider Id
+     */
+    provider_id: string;
+    /**
+     * Source Channel
+     */
+    source_channel: 'official-api' | 'psd2' | 'private-api' | 'file-import' | 'manual';
+    account: ExpenseAccount;
+};
+
+/**
+ * ExpenseExclusion
+ *
+ * Outflows the system does not count as spending, for one reason.
+ */
+export type ExpenseExclusion = {
+    /**
+     * Reason
+     */
+    reason: 'duplicate' | 'own-transfer' | 'investment' | 'withholding' | 'card-settlement';
+    /**
+     * Total
+     */
+    total: string;
+    /**
+     * Movements
+     */
+    movements: Array<ExpenseEvidence>;
+};
+
+/**
  * Exposure
  *
  * Breakdown of the portfolio along one dimension.
@@ -658,6 +851,27 @@ export type InterestRate = {
 };
 
 /**
+ * LoanTerms
+ *
+ * What the user stated about a loan; ``null`` is unknown. Payments never fill it in.
+ */
+export type LoanTerms = {
+    remaining_principal: Money | null;
+    /**
+     * Principal As Of
+     */
+    principal_as_of: string | null;
+    /**
+     * Interest Rate
+     */
+    interest_rate: string | null;
+    /**
+     * End Date
+     */
+    end_date: string | null;
+};
+
+/**
  * Money
  *
  * An amount with its currency. ``amount`` is a decimal string, e.g. ``"1234.56"``.
@@ -854,6 +1068,34 @@ export type OrderPage = {
      * Total
      */
     total: number;
+};
+
+/**
+ * OtherSpending
+ *
+ * The spending that is not recurring. Candidates and ``items`` are already inside it.
+ */
+export type OtherSpending = {
+    /**
+     * Observed
+     */
+    observed: string;
+    /**
+     * Annual
+     */
+    annual: string | null;
+    /**
+     * Origin
+     */
+    origin: 'inferred' | 'manual';
+    /**
+     * Confidence
+     */
+    confidence: 'low' | 'medium' | 'high' | null;
+    /**
+     * Items
+     */
+    items: Array<ExpenseConcept>;
 };
 
 /**
@@ -1219,6 +1461,34 @@ export type RealizedGainPage = {
      * Totals By Year
      */
     totals_by_year: Array<GainYearTotal>;
+};
+
+/**
+ * ReconciliationTotals
+ *
+ * How the outflows of the period add up: the last one is the sum of the other three.
+ */
+export type ReconciliationTotals = {
+    /**
+     * Eligible Spending
+     */
+    eligible_spending: string;
+    /**
+     * Applied Refunds
+     */
+    applied_refunds: string;
+    /**
+     * System Exclusions
+     */
+    system_exclusions: string;
+    /**
+     * Total Outflows
+     */
+    total_outflows: string;
+    /**
+     * Complete
+     */
+    complete: boolean;
 };
 
 /**
@@ -2515,6 +2785,39 @@ export type GetProfileIncomeResponses = {
 };
 
 export type GetProfileIncomeResponse = GetProfileIncomeResponses[keyof GetProfileIncomeResponses];
+
+export type GetProfileExpensesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/profile/expenses';
+};
+
+export type GetProfileExpensesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+};
+
+export type GetProfileExpensesError = GetProfileExpensesErrors[keyof GetProfileExpensesErrors];
+
+export type GetProfileExpensesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExpenseBreakdown;
+};
+
+export type GetProfileExpensesResponse = GetProfileExpensesResponses[keyof GetProfileExpensesResponses];
 
 export type PutProfilePersonalData = {
     body: PersonalData;

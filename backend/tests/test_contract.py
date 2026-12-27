@@ -36,7 +36,7 @@ EXPECTED = {
     "/withholdings", "/realized-gains", "/xray", "/xray/report", "/documents",
     "/documents/{document_id}/file", "/instruments/{isin}/prices", "/connections",
     "/notifications", "/callbacks/psd2",
-    "/profile", "/profile/income", "/health", SESSION, PERSONAL, VALUE,
+    "/profile", "/profile/income", "/profile/expenses", "/health", SESSION, PERSONAL, VALUE,
 }  # fmt: skip
 EMPTY_OK = sorted(
     EXPECTED
