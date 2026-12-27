@@ -28,12 +28,13 @@ def movement(
     *,
     kind: str = "other",
     rate: bool = True,
+    channel: str = "psd2",
 ) -> CashMovement:
     return CashMovement(
         id=f"m{next(_IDS):04}",
         account_id="a1",
         provider_id="bank",
-        source_channel="psd2",
+        source_channel=channel,
         day=day,
         amount=Decimal(amount),
         currency="EUR",
@@ -264,3 +265,20 @@ def test_estimate_expenses_counts_a_confirmed_expense_without_cadence() -> None:
 
     assert (only(result).status, only(result).cadence) == ("active", None)
     assert result.observed("active") == 30
+
+
+def test_estimate_expenses_joins_file_history_with_the_named_copies() -> None:
+    concept = "Transferencia alquiler"
+    from_file = [
+        movement(date(2025, month, 3), "-800", concept, channel="file-import")
+        for month in range(1, 10)
+    ]
+    from_api = [
+        movement(date(2025, month, 3), "-800", concept, "Fake Landlord") for month in range(9, 13)
+    ]
+    reconciliation = reconcile_outflows([*anchors(), *from_file, *from_api], (), "Jane Doe", TODAY)
+
+    item = only(estimate_expenses(reconciliation, "u1", {}))
+
+    assert (item.status, item.observed) == ("active", Decimal(9600))
+    assert item.key == only(estimate(from_api)).key

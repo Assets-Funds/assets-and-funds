@@ -98,6 +98,7 @@ class Reconciliation:
     excluded: tuple[Exclusion, ...]
     unmatched_refunds: tuple[CashMovement, ...]  # they subtract nothing
     missing_rate: tuple[CashMovement, ...]  # spending without exchange rate, in no total
+    duplicates: tuple[tuple[CashMovement, CashMovement], ...]  # (dropped, kept) copies
 
     @property
     def complete(self) -> bool:
@@ -338,4 +339,5 @@ def reconcile_outflows(
         excluded=tuple(sorted(excluded, key=lambda e: (e.movement.day, e.movement.id))),
         unmatched_refunds=unmatched,
         missing_rate=tuple(m for m in eligible if m.amount_eur is None),
+        duplicates=tuple(duplicates),
     )

@@ -173,6 +173,18 @@ def _identity(movement: CashMovement) -> tuple[str, str, str]:
     return merchant, concept, movement.currency
 
 
+def _identity_aliases(
+    duplicates: Sequence[tuple[CashMovement, CashMovement]],
+) -> dict[tuple[str, str, str], tuple[str, str, str]]:
+    # A file copy names no payer. Its older movements take the identity of the copy that does,
+    # unless the same concept points at several payers.
+    named: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
+    for dropped, kept in duplicates:
+        if not dropped.counterparty and kept.counterparty:
+            named.setdefault(_identity(dropped), set()).add(_identity(kept))
+    return {old: next(iter(new)) for old, new in named.items() if len(new) == 1}
+
+
 def _expense_key(user_id: str, identity: tuple[str, str, str]) -> str:
     return str(uuid.uuid5(KEY_NAMESPACE, "|".join((user_id, *identity))))
 
@@ -344,9 +356,11 @@ def estimate_expenses(
         key=lambda s: (s.movement.day, s.movement.id),
     )
     groups: dict[tuple[str, str, str], list[Spend]] = {}
+    aliases = _identity_aliases(reconciliation.duplicates)
     for spend in history:
         # A card statement is a bundle of purchases, and a blank concept names nothing.
         identity = _identity(spend.movement)
+        identity = aliases.get(identity, identity)
         if not spend.flags and any(identity[:2]):
             groups.setdefault(identity, []).append(spend)
     items = []

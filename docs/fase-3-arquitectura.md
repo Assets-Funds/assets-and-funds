@@ -101,7 +101,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   transferencias propias, las compras de inversiones, las retenciones y las liquidaciones de tarjeta
   que cuadran con sus compras; las devoluciones restan en la compra. Una liquidación que no cuadra
   cuenta como gasto y se señala.
-- **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. Los candidatos
+- **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. El histórico de
+  fichero, sin pagador, se une al de la API cuando algún movimiento está en los dos. Los candidatos
   (confianza baja) y lo que el usuario marca `residual` ya están dentro del resto del gasto; los
   `ignore` se muestran aparte; los cancelados cuentan como pagados pero no se proyectan.
 - **Proyección anual:** recurrentes más resto del gasto. El valor manual prevalece; sin pagos
