@@ -1,0 +1,29 @@
+# Records every change merged into main in CHANGELOG.md and tags it (.github/scripts/release.sh).
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: "!startsWith(github.event.head_commit.message, 'chore(release): publish v')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # the tip, not the pushed commit: earlier pending merges are released too
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Set the author of the release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: bash .github/scripts/release.sh

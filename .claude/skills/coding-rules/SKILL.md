@@ -53,7 +53,8 @@ Follow [Atlassian smart commits](https://support.atlassian.com/bitbucket-cloud/d
     AF-001 #comment parse the share and etf orders from the broker
     AF-001 #in-progress
     ```
-- Put the documentation the change requires (`CHANGELOG`, `README`, `AGENTS.md`, `CLAUDE.md`, docs, regenerated `backend/openapi.json`) in the **same** commit as the change, when those files exist.
+- Put the documentation the change requires (`README`, `AGENTS.md`, `CLAUDE.md`, docs, regenerated `backend/openapi.json`) in the **same** commit as the change, when those files exist.
+- Never edit `CHANGELOG.md` by hand: the release workflow generates it from the commit messages, so write each subject as its changelog entry.
 
 ## 4. Branch slug
 
@@ -83,7 +84,7 @@ Fix every failure, re-stage, run again until green. Never bypass it with `--no-v
 
 ## 6. Push when a feature is finished
 
-When a feature or fix is complete and pre-commit is green, push the branch (`git push -u origin HEAD`). Do not push half-finished work. Never force-push a shared branch or push to `main`. Commit or push only when the user asked for it.
+When a feature or fix is complete and pre-commit is green, push the branch (`git push -u origin HEAD`). Do not push half-finished work. Never force-push a shared branch or push to `main`. Commit or push only when the user asked for it. The only direct push to `main` is the one of the release workflow (`.github/workflows/release.yaml`).
 
 ## 7. Never attribute agents
 
