@@ -100,9 +100,10 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
 - **Gasto elegible:** cada salida cuenta una vez. Quedan fuera las copias de fichero y API, las
   transferencias propias, las compras de inversiones, las retenciones y las liquidaciones de tarjeta
   que cuadran con sus compras, incluidas las ya excluidas por otro motivo, con o sin las
-  devoluciones del periodo. Las devoluciones restan en la compra. Una liquidación que no cuadra
-  cuenta como gasto y se señala. Una compra con tarjeta no se excluye como transferencia propia o
-  inversión solo porque coincida el importe.
+  devoluciones del periodo. Las devoluciones restan en la compra del mismo comercio: sin pagador, se
+  lee del concepto sin palabras como «compra» o «pago», y toma el pagador de las copias de fichero y
+  API si es uno solo. Una liquidación que no cuadra cuenta como gasto y se señala. Una compra con
+  tarjeta no se excluye como transferencia propia o inversión solo porque coincida el importe.
   Un cargo paga una orden de compra completada si tiene su importe exacto, con hasta 3 días de
   diferencia, o si nombra el instrumento entre 0 y 5 días después y, cuando la orden tiene importe,
   difiere de él un 1 % como máximo. Cada orden excluye un cargo como mucho. Los traspasos entre

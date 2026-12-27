@@ -296,13 +296,13 @@ def _is_own(movement: CashMovement, own_tokens: set[str]) -> bool:
     )
 
 
-def _merchant(movement: CashMovement, aliases: Mapping[str, str]) -> str:
+def _merchant(movement: CashMovement) -> str:
     if movement.counterparty:
         return payer_key(movement)
     key = f" {payer_key(movement)} "
     for word in MERCHANT_NOISE:
         key = key.replace(f" {word} ", " ")
-    return aliases.get(key.strip(), key.strip())
+    return key.strip()
 
 
 def _net_refunds(
@@ -312,9 +312,14 @@ def _net_refunds(
     pending = {s.movement.id: -s.movement.amount for s in spending}
     refunds: dict[str, list[CashMovement]] = {}
     unmatched: list[CashMovement] = []
-    merchants = {s.movement.id: _merchant(s.movement, aliases) for s in spending}
+
+    def aliased(movement: CashMovement) -> str:
+        key = _merchant(movement)
+        return key if movement.counterparty else aliases.get(key, key)
+
+    merchants = {s.movement.id: aliased(s.movement) for s in spending}
     for inflow in inflows:
-        merchant = _merchant(inflow, aliases)
+        merchant = aliased(inflow)
         found = [
             s.movement
             for s in spending
@@ -396,7 +401,7 @@ def reconcile_outflows(
         and not _is_own(m, own_tokens)
         and not has_words(movement_text(m), PAYROLL_WORDS)
     ]
-    netted, unmatched = _net_refunds(spending, refundable, payer_aliases(duplicates))
+    netted, unmatched = _net_refunds(spending, refundable, payer_aliases(duplicates, _merchant))
     return Reconciliation(
         window=evidence_window(ordered, today),
         spending=netted,

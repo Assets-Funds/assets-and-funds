@@ -399,6 +399,41 @@ def test_reconcile_outflows_nets_partial_refunds_on_the_purchase() -> None:
     assert result.unmatched_refunds == ()
 
 
+def copies(concept: str, amount: str, day: date, payer: str) -> list[CashMovement]:
+    return [
+        movement(day, amount, concept, channel="file-import"),
+        movement(day, amount, concept, payer),
+    ]
+
+
+def test_reconcile_outflows_matches_a_refund_through_a_noisy_concept() -> None:
+    old = movement(date(2025, 4, 3), "-100", "Compra AMZN Mktp", channel="file-import")
+
+    result = reconcile(
+        old,
+        *copies("Compra AMZN Mktp", "-30", date(2025, 5, 3), "Amazon EU"),
+        movement(date(2025, 5, 9), "100", "Devolucion", "Amazon EU"),
+    )
+
+    assert result.eligible_spending == 30
+    assert result.unmatched_refunds == ()
+
+
+def test_reconcile_outflows_drops_the_alias_of_a_key_with_two_payers() -> None:
+    old = movement(date(2025, 4, 3), "-100", "Compra AMZN Mktp", channel="file-import")
+    refund = movement(date(2025, 5, 9), "100", "Devolucion", "Amazon EU")
+
+    result = reconcile(
+        old,
+        *copies("Compra AMZN Mktp", "-30", date(2025, 5, 3), "Amazon EU"),
+        *copies("Pago AMZN Mktp", "-40", date(2025, 5, 4), "Other Payer"),
+        refund,
+    )
+
+    assert result.unmatched_refunds == (refund,)
+    assert result.eligible_spending == 170
+
+
 def test_reconcile_outflows_nets_a_full_refund() -> None:
     result = reconcile(
         movement(date(2025, 5, 3), "-100", "Compra Shop"),

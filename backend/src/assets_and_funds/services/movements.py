@@ -1,7 +1,7 @@
 """Booked movements and the helpers to read and match them. Pure: no database and no I/O."""
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -234,15 +234,18 @@ def _dropped_first(one: CashMovement, other: CashMovement) -> tuple[CashMovement
     return (one, other) if rank(one) <= rank(other) else (other, one)
 
 
-def payer_aliases(duplicates: Sequence[tuple[CashMovement, CashMovement]]) -> dict[str, str]:
+def payer_aliases(
+    duplicates: Sequence[tuple[CashMovement, CashMovement]],
+    key_of: Callable[[CashMovement], str] = payer_key,
+) -> dict[str, str]:
     """Map the payer read from a concept to the named one, as seen in both copies of a movement.
 
     A concept that points to several payers says nothing and is left as it is.
     """
     named: dict[str, set[str]] = {}
     for dropped, kept in duplicates:
-        if not dropped.counterparty and kept.counterparty and (key := payer_key(dropped)):
-            named.setdefault(key, set()).add(payer_key(kept))
+        if not dropped.counterparty and kept.counterparty and (key := key_of(dropped)):
+            named.setdefault(key, set()).add(key_of(kept))
     return {key: next(iter(found)) for key, found in named.items() if len(found) == 1}
 
 
