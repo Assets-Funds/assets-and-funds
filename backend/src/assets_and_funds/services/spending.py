@@ -142,6 +142,10 @@ def purchase_of(
     return Purchase(provider_id, ordered_on, amount, currency) if amount else None
 
 
+def _is_card_purchase(movement: CashMovement) -> bool:
+    return movement.kind == "card" and not _is_settlement(movement)
+
+
 def _matched_purchases(outflows: Sequence[CashMovement], purchases: Sequence[Purchase]) -> set[str]:
     # One to one, the closest days first.
     candidates = sorted(
@@ -198,7 +202,7 @@ def _settled_purchases(
 
 
 def _reconciled_settlements(outflows: Sequence[CashMovement]) -> set[str]:
-    purchases = [m for m in outflows if m.kind == "card" and not _is_settlement(m)]
+    purchases = [m for m in outflows if _is_card_purchase(m)]
     settled: set[str] = set()
     used: set[str] = set()  # a purchase is charged once
     for settlement in filter(_is_settlement, outflows):
@@ -223,7 +227,7 @@ def _exclusion_reasons(
         if m.id in paired or _is_own(m, own_tokens):
             reasons[m.id] = "own-transfer"
     left = [m for m in outflows if m.id not in reasons]
-    bought = _matched_purchases(left, purchases)
+    bought = _matched_purchases([m for m in left if not _is_card_purchase(m)], purchases)
     for m in left:
         if m.id in bought or has_words(movement_text(m), INVESTMENT_WORDS):
             reasons[m.id] = "investment"
@@ -300,7 +304,8 @@ def reconcile_outflows(
     """
     ordered = sorted(movements, key=lambda m: (m.day, m.id))
     kept, duplicates = split_duplicates(ordered)
-    pairs = paired_own_transfers(kept)
+    # An equal amount never turns a card purchase into a transfer or an investment.
+    pairs = paired_own_transfers([m for m in kept if m.amount > 0 or not _is_card_purchase(m)])
     own_tokens = set(words(own_name).split())
     outflows = [m for m in kept if m.amount < 0]
     incomes = [m for m in kept if m.amount > 0 and m.kind in ("interest", "dividend")]

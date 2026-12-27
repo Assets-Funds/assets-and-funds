@@ -210,6 +210,19 @@ def test_reconcile_outflows_keeps_a_tax_payment() -> None:
     assert result.eligible_spending == 500
 
 
+def test_reconcile_outflows_keeps_a_card_purchase_that_matches_other_amounts() -> None:
+    day = date(2025, 5, 3)
+
+    result = reconcile(
+        movement(day, "-50", "Compra tarjeta", kind="card"),
+        movement(day, "50", "Bizum", account="a2", kind="transfer"),
+        purchases=(Purchase("bank", day, Decimal(50), "EUR"),),
+    )
+
+    assert result.excluded == ()
+    assert result.eligible_spending == 50
+
+
 def card_purchases() -> list[CashMovement]:
     return [
         movement(date(2025, 5, day), amount, "Shop", account="card", kind="card")
