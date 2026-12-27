@@ -139,7 +139,7 @@ def test_reconcile_outflows_keeps_a_digital_subscription() -> None:
 
 
 def test_reconcile_outflows_matches_one_payment_per_purchase() -> None:
-    purchase = Purchase("bank", date(2025, 5, 2), Decimal("100.00"), "EUR")
+    purchase = Purchase("bank", date(2025, 5, 2), Decimal("100.00"), "EUR", "Acme")
 
     result = reconcile(
         movement(date(2025, 5, 3), "-100", "Cargo"),
@@ -171,12 +171,13 @@ def test_purchase_of_uses_the_absolute_value(
         price=Decimal(price) if price else None,
         cash=Decimal(cash),
         currency="EUR",
+        name="Acme",
     )
 
-    assert purchase == Purchase("broker", TODAY, Decimal(amount), "EUR")
+    assert purchase == Purchase("broker", TODAY, Decimal(amount), "EUR", "Acme")
 
 
-def test_purchase_of_drops_an_order_without_amount() -> None:
+def test_purchase_of_keeps_an_order_without_amount() -> None:
     purchase = purchase_of(
         provider_id="broker",
         ordered_on=TODAY,
@@ -184,9 +185,89 @@ def test_purchase_of_drops_an_order_without_amount() -> None:
         price=None,
         cash=Decimal(0),
         currency="EUR",
+        name="Acme",
     )
 
-    assert purchase is None
+    assert purchase == Purchase("broker", TODAY, None, "EUR", "Acme")
+
+
+ORDERED = date(2025, 5, 10)
+
+
+def order(
+    name: str = "Acme Robotics Corp", amount: str | None = None, currency: str = "EUR"
+) -> Purchase:
+    return Purchase("bank", ORDERED, Decimal(amount) if amount else None, currency, name)
+
+
+@pytest.mark.parametrize("concept", ["ACME ROBOTICS CORP @ 5", "COMPRA ACME ROBOT"])
+def test_reconcile_outflows_matches_a_purchase_by_instrument_name(concept: str) -> None:
+    result = reconcile(movement(date(2025, 5, 12), "-500", concept), purchases=(order(),))
+
+    assert reasons(result) == ["investment"]
+    assert result.eligible_spending == 0
+
+
+def test_reconcile_outflows_counts_an_unrelated_charge_on_the_order_day() -> None:
+    result = reconcile(movement(ORDERED, "-500", "Supermarket"), purchases=(order(),))
+
+    assert result.eligible_spending == 500
+
+
+def test_reconcile_outflows_excludes_one_charge_per_named_order() -> None:
+    charges = [movement(ORDERED, "-500", "Acme Robotics") for _ in range(3)]
+
+    result = reconcile(*charges, purchases=(order(), order()))
+
+    assert reasons(result) == ["investment", "investment"]
+    assert result.eligible_spending == 500
+
+
+@pytest.mark.parametrize(
+    ("day", "amount", "excluded"),
+    [
+        (date(2025, 5, 15), "-99.90", True),
+        (date(2025, 5, 15), "-101", True),
+        (date(2025, 5, 16), "-99.90", False),  # too late
+        (date(2025, 5, 9), "-99.90", False),  # before the order
+        (date(2025, 5, 12), "-98.99", False),  # differs by more than 1 %
+        (date(2025, 5, 12), "-101.01", False),
+    ],
+)
+def test_reconcile_outflows_bounds_a_name_match(day: date, amount: str, excluded: bool) -> None:
+    result = reconcile(movement(day, amount, "Acme Robotics"), purchases=(order(amount="100"),))
+
+    assert reasons(result) == (["investment"] if excluded else [])
+
+
+@pytest.mark.parametrize(
+    ("provider", "kind", "currency"),
+    [("other", "other", "EUR"), ("bank", "other", "USD"), ("bank", "card", "EUR")],
+)
+def test_reconcile_outflows_does_not_match_by_name(provider: str, kind: str, currency: str) -> None:
+    charge = movement(ORDERED, "-500", "Acme Robotics", provider=provider, kind=kind)
+
+    result = reconcile(charge, purchases=(order(currency=currency),))
+
+    assert result.excluded == ()
+
+
+def test_reconcile_outflows_prefers_the_exact_amount_over_the_name() -> None:
+    named = movement(ORDERED, "-99.50", "Acme Robotics")
+    exact = movement(date(2025, 5, 12), "-100", "Cargo")
+
+    result = reconcile(named, exact, purchases=(order(amount="100"),))
+
+    assert [e.movement for e in result.excluded] == [exact]
+
+
+def test_reconcile_outflows_ignores_a_shared_word_with_another_amount() -> None:
+    result = reconcile(
+        movement(ORDERED, "-900", "Rivo Index"),
+        purchases=(order("Zeta Index Fund", "100"),),
+    )
+
+    assert result.eligible_spending == 900
 
 
 @pytest.mark.parametrize(
@@ -216,7 +297,7 @@ def test_reconcile_outflows_keeps_a_card_purchase_that_matches_other_amounts() -
     result = reconcile(
         movement(day, "-50", "Compra tarjeta", kind="card"),
         movement(day, "50", "Bizum", account="a2", kind="transfer"),
-        purchases=(Purchase("bank", day, Decimal(50), "EUR"),),
+        purchases=(Purchase("bank", day, Decimal(50), "EUR", "Shop"),),
     )
 
     assert result.excluded == ()

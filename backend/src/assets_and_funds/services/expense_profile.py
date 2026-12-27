@@ -45,6 +45,7 @@ from assets_and_funds.services.expenses import (
 from assets_and_funds.services.income_profile import load_movements, refresh_income
 from assets_and_funds.services.movements import MATCH_DAYS, CashMovement
 from assets_and_funds.services.spending import (
+    NAME_MATCH_DAYS,
     ExclusionReason,
     Purchase,
     Reconciliation,
@@ -64,9 +65,10 @@ async def _purchases(
 ) -> list[Purchase]:
     if not movements:
         return []
-    since = min(m.day for m in movements) - timedelta(days=MATCH_DAYS)
+    lead = max(MATCH_DAYS, NAME_MATCH_DAYS)  # an order can come this long before its charge
+    since = min(m.day for m in movements) - timedelta(days=lead)
     rows = await PortfolioRepository(session).buy_orders(user_id, since)
-    found = (
+    return [
         purchase_of(
             provider_id=connection.provider_id,
             ordered_on=order.ordered_on,
@@ -74,10 +76,10 @@ async def _purchases(
             price=order.price,
             cash=order.cash,
             currency=order.currency,
+            name=order.name,
         )
         for order, connection in rows
-    )
-    return [p for p in found if p]
+    ]
 
 
 @dataclass(frozen=True)

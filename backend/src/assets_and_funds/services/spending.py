@@ -49,6 +49,10 @@ SETTLEMENT_PERIOD_DAYS = range(28, 32)
 SETTLEMENT_DELAY_DAYS = range(21)  # between the end of the period and the charge
 # Words around the merchant in a concept without counterparty.
 MERCHANT_NOISE = (*REFUND_WORDS, "compra", "pago")
+# A charge that names the instrument of a buy order.
+NAME_MATCH_DAYS = 5  # from the order to the charge
+NAME_AMOUNT_TOLERANCE = Decimal("0.01")  # of the order amount, for its fees
+NAME_WORD_LENGTH = 3  # shorter words say nothing about the instrument
 
 
 @dataclass(frozen=True)
@@ -57,8 +61,9 @@ class Purchase:
 
     provider_id: str
     day: date
-    amount: Decimal
+    amount: Decimal | None  # None when the order says no amount
     currency: str
+    name: str  # of the instrument
 
 
 @dataclass(frozen=True)
@@ -132,34 +137,55 @@ def purchase_of(
     price: Decimal | None,
     cash: Decimal,
     currency: str,
-) -> Purchase | None:
-    """Return what a completed buy order paid, or ``None`` when it says no amount.
+    name: str,
+) -> Purchase:
+    """Return what a completed buy order paid; its amount is ``None`` when it says none.
 
     The sign of the provider's ``cash`` is not documented, so only absolute values are used.
     """
     value = quantity * price if quantity is not None and price is not None else cash
     amount = cents(abs(value))
-    return Purchase(provider_id, ordered_on, amount, currency) if amount else None
+    return Purchase(provider_id, ordered_on, amount or None, currency, name)
 
 
 def _is_card_purchase(movement: CashMovement) -> bool:
     return movement.kind == "card" and not _is_settlement(movement)
 
 
+def _name_words(name: str) -> set[str]:
+    return {w for w in words(name).split() if len(w) >= NAME_WORD_LENGTH and w.isalpha()}
+
+
+def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, int, int] | None:
+    """Rank how well a charge pays a purchase, the lowest first; ``None`` when it does not."""
+    if movement.provider_id != purchase.provider_id or movement.currency != purchase.currency:
+        return None
+    paid = -movement.amount
+    delay = (movement.day - purchase.day).days
+    exact = paid == purchase.amount and abs(delay) <= MATCH_DAYS
+    shared = len(_name_words(purchase.name) & set(movement_text(movement).split()))
+    named = (
+        shared > 0
+        and 0 <= delay <= NAME_MATCH_DAYS
+        and (
+            purchase.amount is None
+            or abs(paid - purchase.amount) <= purchase.amount * NAME_AMOUNT_TOLERANCE
+        )
+    )
+    return (not exact, -shared, abs(delay)) if exact or named else None
+
+
 def _matched_purchases(outflows: Sequence[CashMovement], purchases: Sequence[Purchase]) -> set[str]:
-    # One to one, the closest days first.
+    # One to one, the best rank first; orders go by position, as two may be identical.
     candidates = sorted(
-        (abs((m.day - p.day).days), m.day, m.id, index)
+        (rank, m.id, index)
         for m in outflows
         for index, p in enumerate(purchases)
-        if m.provider_id == p.provider_id
-        and m.currency == p.currency
-        and -m.amount == p.amount
-        and abs((m.day - p.day).days) <= MATCH_DAYS
+        if (rank := _purchase_rank(m, p))
     )
     matched: set[str] = set()
     used: set[int] = set()
-    for _, _, movement_id, index in candidates:
+    for _, movement_id, index in candidates:
         if movement_id not in matched and index not in used:
             matched.add(movement_id)
             used.add(index)

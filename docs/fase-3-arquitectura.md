@@ -102,6 +102,10 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   que cuadran con sus compras, con o sin las devoluciones del periodo. Las devoluciones restan en la
   compra. Una liquidación que no cuadra cuenta como gasto y se señala. Una compra con tarjeta no se
   excluye como transferencia propia o inversión solo porque coincida el importe.
+  Un cargo paga una orden de compra completada si tiene su importe exacto, con hasta 3 días de
+  diferencia, o si nombra el instrumento entre 0 y 5 días después y, cuando la orden tiene importe,
+  difiere de él un 1 % como máximo. Cada orden excluye un cargo como mucho. Los traspasos entre
+  fondos no son compras: no sale dinero de la cuenta.
 - **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. El histórico de
   fichero, sin pagador, se une al de la API cuando algún movimiento está en los dos. Los candidatos
   (confianza baja) y lo que el usuario marca `residual` ya están dentro del resto del gasto; los
