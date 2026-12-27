@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.2.0] - 2026-12-27
+
+### Features
+
+- **profile:** reconcile eligible spending
+- **profile:** propose recurring expenses
+- **profile:** store expense treatment and loan terms
+- **profile:** refresh expense suggestions
+- **profile:** serve the expense breakdown
+
+### Bug fixes
+
+- **profile:** join file history with the named copies of an expense
+- **profile:** keep card purchases that only match an amount
+- **profile:** reconcile card settlements that net their refunds
+
+### Chores
+
+- **profile:** share the movement matching helpers
+
 ## [v0.1.1] - 2026-12-27
 
 ### Style
