@@ -245,12 +245,13 @@ def _settled_purchases(
 
 
 def _reconciled_settlements(
-    outflows: Sequence[CashMovement], refunds: Sequence[CashMovement]
+    settlements: Sequence[CashMovement],
+    purchases: Sequence[CashMovement],
+    refunds: Sequence[CashMovement],
 ) -> set[str]:
-    purchases = [m for m in outflows if _is_card_purchase(m)]
     settled: set[str] = set()
     used: set[str] = set()  # a purchase or refund is charged once
-    for settlement in filter(_is_settlement, outflows):
+    for settlement in settlements:
         found = _settled_purchases(
             settlement,
             [p for p in purchases if p.id not in used],
@@ -283,8 +284,12 @@ def _exclusion_reasons(
             reasons[m.id] = "investment"
         elif _is_withholding(m, incomes):
             reasons[m.id] = "withholding"
-    left = [m for m in outflows if m.id not in reasons]
-    settled = _reconciled_settlements(left, card_refunds)
+    # A statement also charges the purchases that another reason already leaves out.
+    settled = _reconciled_settlements(
+        [m for m in outflows if m.id not in reasons and _is_settlement(m)],
+        [m for m in outflows if _is_card_purchase(m)],
+        card_refunds,
+    )
     return reasons | dict.fromkeys(settled, "card-settlement")
 
 

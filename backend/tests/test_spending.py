@@ -349,6 +349,40 @@ def test_reconcile_outflows_counts_an_unreconciled_card_settlement(
     assert result.spending[-1].flags == ("unreconciled-card-settlement",)
 
 
+@pytest.mark.parametrize(
+    ("concept", "counterparty", "reason"),
+    [("Trading 212", None, "investment"), ("Shop", NAME, "own-transfer")],
+)
+def test_reconcile_outflows_settles_a_statement_with_an_excluded_purchase(
+    concept: str, counterparty: str | None, reason: str
+) -> None:
+    day = date(2025, 5, 20)
+    excluded = movement(day, "-100", concept, counterparty, account="card", kind="card")
+    bought = [movement(day, a, "Shop", account="card", kind="card") for a in ("-20", "-30")]
+    settlement = movement(date(2025, 6, 5), "-150", "Liquidacion tarjeta")
+
+    result = reconcile(*bought, excluded, settlement)
+
+    assert {e.movement: e.reason for e in result.excluded} == {
+        excluded: reason,
+        settlement: "card-settlement",
+    }
+    assert result.eligible_spending == 50
+
+
+def test_reconcile_outflows_flags_a_statement_that_misses_with_an_excluded_purchase() -> None:
+    day = date(2025, 5, 20)
+    result = reconcile(
+        movement(day, "-20", "Shop", account="card", kind="card"),
+        movement(day, "-100", "Trading 212", account="card", kind="card"),
+        movement(date(2025, 6, 5), "-121", "Liquidacion tarjeta"),
+    )
+
+    assert reasons(result) == ["investment"]
+    assert result.spending[-1].flags == ("unreconciled-card-settlement",)
+    assert result.eligible_spending == 141
+
+
 def test_reconcile_outflows_nets_partial_refunds_on_the_purchase() -> None:
     bought = movement(date(2025, 5, 3), "-100", "Compra", "Shop SL")
 
