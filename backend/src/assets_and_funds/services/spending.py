@@ -16,6 +16,7 @@ from assets_and_funds.services.movements import (
     days_apart,
     evidence_window,
     has_words,
+    long_words,
     movement_text,
     paired_own_transfers,
     payer_aliases,
@@ -52,7 +53,6 @@ MERCHANT_NOISE = (*REFUND_WORDS, "compra", "pago")
 # A charge that names the instrument of a buy order.
 NAME_MATCH_DAYS = 5  # from the order to the charge
 NAME_AMOUNT_TOLERANCE = Decimal("0.01")  # of the order amount, for its fees
-NAME_WORD_LENGTH = 3  # shorter words say nothing about the instrument
 
 
 @dataclass(frozen=True)
@@ -152,10 +152,6 @@ def _is_card_purchase(movement: CashMovement) -> bool:
     return movement.kind == "card" and not _is_settlement(movement)
 
 
-def _name_words(name: str) -> set[str]:
-    return {w for w in words(name).split() if len(w) >= NAME_WORD_LENGTH and w.isalpha()}
-
-
 def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, int, int] | None:
     """Rank how well a charge pays a purchase, the lowest first; ``None`` when it does not."""
     if movement.provider_id != purchase.provider_id or movement.currency != purchase.currency:
@@ -163,7 +159,7 @@ def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, in
     paid = -movement.amount
     delay = (movement.day - purchase.day).days
     exact = paid == purchase.amount and abs(delay) <= MATCH_DAYS
-    shared = len(_name_words(purchase.name) & set(movement_text(movement).split()))
+    shared = len(long_words(purchase.name) & set(movement_text(movement).split()))
     named = (
         shared > 0
         and 0 <= delay <= NAME_MATCH_DAYS

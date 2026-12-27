@@ -13,6 +13,7 @@ COMPLETE_END_DAY = 25  # a month whose last movement is this late is taken as co
 COMPLETE_START_DAY = 5  # a first month that starts this early is taken as complete
 STALE_MONTHS = 3
 MATCH_DAYS = 3
+NAME_WORD_LENGTH = 3  # shorter words say nothing about a name
 REFUND_DAYS = 90
 LOOKBACK_MONTHS = 4  # history loaded before the window, for refunds and pay months by default
 
@@ -144,6 +145,11 @@ def words(*texts: str | None) -> str:
     return f" {' '.join(re.findall(r'[a-z0-9]+', joined))} "
 
 
+def long_words(*texts: str | None) -> set[str]:
+    """Return the words that can name something: letters only, and not too short."""
+    return {w for w in words(*texts).split() if len(w) >= NAME_WORD_LENGTH and w.isalpha()}
+
+
 def movement_text(movement: CashMovement) -> str:
     """Return the words of the concept and counterparty of a movement."""
     return words(movement.concept, movement.counterparty)
@@ -204,7 +210,8 @@ def split_duplicates(
     for m in movements:
         by_value.setdefault((m.provider_id, m.amount, m.currency), []).append(m)
     pairs = match_pairs(
-        ((days_apart(a, b), a.day), a, b)
+        # Between equal amounts and days, the copies with more words in common are paired.
+        ((days_apart(a, b), -_shared_words(a, b), a.day), a, b)
         for group in by_value.values()
         for index, a in enumerate(group)
         for b in group[index + 1 :]
@@ -213,6 +220,10 @@ def split_duplicates(
     duplicates = [_dropped_first(*pair) for pair in pairs]
     dropped_ids = {dropped.id for dropped, _ in duplicates}
     return [m for m in movements if m.id not in dropped_ids], duplicates
+
+
+def _shared_words(one: CashMovement, other: CashMovement) -> int:
+    return len(set(movement_text(one).split()) & set(movement_text(other).split()))
 
 
 def _dropped_first(one: CashMovement, other: CashMovement) -> tuple[CashMovement, CashMovement]:
