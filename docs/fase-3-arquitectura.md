@@ -85,6 +85,13 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   importación se conserva y el trabajo diario lo reintenta. Solo cuentan las conexiones activas. Un
   concepto sin evidencia pierde su sugerencia: queda desconocido, no a cero. Las filas manuales no
   se tocan.
+- Las sugerencias de gastos (`subscription`, `loan` y `bill` activos con confianza media o alta, y
+  `other-spending`) se recalculan en esos mismos momentos, salvo al cambiar los datos personales, y
+  además al guardar o restablecer el valor manual de un gasto, porque el tratamiento elegido cambia
+  el resto. Los candidatos no se guardan. Una sugerencia que deja de aparecer se borra, también para
+  quien ya no tiene conexiones. Sin ningún gasto observado, `other-spending` queda desconocido. En
+  el trabajo diario y al importar, ingresos y gastos se calculan por separado: el fallo de uno no
+  pierde el otro.
 
 **Estimación de ingresos** (`GET /profile/income`, se calcula en cada lectura y no guarda nada):
 

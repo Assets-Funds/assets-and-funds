@@ -9,6 +9,7 @@ from assets_and_funds.errors import ApiError
 from assets_and_funds.models import Profile, ProfileValueRow
 from assets_and_funds.repositories.profile import ProfileRepository
 from assets_and_funds.schemas.profile import (
+    INCOME_KINDS,
     REPEATABLE_KINDS,
     FinancialProfile,
     PersonalData,
@@ -16,6 +17,7 @@ from assets_and_funds.schemas.profile import (
     ProfileValueInput,
     SuggestedValue,
 )
+from assets_and_funds.services.expense_profile import refresh_expenses
 from assets_and_funds.services.income_profile import refresh_income
 from assets_and_funds.services.valuation import cents
 
@@ -75,8 +77,20 @@ async def save_personal(
     return await read_profile(session, user_id)
 
 
+async def _refresh_after(
+    session: AsyncSession, user_id: str, key: str, now: datetime | None
+) -> None:
+    # A decision about one expense changes what is left as other spending.
+    if key not in INCOME_KINDS:
+        await refresh_expenses(session, user_id, now or datetime.now(UTC))
+
+
 async def save_override(
-    session: AsyncSession, user_id: str, key: str, value: ProfileValueInput
+    session: AsyncSession,
+    user_id: str,
+    key: str,
+    value: ProfileValueInput,
+    now: datetime | None = None,
 ) -> FinancialProfile:
     """Store the manual value of a concept and return the profile.
 
@@ -88,10 +102,14 @@ async def save_override(
     if not matches:
         raise ApiError(422, "invalid-filter", "The kind does not match the key", "kind")
     await ProfileRepository(session).save_value(user_id, key, value)
+    await _refresh_after(session, user_id, key, now)
     return await read_profile(session, user_id)
 
 
-async def reset_value(session: AsyncSession, user_id: str, key: str) -> FinancialProfile:
+async def reset_value(
+    session: AsyncSession, user_id: str, key: str, now: datetime | None = None
+) -> FinancialProfile:
     """Remove the manual value of a concept, if any, and return the profile."""
     await ProfileRepository(session).delete_manual_value(user_id, key)
+    await _refresh_after(session, user_id, key, now)
     return await read_profile(session, user_id)
