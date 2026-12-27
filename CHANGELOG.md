@@ -189,6 +189,7 @@
 - **profile:** estimate pay and other income from movements
 - **profile:** store the income suggestions
 - **profile:** expose the evidence behind the income estimates
+- **ci:** tag and record every change merged into main
 
 ### Bug fixes
 
@@ -351,6 +352,7 @@
 - **psd2:** record bank synchronization results
 - **api:** point to the closed list of own writes
 - **profile:** state which deduction figures are verified
+- **agents:** describe the automatic changelog
 
 ### Style
 
@@ -457,6 +459,7 @@
 - **skills:** add the plan skill for claude code, codex and cursor
 - **skills:** drop the cursor copy of the plan skill
 - **agents:** require removing merged worktrees
+- **release:** add the changelog configuration and history
 
 ### Miscellaneous
 
