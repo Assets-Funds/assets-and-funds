@@ -82,7 +82,9 @@ sustituye al comando integrado `/plan`; el modo plan sigue disponible con `Mayú
 
 Para revisar una PR, una rama o los cambios sin confirmar, usa la skill
 [pr-review](.claude/skills/pr-review/SKILL.md): `/pr-review 42` en Claude Code o `$pr-review 42` en
-Codex. La copia de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
+Codex. Reparte el trabajo entre los tres agentes: builder obtiene el diff y ejecuta las
+comprobaciones, planner busca y descarta hallazgos, y explorer aporta los datos del código. La copia
+de [.codex/skills/](.codex/skills/pr-review/SKILL.md) debe ser idéntica; cambia las
 dos a la vez.
 
 ## Worktrees
