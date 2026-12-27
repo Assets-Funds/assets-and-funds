@@ -4,7 +4,8 @@ from itertools import count
 
 import pytest
 
-from assets_and_funds.services.income import Estimate, IncomeMovement, Source, estimate_income
+from assets_and_funds.services.income import Estimate, Source, estimate_income
+from assets_and_funds.services.movements import CashMovement
 
 TODAY = date(2026, 1, 10)  # the window is 2025
 _IDS = count()
@@ -22,8 +23,8 @@ def movement(
     channel: str = "psd2",
     kind: str = "transfer",
     rate: bool = True,
-) -> IncomeMovement:
-    return IncomeMovement(
+) -> CashMovement:
+    return CashMovement(
         id=id or f"m{next(_IDS):04}",
         account_id=account,
         provider_id=provider,
@@ -44,17 +45,17 @@ def monthly(
     counterparty: str | None = "Acme SL",
     months: range = range(1, 13),
     day: int = 28,
-) -> list[IncomeMovement]:
+) -> list[CashMovement]:
     return [movement(date(2025, m, day), amount, concept, counterparty) for m in months]
 
 
-def anchors() -> list[IncomeMovement]:
+def anchors() -> list[CashMovement]:
     """Purchases that show the history starts before the window and reaches its end."""
     days = (date(2024, 12, 2), date(2025, 12, 30))
     return [movement(day, "-10", "Compra", "Bakery", kind="card") for day in days]
 
 
-def estimate(movements: list[IncomeMovement], today: date = TODAY) -> Estimate:
+def estimate(movements: list[CashMovement], today: date = TODAY) -> Estimate:
     return estimate_income([*anchors(), *movements], "Jane Doe", today)
 
 
@@ -276,7 +277,7 @@ def test_estimate_income_flags_stale_history() -> None:
     assert result.coverage_end == date(2025, 12, 31)
 
 
-def paid_on(*days: date, amount: str = "2000") -> list[IncomeMovement]:
+def paid_on(*days: date, amount: str = "2000") -> list[CashMovement]:
     return [movement(day, amount) for day in days]
 
 

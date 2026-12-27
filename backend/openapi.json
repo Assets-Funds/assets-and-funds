@@ -2523,6 +2523,63 @@
         ]
       }
     },
+    "/profile/expenses": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile Expenses",
+        "description": "Recurring expenses, other spending and exclusions, with their evidence.",
+        "operationId": "get_profile_expenses",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseBreakdown"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/profile/personal": {
       "put": {
         "tags": [
@@ -3463,6 +3520,457 @@
         "title": "DocumentPage",
         "description": "Documents."
       },
+      "ExpenseAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "iban_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iban Masked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "alias",
+          "iban_masked"
+        ],
+        "title": "ExpenseAccount",
+        "description": "The account a movement belongs to; the IBAN is only ever masked."
+      },
+      "ExpenseBreakdown": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "EUR",
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage End"
+          },
+          "reconciliation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReconciliationTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurring": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseConcept"
+            },
+            "type": "array",
+            "title": "Recurring"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseConcept"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "cancelled": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseConcept"
+            },
+            "type": "array",
+            "title": "Cancelled"
+          },
+          "ignored": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseConcept"
+            },
+            "type": "array",
+            "title": "Ignored"
+          },
+          "other_spending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtherSpending"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "annual_total": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual Total"
+          },
+          "exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseExclusion"
+            },
+            "type": "array",
+            "title": "Exclusions"
+          },
+          "unmatched_refunds": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEvidence"
+            },
+            "type": "array",
+            "title": "Unmatched Refunds"
+          },
+          "unreconciled_card_settlements": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEvidence"
+            },
+            "type": "array",
+            "title": "Unreconciled Card Settlements"
+          },
+          "missing_rate": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEvidence"
+            },
+            "type": "array",
+            "title": "Missing Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage_start",
+          "coverage_end",
+          "reconciliation",
+          "recurring",
+          "candidates",
+          "cancelled",
+          "ignored",
+          "other_spending",
+          "annual_total",
+          "exclusions",
+          "unmatched_refunds",
+          "unreconciled_card_settlements",
+          "missing_rate"
+        ],
+        "title": "ExpenseBreakdown",
+        "description": "Where the money goes: every eligible payment counts once, in one of the groups.\n\n``recurring``, ``cancelled``, ``ignored`` and ``other_spending`` add up to the eligible\nspending. ``candidates`` wait for review and are part of ``other_spending``. The yearly\nprojection is ``recurring`` plus ``other_spending``."
+      },
+      "ExpenseConcept": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+            "title": "Key"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "inferred",
+              "manual"
+            ],
+            "title": "Origin"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "loan",
+                  "bill",
+                  "subscription"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "direct-debit",
+              "card",
+              "transfer",
+              "unknown"
+            ],
+            "title": "Method"
+          },
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "weekly",
+                  "monthly",
+                  "bimonthly",
+                  "quarterly",
+                  "semiannual",
+                  "annual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "annual": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual"
+          },
+          "observed": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Observed",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "flags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "unidentified-purpose",
+                "unknown-loan-terms",
+                "possible-several-contracts",
+                "no-recent-evidence",
+                "ended"
+              ]
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "loan_terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoanTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEvidence"
+            },
+            "type": "array",
+            "title": "Movements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "origin",
+          "purpose",
+          "method",
+          "cadence",
+          "amount",
+          "annual",
+          "observed",
+          "confidence",
+          "flags",
+          "loan_terms",
+          "movements"
+        ],
+        "title": "ExpenseConcept",
+        "description": "One subscription, loan or bill. Amounts in EUR; a manual value wins over the payments."
+      },
+      "ExpenseEvidence": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "title": "Provider Id"
+          },
+          "source_channel": {
+            "type": "string",
+            "enum": [
+              "official-api",
+              "psd2",
+              "private-api",
+              "file-import",
+              "manual"
+            ],
+            "title": "Source Channel"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExpenseAccount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_date",
+          "description",
+          "amount",
+          "provider_id",
+          "source_channel",
+          "account"
+        ],
+        "title": "ExpenseEvidence",
+        "description": "One movement behind a figure, signed and in its original currency."
+      },
+      "ExpenseExclusion": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "duplicate",
+              "own-transfer",
+              "investment",
+              "withholding",
+              "card-settlement"
+            ],
+            "title": "Reason"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseEvidence"
+            },
+            "type": "array",
+            "title": "Movements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "total",
+          "movements"
+        ],
+        "title": "ExpenseExclusion",
+        "description": "Outflows the system does not count as spending, for one reason."
+      },
       "Exposure": {
         "properties": {
           "dimension": {
@@ -4078,6 +4586,68 @@
         "title": "InterestRate",
         "description": "Remuneration of a cash account, as annual decimal fractions."
       },
+      "LoanTerms": {
+        "properties": {
+          "remaining_principal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principal_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal As Of"
+          },
+          "interest_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Rate"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remaining_principal",
+          "principal_as_of",
+          "interest_rate",
+          "end_date"
+        ],
+        "title": "LoanTerms",
+        "description": "What the user stated about a loan; ``null`` is unknown. Payments never fill it in."
+      },
       "Money": {
         "properties": {
           "amount": {
@@ -4437,6 +5007,74 @@
         ],
         "title": "OrderPage",
         "description": "Orders."
+      },
+      "OtherSpending": {
+        "properties": {
+          "observed": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Observed",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "annual": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "inferred",
+              "manual"
+            ],
+            "title": "Origin"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseConcept"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observed",
+          "annual",
+          "origin",
+          "confidence",
+          "items"
+        ],
+        "title": "OtherSpending",
+        "description": "The spending that is not recurring. Candidates and ``items`` are already inside it."
       },
       "PersonalData": {
         "properties": {
@@ -4942,6 +5580,72 @@
               }
             ],
             "title": "Basis"
+          },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "count",
+              "residual",
+              "ignore"
+            ],
+            "title": "Treatment",
+            "default": "count"
+          },
+          "remaining_principal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Principal",
+            "description": "Loan principal still owed, in ``currency``, on ``principal_as_of``."
+          },
+          "principal_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal As Of"
+          },
+          "interest_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0(\\.\\d{1,5})?|1(\\.0{1,5})?)$",
+                "examples": [
+                  "0.0325"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Rate",
+            "description": "Yearly interest of a loan as a fraction, from 0 to 1."
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           }
         },
         "additionalProperties": false,
@@ -5090,6 +5794,56 @@
         "title": "RealizedGainPage",
         "description": "Realized gains with totals per year over the whole filter."
       },
+      "ReconciliationTotals": {
+        "properties": {
+          "eligible_spending": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Eligible Spending",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "applied_refunds": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Applied Refunds",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "system_exclusions": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "System Exclusions",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "total_outflows": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total Outflows",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eligible_spending",
+          "applied_refunds",
+          "system_exclusions",
+          "total_outflows",
+          "complete"
+        ],
+        "title": "ReconciliationTotals",
+        "description": "How the outflows of the period add up: the last one is the sum of the other three."
+      },
       "SessionToken": {
         "properties": {
           "token": {
@@ -5220,6 +5974,72 @@
               }
             ],
             "title": "Basis"
+          },
+          "treatment": {
+            "type": "string",
+            "enum": [
+              "count",
+              "residual",
+              "ignore"
+            ],
+            "title": "Treatment",
+            "default": "count"
+          },
+          "remaining_principal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Principal",
+            "description": "Loan principal still owed, in ``currency``, on ``principal_as_of``."
+          },
+          "principal_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal As Of"
+          },
+          "interest_rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0(\\.\\d{1,5})?|1(\\.0{1,5})?)$",
+                "examples": [
+                  "0.0325"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Rate",
+            "description": "Yearly interest of a loan as a fraction, from 0 to 1."
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
           },
           "coverage_start": {
             "type": "string",

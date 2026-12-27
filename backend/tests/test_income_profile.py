@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from assets_and_funds.adapters.registry import Registry
 from assets_and_funds.db import make_engine
-from assets_and_funds.imports import service
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.main import create_app
 from assets_and_funds.models import (
@@ -30,7 +29,7 @@ from assets_and_funds.models import (
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.profile import ProfileRepository
 from assets_and_funds.schemas.profile import PersonalData, ProfileValueInput
-from assets_and_funds.services import daily, income_profile
+from assets_and_funds.services import daily, expense_profile, income_profile
 from assets_and_funds.services.deductions import gross_from_net
 from assets_and_funds.services.profile import reset_value, save_override, save_personal
 from assets_and_funds.vault import SecretBox
@@ -269,7 +268,7 @@ async def test_one_failing_owner_does_not_stop_the_others(
         if user_id == "u1":
             raise RuntimeError("broken")
 
-    monkeypatch.setattr(daily, "refresh_income", fail_for_u1)
+    monkeypatch.setattr(expense_profile, "refresh_income", fail_for_u1)
 
     await run_daily(engine)
 
@@ -307,7 +306,7 @@ async def test_a_failing_estimate_keeps_the_import(
             await session.execute(text("SELECT 1 / 0"))
         raise RuntimeError("broken")
 
-    monkeypatch.setattr(service, "refresh_income", fail)
+    monkeypatch.setattr(expense_profile, "refresh_income", fail)
     rows = "".join(f"{d:%d/%m/%Y};{d:%d/%m/%Y};Nomina;2.000,00;EUR\n" for d in PAYDAYS)
     content = f"Fecha de operación;Fecha de valor;Concepto;Importe;Divisa\n{rows}".encode()
     async with AsyncSession(engine) as session, session.begin():

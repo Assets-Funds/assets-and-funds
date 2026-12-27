@@ -139,6 +139,10 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   importes no se escriben en los logs. El CSV no trae pagador y PSD2 sí: el nombre se propaga
   desde los movimientos duplicados, para no contar dos veces un salario.
   [Issue #109](https://github.com/Assets-Funds/assets-and-funds/issues/109).
+- **Gastos recurrentes.** Una cuota no establece una deuda: el capital, el interés y el fin solo los
+  escribe el usuario. Un `treatment` distinto de `count` no se suma como recurrente, y los candidatos
+  ya están dentro de `other_spending`: sumarlos aparte los contaría dos veces.
+  [Issue #110](https://github.com/Assets-Funds/assets-and-funds/issues/110).
 - **Importes y divisas.** Conserva la precisión decimal y la divisa. La API envía importes como
   cadenas decimales y el backend calcula totales y conversiones. Consulta el
   [plan de frontend](docs/fase-5-plan-frontend.md).

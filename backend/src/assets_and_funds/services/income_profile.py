@@ -33,12 +33,11 @@ from assets_and_funds.services.deductions import (
 )
 from assets_and_funds.services.income import (
     Estimate,
-    IncomeMovement,
     Source,
     SourceKind,
     estimate_income,
-    history_start,
 )
+from assets_and_funds.services.movements import LOOKBACK_MONTHS, CashMovement, history_start
 from assets_and_funds.services.valuation import cents
 
 INCOME_KEYS: tuple[SourceKind, ...] = ("base-salary", "variable-pay", "other-income")
@@ -54,14 +53,14 @@ PERIODS_PER_YEAR: dict[Frequency, int] = {
 GROSS_UNCERTAINTY = Decimal("0.03")  # points of effective rate on each side of the default
 
 
-def _income_movement(
+def _cash_movement(
     movement: Movement, account: Account, connection: Connection, rates: dict[str, Decimal]
-) -> IncomeMovement:
+) -> CashMovement:
     try:
         amount_eur = to_eur(movement.amount, movement.currency, rates)
     except RateNotFoundError:
         amount_eur = None
-    return IncomeMovement(
+    return CashMovement(
         id=movement.id,
         account_id=account.id,
         provider_id=connection.provider_id,
@@ -76,17 +75,35 @@ def _income_movement(
     )
 
 
-async def _load(
-    session: AsyncSession, user_id: str, today: date
-) -> tuple[Estimate, dict[str, IncomeMovement]]:
+async def load_movements(
+    session: AsyncSession, user_id: str, today: date, lookback_months: int
+) -> tuple[list[CashMovement], str | None]:
+    """Load the booked movements of a user for an estimate.
+
+    Args:
+        session: Database session.
+        user_id: Owner of the movements.
+        today: Day of the estimate.
+        lookback_months: Months of history loaded before the evidence window.
+
+    Returns:
+        The movements and the name of the user; no movements and no name without history.
+    """
     repository = PortfolioRepository(session)
     latest = await repository.latest_booking_of_user(user_id)
     if latest is None:
-        return estimate_income([], None, today), {}
-    rows = await repository.booked_movements(user_id, history_start(latest, today))
+        return [], None
+    start = history_start(latest, today, lookback_months)
+    rows = await repository.booked_movements(user_id, start)
     rates = await FxRepository(session).rates_on(today)
     name = await ProfileRepository(session).get_user_name(user_id)
-    movements = [_income_movement(m, a, c, rates) for m, a, c in rows]
+    return [_cash_movement(m, a, c, rates) for m, a, c in rows], name
+
+
+async def _load(
+    session: AsyncSession, user_id: str, today: date
+) -> tuple[Estimate, dict[str, CashMovement]]:
+    movements, name = await load_movements(session, user_id, today, LOOKBACK_MONTHS)
     return estimate_income(movements, name, today), {m.id: m for m in movements}
 
 

@@ -15,8 +15,8 @@ from assets_and_funds.models import Account, ImportFile
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.services.classifier import classified
-from assets_and_funds.services.income_profile import refresh_income
-from assets_and_funds.telemetry import get_logger, logged
+from assets_and_funds.services.expense_profile import refresh_estimates
+from assets_and_funds.telemetry import logged
 
 FILE_CHANNELS = ("file-import", "manual")
 
@@ -118,11 +118,7 @@ async def import_file(
         connection.set_state("ok", None, now)
         connection.last_success_at = now
     if movements and connection.user_id:
-        try:
-            async with session.begin_nested():
-                await refresh_income(session, connection.user_id, now)
-        except Exception as exc:  # the daily job retries; the text may hold data
-            get_logger().warning(f"Income not refreshed: {type(exc).__name__}")
+        await refresh_estimates(session, connection.user_id, now)
     return ImportResult(
         "imported", fmt.format_id, len(parsed.positions), len(parsed.cash), len(movements)
     )

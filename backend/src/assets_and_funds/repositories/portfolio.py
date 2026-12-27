@@ -88,6 +88,26 @@ class PortfolioRepository:
         )
         return [(movement, account, connection) for movement, account, connection in rows]
 
+    async def buy_orders(self, user_id: str, since: date) -> list[tuple[BrokerOrder, Connection]]:
+        """Return the completed purchases of the enabled connections of a user, oldest first.
+
+        A fund switch moves no cash, so it is left out.
+        """
+        rows = await self._session.execute(
+            select(BrokerOrder, Connection)
+            .join(Connection, Connection.id == BrokerOrder.connection_id)
+            .where(
+                Connection.user_id == user_id,
+                Connection.enabled,
+                BrokerOrder.side == "buy",
+                BrokerOrder.status == "completed",
+                BrokerOrder.kind != "fund-switch",
+                BrokerOrder.ordered_on >= since,
+            )
+            .order_by(BrokerOrder.ordered_on, BrokerOrder.id)
+        )
+        return [(order, connection) for order, connection in rows]
+
     async def save_movements(
         self,
         connection_id: str,
