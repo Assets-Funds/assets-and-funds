@@ -9,7 +9,8 @@ description: >-
 
 # Build an issue
 
-Input: an issue number or URL of `Assets-Funds/assets-and-funds`, or the title of an item on the
+Input: an issue number, an issue URL (`https://github.com/Assets-Funds/assets-and-funds/issues/<N>`)
+or the title of an item on the
 project board [Assets & Funds](https://github.com/users/andreshere00/projects/4) (project `4`, owner
 `andreshere00`). If the user gives none, list the board items in `Backlog` and `Ready` and ask which
 one to build. Never pick one yourself.
@@ -37,6 +38,10 @@ tell the user and stop. Agents do not see this conversation: every message has t
 scope, the detail, the done check and, for `builder`, the permissions the user gave.
 
 ## 1. Read the issue
+
+Get `<N>` first: for an issue number, use it as is; for a URL, take the digits after `/issues/`.
+Use only `<N>` in the commands below. If the input is a board title, match it to one board item and
+take its number from there.
 
 ```bash
 gh issue view <N> --comments --json number,title,body,state,labels,comments,url
