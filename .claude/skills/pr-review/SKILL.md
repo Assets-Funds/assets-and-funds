@@ -87,7 +87,7 @@ Tools own style, types and known lint rules. Never repeat in a finding what they
 - Local: run these only if the tree holds exactly what you are reviewing (check `git branch
   --show-current` and `git status`); otherwise rely on CI and say so. Only for the touched side.
   Do not run `pre-commit run`: its hooks rewrite files.
-- Before pytest, run `pgrep -fl "pytest|bin/pre-commit"`. If another run is active, do not start one:
+- Before pytest, run `pgrep -fl pytest`. If another run is active, do not start one:
   they share one database schema.
 
 ```bash

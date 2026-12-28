@@ -90,7 +90,7 @@ Do not repeat types in TSDoc (they are in the signature).
 
 Before every commit:
 
-1. Run `pre-commit run` on staged files (format, lint), `bun run test` and `bunx tsc --noEmit`; fix failures first.
+1. Run `pre-commit run` on staged files (format, lint) and `bunx tsc --noEmit`; fix failures first. Run `bun run test` before pushing the branch.
 2. Update README / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it. `CHANGELOG.md` is generated from the commit messages by the release workflow: never edit it by hand.
 
 Format: `<type>(<domain>): <description>`
