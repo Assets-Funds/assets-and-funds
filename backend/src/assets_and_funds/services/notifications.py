@@ -88,6 +88,22 @@ def balance_mismatch(
     )
 
 
+def balance_mismatches(
+    rows: Sequence[tuple[Movement, Account, Connection]],
+) -> list[Notification]:
+    """Return one alert per account whose latest balance checkpoints disagree.
+
+    ``rows`` holds the latest movements of each account, newest first.
+    """
+    by_account: dict[str, list[Movement]] = {}
+    context: dict[str, tuple[Account, Connection]] = {}
+    for movement, account, connection in rows:
+        by_account.setdefault(account.id, []).append(movement)
+        context[account.id] = (account, connection)
+    notes = (balance_mismatch(*context[key], movements) for key, movements in by_account.items())
+    return [note for note in notes if note]
+
+
 def _note(
     c: Connection, code: str, severity: str, at: datetime, params: dict[str, str]
 ) -> Notification:

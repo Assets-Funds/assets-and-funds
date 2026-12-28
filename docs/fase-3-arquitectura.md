@@ -179,6 +179,44 @@ Estado de las cifras:
   [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
+**Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
+
+- **Dos pasos:** el primero lee de la base de datos la cartera de partida y las fuentes de precio y
+  las devuelve como datos sueltos. El segundo descarga precios y cambios y calcula sin usar la
+  sesión. Quien llama cierra la transacción entre ambos, para no mantenerla abierta durante las
+  descargas.
+- **Cartera de partida:** la misma valoración que Resumen, solo del usuario y de sus conexiones
+  activas. Suma por instrumento y por divisa de efectivo, sin redondear ni renormalizar los pesos.
+  Si el total no es positivo, los pesos sobre el total son cero y no se puede proyectar.
+- **Incidencias:** bloquean una cartera vacía, un total no positivo, una partida sin tipo de cambio
+  y las fuentes duplicadas (el mismo proveedor aporta un instrumento o efectivo de una divisa por dos
+  canales distintos, también dos en vivo como PSD2 y API privada, o dos conexiones repiten IBAN y
+  divisa). Un saldo o una cantidad a cero en una divisa sin tipo de cambio no bloquea ni avisa en
+  Resumen, porque vale cero sea cual sea el cambio. Un fichero importado en la conexión de API privada no duplica. Avisan una conexión
+  desactualizada, un precio de 7 días o más y un descuadre de saldo
+  ([issue #102](https://github.com/Assets-Funds/assets-and-funds/issues/102)). El mismo ISIN en
+  proveedores distintos se suma.
+- **Precios:** cierres diarios ajustados (`adjclose`) de Yahoo Finance, que ya recogen los *splits*
+  y las distribuciones brutas. Se pide un periodo explícito en barras de un día, fechadas en la
+  zona horaria de la bolsa. Una respuesta sin `adjclose`, sin divisa, con otra granularidad o con
+  precios no positivos se rechaza, y solo ese activo queda sin precios.
+- **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
+  no se guarda en `fx_rate`. Los días sin observación se omiten.
+- **Rendimientos mensuales:** en EUR, solo de meses completos. Cada mes vale su último cierre, al
+  cambio de ese día; un cierre o un cambio de más de 7 días cuenta como ausente. Un hueco queda sin
+  valor: no se rellena ni se une el mes anterior con el siguiente. Las cotizaciones en unidades
+  menores (`GBp`, `ZAc`, `ILA`) usan el cambio de su divisa.
+- **Cobertura:** ventana máxima de 20 años. Cada serie, y la ventana común a todas, necesita al
+  menos 36 rendimientos mensuales; por debajo de 120 meses comunes se avisa. Una serie sin el último
+  mes completo está cortada. Un activo sin fuente de precio, sin precios, sin cambio o con una serie
+  corta o cortada conserva su peso, se suma al peso sin cubrir y bloquea la proyección. El efectivo
+  en euros no necesita serie.
+- **Sustitutos (*proxies*):** solo los que declare quien pide los datos, por instrumento. Sustituyen
+  la serie completa, se avisa de su uso y no se guardan.
+- **Excluido:** comisiones de corretaje, custodia y cambio de divisa, e impuestos. El efectivo rinde
+  un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
+  como rendimiento, porque incluye aportaciones y retiradas.
+
 ---
 
 ## 6. Flujos principales

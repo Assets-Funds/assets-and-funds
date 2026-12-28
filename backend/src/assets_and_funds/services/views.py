@@ -60,7 +60,7 @@ from assets_and_funds.schemas.portfolio import (
     Summary,
 )
 from assets_and_funds.services.gains import fifo
-from assets_and_funds.services.notifications import balance_mismatch, derive
+from assets_and_funds.services.notifications import balance_mismatches, derive
 from assets_and_funds.services.valuation import Valuation, ValuedPosition, cents, valuate
 
 EUR = "EUR"
@@ -513,17 +513,7 @@ async def realized_gains(
 async def notifications(session: AsyncSession, user_id: str, f: ListFilters) -> NotificationList:
     """Alerts derived from the connections, filtered by provider and paged."""
     rows = derive(await ConnectionRepository(session).owned_by(user_id), datetime.now(UTC))
-    by_account: dict[str, list[Movement]] = defaultdict(list)
-    context: dict[str, tuple[AccountRow, ConnectionRow]] = {}
-    for movement, account, connection in await PortfolioRepository(session).latest_psd2_movements(
-        user_id
-    ):
-        by_account[account.id].append(movement)
-        context[account.id] = (account, connection)
-    for account_id, movements in by_account.items():
-        account, connection = context[account_id]
-        if note := balance_mismatch(account, connection, movements):
-            rows.append(note)
+    rows += balance_mismatches(await PortfolioRepository(session).latest_psd2_movements(user_id))
     rows = sorted(
         (n for n in rows if not f.provider or n.provider_id == f.provider),
         key=lambda n: n.created_at,
