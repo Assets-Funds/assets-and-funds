@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.3.0] - 2026-12-28
+
+### Features
+
+- **prices:** read the adjusted daily history
+- **fx:** read the rate history of a currency
+- **simulation:** align monthly returns in euros
+- **simulation:** build the reconciled starting portfolio
+- **simulation:** report coverage and require explicit proxies
+
+### Bug fixes
+
+- **simulation:** block the same provider read through two channels
+- **valuation:** ignore empty items in currencies without a rate
+- **prices:** reject a price history without a currency
+- **simulation:** split the database read from the downloads
+
 ## [v0.2.2] - 2026-12-28
 
 ### Bug fixes
