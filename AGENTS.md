@@ -67,11 +67,10 @@ En Codex no se aplica el hook: los límites dependen solo de las instrucciones.
 Para implementar una issue de principio a fin con los tres agentes, usa la skill
 [build](.claude/skills/build/SKILL.md): `/build 42` en Claude Code, o `$build 42` en Codex
 ([.codex/skills/build/SKILL.md](.codex/skills/build/SKILL.md)). Acepta también un número, una URL
-o un elemento del tablero del proyecto, y pide confirmación antes de elegir uno. Las tres copias
-([.claude/skills/](.claude/skills/build/SKILL.md), [.codex/skills/](.codex/skills/build/SKILL.md) y
-[.cursor/skills/](.cursor/skills/build/SKILL.md), que usa `/build 42` en Cursor) deben ser idénticas;
-cambia las tres a la vez. Cursor toma los agentes de `.claude/agents/` o `.codex/agents/`, así que
-no se duplican.
+o un elemento del tablero del proyecto, y pide confirmación antes de elegir uno. Las dos copias
+([.claude/skills/](.claude/skills/build/SKILL.md) y [.codex/skills/](.codex/skills/build/SKILL.md))
+deben ser idénticas; cambia las dos a la vez. Cursor toma los agentes de `.claude/agents/` o
+`.codex/agents/`, así que no se duplican.
 
 Para crear un ticket a partir de una especificación o de una descripción de al menos 50 caracteres,
 usa la skill [plan](.claude/skills/plan/SKILL.md): `/plan mid docs/spec.md` en Claude Code o
