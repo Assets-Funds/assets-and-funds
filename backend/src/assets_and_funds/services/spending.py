@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from assets_and_funds.schemas.iso import CURRENCIES
 from assets_and_funds.services.movements import (
     MATCH_DAYS,
     PAYROLL_WORDS,
@@ -136,9 +137,12 @@ def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, in
     paid = -movement.amount
     delay = (movement.day - purchase.day).days
     exact = paid == purchase.amount and abs(delay) <= MATCH_DAYS
-    shared = len(long_words(purchase.name) & set(movement_text(movement).split()))
+    # A currency code is in many concepts and instrument names: it names neither.
+    name_words = {w for w in long_words(purchase.name) if w.upper() not in CURRENCIES}
+    shared = len(name_words & set(movement_text(movement).split()))
     named = (
         shared > 0
+        and not _is_settlement(movement)  # "Visa" may be the card or the company
         and 0 <= delay <= NAME_MATCH_DAYS
         and (
             purchase.amount is None

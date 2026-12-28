@@ -282,6 +282,25 @@ def test_reconcile_outflows_ignores_a_shared_word_with_another_amount() -> None:
     assert eligible_spending(result) == 900
 
 
+def test_reconcile_outflows_does_not_match_a_currency_code_as_a_name() -> None:
+    rent = movement(date(2025, 5, 12), "-900", "Transferencia EUR alquiler")
+
+    result = reconcile(rent, purchases=(order("Vanguard Global Stock EUR"),))
+
+    assert result.excluded == ()
+    assert eligible_spending(result) == 900
+
+
+def test_reconcile_outflows_does_not_match_a_card_statement_by_name() -> None:
+    statement = movement(ORDERED, "-650", "Liquidacion tarjeta Visa")
+
+    result = reconcile(statement, purchases=(order("Visa Inc"),))
+
+    assert result.excluded == ()
+    assert result.spending[0].flags == ("unreconciled-card-settlement",)
+    assert eligible_spending(result) == 650
+
+
 @pytest.mark.parametrize(
     ("concept", "kind"),
     [("Retencion intereses", "tax"), ("Impuesto dividendo", "tax"), ("Retencion IRPF", "tax")],

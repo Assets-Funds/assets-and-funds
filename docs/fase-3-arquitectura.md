@@ -107,7 +107,8 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   excluye como transferencia propia o inversión solo porque coincida el importe.
   Un cargo paga una orden de compra completada si tiene su importe exacto, con hasta 3 días de
   diferencia, o si nombra el instrumento entre 0 y 5 días después y, cuando la orden tiene importe,
-  difiere de él un 1 % como máximo. Cada orden excluye un cargo como mucho. Los traspasos entre
+  difiere de él un 1 % como máximo. Un código de divisa no nombra un instrumento y una liquidación
+  de tarjeta no se empareja por nombre. Cada orden excluye un cargo como mucho. Los traspasos entre
   fondos no son compras: no sale dinero de la cuenta.
 - **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. El histórico de
   fichero, sin pagador, se une al de la API cuando algún movimiento está en los dos y la copia de la
