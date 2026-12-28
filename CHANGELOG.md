@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.3.1] - 2026-12-28
+
+### Documentation
+
+- **skills:** align test guidance with pre-commit hooks
+
+### Chores
+
+- **pre-commit:** remove test hooks to speed up commits
+
 ## [v0.3.0] - 2026-12-28
 
 ### Features
