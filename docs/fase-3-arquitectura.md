@@ -185,6 +185,8 @@ Estado de las cifras:
   y las distribuciones brutas. Se pide un periodo explícito en barras de un día, fechadas en la
   zona horaria de la bolsa. Una respuesta sin `adjclose`, con otra granularidad o con precios no
   positivos se rechaza.
+- **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
+  no se guarda en `fx_rate`. Los días sin observación se omiten.
 
 ---
 

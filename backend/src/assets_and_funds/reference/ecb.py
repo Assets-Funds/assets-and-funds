@@ -2,7 +2,8 @@
 
 import csv
 import io
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 from datetime import date
 from decimal import Decimal
 
@@ -12,6 +13,8 @@ from assets_and_funds.exceptions import ParseError, RateNotFoundError
 BASE_URL = "https://data-api.ecb.europa.eu"
 DAILY = "/service/data/EXR/D..EUR.SP00.A"
 LIMITS = {DAILY: 1.0}
+# Twenty years of one series take about ten seconds, the client's default limit.
+HISTORY_TIMEOUT = 60.0
 
 
 def parse_rates(text: str) -> list[tuple[date, str, Decimal]]:
@@ -34,6 +37,43 @@ async def fetch_rates(api: ReadOnlyClient, since: date) -> list[tuple[date, str,
     """Download every daily rate from ``since`` on."""
     text = await api.get_text(DAILY, startPeriod=since.isoformat(), format="csvdata")
     return parse_rates(text)
+
+
+def history_path(currency: str) -> str:
+    """Give the path of the daily rate series of ``currency``.
+
+    Raises:
+        RateNotFoundError: If ``currency`` is not an ISO 4217 code.
+    """
+    # The code becomes part of the URL, so nothing but three capital letters gets through.
+    if not re.fullmatch(r"[A-Z]{3}", currency):
+        raise RateNotFoundError(currency)
+    return f"/service/data/EXR/D.{currency}.EUR.SP00.A"
+
+
+def history_client(currencies: Iterable[str]) -> ReadOnlyClient:
+    """Build a client that may read the rate history of ``currencies`` only."""
+    allowed = {history_path(c): 1.0 for c in currencies}
+    return ReadOnlyClient(BASE_URL, allowed, timeout=HISTORY_TIMEOUT)
+
+
+async def fetch_rate_history(
+    api: ReadOnlyClient, currency: str, since: date
+) -> list[tuple[date, Decimal]]:
+    """Download the daily units of ``currency`` per EUR from ``since`` on, oldest first.
+
+    Raises:
+        RateNotFoundError: If ``currency`` is not an ISO 4217 code.
+        ParseError: If the answer changed format or a rate is not positive.
+    """
+    text = await api.get_text(
+        history_path(currency), startPeriod=since.isoformat(), format="csvdata"
+    )
+    # NaN is how the series marks a day without an observation.
+    rows = sorted((d, r) for d, c, r in parse_rates(text) if c == currency and not r.is_nan())
+    if any(rate <= 0 for _, rate in rows):
+        raise ParseError("ECB rates changed format")
+    return rows
 
 
 def to_eur(amount: Decimal, currency: str, rates: Mapping[str, Decimal]) -> Decimal:
