@@ -185,8 +185,9 @@ Estado de las cifras:
   activas. Suma por instrumento y por divisa de efectivo, sin redondear ni renormalizar los pesos.
   Si el total no es positivo, los pesos sobre el total son cero y no se puede proyectar.
 - **Incidencias:** bloquean una cartera vacía, un total no positivo, una partida sin tipo de cambio
-  y las fuentes duplicadas (el mismo proveedor aporta un instrumento o efectivo de una divisa por un
-  canal en vivo y por fichero o a mano, o dos conexiones repiten IBAN y divisa). Avisan una conexión
+  y las fuentes duplicadas (el mismo proveedor aporta un instrumento o efectivo de una divisa por dos
+  canales distintos, también dos en vivo como PSD2 y API privada, o dos conexiones repiten IBAN y
+  divisa). Un fichero importado en la conexión de API privada no duplica. Avisan una conexión
   desactualizada, un precio de 7 días o más y un descuadre de saldo
   ([issue #102](https://github.com/Assets-Funds/assets-and-funds/issues/102)). El mismo ISIN en
   proveedores distintos se suma.

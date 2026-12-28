@@ -197,6 +197,18 @@ async def test_load_portfolio_file_and_live_copy_blocks_until_one_is_disabled(
     assert (fixed.total_eur, fixed.issues) == (Decimal(100), ())
 
 
+@pytest.mark.parametrize(("first", "second"), [("psd2", "private-api"), ("file-import", "manual")])
+async def test_load_portfolio_same_provider_through_two_channels_blocks(
+    session: AsyncSession, first: str, second: str
+) -> None:
+    for channel in (first, second):
+        await live_cash(session, await connect(session, "myinvestor", channel), "100")
+
+    inputs = await load_portfolio(session, USER, NOW)
+
+    assert [(i.code, i.subject) for i in inputs.issues] == [("duplicate-source", "cash:EUR")]
+
+
 async def test_load_portfolio_same_iban_in_two_connections_blocks(session: AsyncSession) -> None:
     for _ in range(2):
         connection = await connect(session, "myinvestor", "private-api")

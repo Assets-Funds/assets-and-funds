@@ -9,7 +9,6 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from assets_and_funds.imports.service import FILE_CHANNELS
 from assets_and_funds.reference.ecb import load_rate_histories
 from assets_and_funds.reference.prices import PricePoint, load_histories
 from assets_and_funds.repositories.portfolio import PortfolioRepository
@@ -177,21 +176,21 @@ def _cash(accounts: Sequence[ValuedAccount], total: Decimal) -> tuple[CashWeight
 def _duplicates(
     positions: Sequence[ValuedPosition], accounts: Sequence[ValuedAccount]
 ) -> list[InputIssue]:
-    # (provider, asset) -> whether it came from a live channel, from a file or by hand, or both.
-    origins: dict[tuple[str, str], set[bool]] = {}
+    # (provider, asset) -> the channels it came through; a connection has only one.
+    origins: dict[tuple[str, str], set[str]] = {}
     ibans: dict[tuple[str, str], set[str]] = {}
     for p in positions:
         key = (p.connection.provider_id, p.instrument.id)
-        origins.setdefault(key, set()).add(p.connection.channel in FILE_CHANNELS)
+        origins.setdefault(key, set()).add(p.connection.channel)
     for a in accounts:
         if not a.account.balance:
             continue
         currency = a.account.currency
         key = (a.connection.provider_id, f"cash:{currency}")
-        origins.setdefault(key, set()).add(a.connection.channel in FILE_CHANNELS)
+        origins.setdefault(key, set()).add(a.connection.channel)
         if a.account.iban_masked:
             ibans.setdefault((a.account.iban_masked, currency), set()).add(a.connection.id)
-    subjects = {asset for (_, asset), kinds in origins.items() if len(kinds) > 1}
+    subjects = {asset for (_, asset), channels in origins.items() if len(channels) > 1}
     subjects |= {f"cash:{currency}" for (_, currency), ids in ibans.items() if len(ids) > 1}
     return [make_issue("duplicate-source", subject) for subject in sorted(subjects)]
 
