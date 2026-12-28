@@ -187,6 +187,10 @@ Estado de las cifras:
   positivos se rechaza.
 - **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
   no se guarda en `fx_rate`. Los días sin observación se omiten.
+- **Rendimientos mensuales:** en EUR, solo de meses completos. Cada mes vale su último cierre, al
+  cambio de ese día; un cierre o un cambio de más de 7 días cuenta como ausente. Un hueco queda sin
+  valor: no se rellena ni se une el mes anterior con el siguiente. Las cotizaciones en unidades
+  menores (`GBp`, `ZAc`, `ILA`) usan el cambio de su divisa.
 
 ---
 
