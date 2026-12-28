@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -8,14 +8,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from assets_and_funds.adapters.base import CashBalance, MovementRead
 from assets_and_funds.db import make_engine
 from assets_and_funds.imports.manual import set_account, set_position
-from assets_and_funds.models import Connection
+from assets_and_funds.models import Connection, Snapshot
+from assets_and_funds.reference.prices import PricePoint
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.repositories.prices import PriceRepository
+from assets_and_funds.services.history import month_ends
 from assets_and_funds.services.simulation_inputs import (
     SimulationInputs,
     build_portfolio,
     load_portfolio,
+    prepare_inputs,
 )
 from assets_and_funds.services.valuation import Valuation
 from assets_and_funds.services.views import summary
@@ -23,6 +27,7 @@ from tests.test_views import add_user
 
 NOW = datetime(2026, 12, 13, 10, 0, tzinfo=UTC)
 TODAY = "2026-12-11"
+LAST_MONTH = date(2026, 11, 30)
 USER, OTHER = "id-me@example.test", "id-other@example.test"
 ISIN = "IE000N4ZYX28"
 
@@ -265,3 +270,254 @@ async def test_load_portfolio_surfaces_a_balance_mismatch(session: AsyncSession)
     assert [(i.code, i.blocking, i.subject) for i in inputs.issues] == [
         ("balance-mismatch", False, "bank")
     ]
+
+
+def closes(
+    last: date = LAST_MONTH, months: int = 130, currency: str = "EUR", price: str = "10"
+) -> tuple[str, list[PricePoint]]:
+    ends = month_ends(date(2000, 1, 1), last + timedelta(days=1))[-months:]
+    return currency, [PricePoint(day, Decimal(price)) for day in ends]
+
+
+class FakeMarket:
+    """Histories and rates in place of Yahoo and the ECB; remembers what was asked."""
+
+    def __init__(
+        self,
+        histories: Mapping[str, tuple[str, list[PricePoint]]] | None = None,
+        rates: Mapping[str, list[tuple[date, Decimal]]] | None = None,
+    ) -> None:
+        self.histories = histories or {}
+        self.rates = rates or {}
+        self.symbols: list[str] = []
+        self.currencies: list[str] = []
+
+    async def load_history(
+        self, symbols: Sequence[str], since: date, until: date
+    ) -> dict[str, tuple[str, list[PricePoint]]]:
+        self.symbols += symbols
+        return {s: self.histories[s] for s in symbols if s in self.histories}
+
+    async def load_rates(
+        self, currencies: Sequence[str], since: date
+    ) -> dict[str, list[tuple[date, Decimal]]]:
+        self.currencies += currencies
+        return {c: self.rates[c] for c in currencies if c in self.rates}
+
+    async def prepare(
+        self, session: AsyncSession, proxies: Mapping[str, str] | None = None
+    ) -> SimulationInputs:
+        return await prepare_inputs(session, USER, NOW, proxies, self.load_history, self.load_rates)
+
+
+async def two_holdings(session: AsyncSession) -> dict[str, str]:
+    """Hold two funds of equal value, priced as ``AAA`` and ``BBB``; return ids by symbol."""
+    broker = await connect(session, "degiro")
+    await hold(session, broker)
+    await hold(session, broker, isin="IE00B4L5Y983")
+    repo = PriceRepository(session)
+    await repo.set_source(ISIN, "AAA")
+    await repo.set_source("IE00B4L5Y983", "BBB")
+    holdings = (await load_portfolio(session, USER, NOW)).holdings
+    by_isin = {h.isin: h.instrument_id for h in holdings}
+    return {"AAA": by_isin[ISIN], "BBB": by_isin["IE00B4L5Y983"]}
+
+
+async def test_prepare_inputs_long_histories_are_ready(session: AsyncSession) -> None:
+    await two_holdings(session)
+    market = FakeMarket({"AAA": closes(), "BBB": closes()})
+
+    inputs = await market.prepare(session)
+
+    assert inputs.is_ready
+    assert (inputs.issues, len(inputs.common_months), inputs.uncovered_weight) == (
+        (), 129, Decimal(0),
+    )  # fmt: skip
+    assert inputs.common_months[-1] == LAST_MONTH
+    assert market.currencies == []
+
+
+async def test_prepare_inputs_window_under_ten_years_only_warns(session: AsyncSession) -> None:
+    await two_holdings(session)
+    market = FakeMarket({"AAA": closes(months=37), "BBB": closes()})
+
+    inputs = await market.prepare(session)
+
+    assert inputs.is_ready
+    assert codes(inputs) == ["limited-history"]
+
+
+async def test_prepare_inputs_failed_download_keeps_the_others_and_the_weights(
+    session: AsyncSession,
+) -> None:
+    ids = await two_holdings(session)
+
+    inputs = await FakeMarket({"AAA": closes()}).prepare(session)
+
+    assert [(i.code, i.subject) for i in inputs.issues] == [("missing-prices", ids["BBB"])]
+    assert [s.key for s in inputs.series] == [ids["AAA"]]
+    assert [h.weight for h in inputs.holdings] == [Decimal("0.5"), Decimal("0.5")]
+    assert (inputs.uncovered_weight, inputs.common_months) == (Decimal("0.5"), ())
+    assert not inputs.is_ready
+
+
+@pytest.mark.parametrize("isin", ["IE000N4ZYX28", ""])
+async def test_prepare_inputs_without_a_symbol_blocks(session: AsyncSession, isin: str) -> None:
+    broker = await connect(session, "degiro")
+    row = {
+        "isin": isin, "symbol": "OWN", "name": "Fund", "kind": "fund", "asset_class": "equity",
+        "currency": "EUR", "quantity": "1", "average_cost": "1", "price": "10",
+        "price_date": TODAY,
+    }  # fmt: skip
+    await set_position(session, broker.id, row, NOW)
+    market = FakeMarket()
+
+    inputs = await market.prepare(session)
+
+    assert (codes(inputs), inputs.uncovered_weight) == (["missing-source"], Decimal(1))
+    assert market.symbols == []
+
+
+async def test_prepare_inputs_short_series_blocks(session: AsyncSession) -> None:
+    ids = await two_holdings(session)
+
+    inputs = await FakeMarket({"AAA": closes(months=36), "BBB": closes()}).prepare(session)
+
+    assert [(i.code, i.subject) for i in inputs.issues] == [
+        ("short-series", ids["AAA"]),
+        ("short-common-window", "portfolio"),
+    ]
+    assert inputs.uncovered_weight == Decimal("0.5")
+
+
+async def test_prepare_inputs_cut_series_blocks(session: AsyncSession) -> None:
+    ids = await two_holdings(session)
+    market = FakeMarket({"AAA": closes(last=date(2026, 9, 30)), "BBB": closes()})
+
+    inputs = await market.prepare(session)
+
+    assert [(i.code, i.subject) for i in inputs.issues if i.blocking] == [
+        ("stale-series", ids["AAA"])
+    ]
+    assert inputs.uncovered_weight == Decimal("0.5")
+
+
+async def test_prepare_inputs_series_that_barely_overlap_block(session: AsyncSession) -> None:
+    await two_holdings(session)
+    recent = closes(months=2)[1]
+    first = closes(last=date(2021, 1, 31), months=37)[1] + recent
+    second = closes(last=date(2025, 1, 31), months=37)[1] + recent
+
+    inputs = await FakeMarket({"AAA": ("EUR", first), "BBB": ("EUR", second)}).prepare(session)
+
+    assert inputs.common_months == (LAST_MONTH,)
+    assert codes(inputs) == ["short-common-window"]
+
+
+async def test_prepare_inputs_aligns_closes_on_different_days(session: AsyncSession) -> None:
+    await two_holdings(session)
+    _, points = closes()
+    earlier = [PricePoint(p.day - timedelta(days=3), p.price) for p in points]
+
+    inputs = await FakeMarket({"AAA": ("EUR", points), "BBB": ("EUR", earlier)}).prepare(session)
+
+    assert (len(inputs.common_months), inputs.is_ready) == (129, True)
+
+
+async def test_prepare_inputs_declared_proxy_replaces_the_series(session: AsyncSession) -> None:
+    ids = await two_holdings(session)
+    market = FakeMarket({"AAA": closes(), "BBB": closes(), "PROXY.DE": closes()})
+
+    inputs = await market.prepare(session, {ids["BBB"]: "PROXY.DE"})
+
+    assert market.symbols == ["AAA", "PROXY.DE"]
+    assert sorted((s.symbol or "", s.is_proxy) for s in inputs.series) == [
+        ("AAA", False),
+        ("PROXY.DE", True),
+    ]
+    assert [(i.code, i.blocking, i.subject) for i in inputs.issues] == [
+        ("proxy-used", False, ids["BBB"])
+    ]
+
+
+@pytest.mark.parametrize(
+    ("held", "symbol"), [(False, "AAA"), (True, "../search"), (True, "A?x=1"), (True, "")]
+)
+async def test_prepare_inputs_rejects_a_bad_proxy(
+    session: AsyncSession, held: bool, symbol: str
+) -> None:
+    ids = await two_holdings(session)
+    market = FakeMarket()
+
+    with pytest.raises(ValueError, match="proxy"):
+        await market.prepare(session, {ids["AAA"] if held else "nothing": symbol})
+
+    assert market.symbols == []
+
+
+async def test_prepare_inputs_deposits_and_snapshots_do_not_change_returns(
+    session: AsyncSession,
+) -> None:
+    await two_holdings(session)
+    market = FakeMarket({"AAA": closes(), "BBB": closes()})
+    before = await market.prepare(session)
+
+    await deposit(session, await connect(session, "bank"), "1000000")
+    session.add_all(
+        Snapshot(user_id=USER, day=day, total_value_eur=Decimal(total), payload={})
+        for day, total in ((date(2026, 10, 31), 100), (date(2026, 11, 30), 1000100))
+    )
+    after = await market.prepare(session)
+
+    assert after.series == before.series
+    assert all(r == 0 for s in after.series for r in s.returns.values() if r is not None)
+    assert after.total_eur == before.total_eur + Decimal(1000000)
+
+
+async def test_prepare_inputs_asks_only_for_what_the_user_holds(session: AsyncSession) -> None:
+    await hold(session, await connect(session, "degiro"))
+    await hold(session, await connect(session, "bank", user=OTHER), isin="IE00B4L5Y983")
+    await deposit(session, await connect(session, "other", user=OTHER), "1", currency="USD")
+    repo = PriceRepository(session)
+    await repo.set_source(ISIN, "AAA")
+    await repo.set_source("IE00B4L5Y983", "THEIRS")
+    market = FakeMarket({"AAA": closes()})
+
+    await market.prepare(session)
+
+    assert (market.symbols, market.currencies) == (["AAA"], [])
+
+
+async def test_prepare_inputs_euro_cash_only_needs_no_history(session: AsyncSession) -> None:
+    await deposit(session, await connect(session, "degiro"), "100")
+    market = FakeMarket()
+
+    inputs = await market.prepare(session)
+
+    assert (inputs.holdings, inputs.series, inputs.common_months) == ((), (), ())
+    assert (inputs.is_ready, market.symbols, market.currencies) == (True, [], [])
+
+
+async def test_prepare_inputs_foreign_cash_moves_with_the_rate_only(
+    session: AsyncSession,
+) -> None:
+    await deposit(session, await connect(session, "degiro"), "100", currency="USD")
+    rates = [(p.day, Decimal("1.25")) for p in closes()[1]]
+    rates[-1] = (LAST_MONTH, Decimal("1.00"))
+
+    inputs = await FakeMarket(rates={"USD": rates}).prepare(session)
+
+    [series] = inputs.series
+    assert (series.key, series.returns[LAST_MONTH]) == ("cash:USD", Decimal("0.25"))
+    assert inputs.is_ready
+
+
+async def test_prepare_inputs_pence_listing_needs_the_pound_rate(session: AsyncSession) -> None:
+    ids = await two_holdings(session)
+    market = FakeMarket({"AAA": closes(currency="GBp"), "BBB": closes()})
+
+    inputs = await market.prepare(session)
+
+    assert market.currencies == ["GBP"]
+    assert [(i.code, i.subject) for i in inputs.issues] == [("missing-fx", ids["AAA"])]
+    assert inputs.uncovered_weight == Decimal("0.5")

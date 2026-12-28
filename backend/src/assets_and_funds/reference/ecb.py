@@ -3,12 +3,13 @@
 import csv
 import io
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 
 from assets_and_funds.adapters.readonly import ReadOnlyClient
-from assets_and_funds.exceptions import ParseError, RateNotFoundError
+from assets_and_funds.exceptions import AafError, ParseError, RateNotFoundError
+from assets_and_funds.telemetry import get_logger
 
 BASE_URL = "https://data-api.ecb.europa.eu"
 DAILY = "/service/data/EXR/D..EUR.SP00.A"
@@ -74,6 +75,26 @@ async def fetch_rate_history(
     if any(rate <= 0 for _, rate in rows):
         raise ParseError("ECB rates changed format")
     return rows
+
+
+async def load_rate_histories(
+    currencies: Sequence[str], since: date
+) -> dict[str, list[tuple[date, Decimal]]]:
+    """Fetch the history of every currency; one that fails or has no rate is left out."""
+    found: dict[str, list[tuple[date, Decimal]]] = {}
+    for currency in currencies:
+        try:
+            api = history_client([currency])
+            try:
+                rows = await fetch_rate_history(api, currency, since)
+            finally:
+                await api.aclose()
+        except AafError as exc:
+            get_logger().warning(f"Rate history not read: {type(exc).__name__}")
+            continue
+        if rows:
+            found[currency] = rows
+    return found
 
 
 def to_eur(amount: Decimal, currency: str, rates: Mapping[str, Decimal]) -> Decimal:

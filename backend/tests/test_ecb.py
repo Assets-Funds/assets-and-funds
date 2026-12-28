@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from assets_and_funds.adapters.readonly import PathNotAllowedError, ReadOnlyClient
 from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import ParseError, RateNotFoundError
+from assets_and_funds.reference import ecb
 from assets_and_funds.reference.ecb import (
     BASE_URL,
     LIMITS,
@@ -16,6 +17,7 @@ from assets_and_funds.reference.ecb import (
     fetch_rates,
     history_client,
     history_path,
+    load_rate_histories,
     parse_rates,
     to_eur,
 )
@@ -90,6 +92,25 @@ async def test_fetch_rate_history_rejects_a_changed_format(text: str) -> None:
 def test_history_path_rejects_what_is_not_a_currency_code(currency: str) -> None:
     with pytest.raises(RateNotFoundError):
         history_path(currency)
+
+
+async def test_load_rate_histories_keeps_the_others_when_one_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "GBP" in request.url.path:
+            return httpx.Response(404)
+        return httpx.Response(200, text="CURRENCY,TIME_PERIOD,OBS_VALUE\nUSD,2026-12-11,1.06\n")
+
+    def client(currencies: list[str]) -> ReadOnlyClient:
+        allowed = {history_path(c): 0.0 for c in currencies}
+        return ReadOnlyClient(BASE_URL, allowed, transport=httpx.MockTransport(handler))
+
+    monkeypatch.setattr(ecb, "history_client", client)
+
+    found = await load_rate_histories(["GBP", "USD"], date(2026, 12, 1))
+
+    assert found == {"USD": [(date(2026, 12, 11), Decimal("1.06"))]}
 
 
 async def test_history_client_refuses_a_currency_it_was_not_built_for() -> None:

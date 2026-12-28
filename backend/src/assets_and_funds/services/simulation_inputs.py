@@ -1,7 +1,8 @@
 """The dated starting portfolio of the model, reconciled with the summary screen."""
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+import re
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
@@ -9,8 +10,18 @@ from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.imports.service import FILE_CHANNELS
+from assets_and_funds.reference.ecb import load_rate_histories
+from assets_and_funds.reference.prices import PricePoint, load_histories
 from assets_and_funds.repositories.portfolio import PortfolioRepository
+from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.connections import Notification
+from assets_and_funds.services.history import month_ends
+from assets_and_funds.services.monthly_returns import (
+    common_months,
+    month_end_values,
+    monthly_returns,
+    normalize_currency,
+)
 from assets_and_funds.services.notifications import balance_mismatches
 from assets_and_funds.services.valuation import (
     Valuation,
@@ -20,6 +31,16 @@ from assets_and_funds.services.valuation import (
 )
 
 STALE_PRICE_AFTER = timedelta(days=7)
+MIN_MONTHS = 36
+RECOMMENDED_MONTHS = 120
+HISTORY_YEARS = 20
+# A proxy symbol becomes part of a URL: no slash, query or leading dot.
+SYMBOL = re.compile(r"[A-Za-z0-9^][A-Za-z0-9.=-]{0,19}")
+
+History = tuple[str, list[PricePoint]]  # listing currency and daily closes
+Rates = Sequence[tuple[date, Decimal]]  # units per EUR by day, oldest first
+HistoryLoader = Callable[[Sequence[str], date, date], Awaitable[Mapping[str, History]]]
+RateLoader = Callable[[Sequence[str], date], Awaitable[Mapping[str, Rates]]]
 
 IssueCode = Literal[
     "stale-connection",
@@ -252,3 +273,149 @@ async def load_portfolio(
     valuation = await valuate(session, user_id, now)
     movements = await PortfolioRepository(session).latest_psd2_movements(user_id)
     return build_portfolio(valuation, now, balance_mismatches(movements))
+
+
+@dataclass(frozen=True)
+class _Coverage:
+    """What the histories give for one asset."""
+
+    weight: Decimal
+    series: ReturnSeries | None
+    issues: tuple[InputIssue, ...]
+
+    @property
+    def is_usable(self) -> bool:
+        return self.series is not None and not any(i.blocking for i in self.issues)
+
+
+def _cover(
+    weight: Decimal,
+    series: ReturnSeries,
+    values: Mapping[date, Decimal | None],
+    last_month: date,
+) -> _Coverage:
+    issues = []
+    if values[last_month] is None:
+        issues.append(make_issue("stale-series", series.key))
+    if sum(r is not None for r in series.returns.values()) < MIN_MONTHS:
+        issues.append(make_issue("short-series", series.key))
+    return _Coverage(weight, series, tuple(issues))
+
+
+def _cover_holding(
+    holding: HoldingWeight,
+    symbol: str | None,
+    is_proxy: bool,
+    histories: Mapping[str, History],
+    rates: Mapping[str, Rates],
+    months: Sequence[date],
+) -> _Coverage:
+    key = holding.instrument_id
+    used = (make_issue("proxy-used", key),) if is_proxy else ()
+    if symbol is None:
+        return _Coverage(holding.weight, None, (make_issue("missing-source", key),))
+    if symbol not in histories:
+        return _Coverage(holding.weight, None, (*used, make_issue("missing-prices", key)))
+    quoted, points = histories[symbol]
+    currency = normalize_currency(quoted)
+    if currency != "EUR" and currency not in rates:
+        return _Coverage(holding.weight, None, (*used, make_issue("missing-fx", key)))
+    values = month_end_values(points, rates.get(currency, ()), currency, months)
+    series = ReturnSeries(key, symbol, currency, is_proxy, monthly_returns(values))
+    covered = _cover(holding.weight, series, values, months[-1])
+    return replace(covered, issues=(*used, *covered.issues))
+
+
+def _cover_cash(cash: CashWeight, rates: Mapping[str, Rates], months: Sequence[date]) -> _Coverage:
+    key = f"cash:{cash.currency}"
+    if cash.currency not in rates:
+        return _Coverage(cash.weight, None, (make_issue("missing-fx", key),))
+    # Cash earns nothing: one unit of the currency, so only the exchange rate moves it.
+    units = [PricePoint(day, Decimal(1)) for day, _ in rates[cash.currency]]
+    values = month_end_values(units, rates[cash.currency], cash.currency, months)
+    series = ReturnSeries(key, None, cash.currency, False, monthly_returns(values))
+    return _cover(cash.weight, series, values, months[-1])
+
+
+def _add_coverage(inputs: SimulationInputs, covered: Sequence[_Coverage]) -> SimulationInputs:
+    series = tuple(c.series for c in covered if c.series)
+    issues = [issue for c in covered for issue in c.issues]
+    common: tuple[date, ...] = ()
+    # A common window only exists when every asset that moves has a series.
+    if covered and len(series) == len(covered):
+        common = common_months([s.returns for s in series])
+        if len(common) < MIN_MONTHS:
+            issues.append(make_issue("short-common-window", "portfolio"))
+        elif len(common) < RECOMMENDED_MONTHS:
+            issues.append(make_issue("limited-history", "portfolio"))
+    return replace(
+        inputs,
+        series=series,
+        common_months=common,
+        uncovered_weight=sum((abs(c.weight) for c in covered if not c.is_usable), Decimal(0)),
+        issues=(*inputs.issues, *issues),
+    )
+
+
+def _check_proxies(proxies: Mapping[str, str], holdings: Sequence[HoldingWeight]) -> None:
+    if set(proxies) - {h.instrument_id for h in holdings}:
+        raise ValueError("a proxy was given for an instrument that is not held")
+    if not all(SYMBOL.fullmatch(symbol) for symbol in proxies.values()):
+        raise ValueError("a proxy is not a price symbol")
+
+
+async def prepare_inputs(  # noqa: PLR0913 - the loaders replace the network in tests
+    session: AsyncSession,
+    user_id: str,
+    now: datetime | None = None,
+    proxies: Mapping[str, str] | None = None,
+    load_history: HistoryLoader = load_histories,
+    load_rates: RateLoader = load_rate_histories,
+) -> SimulationInputs:
+    """Read the starting portfolio of one user with its monthly returns in EUR.
+
+    Only complete months count. An asset without a usable series keeps its weight, adds to
+    ``uncovered_weight`` and blocks: nothing is filled in or renormalised.
+
+    Args:
+        session: Session of the request.
+        user_id: Owner of the data.
+        now: Moment of the valuation; the current one by default.
+        proxies: Price symbol to use for an instrument id instead of its own, whole series.
+        load_history: Reads the daily closes of some symbols.
+        load_rates: Reads the daily ECB rates of some currencies.
+
+    Returns:
+        The portfolio, its series, their common months and every issue.
+
+    Raises:
+        ValueError: If a proxy is for an instrument not held or is not a symbol.
+    """
+    now = now or datetime.now(UTC)
+    proxies = proxies or {}
+    inputs = await load_portfolio(session, user_id, now)
+    _check_proxies(proxies, inputs.holdings)
+    sources = await PriceRepository(session).sources()
+    symbols = {
+        h.instrument_id: proxies.get(h.instrument_id) or sources.get(h.isin or "")
+        for h in inputs.holdings
+    }
+    today = now.date()
+    # The month before the window, to have a return for its first month.
+    base = date(today.year - HISTORY_YEARS, today.month, 1) - timedelta(days=1)
+    months = month_ends(base, today)
+    start = base.replace(day=1)
+    wanted = sorted({symbol for symbol in symbols.values() if symbol})
+    histories = await load_history(wanted, start, today) if wanted else {}
+    currencies = {normalize_currency(quoted) for quoted, _ in histories.values()}
+    currencies |= {c.currency for c in inputs.cash}
+    currencies.discard("EUR")
+    rates = await load_rates(sorted(currencies), start) if currencies else {}
+    covered = [
+        _cover_holding(
+            h, symbols[h.instrument_id], h.instrument_id in proxies, histories, rates, months
+        )
+        for h in inputs.holdings
+    ]
+    covered += [_cover_cash(c, rates, months) for c in inputs.cash if c.currency != "EUR"]
+    return _add_coverage(inputs, covered)

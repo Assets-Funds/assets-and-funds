@@ -1,6 +1,6 @@
 """Daily prices from Yahoo Finance (free and unofficial: it may change or refuse without notice)."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
@@ -176,6 +176,23 @@ async def fetch_history(
     )
     data = await api.get(CHART + symbol, period1=start, period2=end, interval="1d")
     return parse_history(symbol, data)
+
+
+async def load_histories(
+    symbols: Sequence[str], since: date, until: date
+) -> dict[str, tuple[str, list[PricePoint]]]:
+    """Fetch the daily history of every symbol; one that fails is left out."""
+    api = client(symbols)
+    found: dict[str, tuple[str, list[PricePoint]]] = {}
+    try:
+        for symbol in symbols:
+            try:
+                found[symbol] = await fetch_history(api, symbol, since, until)
+            except (AafError, ValueError) as exc:  # ValueError: a body that is not JSON
+                get_logger().warning(f"Price history not read: {type(exc).__name__}")
+    finally:
+        await api.aclose()
+    return found
 
 
 async def search(api: ReadOnlyClient, isin: str) -> list[Candidate]:

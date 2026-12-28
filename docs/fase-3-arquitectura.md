@@ -200,6 +200,16 @@ Estado de las cifras:
   cambio de ese día; un cierre o un cambio de más de 7 días cuenta como ausente. Un hueco queda sin
   valor: no se rellena ni se une el mes anterior con el siguiente. Las cotizaciones en unidades
   menores (`GBp`, `ZAc`, `ILA`) usan el cambio de su divisa.
+- **Cobertura:** ventana máxima de 20 años. Cada serie, y la ventana común a todas, necesita al
+  menos 36 rendimientos mensuales; por debajo de 120 meses comunes se avisa. Una serie sin el último
+  mes completo está cortada. Un activo sin fuente de precio, sin precios, sin cambio o con una serie
+  corta o cortada conserva su peso, se suma al peso sin cubrir y bloquea la proyección. El efectivo
+  en euros no necesita serie.
+- **Sustitutos (*proxies*):** solo los que declare quien pide los datos, por instrumento. Sustituyen
+  la serie completa, se avisa de su uso y no se guardan.
+- **Excluido:** comisiones de corretaje, custodia y cambio de divisa, e impuestos. El efectivo rinde
+  un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
+  como rendimiento, porque incluye aportaciones y retiradas.
 
 ---
 

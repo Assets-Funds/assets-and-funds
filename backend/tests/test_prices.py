@@ -11,12 +11,14 @@ from assets_and_funds.db import make_engine
 from assets_and_funds.exceptions import ParseError
 from assets_and_funds.imports.service import import_file
 from assets_and_funds.models import Position
+from assets_and_funds.reference import prices
 from assets_and_funds.reference.prices import (
     BASE_URL,
     CHART,
     PricePoint,
     Quote,
     fetch_history,
+    load_histories,
     parse_history,
     parse_quote,
     parse_series,
@@ -161,3 +163,21 @@ async def test_fetch_history_asks_for_daily_bars_of_an_explicit_period() -> None
         "period2": "1767312000",
         "interval": "1d",
     }
+
+
+async def test_load_histories_keeps_the_others_when_one_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == CHART + "BAD":
+            return httpx.Response(200, text="<html>")
+        return httpx.Response(200, json=history([10.0]))
+
+    api = ReadOnlyClient(
+        BASE_URL, {CHART + "BAD": 0.0, CHART + "X": 0.0}, transport=httpx.MockTransport(handler)
+    )
+    monkeypatch.setattr(prices, "client", lambda symbols: api)
+
+    found = await load_histories(["BAD", "X"], date(2026, 12, 1), date(2026, 12, 2))
+
+    assert list(found) == ["X"]
