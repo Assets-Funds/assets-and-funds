@@ -47,13 +47,6 @@ repos:
         language: system
         files: ^backend/(src/.*\.py|openapi\.json)$
         pass_filenames: false
-      # shortcut: runs only staged test files, not tests of changed sources; upgrade to pytest-testmon if that misses regressions
-      - id: pytest-staged
-        name: pytest (staged test files)
-        entry: uv run --project backend pytest
-        language: system
-        files: ^backend/.*/test_.*\.py$
-        require_serial: true # database fixtures reset the same isolated PostgreSQL schema
       - id: frontend-format
         name: frontend format (check)
         entry: bun run --cwd frontend format:check
@@ -63,12 +56,6 @@ repos:
       - id: frontend-lint
         name: frontend lint
         entry: bun run --cwd frontend lint
-        language: system
-        files: ^frontend/
-        pass_filenames: false
-      - id: frontend-test
-        name: frontend tests
-        entry: bun run --cwd frontend test
         language: system
         files: ^frontend/
         pass_filenames: false

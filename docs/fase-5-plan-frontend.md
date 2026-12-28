@@ -255,8 +255,8 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 
 | Nivel | Qué cubre | Cuándo |
 |---|---|---|
-| **Vitest** (`bun run test`) | `format.ts` en los dos idiomas, `<Amount>` con privacidad, claves de traducción, esquemas y coherencia de los fixtures, filtros de la URL | En cada commit (*pre-commit*) |
-| **Vitest y Testing Library** | `DataTable`, `Delta`, avisos por estado de conexión | En cada commit |
+| **Vitest** (`bun run test`) | `format.ts` en los dos idiomas, `<Amount>` con privacidad, claves de traducción, esquemas y coherencia de los fixtures, filtros de la URL | A mano y en la CI, en cada PR |
+| **Vitest y Testing Library** | `DataTable`, `Delta`, avisos por estado de conexión | A mano y en la CI, en cada PR |
 | **Playwright con axe** (`bun run test:e2e`) | Cada ruta en claro y oscuro, en los dos idiomas y en los tres escenarios; con privacidad activa, **ningún importe en el HTML** | Al cerrar cada hito; no en *pre-commit*, por lento |
 
 Las páginas asíncronas no se prueban con Vitest, que no las admite bien ⚠️: se mantienen finas y las cubre Playwright.

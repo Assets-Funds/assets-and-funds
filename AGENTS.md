@@ -108,6 +108,9 @@ Corrige los fallos, revisa las modificaciones que hagan los hooks, añade las co
 índice y repite hasta que pase. No uses `--no-verify`. Si hay trabajo en paralelo, ejecuta la
 validación completa en un checkout que contenga tu cambio.
 
+Los hooks no ejecutan tests. Ejecuta a mano los del área que cambies (`just test` los ejecuta
+todos) antes de subir la rama; la CI los ejecuta en cada PR.
+
 ## Notas de dominio y errores conocidos
 
 Registra aquí los errores confirmados que puedan repetirse y las reglas de dominio que afecten
@@ -167,9 +170,9 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   `private-api` activa, sin cambiar su estado de sincronización y conservando la procedencia
   `file-import`. Deduplica por conexión y hash para permitir reimportaciones desde el respaldo.
   [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
-- **Pruebas con PostgreSQL.** El hook de pytest debe ejecutarse en serie: varias ejecuciones
-  simultáneas reconstruyen el mismo esquema de `AAF_TEST_DATABASE_URL` y se interfieren.
-  La CI las ejecuta en serie contra un PostgreSQL desechable.
+- **Pruebas con PostgreSQL.** Ejecuta pytest en serie: varias ejecuciones simultáneas
+  reconstruyen el mismo esquema de `AAF_TEST_DATABASE_URL` y se interfieren. Se ejecuta a mano y
+  en la CI, que lo hace en serie contra un PostgreSQL desechable.
   [PR #101](https://github.com/Assets-Funds/assets-and-funds/pull/101).
 - **Tipo de instrumento de MyInvestor.** La radiografía cuenta toda acción (`stock`) como renta
   variable. Marca `stock` solo el grupo `BROKER` con tipo `RV`; un grupo o tipo desconocido es

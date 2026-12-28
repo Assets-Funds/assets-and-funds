@@ -35,7 +35,7 @@ Project rules:
 | UI | **shadcn/ui** components (add with `bunx shadcn@latest add <component>`); build screens by composing them, no custom widget when shadcn has one |
 | Styling | **Tailwind CSS**, included in shadcn (CSS variables for light/dark themes). No other CSS framework, no ad-hoc CSS files beyond the global theme |
 | Format / lint / tests | scripts in `package.json`: `format:check`, `lint`, `test` (run with `bun run`) |
-| Git hooks | pre-commit (see `.pre-commit-config.yaml`): format, lint and tests must pass |
+| Git hooks | pre-commit (see `.pre-commit-config.yaml`): format and lint must pass; tests run by hand and in CI |
 
 Design and accessibility decisions follow the `ux-design` skill.
 
@@ -90,7 +90,7 @@ Do not repeat types in TSDoc (they are in the signature).
 
 Before every commit:
 
-1. Run `pre-commit run` on staged files (format, lint, tests) and `bunx tsc --noEmit`; fix failures first.
+1. Run `pre-commit run` on staged files (format, lint) and `bunx tsc --noEmit`; fix failures first. Run `bun run test` before pushing the branch.
 2. Update README / AGENTS.md / CLAUDE.md in the **same** commit if the change requires it. `CHANGELOG.md` is generated from the commit messages by the release workflow: never edit it by hand.
 
 Format: `<type>(<domain>): <description>`

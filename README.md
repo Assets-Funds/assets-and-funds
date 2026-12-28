@@ -63,9 +63,9 @@ Para que sea diaria, `just backup-schedule` instala un agente de `launchd` (03:0
 ## Desarrollo
 
 ```bash
-pre-commit install   # una vez: lint, formato, secretos y tests en cada commit
+pre-commit install   # una vez: lint, formato, tipos y secretos en cada commit
 just format          # Ruff y Prettier
-just test            # pytest y vitest
+just test            # pytest y vitest; a mano, la CI los ejecuta en cada PR
 ```
 
 Las pruebas de base de datos necesitan `AAF_TEST_DATABASE_URL` (`postgresql+asyncpg://…`), que
