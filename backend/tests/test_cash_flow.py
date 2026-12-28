@@ -24,8 +24,10 @@ from assets_and_funds.services.cash_flow import (
     IssueCode,
     Loan,
     LoanMonth,
+    Settlement,
     amortize_loan,
     project_cash_flow,
+    settle_flow,
 )
 
 START = date(2026, 12, 28)
@@ -384,3 +386,40 @@ def test_cash_flow_assumptions_rates_are_bounded(field: str, low: str, high: str
         CashFlowAssumptions.model_validate(rates | {field: limit})
         with pytest.raises(ValidationError):
             CashFlowAssumptions.model_validate(rates | {field: limit + outside})
+
+
+def test_settle_flow_deficit_takes_cash_then_investments_then_is_unfunded() -> None:
+    cash, invested = Decimal(700), Decimal(600)
+    results = []
+
+    for _ in range(3):
+        settled = settle_flow(cash, invested, Decimal(-500))
+        cash, invested = settled.cash, settled.invested
+        results.append((settled.cash, settled.invested, settled.unfunded))
+
+    assert results == [
+        (Decimal(200), Decimal(600), Decimal(0)),
+        (Decimal(0), Decimal(300), Decimal(0)),
+        (Decimal(0), Decimal(0), Decimal(200)),
+    ]
+
+
+def test_settle_flow_surplus_is_invested() -> None:
+    settled = settle_flow(Decimal(200), Decimal(600), Decimal(500))
+
+    assert settled == Settlement(Decimal(200), Decimal(1100), Decimal(0))
+
+
+def test_settle_flow_overdraft_is_kept_and_investments_fund_the_deficit() -> None:
+    settled = settle_flow(Decimal(-300), Decimal(600), Decimal(-500))
+
+    assert settled == Settlement(Decimal(-300), Decimal(100), Decimal(0))
+
+
+def test_settle_flow_repaid_principal_only_loses_the_interest_of_net_worth() -> None:
+    expenses = _expenses(_concept("6000", LOAN, _terms(principal="12000", rate="0.06")))
+    [month] = _project(_income(base_salary="0"), expenses, months=1).months
+
+    settled = settle_flow(Decimal(5000), Decimal(15000), month.net_flow)
+
+    assert settled.cash + settled.invested - month.debt == 7940  # 8000 before the month

@@ -217,6 +217,45 @@ Estado de las cifras:
   un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
   como rendimiento, porque incluye aportaciones y retiradas.
 
+**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint, tabla ni escritura):
+
+- **Entradas:** los ingresos netos y el desglose de gastos ya revisados, y unos supuestos que se dan
+  en cada ejecución y no se guardan: subida salarial anual (de -20 % a 25 %) e inflación anual (de
+  -5 % a 25 %), ambas obligatorias; mes de cobro del variable y gastos fijos, opcionales.
+- **Convenciones:** el mes `m` es el `m`-ésimo mes natural posterior al de inicio. El índice anual es
+  `(1 + tasa) ^ (m / 12)`. Cada componente se redondea a céntimos y los totales suman los
+  redondeados. El valor real es el nominal dividido por el índice de inflación, una sola vez.
+- **Ingresos:** neto anual entre 12. La subida solo se aplica al salario base. El variable se reparte
+  en 12 meses o, si se indica un mes, se cobra entero en él y sin subida.
+- **Gastos:** los recurrentes y el resto del gasto, anual entre 12 y actualizados con la inflación,
+  salvo los marcados como fijos. Los candidatos ya van dentro del resto.
+- **Orden dentro del mes:** ingresos, gastos, cuotas de préstamos y liquidación del flujo neto.
+- **Préstamos:** solo los recurrentes. La cuota no se indexa; interés = saldo × tipo / 12 y el resto
+  amortiza capital; la última cuota es el saldo más su interés. Si no cubre el interés, el saldo
+  crece. Se deja de pagar al vencimiento y lo pendiente sigue como deuda sin más interés. Un saldo
+  con fecha anterior se amortiza primero hasta el mes de inicio. Amortizar capital baja caja y deuda
+  a la vez: el patrimonio solo pierde el interés.
+- **Liquidación:** el superávit se invierte entero. El déficit sale primero del efectivo y después de
+  la inversión; ninguno baja de cero por ello, un descubierto previo se conserva y lo no cubierto se
+  informa sin crear deuda.
+- **Datos ausentes:** se excluyen y se informan; nunca valen cero.
+
+| Código | Significado | Deja incompleto |
+| --- | --- | --- |
+| `missing-income` | Ingreso sin neto anual, o ningún ingreso | El flujo |
+| `missing-expense` | Gasto sin importe anual, o total de gastos desconocido | El flujo |
+| `unknown-principal` | Préstamo sin capital pendiente: la cuota cuenta, el saldo no | La deuda |
+| `unknown-interest-rate` | Préstamo sin tipo: la cuota cuenta, el saldo no | La deuda |
+| `unknown-end-date` | Préstamo sin capital ni vencimiento | La deuda |
+| `unsupported-currency` | Capital pendiente en una divisa que no es EUR | La deuda |
+| `loan-not-modelled` | Préstamo fuera de los recurrentes o sin cuota | La deuda |
+| `balance-at-maturity` | Queda saldo al vencimiento (aviso) | Nada |
+| `payment-below-interest` | La cuota no cubre el interés (aviso) | Nada |
+| `unknown-fixed-key` | Un gasto fijo indicado no existe (aviso) | Nada |
+
+- **Límites:** el tipo del préstamo es nominal (TIN) y constante, sin comisiones ni amortizaciones
+  anticipadas. No se calculan los impuestos por vender inversiones para cubrir un déficit.
+
 ---
 
 ## 6. Flujos principales

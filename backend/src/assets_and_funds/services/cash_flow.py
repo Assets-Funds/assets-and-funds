@@ -336,3 +336,34 @@ def project_cash_flow(
         flow_complete=not codes & FLOW_GAPS,
         issues=issues,
     )
+
+
+@dataclass(frozen=True)
+class Settlement:
+    """Cash and investments after one month, and the deficit neither of them covered."""
+
+    cash: Decimal
+    invested: Decimal
+    unfunded: Decimal
+
+
+def settle_flow(cash: Decimal, invested: Decimal, net_flow: Decimal) -> Settlement:
+    """Invest a surplus, or fund a deficit from cash first and then from investments.
+
+    Nothing is taken below zero and no debt is created. An overdraft stays as it is.
+
+    Args:
+        cash: Cash before the month, negative if overdrawn.
+        invested: Investments before the month.
+        net_flow: Surplus of the month, or its deficit when negative.
+
+    Returns:
+        The balances after the month and the uncovered part of the deficit.
+    """
+    if net_flow >= 0:
+        return Settlement(cash, invested + net_flow, Decimal(0))
+    from_cash = min(max(cash, Decimal(0)), -net_flow)
+    from_invested = min(max(invested, Decimal(0)), -net_flow - from_cash)
+    return Settlement(
+        cash - from_cash, invested - from_invested, -net_flow - from_cash - from_invested
+    )
