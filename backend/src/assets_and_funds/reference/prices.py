@@ -2,8 +2,9 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import AafError, ParseError
@@ -31,6 +32,14 @@ class SeriesPoint:
 
     at: datetime
     close: Decimal
+
+
+@dataclass(frozen=True)
+class PricePoint:
+    """The adjusted close of one trading day of the exchange."""
+
+    day: date
+    price: Decimal
 
 
 # Range name → (Yahoo ``range``, Yahoo ``interval``): fine bars for short spans, coarse for long.
@@ -121,6 +130,52 @@ async def fetch_series(
     """Read the closes of ``symbol`` over ``span``, one of ``SERIES_RANGES``."""
     yahoo_range, interval = SERIES_RANGES[span]
     return parse_series(symbol, await api.get(CHART + symbol, range=yahoo_range, interval=interval))
+
+
+def parse_history(symbol: str, data: dict[str, object]) -> tuple[str, list[PricePoint]]:
+    """Take the currency and every daily adjusted close from a chart answer, oldest first.
+
+    The adjusted close already accounts for splits and gross distributions. Days without a
+    value are skipped.
+
+    Raises:
+        ParseError: If the bars are not daily, a price is not positive, there is none or the
+            answer has a different shape.
+    """
+    try:
+        result = data["chart"]["result"][0]  # type: ignore[index]
+        meta = result["meta"]
+        if meta["dataGranularity"] != "1d":
+            raise ParseError(f"history of {symbol} is not daily")
+        zone = ZoneInfo(meta["exchangeTimezoneName"])
+        points = [
+            PricePoint(datetime.fromtimestamp(t, zone).date(), Decimal(str(c)))
+            for t, c in zip(
+                result["timestamp"], result["indicators"]["adjclose"][0]["adjclose"], strict=True
+            )
+            if c is not None
+        ]
+        currency = meta["currency"]
+    except KeyError, IndexError, TypeError, ValueError, ArithmeticError:
+        raise ParseError(f"no history for {symbol}") from None
+    if not points or any(not p.price.is_finite() or p.price <= 0 for p in points):
+        raise ParseError(f"no history for {symbol}")
+    return currency, points
+
+
+async def fetch_history(
+    api: ReadOnlyClient, symbol: str, since: date, until: date
+) -> tuple[str, list[PricePoint]]:
+    """Read the daily adjusted closes of ``symbol`` from ``since`` to ``until``.
+
+    Explicit periods, because with ``range=max`` Yahoo may answer coarser bars than asked.
+    """
+    start, end = (
+        str(int(datetime.combine(day, time(), UTC).timestamp()))
+        for day in (since, until + timedelta(days=1))  # period2 is exclusive
+    )
+    data = await api.get(CHART + symbol, period1=start, period2=end, interval="1d")
+    return parse_history(symbol, data)
 
 
 async def search(api: ReadOnlyClient, isin: str) -> list[Candidate]:

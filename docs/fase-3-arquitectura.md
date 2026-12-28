@@ -179,6 +179,13 @@ Estado de las cifras:
   [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
+**Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
+
+- **Precios:** cierres diarios ajustados (`adjclose`) de Yahoo Finance, que ya recogen los *splits*
+  y las distribuciones brutas. Se pide un periodo explícito en barras de un día, fechadas en la
+  zona horaria de la bolsa. Una respuesta sin `adjclose`, con otra granularidad o con precios no
+  positivos se rechaza.
+
 ---
 
 ## 6. Flujos principales
