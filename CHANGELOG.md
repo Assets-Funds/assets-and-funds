@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.2] - 2026-12-28
+
+### Bug fixes
+
+- Count each payment once in expense estimates (#161)
+
 ## [v0.2.1] - 2026-12-27
 
 ### Chores
