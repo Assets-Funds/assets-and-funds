@@ -45,6 +45,15 @@ class ValuedAccount:
 
 
 @dataclass(frozen=True)
+class UnvaluedItem:
+    """A position or account left out of the totals because its currency has no rate."""
+
+    name: str
+    currency: str
+    provider: str
+
+
+@dataclass(frozen=True)
 class Valuation:
     """The whole portfolio valued on one day."""
 
@@ -52,6 +61,7 @@ class Valuation:
     positions: list[ValuedPosition]
     accounts: list[ValuedAccount]
     warnings: list[ConnectionWarning]
+    unvalued: tuple[UnvaluedItem, ...] = ()
 
     @property
     def cash_eur(self) -> Decimal:
@@ -95,7 +105,7 @@ async def valuate(
     repo = PortfolioRepository(session)
     positions: list[ValuedPosition] = []
     accounts: list[ValuedAccount] = []
-    missing: set[str] = set()
+    unvalued: list[UnvaluedItem] = []
     for p, i, c in await repo.positions(user_id):
         if not c.enabled:
             continue
@@ -112,14 +122,14 @@ async def valuate(
                 )  # fmt: skip
             )
         except RateNotFoundError:
-            missing.add(c.provider_id)
+            unvalued.append(UnvaluedItem(i.name, p.currency, c.provider_id))
     for a, c in await repo.accounts(user_id):
         if not c.enabled:
             continue
         try:
             accounts.append(ValuedAccount(a, c, cents(to_eur(a.balance, a.currency, rates))))
         except RateNotFoundError:
-            missing.add(c.provider_id)
+            unvalued.append(UnvaluedItem(a.name, a.currency, c.provider_id))
     warnings = [
         w
         for c in await ConnectionRepository(session).owned_by(user_id)
@@ -128,6 +138,6 @@ async def valuate(
     ]
     warnings += [
         ConnectionWarning(code="missing-data", provider_id=pid, as_of=None)
-        for pid in sorted(missing)
+        for pid in sorted({u.provider for u in unvalued})
     ]
-    return Valuation(day, positions, accounts, warnings)
+    return Valuation(day, positions, accounts, warnings, tuple(unvalued))

@@ -181,6 +181,15 @@ Estado de las cifras:
 
 **Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
 
+- **Cartera de partida:** la misma valoración que Resumen, solo del usuario y de sus conexiones
+  activas. Suma por instrumento y por divisa de efectivo, sin redondear ni renormalizar los pesos.
+  Si el total no es positivo, los pesos sobre el total son cero y no se puede proyectar.
+- **Incidencias:** bloquean una cartera vacía, un total no positivo, una partida sin tipo de cambio
+  y las fuentes duplicadas (el mismo proveedor aporta un instrumento o efectivo de una divisa por un
+  canal en vivo y por fichero o a mano, o dos conexiones repiten IBAN y divisa). Avisan una conexión
+  desactualizada, un precio de 7 días o más y un descuadre de saldo
+  ([issue #102](https://github.com/Assets-Funds/assets-and-funds/issues/102)). El mismo ISIN en
+  proveedores distintos se suma.
 - **Precios:** cierres diarios ajustados (`adjclose`) de Yahoo Finance, que ya recogen los *splits*
   y las distribuciones brutas. Se pide un periodo explícito en barras de un día, fechadas en la
   zona horaria de la bolsa. Una respuesta sin `adjclose`, con otra granularidad o con precios no
