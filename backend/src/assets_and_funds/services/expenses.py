@@ -17,6 +17,7 @@ from assets_and_funds.services.movements import (
     Window,
     first_day,
     has_words,
+    long_words,
     month_index,
     movement_text,
     payer_key,
@@ -136,14 +137,6 @@ class ExpenseEstimate:
         """Return what the items with any of the statuses paid inside the window."""
         return sum((i.observed for i in self.items if i.status in statuses), Decimal(0))
 
-    @property
-    def annual_recurring(self) -> Decimal:
-        """The projection of a year of the active items."""
-        return sum(
-            (i.annual_amount or Decimal(0) for i in self.items if i.status == "active"),
-            Decimal(0),
-        )
-
 
 @dataclass(frozen=True)
 class _Occurrence:
@@ -173,16 +166,40 @@ def _identity(movement: CashMovement) -> tuple[str, str, str]:
     return merchant, concept, movement.currency
 
 
+def _word_identities(
+    outflows: Sequence[CashMovement],
+) -> dict[str, set[tuple[str, str, str]]]:
+    used: dict[str, set[tuple[str, str, str]]] = {}
+    for movement in outflows:
+        for word in movement_text(movement).split():
+            used.setdefault(word, set()).add(_identity(movement))
+    return used
+
+
 def _identity_aliases(
     duplicates: Sequence[tuple[CashMovement, CashMovement]],
+    outflows: Sequence[CashMovement],
 ) -> dict[tuple[str, str, str], tuple[str, str, str]]:
     # A file copy names no payer. Its older movements take the identity of the copy that does,
-    # unless the same concept points at several payers.
+    # or else of an unnamed copy with a word that no other expense uses, unless the same concept
+    # points at several identities.
+    used = _word_identities(outflows)
     named: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
+    unnamed: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
     for dropped, kept in duplicates:
-        if not dropped.counterparty and kept.counterparty:
-            named.setdefault(_identity(dropped), set()).add(_identity(kept))
-    return {old: next(iter(new)) for old, new in named.items() if len(new) == 1}
+        if dropped.counterparty:
+            continue
+        old, new = _identity(dropped), _identity(kept)
+        shared = long_words(dropped.concept) & long_words(kept.concept)
+        distinctive = (
+            dropped.amount < 0  # only the words of the outflows are counted
+            and old != new
+            and any(used[w] <= {old, new} for w in shared)
+        )
+        if kept.counterparty or distinctive:
+            (named if kept.counterparty else unnamed).setdefault(old, set()).add(new)
+    targets = unnamed | named  # the named targets win
+    return {old: next(iter(new)) for old, new in targets.items() if len(new) == 1}
 
 
 def _expense_key(user_id: str, identity: tuple[str, str, str]) -> str:
@@ -356,7 +373,11 @@ def estimate_expenses(
         key=lambda s: (s.movement.day, s.movement.id),
     )
     groups: dict[tuple[str, str, str], list[Spend]] = {}
-    aliases = _identity_aliases(reconciliation.duplicates)
+    outflows = [s.movement for s in reconciliation.spending]
+    outflows += [e.movement for e in reconciliation.excluded]  # the dropped copies too
+    aliases = _identity_aliases(
+        reconciliation.duplicates, [*outflows, *reconciliation.missing_rate]
+    )
     for spend in history:
         # A card statement is a bundle of purchases, and a blank concept names nothing.
         identity = _identity(spend.movement)

@@ -89,6 +89,12 @@ def estimate(
     return result
 
 
+def annual_recurring(result: ExpenseEstimate) -> Decimal:
+    return sum(
+        (i.annual_amount or Decimal(0) for i in result.items if i.status == "active"), Decimal(0)
+    )
+
+
 def only(result: ExpenseEstimate) -> ExpenseItem:
     (item,) = result.items
     return item
@@ -112,7 +118,7 @@ def test_estimate_expenses_proposes_a_single_annual_charge_as_candidate() -> Non
     assert (item.cadence, item.status, item.confidence) == ("annual", "candidate", "low")
     assert result.residual is not None
     assert result.residual.observed == 90
-    assert result.annual_recurring == 0
+    assert annual_recurring(result) == 0
 
 
 def test_estimate_expenses_accepts_two_annual_charges() -> None:
@@ -152,7 +158,7 @@ def test_estimate_expenses_does_not_project_a_cancelled_service() -> None:
     item = only(result)
     assert item.status == "cancelled"
     assert result.observed("cancelled") == 180
-    assert result.annual_recurring == 0
+    assert annual_recurring(result) == 0
 
 
 def test_estimate_expenses_drops_a_service_cancelled_before_the_window() -> None:
@@ -238,7 +244,7 @@ def test_estimate_expenses_applies_the_treatment(
     result = estimate(charges, {key: treatment})
 
     assert only(result).status == status
-    assert result.annual_recurring == recurring
+    assert annual_recurring(result) == recurring
     assert result.residual is not None
     assert result.residual.observed == (180 if treatment == "residual" else 0)
 
@@ -282,3 +288,88 @@ def test_estimate_expenses_joins_file_history_with_the_named_copies() -> None:
 
     assert (item.status, item.observed) == ("active", Decimal(9600))
     assert item.key == only(estimate(from_api)).key
+
+
+def file_history(concept: str, months: range) -> list[CashMovement]:
+    return [
+        movement(date(2025, month, 5), "-40", concept, channel="file-import") for month in months
+    ]
+
+
+def api_copies(concept: str, months: Sequence[int]) -> list[CashMovement]:
+    return [movement(date(2025, month, 5), "-40", concept) for month in months]
+
+
+def reconciled_items(movements: Sequence[CashMovement]) -> tuple[ExpenseItem, ...]:
+    reconciliation = reconcile_outflows([*anchors(), *movements], (), "Jane Doe", TODAY)
+    return estimate_expenses(reconciliation, "u1", {}).items
+
+
+def test_estimate_expenses_joins_file_history_with_the_unnamed_copies() -> None:
+    bill = [
+        *file_history("Recibo luz Volt", range(1, 12)),
+        *api_copies("Adeudo Volt", (11, 12)),
+        # Both copies of an inflow are duplicates too, with words that no outflow has.
+        movement(date(2025, 2, 1), "5", "Abono Zeta", channel="file-import"),
+        movement(date(2025, 2, 1), "5", "Ingreso Zeta"),
+    ]
+
+    (item,) = reconciled_items(bill)
+
+    assert (item.status, item.cadence) == ("active", "monthly")
+    assert (item.observed, item.annual_amount) == (Decimal(480), Decimal(480))
+
+
+def test_estimate_expenses_prefers_the_named_copies_over_the_unnamed_ones() -> None:
+    movements = [
+        *file_history("Recibo luz Volt", range(1, 13)),
+        *[movement(date(2025, m, 5), "-40", "Recibo", "Energia SA") for m in (11, 12)],
+        *api_copies("Adeudo Volt", (10,)),
+    ]
+
+    (item,) = reconciled_items(movements)
+
+    assert item.label == "Energia SA"
+    assert (item.status, item.observed) == ("active", Decimal(440))
+
+
+@pytest.mark.parametrize("api_order", [("Volt", "Rivo"), ("Rivo", "Volt")])
+def test_estimate_expenses_keeps_two_merchants_apart_whatever_the_ids(
+    api_order: tuple[str, str],
+) -> None:
+    movements = [
+        *file_history("Recibo Volt", range(1, 12)),
+        *file_history("Recibo Rivo", range(1, 12)),
+    ]
+    for month in (11, 12):  # the ids of the API copies follow this order
+        for merchant in api_order:
+            movements += api_copies(f"Adeudo {merchant}", (month,))
+
+    items = reconciled_items(movements)
+
+    assert [(i.status, i.observed) for i in items] == [("active", Decimal(480))] * 2
+
+
+@pytest.mark.parametrize(
+    ("concept", "copies", "others"),
+    [
+        ("Recibo luz Volt", ("Adeudo Rivo", "Adeudo Rivo"), None),  # no shared word
+        ("Recibo luz Volt", ("Adeudo Volt", "Adeudo Volt"), "Cuota Volt"),  # not distinctive
+        ("Recibo luz gas", ("Adeudo luz", "Cargo gas"), None),  # two targets
+    ],
+)
+def test_estimate_expenses_does_not_join_unnamed_copies(
+    concept: str, copies: tuple[str, str], others: str | None
+) -> None:
+    movements = [
+        *file_history(concept, range(1, 12)),
+        *api_copies(copies[0], (10,)),
+        *api_copies(copies[1], (11,)),
+    ]
+    if others:
+        movements.append(movement(date(2025, 3, 20), "-7", others))
+
+    items = reconciled_items(movements)
+
+    file_item = max(items, key=lambda i: i.observed)
+    assert file_item.observed == 360  # the nine months that have no copy

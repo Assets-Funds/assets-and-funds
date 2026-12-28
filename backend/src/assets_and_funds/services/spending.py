@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from assets_and_funds.schemas.iso import CURRENCIES
 from assets_and_funds.services.movements import (
     MATCH_DAYS,
     PAYROLL_WORDS,
@@ -16,6 +17,7 @@ from assets_and_funds.services.movements import (
     days_apart,
     evidence_window,
     has_words,
+    long_words,
     movement_text,
     paired_own_transfers,
     payer_aliases,
@@ -49,6 +51,9 @@ SETTLEMENT_PERIOD_DAYS = range(28, 32)
 SETTLEMENT_DELAY_DAYS = range(21)  # between the end of the period and the charge
 # Words around the merchant in a concept without counterparty.
 MERCHANT_NOISE = (*REFUND_WORDS, "compra", "pago")
+# A charge that names the instrument of a buy order.
+NAME_MATCH_DAYS = 5  # from the order to the charge
+NAME_AMOUNT_TOLERANCE = Decimal("0.01")  # of the order amount, for its fees
 
 
 @dataclass(frozen=True)
@@ -57,8 +62,9 @@ class Purchase:
 
     provider_id: str
     day: date
-    amount: Decimal
+    amount: Decimal | None  # None when the order says no amount
     currency: str
+    name: str  # of the instrument
 
 
 @dataclass(frozen=True)
@@ -91,7 +97,7 @@ class Exclusion:
 
 @dataclass(frozen=True)
 class Reconciliation:
-    """Every loaded outflow in one place; totals are in EUR and cover all of them."""
+    """Every loaded outflow in one place."""
 
     window: Window | None
     spending: tuple[Spend, ...]
@@ -99,29 +105,6 @@ class Reconciliation:
     unmatched_refunds: tuple[CashMovement, ...]  # they subtract nothing
     missing_rate: tuple[CashMovement, ...]  # spending without exchange rate, in no total
     duplicates: tuple[tuple[CashMovement, CashMovement], ...]  # (dropped, kept) copies
-
-    @property
-    def complete(self) -> bool:
-        """Whether every spending outflow is in the totals."""
-        return not self.missing_rate
-
-    @property
-    def eligible_spending(self) -> Decimal:
-        """Spending net of refunds."""
-        return sum((s.net_eur for s in self.spending), Decimal(0))
-
-    @property
-    def applied_refunds(self) -> Decimal:
-        """What the refunds took off the spending."""
-        return sum((s.refunded_eur for s in self.spending), Decimal(0))
-
-    @property
-    def system_exclusions(self) -> Decimal:
-        """The excluded outflows that have an exchange rate."""
-        return sum(
-            (-e.movement.amount_eur for e in self.excluded if e.movement.amount_eur is not None),
-            Decimal(0),
-        )
 
 
 def purchase_of(
@@ -132,34 +115,55 @@ def purchase_of(
     price: Decimal | None,
     cash: Decimal,
     currency: str,
-) -> Purchase | None:
-    """Return what a completed buy order paid, or ``None`` when it says no amount.
+    name: str,
+) -> Purchase:
+    """Return what a completed buy order paid; its amount is ``None`` when it says none.
 
     The sign of the provider's ``cash`` is not documented, so only absolute values are used.
     """
     value = quantity * price if quantity is not None and price is not None else cash
     amount = cents(abs(value))
-    return Purchase(provider_id, ordered_on, amount, currency) if amount else None
+    return Purchase(provider_id, ordered_on, amount or None, currency, name)
 
 
 def _is_card_purchase(movement: CashMovement) -> bool:
     return movement.kind == "card" and not _is_settlement(movement)
 
 
+def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, int, int] | None:
+    """Rank how well a charge pays a purchase, the lowest first; ``None`` when it does not."""
+    if movement.provider_id != purchase.provider_id or movement.currency != purchase.currency:
+        return None
+    paid = -movement.amount
+    delay = (movement.day - purchase.day).days
+    exact = paid == purchase.amount and abs(delay) <= MATCH_DAYS
+    # A currency code is in many concepts and instrument names: it names neither.
+    name_words = {w for w in long_words(purchase.name) if w.upper() not in CURRENCIES}
+    shared = len(name_words & set(movement_text(movement).split()))
+    named = (
+        shared > 0
+        and movement.kind != "fee"  # the commission of an order names it too
+        and not _is_settlement(movement)  # "Visa" may be the card or the company
+        and 0 <= delay <= NAME_MATCH_DAYS
+        and (
+            purchase.amount is None
+            or abs(paid - purchase.amount) <= purchase.amount * NAME_AMOUNT_TOLERANCE
+        )
+    )
+    return (not exact, -shared, abs(delay)) if exact or named else None
+
+
 def _matched_purchases(outflows: Sequence[CashMovement], purchases: Sequence[Purchase]) -> set[str]:
-    # One to one, the closest days first.
+    # One to one, the best rank first; orders go by position, as two may be identical.
     candidates = sorted(
-        (abs((m.day - p.day).days), m.day, m.id, index)
+        (rank, m.id, index)
         for m in outflows
         for index, p in enumerate(purchases)
-        if m.provider_id == p.provider_id
-        and m.currency == p.currency
-        and -m.amount == p.amount
-        and abs((m.day - p.day).days) <= MATCH_DAYS
+        if (rank := _purchase_rank(m, p))
     )
     matched: set[str] = set()
     used: set[int] = set()
-    for _, _, movement_id, index in candidates:
+    for _, movement_id, index in candidates:
         if movement_id not in matched and index not in used:
             matched.add(movement_id)
             used.add(index)
@@ -219,12 +223,13 @@ def _settled_purchases(
 
 
 def _reconciled_settlements(
-    outflows: Sequence[CashMovement], refunds: Sequence[CashMovement]
+    settlements: Sequence[CashMovement],
+    purchases: Sequence[CashMovement],
+    refunds: Sequence[CashMovement],
 ) -> set[str]:
-    purchases = [m for m in outflows if _is_card_purchase(m)]
     settled: set[str] = set()
     used: set[str] = set()  # a purchase or refund is charged once
-    for settlement in filter(_is_settlement, outflows):
+    for settlement in settlements:
         found = _settled_purchases(
             settlement,
             [p for p in purchases if p.id not in used],
@@ -257,8 +262,12 @@ def _exclusion_reasons(
             reasons[m.id] = "investment"
         elif _is_withholding(m, incomes):
             reasons[m.id] = "withholding"
-    left = [m for m in outflows if m.id not in reasons]
-    settled = _reconciled_settlements(left, card_refunds)
+    # A statement also charges the purchases that another reason already leaves out.
+    settled = _reconciled_settlements(
+        [m for m in outflows if m.id not in reasons and _is_settlement(m)],
+        [m for m in outflows if _is_card_purchase(m)],
+        card_refunds,
+    )
     return reasons | dict.fromkeys(settled, "card-settlement")
 
 
@@ -269,13 +278,13 @@ def _is_own(movement: CashMovement, own_tokens: set[str]) -> bool:
     )
 
 
-def _merchant(movement: CashMovement, aliases: Mapping[str, str]) -> str:
+def _merchant(movement: CashMovement) -> str:
     if movement.counterparty:
         return payer_key(movement)
     key = f" {payer_key(movement)} "
     for word in MERCHANT_NOISE:
         key = key.replace(f" {word} ", " ")
-    return aliases.get(key.strip(), key.strip())
+    return key.strip()
 
 
 def _net_refunds(
@@ -285,9 +294,14 @@ def _net_refunds(
     pending = {s.movement.id: -s.movement.amount for s in spending}
     refunds: dict[str, list[CashMovement]] = {}
     unmatched: list[CashMovement] = []
-    merchants = {s.movement.id: _merchant(s.movement, aliases) for s in spending}
+
+    def aliased(movement: CashMovement) -> str:
+        key = _merchant(movement)
+        return key if movement.counterparty else aliases.get(key, key)
+
+    merchants = {s.movement.id: aliased(s.movement) for s in spending}
     for inflow in inflows:
-        merchant = _merchant(inflow, aliases)
+        merchant = aliased(inflow)
         found = [
             s.movement
             for s in spending
@@ -369,7 +383,12 @@ def reconcile_outflows(
         and not _is_own(m, own_tokens)
         and not has_words(movement_text(m), PAYROLL_WORDS)
     ]
-    netted, unmatched = _net_refunds(spending, refundable, payer_aliases(duplicates))
+    aliases = {
+        key: payer
+        for key, payer in payer_aliases(duplicates, _merchant).items()
+        if not set(key.split()) <= set(CARD_WORDS)  # "tarjeta" is any shop
+    }
+    netted, unmatched = _net_refunds(spending, refundable, aliases)
     return Reconciliation(
         window=evidence_window(ordered, today),
         spending=netted,
