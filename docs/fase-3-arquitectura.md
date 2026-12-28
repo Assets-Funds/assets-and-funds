@@ -231,13 +231,14 @@ Estado de las cifras:
   salvo los marcados como fijos. Los candidatos ya van dentro del resto.
 - **Orden dentro del mes:** ingresos, gastos, cuotas de préstamos y liquidación del flujo neto.
 - **Préstamos:** solo los recurrentes. Con capital pendiente declarado de 0 está pagado: no se
-  cobra cuota ni deja la deuda incompleta. La cuota no se indexa; interés = saldo × tipo / 12 y el resto
-  amortiza capital; la última cuota es el saldo más su interés. Si no cubre el interés, el saldo
-  crece. Se deja de pagar al vencimiento: un resto de hasta un céntimo por cuota (número de cuotas
-  aproximado como capital / cuota) se suma a la última; uno mayor sigue como deuda sin más
-  interés. Un saldo
-  con fecha anterior se amortiza primero hasta el mes de inicio. Amortizar capital baja caja y deuda
-  a la vez: el patrimonio solo pierde el interés.
+  cobra cuota ni deja la deuda incompleta. La cuota no se indexa; interés = saldo × tipo / 12 y el
+  resto amortiza capital; la última cuota es el saldo más su interés. Si no cubre el interés, el
+  saldo crece. Se deja de pagar al vencimiento: un resto de hasta un céntimo por cuota (número de
+  cuotas aproximado como capital / cuota) se suma a la última; uno mayor sigue como deuda sin más
+  interés. Un saldo con fecha anterior se amortiza primero hasta el mes de inicio: si es de un mes
+  anterior, se da por pagada la cuota del mes de inicio; si es del propio mes de inicio, se da por
+  incluida en el saldo. Amortizar capital baja caja y deuda a la vez: el patrimonio solo pierde el
+  interés.
 - **Liquidación:** el superávit se invierte entero. El déficit sale primero del efectivo y después de
   la inversión; ninguno baja de cero por ello, un descubierto previo se conserva y lo no cubierto se
   informa sin crear deuda.
