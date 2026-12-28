@@ -150,8 +150,9 @@ def _total(amounts: Iterable[Decimal]) -> Decimal:
 
 def _annual_expenses(expenses: ExpenseBreakdown) -> dict[str, Decimal | None]:
     annual = {c.key: c.annual for c in expenses.recurring}
-    if expenses.other_spending:  # candidates and its items are already inside it
-        annual[RESIDUAL_KEY] = expenses.other_spending.annual
+    # Candidates and its items are already inside it; without it the rest is unknown.
+    other = expenses.other_spending
+    annual[RESIDUAL_KEY] = other.annual if other else None
     return annual
 
 

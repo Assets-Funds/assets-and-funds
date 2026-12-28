@@ -166,7 +166,7 @@ def _terms(
 
 def _expenses(
     *recurring: ExpenseConcept,
-    other: str | None = None,
+    other: str | None = "0",
     total: str | None = "0",
     cancelled: tuple[ExpenseConcept, ...] = (),
     candidates: tuple[ExpenseConcept, ...] = (),
@@ -289,12 +289,21 @@ def test_project_cash_flow_missing_inputs_are_reported() -> None:
 
 
 def test_project_cash_flow_without_any_data_is_incomplete() -> None:
-    projection = _project(_income(), _expenses(total=None), months=1)
+    projection = _project(_income(), _expenses(other=None, total=None), months=1)
 
     assert projection.issues == [
         CashFlowIssue("missing-income"),
-        CashFlowIssue("missing-expense"),
+        CashFlowIssue("missing-expense", "other-spending"),
     ]
+
+
+def test_project_cash_flow_unknown_other_spending_is_not_zero() -> None:
+    expenses = _expenses(_concept("1200"), other=None, total="1200")
+
+    projection = _project(_income(base_salary="24000"), expenses, months=1)
+
+    assert projection.issues == [CashFlowIssue("missing-expense", "other-spending")]
+    assert not projection.flow_complete
 
 
 @pytest.mark.parametrize(
