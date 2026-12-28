@@ -142,6 +142,7 @@ def _purchase_rank(movement: CashMovement, purchase: Purchase) -> tuple[bool, in
     shared = len(name_words & set(movement_text(movement).split()))
     named = (
         shared > 0
+        and movement.kind != "fee"  # the commission of an order names it too
         and not _is_settlement(movement)  # "Visa" may be the card or the company
         and 0 <= delay <= NAME_MATCH_DAYS
         and (

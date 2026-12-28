@@ -301,6 +301,16 @@ def test_reconcile_outflows_does_not_match_a_card_statement_by_name() -> None:
     assert eligible_spending(result) == 650
 
 
+def test_reconcile_outflows_does_not_match_a_fee_by_name() -> None:
+    fee = movement(ORDERED, "-3", "Comision Acme Robotics", kind="fee")
+    charge = movement(date(2025, 5, 12), "-500", "Acme Robotics")
+
+    result = reconcile(fee, charge, purchases=(order(),))
+
+    assert [(e.reason, e.movement) for e in result.excluded] == [("investment", charge)]
+    assert eligible_spending(result) == 3
+
+
 @pytest.mark.parametrize(
     ("concept", "kind"),
     [("Retencion intereses", "tax"), ("Impuesto dividendo", "tax"), ("Retencion IRPF", "tax")],
