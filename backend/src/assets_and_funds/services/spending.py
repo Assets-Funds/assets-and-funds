@@ -378,7 +378,12 @@ def reconcile_outflows(
         and not _is_own(m, own_tokens)
         and not has_words(movement_text(m), PAYROLL_WORDS)
     ]
-    netted, unmatched = _net_refunds(spending, refundable, payer_aliases(duplicates, _merchant))
+    aliases = {
+        key: payer
+        for key, payer in payer_aliases(duplicates, _merchant).items()
+        if not set(key.split()) <= set(CARD_WORDS)  # "tarjeta" is any shop
+    }
+    netted, unmatched = _net_refunds(spending, refundable, aliases)
     return Reconciliation(
         window=evidence_window(ordered, today),
         spending=netted,

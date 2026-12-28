@@ -446,6 +446,18 @@ def test_reconcile_outflows_drops_the_alias_of_a_key_with_two_payers() -> None:
     assert eligible_spending(result) == 170
 
 
+def test_reconcile_outflows_learns_no_alias_from_generic_card_words() -> None:
+    unknown = movement(date(2025, 4, 3), "-100", "Compra tarjeta", channel="file-import")
+    refund = movement(date(2025, 5, 9), "80", "Devolucion", "Amazon EU")
+
+    result = reconcile(
+        unknown, *copies("Compra tarjeta", "-30", date(2025, 5, 3), "Amazon EU"), refund
+    )
+
+    assert result.unmatched_refunds == (refund,)
+    assert eligible_spending(result) == 130
+
+
 def test_reconcile_outflows_nets_a_full_refund() -> None:
     result = reconcile(
         movement(date(2025, 5, 3), "-100", "Compra Shop"),
