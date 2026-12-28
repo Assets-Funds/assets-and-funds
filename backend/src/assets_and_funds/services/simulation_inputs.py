@@ -363,23 +363,47 @@ def _check_proxies(proxies: Mapping[str, str], holdings: Sequence[HoldingWeight]
         raise ValueError("a proxy is not a price symbol")
 
 
-async def prepare_inputs(  # noqa: PLR0913 - the loaders replace the network in tests
-    session: AsyncSession,
-    user_id: str,
-    now: datetime | None = None,
-    proxies: Mapping[str, str] | None = None,
-    load_history: HistoryLoader = load_histories,
-    load_rates: RateLoader = load_rate_histories,
-) -> SimulationInputs:
-    """Read the starting portfolio of one user with its monthly returns in EUR.
+@dataclass(frozen=True)
+class StoredInputs:
+    """What the database gives to the model, as plain data usable after the transaction."""
 
-    Only complete months count. An asset without a usable series keeps its weight, adds to
-    ``uncovered_weight`` and blocks: nothing is filled in or renormalised.
+    portfolio: SimulationInputs  # without return series
+    sources: Mapping[str, str]  # price symbol by ISIN
+
+
+async def load_stored_inputs(
+    session: AsyncSession, user_id: str, now: datetime | None = None
+) -> StoredInputs:
+    """Read from the database everything ``prepare_inputs`` needs.
+
+    The caller ends the transaction before ``prepare_inputs``, so it is not held open during
+    the downloads.
 
     Args:
         session: Session of the request.
         user_id: Owner of the data.
         now: Moment of the valuation; the current one by default.
+
+    Returns:
+        The starting portfolio and the price symbols.
+    """
+    portfolio = await load_portfolio(session, user_id, now)
+    return StoredInputs(portfolio, await PriceRepository(session).sources())
+
+
+async def prepare_inputs(
+    stored: StoredInputs,
+    proxies: Mapping[str, str] | None = None,
+    load_history: HistoryLoader = load_histories,
+    load_rates: RateLoader = load_rate_histories,
+) -> SimulationInputs:
+    """Add the monthly returns in EUR to a starting portfolio, without using the database.
+
+    Only complete months count. An asset without a usable series keeps its weight, adds to
+    ``uncovered_weight`` and blocks: nothing is filled in or renormalised.
+
+    Args:
+        stored: What ``load_stored_inputs`` read.
         proxies: Price symbol to use for an instrument id instead of its own, whole series.
         load_history: Reads the daily closes of some symbols.
         load_rates: Reads the daily ECB rates of some currencies.
@@ -390,16 +414,14 @@ async def prepare_inputs(  # noqa: PLR0913 - the loaders replace the network in 
     Raises:
         ValueError: If a proxy is for an instrument not held or is not a symbol.
     """
-    now = now or datetime.now(UTC)
     proxies = proxies or {}
-    inputs = await load_portfolio(session, user_id, now)
+    inputs = stored.portfolio
     _check_proxies(proxies, inputs.holdings)
-    sources = await PriceRepository(session).sources()
     symbols = {
-        h.instrument_id: proxies.get(h.instrument_id) or sources.get(h.isin or "")
+        h.instrument_id: proxies.get(h.instrument_id) or stored.sources.get(h.isin or "")
         for h in inputs.holdings
     }
-    today = now.date()
+    today = inputs.as_of.date()
     # The month before the window, to have a return for its first month.
     base = date(today.year - HISTORY_YEARS, today.month, 1) - timedelta(days=1)
     months = month_ends(base, today)

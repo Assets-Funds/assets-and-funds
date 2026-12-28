@@ -181,6 +181,10 @@ Estado de las cifras:
 
 **Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
 
+- **Dos pasos:** el primero lee de la base de datos la cartera de partida y las fuentes de precio y
+  las devuelve como datos sueltos. El segundo descarga precios y cambios y calcula sin usar la
+  sesión. Quien llama cierra la transacción entre ambos, para no mantenerla abierta durante las
+  descargas.
 - **Cartera de partida:** la misma valoración que Resumen, solo del usuario y de sus conexiones
   activas. Suma por instrumento y por divisa de efectivo, sin redondear ni renormalizar los pesos.
   Si el total no es positivo, los pesos sobre el total son cero y no se puede proyectar.

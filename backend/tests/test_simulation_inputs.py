@@ -19,6 +19,7 @@ from assets_and_funds.services.simulation_inputs import (
     SimulationInputs,
     build_portfolio,
     load_portfolio,
+    load_stored_inputs,
     prepare_inputs,
 )
 from assets_and_funds.services.valuation import Valuation
@@ -319,7 +320,8 @@ class FakeMarket:
     async def prepare(
         self, session: AsyncSession, proxies: Mapping[str, str] | None = None
     ) -> SimulationInputs:
-        return await prepare_inputs(session, USER, NOW, proxies, self.load_history, self.load_rates)
+        stored = await load_stored_inputs(session, USER, NOW)
+        return await prepare_inputs(stored, proxies, self.load_history, self.load_rates)
 
 
 async def two_holdings(session: AsyncSession) -> dict[str, str]:
@@ -333,6 +335,20 @@ async def two_holdings(session: AsyncSession) -> dict[str, str]:
     holdings = (await load_portfolio(session, USER, NOW)).holdings
     by_isin = {h.isin: h.instrument_id for h in holdings}
     return {"AAA": by_isin[ISIN], "BBB": by_isin["IE00B4L5Y983"]}
+
+
+async def test_prepare_inputs_runs_after_the_read_transaction_ends(
+    session: AsyncSession,
+) -> None:
+    await two_holdings(session)
+    market = FakeMarket({"AAA": closes(), "BBB": closes()})
+    stored = await load_stored_inputs(session, USER, NOW)
+    await session.commit()
+
+    inputs = await prepare_inputs(stored, None, market.load_history, market.load_rates)
+
+    assert inputs.is_ready
+    assert not session.in_transaction()
 
 
 async def test_prepare_inputs_long_histories_are_ready(session: AsyncSession) -> None:
