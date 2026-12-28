@@ -9,6 +9,7 @@ from typing import Literal
 from assets_and_funds.schemas.expenses import ExpenseBreakdown, ExpenseConcept
 from assets_and_funds.schemas.income import IncomeEstimate
 from assets_and_funds.schemas.simulation import CashFlowAssumptions
+from assets_and_funds.services.movements import first_day, month_index
 from assets_and_funds.services.valuation import cents
 
 MONTHS_PER_YEAR = 12
@@ -96,12 +97,8 @@ class CashFlowProjection:
     issues: list[CashFlowIssue]
 
 
-def _month_number(day: date) -> int:
-    return day.year * MONTHS_PER_YEAR + day.month - 1
-
-
 def _pay_month(loan: Loan, balance: Decimal | None, month: int) -> LoanMonth:
-    is_due = loan.end_date is None or month <= _month_number(loan.end_date)
+    is_due = loan.end_date is None or month <= month_index(loan.end_date)
     instalment = loan.instalment if is_due else Decimal(0)
     if balance is None or loan.interest_rate is None:
         return LoanMonth(instalment, None, None, None)
@@ -115,7 +112,7 @@ def _pay_month(loan: Loan, balance: Decimal | None, month: int) -> LoanMonth:
 def _open_balance(loan: Loan, start: date) -> Decimal | None:
     balance = None if loan.interest_rate is None else loan.principal
     if balance is not None and loan.principal_as_of is not None:
-        for month in range(_month_number(loan.principal_as_of) + 1, _month_number(start) + 1):
+        for month in range(month_index(loan.principal_as_of) + 1, month_index(start) + 1):
             balance = _pay_month(loan, balance, month).balance
     return balance
 
@@ -133,7 +130,7 @@ def amortize_loan(loan: Loan, start: date, months: int) -> list[LoanMonth]:
     Returns:
         One entry per projected month, in order.
     """
-    first = _month_number(start) + 1
+    first = month_index(start) + 1
     balance = _open_balance(loan, start)
     schedule: list[LoanMonth] = []
     for month in range(first, first + months):
@@ -217,8 +214,8 @@ def _check_schedule(loan: Loan, schedule: list[LoanMonth], start: date) -> list[
     issues = []
     if any(m.principal is not None and m.principal < 0 for m in schedule):
         issues.append(CashFlowIssue("payment-below-interest", loan.key))
-    last = _month_number(start) + len(schedule)
-    if loan.end_date and _month_number(loan.end_date) <= last and schedule[-1].balance:
+    last = month_index(start) + len(schedule)
+    if loan.end_date and month_index(loan.end_date) <= last and schedule[-1].balance:
         issues.append(CashFlowIssue("balance-at-maturity", loan.key))
     return issues
 
@@ -317,8 +314,7 @@ def project_cash_flow(
         issues += _check_schedule(loan, schedule, start)
     projected = []
     for offset in range(1, months + 1):
-        number = _month_number(start) + offset
-        month = date(number // MONTHS_PER_YEAR, number % MONTHS_PER_YEAR + 1, 1)
+        month = first_day(month_index(start) + offset)
         projected.append(
             _build_month(
                 month,
