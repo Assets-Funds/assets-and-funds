@@ -96,8 +96,8 @@ async def valuate(
 ) -> Valuation:
     """Value every position and account of the enabled connections of one user.
 
-    An item whose currency has no rate is left out and reported as ``missing-data``: one
-    unknown currency must not blank the whole summary.
+    An item whose currency has no rate is left out and, unless its balance or quantity is
+    zero, reported as ``missing-data``: one unknown currency must not blank the whole summary.
     """
     now = now or datetime.now(UTC)
     day = now.date()
@@ -122,14 +122,16 @@ async def valuate(
                 )  # fmt: skip
             )
         except RateNotFoundError:
-            unvalued.append(UnvaluedItem(i.name, p.currency, c.provider_id))
+            if p.quantity:  # nothing held is worth zero EUR whatever the rate
+                unvalued.append(UnvaluedItem(i.name, p.currency, c.provider_id))
     for a, c in await repo.accounts(user_id):
         if not c.enabled:
             continue
         try:
             accounts.append(ValuedAccount(a, c, cents(to_eur(a.balance, a.currency, rates))))
         except RateNotFoundError:
-            unvalued.append(UnvaluedItem(a.name, a.currency, c.provider_id))
+            if a.balance:
+                unvalued.append(UnvaluedItem(a.name, a.currency, c.provider_id))
     warnings = [
         w
         for c in await ConnectionRepository(session).owned_by(user_id)

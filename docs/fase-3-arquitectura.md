@@ -187,7 +187,8 @@ Estado de las cifras:
 - **Incidencias:** bloquean una cartera vacía, un total no positivo, una partida sin tipo de cambio
   y las fuentes duplicadas (el mismo proveedor aporta un instrumento o efectivo de una divisa por dos
   canales distintos, también dos en vivo como PSD2 y API privada, o dos conexiones repiten IBAN y
-  divisa). Un fichero importado en la conexión de API privada no duplica. Avisan una conexión
+  divisa). Un saldo o una cantidad a cero en una divisa sin tipo de cambio no bloquea ni avisa en
+  Resumen, porque vale cero sea cual sea el cambio. Un fichero importado en la conexión de API privada no duplica. Avisan una conexión
   desactualizada, un precio de 7 días o más y un descuadre de saldo
   ([issue #102](https://github.com/Assets-Funds/assets-and-funds/issues/102)). El mismo ISIN en
   proveedores distintos se suma.

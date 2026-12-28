@@ -533,3 +533,16 @@ async def test_prepare_inputs_pence_listing_needs_the_pound_rate(session: AsyncS
     assert market.currencies == ["GBP"]
     assert [(i.code, i.subject) for i in inputs.issues] == [("missing-fx", ids["AAA"])]
     assert inputs.uncovered_weight == Decimal("0.5")
+
+
+async def test_prepare_inputs_nothing_held_in_a_currency_without_rate_does_not_block(
+    session: AsyncSession,
+) -> None:
+    broker = await connect(session, "degiro")
+    await deposit(session, broker, "100")
+    await deposit(session, broker, "0", currency="JPY")
+    await hold(session, broker, quantity="0", currency="JPY")
+
+    inputs = await FakeMarket().prepare(session)
+
+    assert (inputs.total_eur, inputs.issues) == (Decimal(100), ())
