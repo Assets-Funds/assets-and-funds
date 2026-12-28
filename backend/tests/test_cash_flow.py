@@ -2,10 +2,35 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 
-from assets_and_funds.services.cash_flow import Loan, LoanMonth, amortize_loan
+from assets_and_funds.schemas.common import Money
+from assets_and_funds.schemas.expenses import (
+    ExpenseBreakdown,
+    ExpenseConcept,
+    LoanTerms,
+    OtherSpending,
+)
+from assets_and_funds.schemas.income import (
+    DeductionAssumption,
+    IncomeEstimate,
+    TakeHome,
+    TakeHomeItem,
+)
+from assets_and_funds.schemas.simulation import CashFlowAssumptions
+from assets_and_funds.services.cash_flow import (
+    CashFlowIssue,
+    CashFlowProjection,
+    IssueCode,
+    Loan,
+    LoanMonth,
+    amortize_loan,
+    project_cash_flow,
+)
 
 START = date(2026, 12, 28)
+BILL = "00000000-0000-0000-0000-000000000001"
+LOAN = "00000000-0000-0000-0000-000000000002"
 
 
 def _loan(
@@ -76,3 +101,286 @@ def test_amortize_loan_unknown_debt_only_reports_the_payment(
     schedule = amortize_loan(_loan(principal=principal, rate=rate), START, 2)
 
     assert schedule == [LoanMonth(Decimal("500"), None, None, None)] * 2
+
+
+def _income(**annual: str | None) -> IncomeEstimate:
+    items = [
+        TakeHomeItem(
+            kind=kind.replace("_", "-"),
+            origin="manual",
+            annual_net=None if amount is None else Decimal(amount),
+        )
+        for kind, amount in annual.items()
+    ]
+    return IncomeEstimate(
+        coverage_start=None,
+        coverage_end=None,
+        assumption=DeductionAssumption(version="test", rate=None, source="default"),
+        gross_pay=None,
+        sources=[],
+        exclusions=[],
+        take_home=TakeHome(items=items, total=None),
+        review=[],
+    )
+
+
+def _concept(
+    annual: str | None,
+    key: str = BILL,
+    terms: LoanTerms | None = None,
+    flags: tuple[str, ...] = (),
+) -> ExpenseConcept:
+    return ExpenseConcept(
+        key=key,
+        label=None,
+        origin="manual",
+        purpose="loan" if terms else "bill",
+        method="unknown",
+        cadence="monthly",
+        amount=None,
+        annual=None if annual is None else Decimal(annual),
+        observed=Decimal(0),
+        confidence=None,
+        flags=list(flags),
+        loan_terms=terms,
+        movements=[],
+    )
+
+
+def _terms(
+    principal: str | None = "1200",
+    rate: str | None = "0",
+    currency: str = "EUR",
+    end_date: date | None = None,
+) -> LoanTerms:
+    owed = None if principal is None else Money(amount=Decimal(principal), currency=currency)
+    return LoanTerms(
+        remaining_principal=owed,
+        principal_as_of=None,
+        interest_rate=None if rate is None else Decimal(rate),
+        end_date=end_date,
+    )
+
+
+def _expenses(
+    *recurring: ExpenseConcept,
+    other: str | None = None,
+    total: str | None = "0",
+    cancelled: tuple[ExpenseConcept, ...] = (),
+    candidates: tuple[ExpenseConcept, ...] = (),
+) -> ExpenseBreakdown:
+    residual = OtherSpending(
+        observed=Decimal(0),
+        annual=None if other is None else Decimal(other),
+        origin="manual",
+        confidence=None,
+        items=[],
+    )
+    return ExpenseBreakdown(
+        coverage_start=None,
+        coverage_end=None,
+        reconciliation=None,
+        recurring=list(recurring),
+        candidates=list(candidates),
+        cancelled=list(cancelled),
+        ignored=[],
+        other_spending=None if other is None else residual,
+        annual_total=None if total is None else Decimal(total),
+        exclusions=[],
+        unmatched_refunds=[],
+        unreconciled_card_settlements=[],
+        missing_rate=[],
+    )
+
+
+def _project(
+    income: IncomeEstimate,
+    expenses: ExpenseBreakdown,
+    months: int = 12,
+    salary_growth: str = "0",
+    inflation: str = "0",
+    variable_pay_month: int | None = None,
+    fixed_keys: frozenset[str] = frozenset(),
+) -> CashFlowProjection:
+    assumptions = CashFlowAssumptions(
+        salary_growth=Decimal(salary_growth),
+        inflation=Decimal(inflation),
+        variable_pay_month=variable_pay_month,
+        fixed_keys=fixed_keys,
+    )
+    return project_cash_flow(income, expenses, assumptions, START, months)
+
+
+def test_project_cash_flow_zero_rates_frees_the_instalment_once_repaid() -> None:
+    expenses = _expenses(_concept("6000", LOAN, _terms()), other="12000")
+
+    projection = _project(_income(base_salary="24000"), expenses, months=4)
+
+    assert [m.net_flow for m in projection.months] == [500, 500, 800, 1000]
+    assert [m.debt for m in projection.months] == [700, 200, 0, 0]
+    assert [m.month for m in projection.months][:2] == [date(2027, 1, 1), date(2027, 2, 1)]
+    assert projection.opening_debt == 1200
+    assert projection.debt_complete
+    assert projection.flow_complete
+    assert projection.issues == []
+
+
+def test_project_cash_flow_salary_growth_compounds_monthly() -> None:
+    projection = _project(_income(base_salary="24000"), _expenses(), salary_growth="0.12")
+
+    assert projection.months[5].income == Decimal("2116.60")
+    assert projection.months[11].income == Decimal("2240.00")
+
+
+def test_project_cash_flow_indexed_expense_keeps_its_real_value() -> None:
+    projection = _project(_income(base_salary="0"), _expenses(_concept("12000")), inflation="0.21")
+
+    assert projection.months[5].expenses == Decimal("1100.00")
+    assert projection.months[11].expenses == Decimal("1210.00")
+    assert projection.months[11].real_net_flow == Decimal("-1000.00")
+
+
+def test_project_cash_flow_fixed_expense_loses_real_value() -> None:
+    projection = _project(
+        _income(base_salary="0"),
+        _expenses(_concept("12000")),
+        inflation="0.21",
+        fixed_keys=frozenset({BILL}),
+    )
+
+    assert projection.months[5].real_net_flow == Decimal("-909.09")
+    assert projection.months[11].real_net_flow == Decimal("-826.45")
+
+
+@pytest.mark.parametrize(
+    ("pay_month", "expected"), [(3, [0, 0, 6000, 0]), (None, [500, 500, 500, 500])]
+)
+def test_project_cash_flow_variable_pay_follows_its_timing(
+    pay_month: int | None, expected: list[int]
+) -> None:
+    projection = _project(
+        _income(variable_pay="6000"), _expenses(), months=4, variable_pay_month=pay_month
+    )
+
+    assert [m.income for m in projection.months] == expected
+
+
+def test_project_cash_flow_overspending_gives_a_negative_flow() -> None:
+    projection = _project(_income(base_salary="12000"), _expenses(other="18000"), months=1)
+
+    assert projection.months[0].net_flow == Decimal("-500.00")
+
+
+def test_project_cash_flow_missing_inputs_are_reported() -> None:
+    expenses = _expenses(_concept(None), total=None)
+
+    projection = _project(
+        _income(base_salary=None), expenses, months=1, fixed_keys=frozenset({LOAN})
+    )
+
+    assert not projection.flow_complete
+    assert projection.issues == [
+        CashFlowIssue("missing-income", "base-salary"),
+        CashFlowIssue("missing-expense", BILL),
+        CashFlowIssue("unknown-fixed-key", LOAN),
+    ]
+
+
+def test_project_cash_flow_without_any_data_is_incomplete() -> None:
+    projection = _project(_income(), _expenses(total=None), months=1)
+
+    assert projection.issues == [
+        CashFlowIssue("missing-income"),
+        CashFlowIssue("missing-expense"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("terms", "codes"),
+    [
+        (_terms(principal=None), ["unknown-principal", "unknown-end-date"]),
+        (_terms(rate=None), ["unknown-interest-rate"]),
+        (_terms(currency="USD"), ["unsupported-currency"]),
+    ],
+)
+def test_project_cash_flow_unknown_debt_counts_the_instalment_unsplit(
+    terms: LoanTerms, codes: list[str]
+) -> None:
+    expenses = _expenses(_concept("6000", LOAN, terms))
+
+    projection = _project(_income(base_salary="24000"), expenses, months=1)
+
+    [month] = projection.months
+    assert month.unsplit_payments == 500
+    assert month.net_flow == 1500
+    assert month.debt == 0
+    assert [issue.code for issue in projection.issues] == codes
+    assert not projection.debt_complete
+    assert projection.flow_complete
+
+
+def test_project_cash_flow_loan_outside_recurring_is_flagged() -> None:
+    other_loan = "00000000-0000-0000-0000-000000000003"
+    repaid = _concept(None, BILL, _terms(principal="0"), ("ended",))
+    owed = _concept(None, LOAN, _terms(), ("ended",))
+    candidate = _concept("6000", other_loan, _terms())
+
+    projection = _project(
+        _income(base_salary="24000"),
+        _expenses(cancelled=(repaid, owed), candidates=(candidate,)),
+        months=1,
+    )
+
+    assert projection.issues == [
+        CashFlowIssue("loan-not-modelled", other_loan),
+        CashFlowIssue("loan-not-modelled", LOAN),
+    ]
+    assert not projection.debt_complete
+
+
+@pytest.mark.parametrize(
+    ("annual", "terms", "code"),
+    [
+        ("600", _terms(principal="12000", rate="0.06"), "payment-below-interest"),
+        ("600", _terms(end_date=date(2027, 1, 31)), "balance-at-maturity"),
+    ],
+)
+def test_project_cash_flow_schedule_warnings_keep_the_debt_complete(
+    annual: str, terms: LoanTerms, code: IssueCode
+) -> None:
+    expenses = _expenses(_concept(annual, LOAN, terms))
+
+    projection = _project(_income(base_salary="24000"), expenses, months=2)
+
+    assert projection.issues == [CashFlowIssue(code, LOAN)]
+    assert projection.debt_complete
+
+
+def test_project_cash_flow_leaves_its_inputs_untouched() -> None:
+    income = _income(base_salary="24000")
+    expenses = _expenses(_concept("6000", LOAN, _terms()), other="12000")
+    saved = (income.model_copy(deep=True), expenses.model_copy(deep=True))
+
+    _project(income, expenses, salary_growth="0.1")
+    _project(income, expenses, inflation="0.2")
+
+    assert (income, expenses) == saved
+
+
+def test_project_cash_flow_without_months_is_rejected() -> None:
+    with pytest.raises(ValueError, match="at least one month"):
+        _project(_income(), _expenses(), months=0)
+
+
+@pytest.mark.parametrize(
+    ("field", "low", "high"),
+    [("salary_growth", "-0.20", "0.25"), ("inflation", "-0.05", "0.25")],
+)
+def test_cash_flow_assumptions_rates_are_bounded(field: str, low: str, high: str) -> None:
+    rates = {"salary_growth": Decimal(0), "inflation": Decimal(0)}
+    step = Decimal("0.0001")
+
+    for limit, outside in ((Decimal(low), -step), (Decimal(high), step)):
+        CashFlowAssumptions.model_validate(rates | {field: limit})
+        with pytest.raises(ValidationError):
+            CashFlowAssumptions.model_validate(rates | {field: limit + outside})
