@@ -206,12 +206,13 @@ def _read_loan(concept: ExpenseConcept) -> tuple[Loan | None, list[CashFlowIssue
     owed, issues = terms.remaining_principal, []
     if owed is None:
         issues.append(CashFlowIssue("unknown-principal", key))
-        if terms.end_date is None:
-            issues.append(CashFlowIssue("unknown-end-date", key))
     elif owed.currency != "EUR" and not repaid:
         issues.append(CashFlowIssue("unsupported-currency", key))
     if terms.interest_rate is None and not repaid:
         issues.append(CashFlowIssue("unknown-interest-rate", key))
+    # A debt that cannot be amortized and has no maturity has no known end.
+    if issues and terms.end_date is None:
+        issues.append(CashFlowIssue("unknown-end-date", key))
     loan = Loan(
         key=key,
         instalment=cents((concept.annual or Decimal(0)) / MONTHS_PER_YEAR),

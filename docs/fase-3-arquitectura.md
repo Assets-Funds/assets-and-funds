@@ -247,7 +247,7 @@ Estado de las cifras:
 | `missing-expense` | Gasto sin importe anual, sin resto del gasto o total de gastos desconocido | El flujo |
 | `unknown-principal` | Préstamo sin capital pendiente: la cuota cuenta, el saldo no | La deuda |
 | `unknown-interest-rate` | Préstamo sin tipo: la cuota cuenta, el saldo no | La deuda |
-| `unknown-end-date` | Préstamo sin capital ni vencimiento | La deuda |
+| `unknown-end-date` | Préstamo sin vencimiento que no se puede amortizar (capital, tipo o divisa) | La deuda |
 | `unsupported-currency` | Capital pendiente en una divisa que no es EUR | La deuda |
 | `loan-not-modelled` | Préstamo fuera de los recurrentes o sin cuota | La deuda |
 | `balance-at-maturity` | Queda saldo al vencimiento (aviso) | Nada |

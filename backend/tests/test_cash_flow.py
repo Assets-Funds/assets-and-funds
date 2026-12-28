@@ -311,8 +311,9 @@ def test_project_cash_flow_unknown_other_spending_is_not_zero() -> None:
     ("terms", "codes"),
     [
         (_terms(principal=None), ["unknown-principal", "unknown-end-date"]),
-        (_terms(rate=None), ["unknown-interest-rate"]),
-        (_terms(currency="USD"), ["unsupported-currency"]),
+        (_terms(rate=None), ["unknown-interest-rate", "unknown-end-date"]),
+        (_terms(currency="USD"), ["unsupported-currency", "unknown-end-date"]),
+        (_terms(rate=None, end_date=date(2030, 1, 31)), ["unknown-interest-rate"]),
     ],
 )
 def test_project_cash_flow_unknown_debt_counts_the_instalment_unsplit(
