@@ -194,8 +194,8 @@ Estado de las cifras:
   proveedores distintos se suma.
 - **Precios:** cierres diarios ajustados (`adjclose`) de Yahoo Finance, que ya recogen los *splits*
   y las distribuciones brutas. Se pide un periodo explícito en barras de un día, fechadas en la
-  zona horaria de la bolsa. Una respuesta sin `adjclose`, con otra granularidad o con precios no
-  positivos se rechaza.
+  zona horaria de la bolsa. Una respuesta sin `adjclose`, sin divisa, con otra granularidad o con
+  precios no positivos se rechaza, y solo ese activo queda sin precios.
 - **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
   no se guarda en `fx_rate`. Los días sin observación se omiten.
 - **Rendimientos mensuales:** en EUR, solo de meses completos. Cada mes vale su último cierre, al

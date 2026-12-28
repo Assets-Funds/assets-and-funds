@@ -139,8 +139,8 @@ def parse_history(symbol: str, data: dict[str, object]) -> tuple[str, list[Price
     value are skipped.
 
     Raises:
-        ParseError: If the bars are not daily, a price is not positive, there is none or the
-            answer has a different shape.
+        ParseError: If the bars are not daily, a price is not positive, there is none, the
+            currency is missing or the answer has a different shape.
     """
     try:
         result = data["chart"]["result"][0]  # type: ignore[index]
@@ -158,6 +158,8 @@ def parse_history(symbol: str, data: dict[str, object]) -> tuple[str, list[Price
         currency = meta["currency"]
     except KeyError, IndexError, TypeError, ValueError, ArithmeticError:
         raise ParseError(f"no history for {symbol}") from None
+    if not isinstance(currency, str) or not currency:
+        raise ParseError(f"no history for {symbol}")
     if not points or any(not p.price.is_finite() or p.price <= 0 for p in points):
         raise ParseError(f"no history for {symbol}")
     return currency, points

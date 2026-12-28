@@ -98,9 +98,10 @@ def history(
     zone: str = "Europe/Madrid",
     granularity: str = "1d",
     close: list[float | None] | None = None,
+    currency: str | None = "EUR",
 ) -> dict[str, object]:
     days = days or [datetime(2026, 12, 1 + i, 8, tzinfo=UTC) for i in range(len(adjusted))]
-    meta = {"currency": "EUR", "exchangeTimezoneName": zone, "dataGranularity": granularity}
+    meta = {"currency": currency, "exchangeTimezoneName": zone, "dataGranularity": granularity}
     indicators = {"quote": [{"close": close or adjusted}], "adjclose": [{"adjclose": adjusted}]}
     result = {"meta": meta, "timestamp": [int(d.timestamp()) for d in days]}
     return {"chart": {"result": [{**result, "indicators": indicators}]}}
@@ -139,6 +140,7 @@ def test_parse_history_skips_days_without_a_price() -> None:
         history([-1.0]),
         history([None]),
         history([10.0], zone="Nowhere/City"),
+        history([10.0], currency=None),
         {"chart": {"result": None}},
     ],
 )
