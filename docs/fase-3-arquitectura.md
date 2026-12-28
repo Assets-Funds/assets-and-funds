@@ -110,8 +110,9 @@ Entidades principales y sus relaciones (los campos completos están en la fase 1
   fondos no son compras: no sale dinero de la cuenta.
 - **Recurrentes:** por comercio y concepto, con periodicidad de semanal a anual. El histórico de
   fichero, sin pagador, se une al de la API cuando algún movimiento está en los dos y la copia de la
-  API trae pagador o, sin él, los dos conceptos comparten una palabra que ningún otro gasto usa. Si
-  apunta a varios gastos, no se une. Al emparejar copias de igual importe y día, pesan las palabras
+  API trae pagador o, sin él, los dos conceptos comparten una palabra que ningún otro gasto usa. Las
+  copias con pagador prevalecen sobre las que no lo traen; si aun así apunta a varios gastos, no se
+  une. Al emparejar copias de igual importe y día, pesan las palabras
   comunes. Los candidatos (confianza baja) y lo que el usuario marca `residual` ya están dentro del
   resto del gasto; los `ignore` se muestran aparte; los cancelados cuentan como pagados pero no se
   proyectan.

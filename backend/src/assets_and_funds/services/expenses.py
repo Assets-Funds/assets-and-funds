@@ -181,10 +181,11 @@ def _identity_aliases(
     outflows: Sequence[CashMovement],
 ) -> dict[tuple[str, str, str], tuple[str, str, str]]:
     # A file copy names no payer. Its older movements take the identity of the copy that does,
-    # or of an unnamed copy with a word that no other expense uses, unless the same concept
+    # or else of an unnamed copy with a word that no other expense uses, unless the same concept
     # points at several identities.
     used = _word_identities(outflows)
-    targets: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
+    named: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
+    unnamed: dict[tuple[str, str, str], set[tuple[str, str, str]]] = {}
     for dropped, kept in duplicates:
         if dropped.counterparty:
             continue
@@ -196,7 +197,8 @@ def _identity_aliases(
             and any(used[w] <= {old, new} for w in shared)
         )
         if kept.counterparty or distinctive:
-            targets.setdefault(old, set()).add(new)
+            (named if kept.counterparty else unnamed).setdefault(old, set()).add(new)
+    targets = unnamed | named  # the named targets win
     return {old: next(iter(new)) for old, new in targets.items() if len(new) == 1}
 
 

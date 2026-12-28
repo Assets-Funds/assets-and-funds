@@ -320,6 +320,19 @@ def test_estimate_expenses_joins_file_history_with_the_unnamed_copies() -> None:
     assert (item.observed, item.annual_amount) == (Decimal(480), Decimal(480))
 
 
+def test_estimate_expenses_prefers_the_named_copies_over_the_unnamed_ones() -> None:
+    movements = [
+        *file_history("Recibo luz Volt", range(1, 13)),
+        *[movement(date(2025, m, 5), "-40", "Recibo", "Energia SA") for m in (11, 12)],
+        *api_copies("Adeudo Volt", (10,)),
+    ]
+
+    (item,) = reconciled_items(movements)
+
+    assert item.label == "Energia SA"
+    assert (item.status, item.observed) == ("active", Decimal(440))
+
+
 @pytest.mark.parametrize("api_order", [("Volt", "Rivo"), ("Rivo", "Volt")])
 def test_estimate_expenses_keeps_two_merchants_apart_whatever_the_ids(
     api_order: tuple[str, str],
