@@ -173,7 +173,8 @@ def _find_gaps(
 ) -> list[CashFlowIssue]:
     items = income.take_home.items
     issues = [CashFlowIssue("missing-income", i.kind) for i in items if i.annual_net is None]
-    if not items:
+    # An inflow without exchange rate is in no item, so the income is short by it.
+    if not items or any(e.reason == "missing-rate" for e in income.exclusions):
         issues.append(CashFlowIssue("missing-income"))
     annual = _annual_expenses(expenses)
     missing = [CashFlowIssue("missing-expense", k) for k, v in annual.items() if v is None]

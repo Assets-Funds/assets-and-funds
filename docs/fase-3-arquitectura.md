@@ -242,7 +242,7 @@ Estado de las cifras:
 
 | Código | Significado | Deja incompleto |
 | --- | --- | --- |
-| `missing-income` | Ingreso sin neto anual, o ningún ingreso | El flujo |
+| `missing-income` | Ingreso sin neto anual o sin tipo de cambio, o ningún ingreso | El flujo |
 | `missing-expense` | Gasto sin importe anual, sin resto del gasto o total de gastos desconocido | El flujo |
 | `unknown-principal` | Préstamo sin capital pendiente: la cuota cuenta, el saldo no | La deuda |
 | `unknown-interest-rate` | Préstamo sin tipo: la cuota cuenta, el saldo no | La deuda |

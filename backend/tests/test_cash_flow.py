@@ -14,6 +14,7 @@ from assets_and_funds.schemas.expenses import (
 from assets_and_funds.schemas.income import (
     DeductionAssumption,
     IncomeEstimate,
+    IncomeExclusion,
     TakeHome,
     TakeHomeItem,
 )
@@ -432,3 +433,14 @@ def test_settle_flow_repaid_principal_only_loses_the_interest_of_net_worth() -> 
     settled = settle_flow(Decimal(5000), Decimal(15000), month.net_flow)
 
     assert settled.cash + settled.invested - month.debt == 7940  # 8000 before the month
+
+
+@pytest.mark.parametrize("amounts", [{"base_salary": "24000"}, {}])
+def test_project_cash_flow_income_without_rate_is_reported_once(amounts: dict[str, str]) -> None:
+    excluded = IncomeExclusion(reason="missing-rate", movements=[])
+    income = _income(**amounts).model_copy(update={"exclusions": [excluded, excluded]})
+
+    projection = _project(income, _expenses(), months=1)
+
+    assert projection.issues == [CashFlowIssue("missing-income")]
+    assert not projection.flow_complete
