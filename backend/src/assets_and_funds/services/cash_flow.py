@@ -10,7 +10,7 @@ from assets_and_funds.schemas.expenses import ExpenseBreakdown, ExpenseConcept, 
 from assets_and_funds.schemas.income import IncomeEstimate
 from assets_and_funds.schemas.simulation import CashFlowAssumptions
 from assets_and_funds.services.movements import first_day, month_index
-from assets_and_funds.services.valuation import cents
+from assets_and_funds.services.valuation import CENT, cents
 
 MONTHS_PER_YEAR = 12
 RESIDUAL_KEY = "other-spending"
@@ -107,6 +107,11 @@ def _pay_month(loan: Loan, balance: Decimal | None, month: int) -> LoanMonth:
     # Past the end date whatever is left stays as debt and accrues nothing.
     interest = cents(balance * loan.interest_rate / MONTHS_PER_YEAR) if is_due else Decimal(0)
     payment = min(instalment, balance + interest)
+    remaining = balance + interest - payment
+    # A rounded instalment leaves at most about a cent per payment: the last one takes it.
+    is_last = loan.end_date is not None and month == month_index(loan.end_date)
+    if is_last and loan.instalment and remaining * loan.instalment <= CENT * (loan.principal or 0):
+        payment += remaining
     principal = payment - interest
     return LoanMonth(payment, interest, principal, balance - principal)
 

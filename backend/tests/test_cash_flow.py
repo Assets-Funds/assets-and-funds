@@ -464,3 +464,22 @@ def test_amortize_loan_repaid_without_rate_has_no_payments() -> None:
     schedule = amortize_loan(_loan(principal="0", rate=None), START, 2)
 
     assert schedule == [LoanMonth(Decimal(0), Decimal(0), Decimal(0), Decimal(0))] * 2
+
+
+def test_amortize_loan_rounding_residue_is_paid_at_maturity() -> None:
+    loan = _loan(instalment="833.33", principal="10000", rate="0", end_date=date(2027, 12, 31))
+
+    schedule = amortize_loan(loan, START, 14)
+
+    assert [m.payment for m in schedule[10:]] == [Decimal("833.33"), Decimal("833.37"), 0, 0]
+    assert schedule[-1].balance == 0
+
+
+def test_project_cash_flow_rounding_residue_raises_no_warning() -> None:
+    terms = _terms(principal="10000", end_date=date(2027, 12, 31))
+    expenses = _expenses(_concept("9999.96", LOAN, terms))
+
+    projection = _project(_income(base_salary="24000"), expenses, months=14)
+
+    assert projection.issues == []
+    assert projection.months[-1].debt == 0

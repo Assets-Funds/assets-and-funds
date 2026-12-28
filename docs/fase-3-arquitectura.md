@@ -233,7 +233,9 @@ Estado de las cifras:
 - **Préstamos:** solo los recurrentes. Con capital pendiente declarado de 0 está pagado: no se
   cobra cuota ni deja la deuda incompleta. La cuota no se indexa; interés = saldo × tipo / 12 y el resto
   amortiza capital; la última cuota es el saldo más su interés. Si no cubre el interés, el saldo
-  crece. Se deja de pagar al vencimiento y lo pendiente sigue como deuda sin más interés. Un saldo
+  crece. Se deja de pagar al vencimiento: un resto de hasta un céntimo por cuota (número de cuotas
+  aproximado como capital / cuota) se suma a la última; uno mayor sigue como deuda sin más
+  interés. Un saldo
   con fecha anterior se amortiza primero hasta el mes de inicio. Amortizar capital baja caja y deuda
   a la vez: el patrimonio solo pierde el interés.
 - **Liquidación:** el superávit se invierte entero. El déficit sale primero del efectivo y después de
