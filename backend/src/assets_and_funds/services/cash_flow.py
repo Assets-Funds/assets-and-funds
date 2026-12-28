@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from assets_and_funds.schemas.expenses import ExpenseBreakdown, ExpenseConcept
+from assets_and_funds.schemas.expenses import ExpenseBreakdown, ExpenseConcept, LoanTerms
 from assets_and_funds.schemas.income import IncomeEstimate
 from assets_and_funds.schemas.simulation import CashFlowAssumptions
 from assets_and_funds.services.movements import first_day, month_index
@@ -100,6 +100,8 @@ class CashFlowProjection:
 def _pay_month(loan: Loan, balance: Decimal | None, month: int) -> LoanMonth:
     is_due = loan.end_date is None or month <= month_index(loan.end_date)
     instalment = loan.instalment if is_due else Decimal(0)
+    if balance == 0:  # repaid: nothing is charged, whatever the rate
+        return LoanMonth(Decimal(0), Decimal(0), Decimal(0), Decimal(0))
     if balance is None or loan.interest_rate is None:
         return LoanMonth(instalment, None, None, None)
     # Past the end date whatever is left stays as debt and accrues nothing.
@@ -110,7 +112,8 @@ def _pay_month(loan: Loan, balance: Decimal | None, month: int) -> LoanMonth:
 
 
 def _open_balance(loan: Loan, start: date) -> Decimal | None:
-    balance = None if loan.interest_rate is None else loan.principal
+    is_known = loan.interest_rate is not None or loan.principal == 0
+    balance = loan.principal if is_known else None
     if balance is not None and loan.principal_as_of is not None:
         for month in range(month_index(loan.principal_as_of) + 1, month_index(start) + 1):
             balance = _pay_month(loan, balance, month).balance
@@ -156,16 +159,23 @@ def _annual_expenses(expenses: ExpenseBreakdown) -> dict[str, Decimal | None]:
     return annual
 
 
+def _is_repaid(terms: LoanTerms) -> bool:
+    return terms.remaining_principal is not None and not terms.remaining_principal.amount
+
+
 def _find_unmodelled_loans(expenses: ExpenseBreakdown) -> list[CashFlowIssue]:
     other = expenses.other_spending
     outside = [*expenses.candidates, *expenses.ignored, *(other.items if other else [])]
     for concept in expenses.cancelled:
         terms = concept.loan_terms
         owed = terms.remaining_principal if terms else None
-        repaid = "ended" in concept.flags and (owed is None or not owed.amount)
-        if not repaid:
+        if owed is not None or "ended" not in concept.flags:
             outside.append(concept)
-    return [CashFlowIssue("loan-not-modelled", c.key) for c in outside if c.loan_terms]
+    return [
+        CashFlowIssue("loan-not-modelled", c.key)
+        for c in outside
+        if c.loan_terms and not _is_repaid(c.loan_terms)
+    ]
 
 
 def _find_gaps(
@@ -190,21 +200,22 @@ def _read_loan(concept: ExpenseConcept) -> tuple[Loan | None, list[CashFlowIssue
     terms, key = concept.loan_terms, concept.key
     if terms is None:
         return None, []
-    if concept.annual is None:  # no instalment to amortize with
+    repaid = _is_repaid(terms)
+    if concept.annual is None and not repaid:  # no instalment to amortize with
         return None, [CashFlowIssue("loan-not-modelled", key)]
     owed, issues = terms.remaining_principal, []
     if owed is None:
         issues.append(CashFlowIssue("unknown-principal", key))
         if terms.end_date is None:
             issues.append(CashFlowIssue("unknown-end-date", key))
-    elif owed.currency != "EUR":
+    elif owed.currency != "EUR" and not repaid:
         issues.append(CashFlowIssue("unsupported-currency", key))
-    if terms.interest_rate is None:
+    if terms.interest_rate is None and not repaid:
         issues.append(CashFlowIssue("unknown-interest-rate", key))
     loan = Loan(
         key=key,
-        instalment=cents(concept.annual / MONTHS_PER_YEAR),
-        principal=owed.amount if owed and owed.currency == "EUR" else None,
+        instalment=cents((concept.annual or Decimal(0)) / MONTHS_PER_YEAR),
+        principal=owed.amount if owed and (owed.currency == "EUR" or repaid) else None,
         principal_as_of=terms.principal_as_of,
         interest_rate=terms.interest_rate,
         end_date=terms.end_date,

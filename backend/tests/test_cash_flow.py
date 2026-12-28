@@ -444,3 +444,22 @@ def test_project_cash_flow_income_without_rate_is_reported_once(amounts: dict[st
 
     assert projection.issues == [CashFlowIssue("missing-income")]
     assert not projection.flow_complete
+
+
+@pytest.mark.parametrize(("annual", "currency"), [("600", "EUR"), ("600", "USD"), (None, "EUR")])
+def test_project_cash_flow_repaid_loan_charges_nothing(annual: str | None, currency: str) -> None:
+    terms = _terms(principal="0", rate=None, currency=currency)
+    expenses = _expenses(_concept(annual, LOAN, terms), candidates=(_concept("600", BILL, terms),))
+
+    projection = _project(_income(base_salary="24000"), expenses, months=2)
+
+    assert [m.net_flow for m in projection.months] == [2000, 2000]
+    assert [m.unsplit_payments + m.debt for m in projection.months] == [0, 0]
+    assert projection.debt_complete
+    assert [i.code for i in projection.issues] == ([] if annual else ["missing-expense"])
+
+
+def test_amortize_loan_repaid_without_rate_has_no_payments() -> None:
+    schedule = amortize_loan(_loan(principal="0", rate=None), START, 2)
+
+    assert schedule == [LoanMonth(Decimal(0), Decimal(0), Decimal(0), Decimal(0))] * 2

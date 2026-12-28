@@ -230,7 +230,8 @@ Estado de las cifras:
 - **Gastos:** los recurrentes y el resto del gasto, anual entre 12 y actualizados con la inflación,
   salvo los marcados como fijos. Los candidatos ya van dentro del resto.
 - **Orden dentro del mes:** ingresos, gastos, cuotas de préstamos y liquidación del flujo neto.
-- **Préstamos:** solo los recurrentes. La cuota no se indexa; interés = saldo × tipo / 12 y el resto
+- **Préstamos:** solo los recurrentes. Con capital pendiente declarado de 0 está pagado: no se
+  cobra cuota ni deja la deuda incompleta. La cuota no se indexa; interés = saldo × tipo / 12 y el resto
   amortiza capital; la última cuota es el saldo más su interés. Si no cubre el interés, el saldo
   crece. Se deja de pagar al vencimiento y lo pendiente sigue como deuda sin más interés. Un saldo
   con fecha anterior se amortiza primero hasta el mes de inicio. Amortizar capital baja caja y deuda
