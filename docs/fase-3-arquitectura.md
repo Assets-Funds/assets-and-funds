@@ -179,7 +179,9 @@ Estado de las cifras:
   [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
-**Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
+**Datos de entrada de la simulación** (servicio interno, sin endpoint propio; los usa la
+[orquestación](../backend/src/assets_and_funds/services/simulation.py) de cada proyección, solo para
+el usuario de la sesión):
 
 - **Dos pasos:** el primero lee de la base de datos la cartera de partida y las fuentes de precio y
   las devuelve como datos sueltos. El segundo descarga precios y cambios y calcula sin usar la
@@ -217,7 +219,10 @@ Estado de las cifras:
   un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
   como rendimiento, porque incluye aportaciones y retiradas.
 
-**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint, tabla ni escritura):
+**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint, tabla ni escritura; lo
+llama la orquestación de la proyección con los ingresos y gastos leídos del usuario, desde el mes
+siguiente a la fecha de la cartera y durante el horizonte pedido; sin flujo completo no se descarga
+ni se proyecta):
 
 - **Entradas:** los ingresos netos y el desglose de gastos ya revisados, y unos supuestos que se dan
   en cada ejecución y no se guardan: subida salarial anual (de -20 % a 25 %) e inflación anual (de

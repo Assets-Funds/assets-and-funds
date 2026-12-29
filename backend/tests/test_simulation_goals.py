@@ -6,11 +6,10 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from assets_and_funds.schemas.simulation import Goal
+from assets_and_funds.schemas.simulation import Goal, Horizon
 from assets_and_funds.services.cash_flow import CashFlowProjection
 from assets_and_funds.services.monte_carlo import (
     MODEL_VERSION,
-    Horizon,
     WealthProjection,
     WealthYear,
     simulate_wealth,

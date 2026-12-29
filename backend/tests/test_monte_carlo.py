@@ -7,10 +7,9 @@ from typing import Any, get_args
 
 import pytest
 
-from assets_and_funds.schemas.simulation import Goal
+from assets_and_funds.schemas.simulation import Goal, Horizon
 from assets_and_funds.services.cash_flow import CashFlowMonth, CashFlowProjection
 from assets_and_funds.services.monte_carlo import (
-    Horizon,
     WealthProjection,
     simulate_wealth,
 )

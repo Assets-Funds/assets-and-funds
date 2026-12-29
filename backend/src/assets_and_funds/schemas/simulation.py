@@ -1,21 +1,57 @@
-"""The assumptions and the goal of a simulation: given on each run and never stored."""
+"""The request and the result of a simulation; neither is ever stored.
+
+Its closed sets of values live here so the API and the services share them.
+"""
 
 from datetime import date
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from assets_and_funds.schemas.common import DecimalStr, Money
 from assets_and_funds.schemas.profile import Amount, ProfileKey, RequiredText
+
+Horizon = Literal[1, 2, 3, 5, 10, 15, 20, 25, 30, 40]  # years
+
+PortfolioIssueCode = Literal[
+    "stale-connection",
+    "stale-price",
+    "balance-mismatch",
+    "limited-history",
+    "proxy-used",
+    "empty-portfolio",
+    "non-positive-total",
+    "unvalued-item",
+    "duplicate-source",
+    "missing-source",
+    "missing-prices",
+    "missing-fx",
+    "stale-series",
+    "short-series",
+    "short-common-window",
+]
+CashFlowIssueCode = Literal[
+    "missing-income",
+    "missing-expense",
+    "unknown-principal",
+    "unknown-interest-rate",
+    "unknown-end-date",
+    "unsupported-currency",
+    "loan-not-modelled",
+    "balance-at-maturity",
+    "payment-below-interest",
+    "unknown-fixed-key",
+]
 
 
 class CashFlowAssumptions(BaseModel):
     """Yearly rates as decimal fractions, and how variable pay and bills behave."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
-    salary_growth: Decimal = Field(ge=Decimal("-0.20"), le=Decimal("0.25"))
-    inflation: Decimal = Field(ge=Decimal("-0.05"), le=Decimal("0.25"))
+    salary_growth: DecimalStr = Field(ge=Decimal("-0.20"), le=Decimal("0.25"), decimal_places=4)
+    inflation: DecimalStr = Field(ge=Decimal("-0.05"), le=Decimal("0.25"), decimal_places=4)
     # Calendar month that receives the whole variable pay; spread over the year when None.
     variable_pay_month: int | None = Field(default=None, ge=1, le=12)
     fixed_keys: frozenset[ProfileKey] = frozenset()  # expenses that do not follow inflation
@@ -34,7 +70,7 @@ class Goal(BaseModel):
         name: What the user calls the goal; only for ``other``.
     """
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
     kind: Literal["car", "home", "savings", "other"]
     amount: Amount = Field(gt=0, max_digits=14, decimal_places=2)
@@ -52,3 +88,87 @@ class Goal(BaseModel):
         if (self.kind == "other") != (self.name is not None):
             raise ValueError("name is required for other and only for other")
         return self
+
+
+class SimulationRequest(BaseModel):
+    """What the client chooses for one run; everything else comes from the signed-in user."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    horizon: Horizon
+    assumptions: CashFlowAssumptions
+    goal: Goal | None = None
+
+
+class SimulationIssue(BaseModel):
+    """Something the reader of a projection must know; a blocking one forbids it."""
+
+    area: Literal["portfolio", "cash-flow"]
+    code: Literal[PortfolioIssueCode, CashFlowIssueCode]
+    blocking: bool
+    subject: str | None  # instrument, currency, provider or profile key concerned, if one
+
+
+class SimulationCoverage(BaseModel):
+    """What the projection rests on; ``null`` is unknown because nothing was computed."""
+
+    window_start: date | None  # first and last month of the historical returns
+    window_end: date | None
+    window_months: int | None
+    uncovered_weight: DecimalStr | None  # fraction of the portfolio without usable history
+    flow_complete: bool
+    debt_complete: bool  # when false, part of the debt is not subtracted
+
+
+class SimulationModel(BaseModel):
+    """What is needed to reproduce a result from the same data."""
+
+    version: str
+    seed: int
+    paths: int
+
+
+class SimulationYear(BaseModel):
+    """Percentiles over all paths at the end of one year, in nominal EUR."""
+
+    year: int  # 0 is the opening
+    p10: Money
+    p50: Money
+    p90: Money
+    shortfall_share: DecimalStr  # fraction of paths with any uncovered deficit so far
+    price_index: DecimalStr  # divide by it for money of the start date
+
+
+class SimulationGoalOutcome(BaseModel):
+    """Whether the paths reach the goal and what it does to them.
+
+    ``baseline_available`` and ``available`` are positive cash plus investments, without and
+    with the goal, and do not subtract debt. ``wealth`` is net worth with the goal, including
+    what was acquired, net of known debt. All amounts are nominal.
+    """
+
+    month: date  # first day of the evaluated month; the goal is checked at its end
+    price: Money
+    success_share: DecimalStr
+    median_shortfall: Money | None  # over the paths that miss; null if none does
+    baseline_available: list[SimulationYear]
+    available: list[SimulationYear]
+    wealth: list[SimulationYear]
+
+
+class SimulationProjection(BaseModel):
+    """Yearly net worth, nominal and net of known debt, and the outcome of the goal."""
+
+    years: list[SimulationYear]
+    goal: SimulationGoalOutcome | None
+
+
+class SimulationResult(BaseModel):
+    """One run. ``projection`` is ``null`` when the data is insufficient, as ``issues`` say."""
+
+    as_of: AwareDatetime
+    horizon: Horizon
+    coverage: SimulationCoverage
+    model: SimulationModel
+    issues: list[SimulationIssue]
+    projection: SimulationProjection | None

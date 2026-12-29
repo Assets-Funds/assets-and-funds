@@ -7,9 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal, get_args
+from typing import get_args
 
-from assets_and_funds.schemas.simulation import Goal
+from assets_and_funds.schemas.simulation import Goal, Horizon
 from assets_and_funds.services.cash_flow import (
     MONTHS_PER_YEAR,
     CashFlowMonth,
@@ -19,8 +19,6 @@ from assets_and_funds.services.cash_flow import (
 from assets_and_funds.services.movements import first_day, month_index
 from assets_and_funds.services.simulation_inputs import SimulationInputs
 from assets_and_funds.services.valuation import cents
-
-Horizon = Literal[1, 2, 3, 5, 10, 15, 20, 25, 30, 40]
 
 MODEL_VERSION = "1"  # bump on any change that alters results
 DEFAULT_SEED = 0

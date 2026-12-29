@@ -10,8 +10,9 @@ import time
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+from assets_and_funds.schemas.simulation import Horizon
 from assets_and_funds.services.cash_flow import CashFlowMonth, CashFlowProjection
-from assets_and_funds.services.monte_carlo import Horizon, simulate_wealth
+from assets_and_funds.services.monte_carlo import simulate_wealth
 from assets_and_funds.services.movements import first_day, month_index
 from assets_and_funds.services.simulation_inputs import (
     HoldingWeight,
