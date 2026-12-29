@@ -276,7 +276,8 @@ Estado de las cifras:
   superávit se invierte y rinde un 0 %.
 - **Efectivo:** los saldos positivos rinden según el cambio de sus divisas (el euro, un 0 %). Los
   descubiertos se mantienen constantes en euros, fuera del efectivo disponible. Con solo efectivo
-  en euros no hay ventana: el rendimiento es cero.
+  en euros no hay ventana: el rendimiento es cero. La proporción entre divisas de los saldos
+  positivos se mantiene como la de hoy, reajustada cada mes sin coste.
 - **Orden dentro del mes:** primero los rendimientos sobre los saldos iniciales y al final la
   liquidación del flujo neto, con las reglas del flujo de caja.
 - **Resultado:** por año, P10, P50 y P90 del patrimonio en euros nominales (efectivo, menos
