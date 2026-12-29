@@ -1,3 +1,4 @@
+import random
 from datetime import date
 from decimal import Decimal
 
@@ -5,6 +6,16 @@ import pytest
 from pydantic import ValidationError
 
 from assets_and_funds.schemas.simulation import Goal
+from assets_and_funds.services.cash_flow import CashFlowProjection
+from assets_and_funds.services.monte_carlo import (
+    MODEL_VERSION,
+    Horizon,
+    WealthProjection,
+    WealthYear,
+    simulate_wealth,
+)
+from assets_and_funds.services.simulation_inputs import SimulationInputs
+from tests.test_monte_carlo import PATHS, _cash_flow, _inputs, _volatile_inputs
 
 BASE = {"amount": "20000.00", "target_date": "2030-06-15", "price_basis": "today"}
 
@@ -75,3 +86,180 @@ def test_goal_missing_price_basis_is_rejected() -> None:
 
     with pytest.raises(ValidationError):
         Goal.model_validate(fields | {"kind": "car"})
+
+
+KINDS = [
+    ("car", None),
+    ("home", "deposit"),
+    ("home", "full"),
+    ("savings", None),
+    ("other", None),
+]
+
+
+def _goal(
+    kind: str = "car",
+    amount: str = "1000",
+    target: date = date(2027, 1, 15),
+    basis: str = "nominal",
+    payment: str = "full",
+) -> Goal:
+    extra = {"home": {"home_payment": payment}, "other": {"name": "Trip"}}.get(kind, {})
+    fields = {"kind": kind, "amount": amount, "target_date": target, "price_basis": basis}
+    return Goal.model_validate(fields | extra)
+
+
+def _project(
+    goal: Goal | None,
+    inputs: SimulationInputs | None = None,
+    cash_flow: CashFlowProjection | None = None,
+    horizon: Horizon = 2,
+) -> WealthProjection:
+    inputs = inputs or _inputs(cash={"EUR": "1000"})
+    cash_flow = cash_flow or _cash_flow()
+    return simulate_wealth(inputs, cash_flow, horizon, seed=7, paths=PATHS, goal=goal)
+
+
+def _medians(years: tuple[WealthYear, ...]) -> list[Decimal]:
+    return [year.p50 for year in years]
+
+
+@pytest.mark.parametrize(("kind", "payment"), KINDS)
+def test_simulate_wealth_goal_equal_to_available_succeeds(kind: str, payment: str | None) -> None:
+    outcome = _project(_goal(kind, payment=payment or "full")).goal
+
+    assert outcome is not None
+    assert (outcome.month, outcome.price) == (date(2027, 1, 1), Decimal(1000))
+    assert outcome.success_share == 1
+    assert outcome.median_shortfall is None
+
+
+@pytest.mark.parametrize(("kind", "payment"), KINDS)
+def test_simulate_wealth_goal_one_cent_above_available_fails_uncharged(
+    kind: str, payment: str | None
+) -> None:
+    projection = _project(_goal(kind, "1000.01", payment=payment or "full"))
+
+    outcome = projection.goal
+    assert outcome is not None
+    assert outcome.success_share == 0
+    assert outcome.median_shortfall == Decimal("0.01")
+    assert outcome.available == outcome.baseline_available
+    assert outcome.wealth == projection.years
+
+
+def test_simulate_wealth_goal_partial_success_matches_an_independent_count() -> None:
+    inputs = _inputs({"a": "100000"}, returns={"a": [Decimal(0)] * 24 + [Decimal("0.01")] * 24})
+    goal = _goal("home", "106000", date(2027, 12, 1))
+
+    projection = _project(goal, inputs, horizon=1)
+
+    rng = random.Random(7)  # noqa: S311 - replays the draws of the simulation
+    months = [[rng.random() * 48 >= 24 for _ in range(PATHS)] for _ in range(12)]
+    reached = sum(
+        100000 * Decimal("1.01") ** sum(path) >= 106000 for path in zip(*months, strict=True)
+    )
+    outcome = projection.goal
+    assert outcome is not None
+    assert 0 < outcome.success_share < 1
+    assert outcome.success_share == Decimal(reached) / PATHS
+    # Only the buyers hold a home, and for them it replaces exactly what they paid.
+    assert outcome.wealth == projection.years
+
+
+@pytest.mark.parametrize(("basis", "price"), [("today", "1012.00"), ("nominal", "1000.00")])
+def test_simulate_wealth_goal_price_follows_its_basis(basis: str, price: str) -> None:
+    outcome = _project(_goal(target=date(2027, 12, 31), basis=basis)).goal
+
+    assert outcome is not None
+    assert str(outcome.price) == price
+
+
+def test_simulate_wealth_savings_goal_met_withdraws_nothing() -> None:
+    projection = _project(_goal("savings"), _volatile_inputs(), _cash_flow(["500"]))
+
+    outcome = projection.goal
+    assert outcome is not None
+    assert outcome.success_share == 1
+    assert outcome.available == outcome.baseline_available
+    assert outcome.wealth == projection.years
+
+
+def test_simulate_wealth_car_bought_is_charged_once() -> None:
+    outcome = _project(_goal(), _inputs(cash={"EUR": "5000"}), horizon=3).goal
+
+    assert outcome is not None
+    assert _medians(outcome.baseline_available) == [5000, 5000, 5000, 5000]
+    assert _medians(outcome.available) == [5000, 4000, 4000, 4000]
+
+
+@pytest.mark.parametrize(
+    ("kind", "payment", "net_worth"),
+    [("home", "deposit", 5000), ("home", "full", 5000), ("car", "full", 4000)],
+)
+def test_simulate_wealth_purchase_lowers_available_and_keeps_only_a_home(
+    kind: str, payment: str, net_worth: int
+) -> None:
+    outcome = _project(_goal(kind, payment=payment), _inputs(cash={"EUR": "5000"})).goal
+
+    assert outcome is not None
+    assert _medians(outcome.available) == [5000, 4000, 4000]
+    assert _medians(outcome.wealth) == [5000, net_worth, net_worth]
+
+
+def test_simulate_wealth_goal_counts_the_flow_of_its_month() -> None:
+    outcome = _project(_goal(), _inputs(cash={"EUR": "900"}), _cash_flow(["100", "0"])).goal
+
+    assert outcome is not None
+    assert outcome.success_share == 1
+
+
+def test_simulate_wealth_deficit_after_a_purchase_is_a_goal_shortfall_only() -> None:
+    cash_flow = _cash_flow(["-100"] * 6 + ["0"])
+
+    projection = _project(_goal(amount="900"), cash_flow=cash_flow, horizon=1)
+
+    outcome = projection.goal
+    assert outcome is not None
+    assert outcome.success_share == 1
+    assert outcome.available[1].shortfall_share == 1
+    assert outcome.baseline_available[1].shortfall_share == 0
+    assert projection.years[1].shortfall_share == 0
+
+
+def test_simulate_wealth_debt_does_not_reduce_what_a_goal_can_use() -> None:
+    outcome = _project(_goal("savings"), cash_flow=_cash_flow(debts=["300"])).goal
+
+    assert outcome is not None
+    assert outcome.success_share == 1
+    assert _medians(outcome.available) == [1000, 1000, 1000]
+    assert _medians(outcome.wealth) == [700, 700, 700]
+
+
+@pytest.mark.parametrize("target", [date(2027, 12, 1), date(2027, 12, 31)])
+def test_simulate_wealth_goal_in_the_last_month_is_accepted(target: date) -> None:
+    outcome = _project(_goal(target=target), horizon=1).goal
+
+    assert outcome is not None
+    assert outcome.month == date(2027, 12, 1)
+
+
+@pytest.mark.parametrize("target", [date(2028, 1, 1), date(2026, 12, 31), date(2026, 11, 30)])
+def test_simulate_wealth_goal_outside_the_projection_is_rejected(target: date) -> None:
+    with pytest.raises(ValueError, match="the goal date is outside the projection"):
+        _project(_goal(target=target), horizon=1)
+
+
+def test_simulate_wealth_goals_leave_the_baseline_and_inputs_unchanged() -> None:
+    inputs, cash_flow = _volatile_inputs(), _cash_flow(["500", "-900"])
+    baseline = _project(None, inputs, cash_flow)
+
+    for kind, payment in KINDS:
+        goal = _goal(kind, "30000", date(2027, 6, 1), payment=payment or "full")
+        projection = _project(goal, inputs, cash_flow)
+
+        assert projection.years == baseline.years
+    assert baseline.goal is None
+    assert inputs == _volatile_inputs()
+    assert cash_flow == _cash_flow(["500", "-900"])
+    assert MODEL_VERSION == "1"
