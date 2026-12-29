@@ -1,13 +1,15 @@
 """Daily prices from Yahoo Finance (free and unofficial: it may change or refuse without notice)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from functools import partial
 from zoneinfo import ZoneInfo
 
 from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import AafError, ParseError
+from assets_and_funds.reference import downloads
 from assets_and_funds.telemetry import get_logger
 
 BASE_URL = "https://query1.finance.yahoo.com"
@@ -63,10 +65,17 @@ class Candidate:
     name: str
 
 
-def client(symbols: Iterable[str] = ()) -> ReadOnlyClient:
+def client(
+    symbols: Iterable[str] = (), before_request: Callable[[], Awaitable[None]] | None = None
+) -> ReadOnlyClient:
     """Build a client that may read the search and the chart of ``symbols`` only."""
     allowed = {SEARCH: 1.0, **{CHART + s: 0.5 for s in symbols}}
-    return ReadOnlyClient(BASE_URL, allowed, headers=HEADERS)
+    return ReadOnlyClient(BASE_URL, allowed, headers=HEADERS, before_request=before_request)
+
+
+def history_client(symbols: Iterable[str]) -> ReadOnlyClient:
+    """Build the client of the history downloads, held to their shared request limit."""
+    return client(symbols, downloads.shared.wait_for_slot)
 
 
 def parse_quote(symbol: str, data: dict[str, object]) -> Quote:
@@ -183,13 +192,19 @@ async def fetch_history(
 async def load_histories(
     symbols: Sequence[str], since: date, until: date
 ) -> dict[str, tuple[str, list[PricePoint]]]:
-    """Fetch the daily history of every symbol; one that fails is left out."""
-    api = client(symbols)
+    """Fetch the daily history of every symbol; one that fails is left out.
+
+    Each one is cached and the requests are limited, as ``downloads`` says.
+    """
+    api = history_client(symbols)
     found: dict[str, tuple[str, list[PricePoint]]] = {}
     try:
         for symbol in symbols:
             try:
-                found[symbol] = await fetch_history(api, symbol, since, until)
+                found[symbol] = await downloads.shared.cached(
+                    ("price-history", symbol, since, until),
+                    partial(fetch_history, api, symbol, since, until),
+                )
             except (AafError, ValueError) as exc:  # ValueError: a body that is not JSON
                 get_logger().warning(f"Price history not read: {type(exc).__name__}")
     finally:

@@ -6,9 +6,11 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
+from functools import partial
 
 from assets_and_funds.adapters.readonly import ReadOnlyClient
 from assets_and_funds.exceptions import AafError, ParseError, RateNotFoundError
+from assets_and_funds.reference import downloads
 from assets_and_funds.telemetry import get_logger
 
 BASE_URL = "https://data-api.ecb.europa.eu"
@@ -55,7 +57,9 @@ def history_path(currency: str) -> str:
 def history_client(currencies: Iterable[str]) -> ReadOnlyClient:
     """Build a client that may read the rate history of ``currencies`` only."""
     allowed = {history_path(c): 1.0 for c in currencies}
-    return ReadOnlyClient(BASE_URL, allowed, timeout=HISTORY_TIMEOUT)
+    return ReadOnlyClient(
+        BASE_URL, allowed, timeout=HISTORY_TIMEOUT, before_request=downloads.shared.wait_for_slot
+    )
 
 
 async def fetch_rate_history(
@@ -77,18 +81,27 @@ async def fetch_rate_history(
     return rows
 
 
+async def _download_history(currency: str, since: date) -> list[tuple[date, Decimal]]:
+    api = history_client([currency])
+    try:
+        return await fetch_rate_history(api, currency, since)
+    finally:
+        await api.aclose()
+
+
 async def load_rate_histories(
     currencies: Sequence[str], since: date
 ) -> dict[str, list[tuple[date, Decimal]]]:
-    """Fetch the history of every currency; one that fails or has no rate is left out."""
+    """Fetch the history of every currency; one that fails or has no rate is left out.
+
+    Each one is cached and the requests are limited, as ``downloads`` says.
+    """
     found: dict[str, list[tuple[date, Decimal]]] = {}
     for currency in currencies:
         try:
-            api = history_client([currency])
-            try:
-                rows = await fetch_rate_history(api, currency, since)
-            finally:
-                await api.aclose()
+            rows = await downloads.shared.cached(
+                ("rate-history", currency, since), partial(_download_history, currency, since)
+            )
         except AafError as exc:
             get_logger().warning(f"Rate history not read: {type(exc).__name__}")
             continue

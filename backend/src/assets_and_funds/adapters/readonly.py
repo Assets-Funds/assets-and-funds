@@ -31,6 +31,7 @@ class ReadOnlyClient:
         timeout: float = 10.0,
         retries: int = 3,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        before_request: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """Create the client.
 
@@ -42,10 +43,12 @@ class ReadOnlyClient:
             timeout: Seconds before a call fails.
             retries: Extra attempts after a ``429``, a ``5xx`` or a network error.
             sleep: Replaces ``asyncio.sleep`` in tests.
+            before_request: Awaited before every attempt, for a limit shared between clients.
         """
         self._allowed = dict(allowed)
         self._retries = retries
         self._sleep = sleep
+        self._before_request = before_request
         self._last_call: dict[str, float] = {}
         self._http = httpx.AsyncClient(
             base_url=base_url, headers=dict(headers or {}), transport=transport, timeout=timeout
@@ -81,6 +84,8 @@ class ReadOnlyClient:
             raise PathNotAllowedError(path)
         for attempt in range(self._retries + 1):
             await self._wait_turn(path)
+            if self._before_request is not None:
+                await self._before_request()
             try:
                 response = await self._http.get(path, params=params)
             except httpx.TransportError:

@@ -204,6 +204,13 @@ solo para el usuario de la sesión):
   precios no positivos se rechaza, y solo ese activo queda sin precios.
 - **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
   no se guarda en `fx_rate`. Los días sin observación se omiten.
+- **Caché y límite de las descargas:** cada histórico de precios o de cambios descargado con éxito se
+  guarda 15 minutos en memoria, por símbolo o divisa y periodo pedido, y se comparte entre usuarios
+  porque son datos públicos de mercado. Varias peticiones simultáneas del mismo histórico hacen una
+  sola descarga; un fallo no se guarda. Entre precios y cambios salen como mucho 50 peticiones,
+  reintentos incluidos, en cualquier intervalo de 60 s; las siguientes esperan hueco dentro del
+  plazo de la simulación. Ambas cosas son por proceso y se pierden al reiniciar. No afectan a las
+  cotizaciones ni a las series de Cartera, ni a la sincronización diaria.
 - **Rendimientos mensuales:** en EUR, solo de meses completos. Cada mes vale su último cierre, al
   cambio de ese día; un cierre o un cambio de más de 7 días cuenta como ausente. Un hueco queda sin
   valor: no se rellena ni se une el mes anterior con el siguiente. Las cotizaciones en unidades
