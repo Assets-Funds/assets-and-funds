@@ -260,6 +260,61 @@ Estado de las cifras:
 - **Límites:** el tipo del préstamo es nominal (TIN) y constante, sin comisiones ni amortizaciones
   anticipadas. No se calculan los impuestos por vender inversiones para cubrir un déficit.
 
+**Proyección Monte Carlo** (servicio puro, sin endpoint):
+
+- **Entradas:** los datos de entrada preparados y el flujo de caja, que debe empezar el mes
+  siguiente a la fecha de la cartera. Horizontes admitidos: 1, 2, 3, 5, 10, 15, 20, 25, 30 y 40
+  años. El año `k` es el mes `12k`.
+- **Apertura:** el total de la cartera menos la deuda conocida. En el año 0, P10, P50 y P90 son
+  ese valor.
+- **Muestreo:** cada trayectoria y cada mes toma un mes de la ventana común, al azar, con la misma
+  probabilidad, de forma independiente y con reposición. Todos los activos y divisas usan ese
+  mismo mes, así que se conservan las relaciones dentro del mes. Solo se usan los meses comunes:
+  no se rellena nada.
+- **Inversiones:** rinden según los pesos de hoy dentro de lo invertido, rebalanceados cada mes sin
+  coste. El efectivo y la inversión no se rebalancean entre sí. Si hoy no hay nada invertido, el
+  superávit se invierte y rinde un 0 %.
+- **Efectivo:** los saldos positivos rinden según el cambio de sus divisas (el euro, un 0 %). Los
+  descubiertos se mantienen constantes en euros, fuera del efectivo disponible. Con solo efectivo
+  en euros no hay ventana: el rendimiento es cero. La proporción entre divisas de los saldos
+  positivos se mantiene como la de hoy, reajustada cada mes sin coste.
+- **Orden dentro del mes:** primero los rendimientos sobre los saldos iniciales y al final la
+  liquidación del flujo neto, con las reglas del flujo de caja.
+- **Resultado:** por año, P10, P50 y P90 del patrimonio en euros nominales (efectivo, menos
+  descubiertos, más inversión, menos deuda), el índice de precios y la proporción de trayectorias
+  que han tenido algún déficit sin cubrir. Ese déficit no se resta del patrimonio.
+- **Reproducibilidad:** con los mismos datos y semilla el resultado es el mismo, y un horizonte
+  corto coincide con el principio de uno largo. Se registran la semilla, el número de
+  trayectorias (10.000 por defecto), la versión del modelo y la ventana de la muestra.
+
+Convergencia y tiempo a 40 años, medidos con
+[measure_monte_carlo.py](../backend/scripts/measure_monte_carlo.py): caso sintético de 240 meses con
+media mensual del 0,5 % y desviación del 4,5 %, 100.000 € invertidos, sin flujos y 20 semillas por
+tamaño. Cada desviación es la desviación típica relativa del percentil del año 40 entre semillas.
+Equipo: Apple M1 Pro con 16 GB, macOS 26.7.3 y Python 3.15.2.
+
+| Trayectorias | P10 | P50 | P90 | Tiempo (mediana) |
+| --- | --- | --- | --- | --- |
+| 1.000 | 4,49 % | 3,23 % | 5,91 % | 0,43 s |
+| 2.000 | 4,37 % | 3,34 % | 3,45 % | 0,84 s |
+| 5.000 | 3,18 % | 1,90 % | 1,93 % | 2,09 s |
+| 10.000 | 1,86 % | 1,36 % | 1,58 % | 4,30 s |
+
+Se usan 10.000 trayectorias: es el menor tamaño medido con las tres desviaciones en un 3 % como
+máximo y una mediana de 10 s como máximo.
+
+Límites de la proyección:
+
+- Los percentiles se calculan año a año: no son límites garantizados ni trayectorias concretas.
+- Como mucho 20 años de historia alimentan 40 de proyección y se supone que la media pasada se
+  mantiene. Más trayectorias reducen el error de muestreo, no este.
+- Al sortear meses independientes se pierden la autocorrelación, las rachas de volatilidad y la
+  duración de las crisis.
+- La cartera actual tiene sesgo de supervivencia: su historia es la de lo que se ha mantenido.
+- No hay comisiones ni impuestos, y la inflación no está correlacionada con los rendimientos.
+- Con un déficit sin cubrir, el patrimonio está sobrestimado, porque las cuotas siguen reduciendo
+  la deuda.
+
 ---
 
 ## 6. Flujos principales
