@@ -203,7 +203,8 @@ solo para el usuario de la sesión):
   zona horaria de la bolsa. Una respuesta sin `adjclose`, sin divisa, con otra granularidad o con
   precios no positivos se rechaza, y solo ese activo queda sin precios.
 - **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
-  no se guarda en `fx_rate`. Los días sin observación se omiten.
+  no se guarda en `fx_rate`. Los días sin observación se omiten. Cada serie espera como mucho 15 s
+  y un tiempo agotado no se reintenta: la divisa queda sin histórico y se avisa con `missing-fx`.
 - **Caché y límite de las descargas:** cada histórico de precios o de cambios descargado con éxito se
   guarda 15 minutos en memoria, por símbolo o divisa y periodo pedido, y se comparte entre usuarios
   porque son datos públicos de mercado. Varias peticiones simultáneas del mismo histórico hacen una

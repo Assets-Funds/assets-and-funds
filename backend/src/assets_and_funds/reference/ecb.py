@@ -16,8 +16,9 @@ from assets_and_funds.telemetry import get_logger
 BASE_URL = "https://data-api.ecb.europa.eu"
 DAILY = "/service/data/EXR/D..EUR.SP00.A"
 LIMITS = {DAILY: 1.0}
-# Twenty years of one series take about ten seconds, the client's default limit.
-HISTORY_TIMEOUT = 60.0
+# Twenty years of one series take about ten seconds. A hung answer must fail well inside the time of
+# a simulation, so it is not retried either.
+HISTORY_TIMEOUT = 15.0
 
 
 def parse_rates(text: str) -> list[tuple[date, str, Decimal]]:
@@ -58,7 +59,11 @@ def history_client(currencies: Iterable[str]) -> ReadOnlyClient:
     """Build a client that may read the rate history of ``currencies`` only."""
     allowed = {history_path(c): 1.0 for c in currencies}
     return ReadOnlyClient(
-        BASE_URL, allowed, timeout=HISTORY_TIMEOUT, before_request=downloads.shared.wait_for_slot
+        BASE_URL,
+        allowed,
+        timeout=HISTORY_TIMEOUT,
+        before_request=downloads.shared.wait_for_slot,
+        retry_timeouts=False,
     )
 
 
