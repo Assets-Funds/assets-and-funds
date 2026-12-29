@@ -175,9 +175,10 @@ async def run_simulation(
         return _result(request, inputs, cash_flow)
     async with asyncio.timeout(deadline - time.monotonic()):
         await lock.acquire()
-    try:
-        # No asyncio timeout here: it would free the lock while the thread still computes.
-        wealth = await asyncio.to_thread(
+    # A thread cannot be cancelled: the lock is freed when it ends, even if the request is gone,
+    # so there is no asyncio timeout here either.
+    computation = asyncio.create_task(
+        asyncio.to_thread(
             simulate_wealth,
             inputs,
             cash_flow,
@@ -186,6 +187,7 @@ async def run_simulation(
             goal=request.goal,
             deadline=deadline,
         )
-    finally:
-        lock.release()
+    )
+    computation.add_done_callback(lambda _: lock.release())
+    wealth = await asyncio.shield(computation)
     return _result(request, inputs, cash_flow, wealth)

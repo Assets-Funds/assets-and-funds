@@ -1,6 +1,7 @@
 """One projection of the signed-in user, on the database. All data is fictitious."""
 
 import asyncio
+import threading
 from collections.abc import AsyncIterator, Sequence
 from datetime import date
 from decimal import Decimal
@@ -311,6 +312,31 @@ async def test_run_simulation_engine_timeout_frees_the_lock(
         await run(session, lock=lock)
 
     assert not lock.locked()
+
+
+async def test_run_simulation_cancelled_keeps_the_lock_until_the_thread_ends(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, finish = threading.Event(), threading.Event()
+
+    def compute(*args: object, **kwargs: object) -> None:
+        started.set()
+        finish.wait(timeout=10)
+
+    await save_cash_and_profile(session)
+    monkeypatch.setattr(simulation, "simulate_wealth", compute)
+    lock = asyncio.Lock()
+    task = asyncio.create_task(run(session, lock=lock))
+    assert await asyncio.to_thread(started.wait, 10)
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert lock.locked()
+    finish.set()
+    async with asyncio.timeout(10):
+        await lock.acquire()
 
 
 async def test_run_simulation_reads_only_the_data_of_its_user(session: AsyncSession) -> None:
