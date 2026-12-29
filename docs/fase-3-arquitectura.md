@@ -260,6 +260,44 @@ Estado de las cifras:
 - **Límites:** el tipo del préstamo es nominal (TIN) y constante, sin comisiones ni amortizaciones
   anticipadas. No se calculan los impuestos por vender inversiones para cubrir un déficit.
 
+**Proyección Monte Carlo** (servicio puro, sin endpoint):
+
+- **Entradas:** los datos de entrada preparados y el flujo de caja, que debe empezar el mes
+  siguiente a la fecha de la cartera. Horizontes admitidos: 1, 2, 3, 5, 10, 15, 20, 25, 30 y 40
+  años. El año `k` es el mes `12k`.
+- **Apertura:** el total de la cartera menos la deuda conocida. En el año 0, P10, P50 y P90 son
+  ese valor.
+- **Muestreo:** cada trayectoria y cada mes toma un mes de la ventana común, al azar, con la misma
+  probabilidad, de forma independiente y con reposición. Todos los activos y divisas usan ese
+  mismo mes, así que se conservan las relaciones dentro del mes. Solo se usan los meses comunes:
+  no se rellena nada.
+- **Inversiones:** rinden según los pesos de hoy dentro de lo invertido, rebalanceados cada mes sin
+  coste. El efectivo y la inversión no se rebalancean entre sí. Si hoy no hay nada invertido, el
+  superávit se invierte y rinde un 0 %.
+- **Efectivo:** los saldos positivos rinden según el cambio de sus divisas (el euro, un 0 %). Los
+  descubiertos se mantienen constantes en euros, fuera del efectivo disponible. Con solo efectivo
+  en euros no hay ventana: el rendimiento es cero.
+- **Orden dentro del mes:** primero los rendimientos sobre los saldos iniciales y al final la
+  liquidación del flujo neto, con las reglas del flujo de caja.
+- **Resultado:** por año, P10, P50 y P90 del patrimonio en euros nominales (efectivo, menos
+  descubiertos, más inversión, menos deuda), el índice de precios y la proporción de trayectorias
+  que han tenido algún déficit sin cubrir. Ese déficit no se resta del patrimonio.
+- **Reproducibilidad:** con los mismos datos y semilla el resultado es el mismo, y un horizonte
+  corto coincide con el principio de uno largo. Se registran la semilla, el número de
+  trayectorias (5.000 por defecto, provisional), la versión del modelo y la ventana de la muestra.
+
+Límites de la proyección:
+
+- Los percentiles se calculan año a año: no son límites garantizados ni trayectorias concretas.
+- Como mucho 20 años de historia alimentan 40 de proyección y se supone que la media pasada se
+  mantiene. Más trayectorias reducen el error de muestreo, no este.
+- Al sortear meses independientes se pierden la autocorrelación, las rachas de volatilidad y la
+  duración de las crisis.
+- La cartera actual tiene sesgo de supervivencia: su historia es la de lo que se ha mantenido.
+- No hay comisiones ni impuestos, y la inflación no está correlacionada con los rendimientos.
+- Con un déficit sin cubrir, el patrimonio está sobrestimado, porque las cuotas siguen reduciendo
+  la deuda.
+
 ---
 
 ## 6. Flujos principales
