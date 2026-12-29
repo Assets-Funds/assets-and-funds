@@ -144,6 +144,17 @@ def test_simulate_wealth_constant_return_without_flows_compounds_monthly() -> No
         assert (y.p10, y.p50, y.p90) == (expected, expected, expected)
 
 
+def test_simulate_wealth_two_valued_returns_match_the_binomial_percentiles() -> None:
+    inputs = _inputs({"a": "100000"}, returns={"a": [Decimal(0)] * 24 + [Decimal("0.01")] * 24})
+
+    projection = simulate_wealth(inputs, _cash_flow(), 2, seed=7, paths=10_000)
+
+    year = projection.years[2]
+    # Out of 24 months, P10, P50 and P90 draw the 1% return 9, 12 and 15 times.
+    expected = tuple(cents(100000 * Decimal("1.01") ** k) for k in (9, 12, 15))
+    assert (year.p10, year.p50, year.p90) == expected
+
+
 def test_simulate_wealth_constant_return_and_flow_matches_the_annuity() -> None:
     rate, flow = Decimal("0.01"), Decimal(300)
     inputs = _inputs({"a": "100000"}, returns={"a": [rate] * 48})
@@ -196,6 +207,12 @@ def test_simulate_wealth_deficit_above_wealth_is_reported_not_subtracted() -> No
 
     assert [y.shortfall_share for y in projection.years] == [0, 1, 1]
     assert {projection.years[-1].p10, projection.years[-1].p90} == {Decimal(0)}
+
+
+def test_simulate_wealth_past_shortfall_stays_reported_after_it_ends() -> None:
+    projection = _run(_inputs(cash={"EUR": "2000"}), _cash_flow(["-5000", "0"]), horizon=2)
+
+    assert [y.shortfall_share for y in projection.years] == [0, 1, 1]
 
 
 def test_simulate_wealth_euro_cash_only_runs_without_a_window() -> None:
