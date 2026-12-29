@@ -1,5 +1,29 @@
 # Changelog
 
+## [v0.4.0] - 2026-12-29
+
+### Features
+
+- **simulation:** amortize loans month by month
+- **simulation:** project the monthly cash flow
+- **simulation:** settle surpluses and deficits
+
+### Bug fixes
+
+- **simulation:** report unknown other spending
+- **simulation:** flag income missing an exchange rate
+- **simulation:** stop charging repaid loans
+- **simulation:** flag unknown end dates of loans that cannot be amortized
+- **simulation:** pay the rounding residue with the last instalment
+
+### Documentation
+
+- **simulation:** explain how an old loan balance is brought up to date
+
+### Chores
+
+- **simulation:** reuse the month index helpers
+
 ## [v0.3.2] - 2026-12-28
 
 ### Documentation
