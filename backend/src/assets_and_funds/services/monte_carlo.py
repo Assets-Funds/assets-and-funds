@@ -46,6 +46,15 @@ class WealthProjection:
     window_months: int
 
 
+@dataclass
+class _Paths:
+    """Balances of every simulated path and whether it has had an uncovered deficit."""
+
+    cash: list[Decimal]
+    invested: list[Decimal]
+    short: list[bool]
+
+
 def _check_inputs(
     inputs: SimulationInputs, cash_flow: CashFlowProjection, horizon: int, paths: int
 ) -> None:
@@ -84,6 +93,16 @@ def _monthly_factors(inputs: SimulationInputs) -> list[tuple[Decimal, Decimal]]:
                 cash += balance.value_eur / cash_total * monthly
         factors.append((invested, cash))
     return factors
+
+
+def _advance(state: _Paths, draws: Sequence[tuple[Decimal, Decimal]], net_flow: Decimal) -> None:
+    # One month of every path: its drawn returns, then the net flow settled at the end.
+    for path, (invested_factor, cash_factor) in enumerate(draws):
+        settled = settle_flow(
+            state.cash[path] * cash_factor, state.invested[path] * invested_factor, net_flow
+        )
+        state.cash[path], state.invested[path] = settled.cash, settled.invested
+        state.short[path] = state.short[path] or settled.unfunded > 0
 
 
 def _summarise_year(
@@ -135,26 +154,22 @@ def simulate_wealth(
     factors = _monthly_factors(inputs)
     positive_cash = sum((c.value_eur for c in inputs.cash if c.value_eur > 0), Decimal(0))
     overdraft = sum((c.value_eur for c in inputs.cash if c.value_eur < 0), Decimal(0))
-    cash = [positive_cash] * paths
-    invested = [inputs.invested_eur] * paths
-    short = [False] * paths
+    state = _Paths([positive_cash] * paths, [inputs.invested_eur] * paths, [False] * paths)
     opening = inputs.total_eur - cash_flow.opening_debt
-    years = [_summarise_year(0, [opening] * paths, short, Decimal(1))]
+    years = [_summarise_year(0, [opening] * paths, state.short, Decimal(1))]
     rng = random.Random(seed)  # noqa: S311 - reproducible simulation, not security
     # Months outside and paths inside, so a shorter horizon is a prefix of a longer one.
     for number, month in enumerate(cash_flow.months[: horizon * MONTHS_PER_YEAR], start=1):
-        for path in range(paths):
-            # random() is stable across Python versions; choices() is not.
-            invested_factor, cash_factor = factors[int(rng.random() * len(factors))]
-            settled = settle_flow(
-                cash[path] * cash_factor, invested[path] * invested_factor, month.net_flow
-            )
-            cash[path], invested[path] = settled.cash, settled.invested
-            short[path] = short[path] or settled.unfunded > 0
+        # random() is stable across Python versions; choices() is not.
+        draws = [factors[int(rng.random() * len(factors))] for _ in range(paths)]
+        _advance(state, draws, month.net_flow)
         if number % MONTHS_PER_YEAR == 0:
-            wealth = [c + overdraft + i - month.debt for c, i in zip(cash, invested, strict=True)]
+            wealth = [
+                c + overdraft + i - month.debt
+                for c, i in zip(state.cash, state.invested, strict=True)
+            ]
             years.append(
-                _summarise_year(number // MONTHS_PER_YEAR, wealth, short, month.price_index)
+                _summarise_year(number // MONTHS_PER_YEAR, wealth, state.short, month.price_index)
             )
     window = inputs.common_months
     return WealthProjection(
