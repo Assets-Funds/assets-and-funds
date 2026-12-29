@@ -371,6 +371,18 @@ async def test_run_simulation_stores_nothing(session: AsyncSession) -> None:
     assert await read_rows() == before
 
 
+def test_result_validation_error_hides_the_values() -> None:
+    money = {"amount": AMOUNT, "currency": "EUR"}
+
+    with pytest.raises(ValidationError) as error:
+        SimulationYear.model_validate(
+            {"year": 1, "p10": money, "p50": money, "p90": money, "shortfall_share": NAME}
+        )
+
+    assert AMOUNT not in str(error.value)
+    assert NAME not in str(error.value)
+
+
 def test_goal_validation_error_hides_the_input() -> None:
     with pytest.raises(ValidationError) as error:
         Goal.model_validate(

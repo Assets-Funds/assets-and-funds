@@ -100,7 +100,12 @@ class SimulationRequest(BaseModel):
     goal: Goal | None = None
 
 
-class SimulationIssue(BaseModel):
+class _Output(BaseModel):
+    # A failure while building a result must not print the user's figures in a traceback.
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+
+class SimulationIssue(_Output):
     """Something the reader of a projection must know; a blocking one forbids it."""
 
     area: Literal["portfolio", "cash-flow"]
@@ -109,7 +114,7 @@ class SimulationIssue(BaseModel):
     subject: str | None  # instrument, currency, provider or profile key concerned, if one
 
 
-class SimulationCoverage(BaseModel):
+class SimulationCoverage(_Output):
     """What the projection rests on; ``null`` is unknown because nothing was computed."""
 
     window_start: date | None  # first and last month of the historical returns
@@ -120,7 +125,7 @@ class SimulationCoverage(BaseModel):
     debt_complete: bool  # when false, part of the debt is not subtracted
 
 
-class SimulationModel(BaseModel):
+class SimulationModel(_Output):
     """What is needed to reproduce a result from the same data."""
 
     version: str
@@ -128,7 +133,7 @@ class SimulationModel(BaseModel):
     paths: int
 
 
-class SimulationYear(BaseModel):
+class SimulationYear(_Output):
     """Percentiles over all paths at the end of one year, in nominal EUR."""
 
     year: int  # 0 is the opening
@@ -139,7 +144,7 @@ class SimulationYear(BaseModel):
     price_index: DecimalStr  # divide by it for money of the start date
 
 
-class SimulationGoalOutcome(BaseModel):
+class SimulationGoalOutcome(_Output):
     """Whether the paths reach the goal and what it does to them.
 
     ``baseline_available`` and ``available`` are positive cash plus investments, without and
@@ -156,14 +161,14 @@ class SimulationGoalOutcome(BaseModel):
     wealth: list[SimulationYear]
 
 
-class SimulationProjection(BaseModel):
+class SimulationProjection(_Output):
     """Yearly net worth, nominal and net of known debt, and the outcome of the goal."""
 
     years: list[SimulationYear]
     goal: SimulationGoalOutcome | None
 
 
-class SimulationResult(BaseModel):
+class SimulationResult(_Output):
     """One run. ``projection`` is ``null`` when the data is insufficient, as ``issues`` say."""
 
     as_of: AwareDatetime
