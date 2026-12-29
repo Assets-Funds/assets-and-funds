@@ -13,6 +13,7 @@ import {
   zProblem,
   zRealizedGainPage,
   zSessionUpdate,
+  zSimulationResult,
   zNetWorthHistory,
   zSummary,
   zWithholdingPage,
@@ -21,6 +22,8 @@ import {
 const TIMEOUT_MS = 10_000;
 // The token update reads the provider before answering (about 15 s with MyInvestor's pacing).
 const SESSION_TIMEOUT_MS = 120_000;
+// Above the backend's 60 s budget, so its `simulation-timeout` arrives before we give up.
+const SIMULATION_TIMEOUT_MS = 75_000;
 
 type Query = Record<string, string | number | null | undefined>;
 
@@ -115,6 +118,14 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     getRealizedGains: (query) =>
       get("/realized-gains", zRealizedGainPage, query),
     getDocuments: (query) => get("/documents", zDocumentPage, query),
+    postSimulation: (input) =>
+      request(
+        "/simulation",
+        zSimulationResult,
+        {},
+        { method: "POST", body: input },
+        SIMULATION_TIMEOUT_MS,
+      ),
     postConnectionSession: (connectionId, tokenValue) =>
       request(
         `/connections/${encodeURIComponent(connectionId)}/session`,

@@ -166,6 +166,7 @@ export type ApiClient = {
   getAccounts(query: AccountQuery): Promise<AccountList>;
   getPositions(query: PositionQuery): Promise<PositionPage>;
   // … un método por endpoint GET
+  postSimulation(input: SimulationRequest): Promise<SimulationResult>; // calcula, no escribe
 };
 ```
 
@@ -191,6 +192,7 @@ export type ApiClient = {
 | `GET /xray/report` | Radiografía | El PDF, en *streaming*; parámetros `locale` y `privacy` |
 | `GET /connections` | Resumen, filtros, notificaciones | `provider_id`, nombre, `channel`, `status`, `reason` (código), `last_success_at`, `consent_expires_at`, `file_formats` |
 | `GET /notifications` | Cabecera | `id`, `code`, `severity`, `provider_id`, `created_at`, `params` |
+| `POST /simulation` | Página de proyección, pendiente | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
 
 Los listados comparten los filtros `provider`, `account`, `from`, `to`, `q`, `sort`, `page` y `page_size`.
 

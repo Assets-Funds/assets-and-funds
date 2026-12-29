@@ -10,6 +10,7 @@ import {
   zOrderPage,
   zPositionPage,
   zRealizedGainPage,
+  zSimulationResult,
   zSummary,
   zWithholdingPage,
 } from "@/lib/api/generated/zod.gen";
@@ -23,6 +24,8 @@ import positions from "./fixtures/positions.json";
 import realizedGains from "./fixtures/realized-gains.json";
 import { mockPerformance } from "./performance";
 import { mockPriceHistory } from "./prices";
+import { mockSimulation } from "./simulation";
+import simulation from "./fixtures/simulation.json";
 import summary from "./fixtures/summary.json";
 import withholdings from "./fixtures/withholdings.json";
 
@@ -38,6 +41,7 @@ export const fixtures = {
   withholdings: zWithholdingPage.parse(withholdings),
   realizedGains: zRealizedGainPage.parse(realizedGains),
   documents: zDocumentPage.parse(documents),
+  simulation: zSimulationResult.parse(simulation),
 } as const;
 
 const toCents = (amount: string): bigint => BigInt(amount.replace(".", "")); // fixtures always have 2 decimals
@@ -191,6 +195,7 @@ export const mockClient: ApiClient = {
     };
   },
 
+  postSimulation: async (input) => mockSimulation(fixtures.simulation, input),
   getSummary: async () => fixtures.summary,
   getNetWorthHistory: async () => ({
     points: mockPerformance(

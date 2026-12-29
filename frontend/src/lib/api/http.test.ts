@@ -3,6 +3,7 @@ import accounts from "@/lib/mocks/fixtures/accounts.json";
 import documents from "@/lib/mocks/fixtures/documents.json";
 import movements from "@/lib/mocks/fixtures/movements.json";
 import orders from "@/lib/mocks/fixtures/orders.json";
+import simulation from "@/lib/mocks/fixtures/simulation.json";
 import { ApiError } from "./errors";
 import { createHttpClient } from "./http";
 
@@ -166,5 +167,58 @@ describe("http client", () => {
     stub(json({ outcome: "maybe" }));
     const e = await failure(client.postConnectionSession("c", "t"));
     expect(e.info.kind).toBe("invalid-response");
+  });
+
+  const request = {
+    horizon: 1 as const,
+    assumptions: { salary_growth: "0.02", inflation: "0.02" },
+    goal: {
+      kind: "car" as const,
+      amount: "987654.32",
+      target_date: "2027-06-15",
+      price_basis: "nominal" as const,
+    },
+  };
+
+  it("posts a simulation in the body, never in the URL, and never caches it", async () => {
+    const fetchMock = stub(json(simulation));
+    await client.postSimulation(request);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.toString()).toBe("http://backend.test/simulation");
+    expect(init.method).toBe("POST");
+    expect(init.cache).toBe("no-store");
+    expect(JSON.parse(String(init.body))).toEqual(request);
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer session-token",
+    );
+    expect(new Headers(init.headers).get("Content-Type")).toBe(
+      "application/json",
+    );
+  });
+
+  it("maps a simulation that ran out of time to its code", async () => {
+    const problem = {
+      type: "about:blank",
+      title: "The projection took too long",
+      status: 503,
+      code: "simulation-timeout",
+      detail: null,
+    };
+    stub(json(problem, { status: 503 }));
+    const error = await failure(client.postSimulation(request));
+    expect(error.info).toMatchObject({
+      status: 503,
+      code: "simulation-timeout",
+    });
+  });
+
+  it("rejects an invalid simulation without repeating its values", async () => {
+    stub(json({ ...simulation, as_of: "987654.32" }));
+    const error = await failure(client.postSimulation(request));
+    expect(error.info.kind).toBe("invalid-response");
+    expect(JSON.stringify(error.info)).not.toContain("987654.32");
   });
 });
