@@ -1,5 +1,24 @@
 # Changelog
 
+## [v0.5.0] - 2026-12-29
+
+### Features
+
+- **simulation:** run reproducible monte carlo wealth projections
+
+### Documentation
+
+- **simulation:** explain the currency mix of the positive cash
+
+### Tests
+
+- **simulation:** pin sampled percentiles and past shortfalls
+- **simulation:** check why each invalid argument is rejected
+
+### Chores
+
+- **simulation:** measure convergence and runtime at 40 years
+
 ## [v0.4.0] - 2026-12-29
 
 ### Features
