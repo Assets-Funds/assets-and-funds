@@ -17,7 +17,7 @@ Horizon = Literal[1, 2, 3, 5, 10, 15, 20, 25, 30, 40]
 
 MODEL_VERSION = "1"  # bump on any change that alters results
 DEFAULT_SEED = 0
-DEFAULT_PATHS = 5_000  # provisional, until convergence and runtime are measured
+DEFAULT_PATHS = 10_000  # measured with scripts/measure_monte_carlo.py
 
 
 @dataclass(frozen=True)

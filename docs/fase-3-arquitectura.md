@@ -284,7 +284,23 @@ Estado de las cifras:
   que han tenido algún déficit sin cubrir. Ese déficit no se resta del patrimonio.
 - **Reproducibilidad:** con los mismos datos y semilla el resultado es el mismo, y un horizonte
   corto coincide con el principio de uno largo. Se registran la semilla, el número de
-  trayectorias (5.000 por defecto, provisional), la versión del modelo y la ventana de la muestra.
+  trayectorias (10.000 por defecto), la versión del modelo y la ventana de la muestra.
+
+Convergencia y tiempo a 40 años, medidos con
+[measure_monte_carlo.py](../backend/scripts/measure_monte_carlo.py): caso sintético de 240 meses con
+media mensual del 0,5 % y desviación del 4,5 %, 100.000 € invertidos, sin flujos y 20 semillas por
+tamaño. Cada desviación es la desviación típica relativa del percentil del año 40 entre semillas.
+Equipo: Apple M1 Pro con 16 GB, macOS 26.7.3 y Python 3.15.2.
+
+| Trayectorias | P10 | P50 | P90 | Tiempo (mediana) |
+| --- | --- | --- | --- | --- |
+| 1.000 | 4,49 % | 3,23 % | 5,91 % | 0,43 s |
+| 2.000 | 4,37 % | 3,34 % | 3,45 % | 0,84 s |
+| 5.000 | 3,18 % | 1,90 % | 1,93 % | 2,09 s |
+| 10.000 | 1,86 % | 1,36 % | 1,58 % | 4,30 s |
+
+Se usan 10.000 trayectorias: es el menor tamaño medido con las tres desviaciones en un 3 % como
+máximo y una mediana de 10 s como máximo.
 
 Límites de la proyección:
 
