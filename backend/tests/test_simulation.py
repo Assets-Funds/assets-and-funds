@@ -3,17 +3,19 @@
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Sequence
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from httpx import ASGITransport, AsyncClient, Response
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from assets_and_funds.db import make_engine
 from assets_and_funds.errors import ApiError
+from assets_and_funds.main import create_app
 from assets_and_funds.models import Base
 from assets_and_funds.reference.prices import PricePoint
 from assets_and_funds.repositories.fx import FxRepository
@@ -383,3 +385,134 @@ def test_goal_validation_error_hides_the_input() -> None:
 
     assert "1234567" not in str(error.value)
     assert "Secret boat" not in str(error.value)
+
+
+# Over HTTP the clock is the real one and nothing is faked: these portfolios need no download.
+NEXT_MONTH = (datetime.now(UTC).date().replace(day=1) + timedelta(days=32)).replace(day=15)
+AMOUNT, NAME = "987654.32", "Secret boat"
+TOKEN, OTHER_TOKEN = "token-me@example.test", "token-other@example.test"
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    app = create_app()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as http:
+        yield http
+    await app.state.engine.dispose()
+
+
+def body(horizon: int = 1, **goal: str) -> dict[str, object]:
+    fields = {
+        "kind": "other",
+        "name": NAME,
+        "amount": AMOUNT,
+        "target_date": NEXT_MONTH.isoformat(),
+        "price_basis": "nominal",
+    }
+    return {
+        "horizon": horizon,
+        "assumptions": {"salary_growth": "0", "inflation": "0"},
+        "goal": fields | goal,
+    }
+
+
+async def post(
+    client: AsyncClient,
+    session: AsyncSession,
+    payload: dict[str, object],
+    token: str | None = TOKEN,
+) -> Response:
+    await session.commit()
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return await client.post("/simulation", json=payload, headers=headers)
+
+
+async def test_post_simulation_ready_data_is_projected_and_not_cached(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    await save_cash_and_profile(session)
+
+    response = await post(client, session, body())
+
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    projection = response.json()["projection"]
+    assert projection["years"][1]["p50"] == {"amount": "13000.00", "currency": "EUR"}
+    assert projection["goal"]["success_share"] == "0"
+    assert NAME not in response.text
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        body(target_date="2027-13-40"),
+        body(target_date="2020-01-15"),
+        body(target_date="2099-01-15"),
+        body(horizon=4),
+        body() | {"seed": 1},
+        body(kind="car"),
+    ],
+    ids=["malformed", "past", "too-far", "horizon", "extra-field", "car-with-name"],
+)
+async def test_post_simulation_invalid_input_is_rejected_without_echoing_it(
+    client: AsyncClient,
+    session: AsyncSession,
+    payload: dict[str, object],
+    capfd: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    await save_cash_and_profile(session)
+
+    response = await post(client, session, payload)
+
+    assert (response.status_code, response.json()["code"]) == (422, "invalid-filter")
+    output = response.text + caplog.text + "".join(capfd.readouterr())
+    assert AMOUNT not in output
+    assert NAME not in output
+
+
+@pytest.mark.parametrize(("salary", "code"), [(SALARY, "missing-source"), (None, "missing-income")])
+async def test_post_simulation_insufficient_data_answers_without_projection(
+    client: AsyncClient, session: AsyncSession, salary: str | None, code: str
+) -> None:
+    await hold(session, await connect(session, "degiro"))
+    await save_profile(session, salary=salary)
+
+    response = await post(client, session, body())
+
+    assert response.status_code == 200, response.text
+    assert response.json()["projection"] is None
+    assert code in [i["code"] for i in response.json()["issues"] if i["blocking"]]
+
+
+async def test_post_simulation_out_of_time_is_a_problem_document(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await save_cash_and_profile(session)
+    monkeypatch.setattr(simulation, "SIMULATION_TIMEOUT_SECONDS", 0)
+
+    response = await post(client, session, body())
+
+    assert (response.status_code, response.json()["code"]) == (503, "simulation-timeout")
+    assert response.headers["content-type"].startswith("application/problem+json")
+
+
+async def test_post_simulation_each_token_sees_only_its_own_data(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    await save_cash_and_profile(session)
+    await save_cash_and_profile(session, balance="5000", salary="36000", user=OTHER)
+
+    mine = await post(client, session, body())
+    theirs = await post(client, session, body(), token=OTHER_TOKEN)
+
+    medians = [r.json()["projection"]["years"][1]["p50"]["amount"] for r in (mine, theirs)]
+    assert medians == ["13000.00", "29000.00"]
+
+
+async def test_post_simulation_without_a_token_is_refused(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    response = await post(client, session, body(), token=None)
+
+    assert (response.status_code, response.json()["code"]) == (401, "unauthenticated")

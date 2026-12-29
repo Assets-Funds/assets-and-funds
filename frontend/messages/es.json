@@ -288,7 +288,8 @@
       "not-found": "No se ha encontrado lo que buscas.",
       "invalid-filter": "Los filtros indicados no son válidos.",
       "invalid-state": "Los datos no están en un estado válido.",
-      "internal-error": "El servidor ha tenido un error interno."
+      "internal-error": "El servidor ha tenido un error interno.",
+      "simulation-timeout": "La simulación ha tardado demasiado en calcularse."
     }
   },
   "operations": {

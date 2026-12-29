@@ -288,7 +288,8 @@
       "not-found": "What you asked for was not found.",
       "invalid-filter": "The filters are not valid.",
       "invalid-state": "The data is not in a valid state.",
-      "internal-error": "The server had an internal error."
+      "internal-error": "The server had an internal error.",
+      "simulation-timeout": "The projection took too long to compute."
     }
   },
   "operations": {

@@ -13,6 +13,18 @@ export const zBucket = z.object({
 });
 
 /**
+ * CashFlowAssumptions
+ *
+ * Yearly rates as decimal fractions, and how variable pay and bills behave.
+ */
+export const zCashFlowAssumptions = z.object({
+    salary_growth: z.string().regex(/^-?\d+(\.\d+)?$/),
+    inflation: z.string().regex(/^-?\d+(\.\d+)?$/),
+    variable_pay_month: z.int().gte(1).lte(12).nullish(),
+    fixed_keys: z.array(z.string().regex(/^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/)).optional().default([])
+});
+
+/**
  * Connection
  *
  * One channel of one provider. ``reason`` is a code the frontend translates.
@@ -125,6 +137,35 @@ export const zExposure = z.object({
         'provider'
     ]),
     buckets: z.array(zBucket)
+});
+
+/**
+ * Goal
+ *
+ * One financial goal to evaluate at a future date.
+ *
+ * Attributes:
+ * kind: What the money is for. A savings goal is a threshold, the rest are purchases.
+ * amount: Target in EUR.
+ * currency: Only EUR.
+ * target_date: Day the goal is due.
+ * price_basis: Whether ``amount`` is in today's prices or in those of the target date.
+ * home_payment: Whether ``amount`` is the deposit or the full price; only for a home.
+ * name: What the user calls the goal; only for ``other``.
+ */
+export const zGoal = z.object({
+    kind: z.enum([
+        'car',
+        'home',
+        'savings',
+        'other'
+    ]),
+    amount: z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
+    currency: z.literal('EUR').optional().default('EUR'),
+    target_date: z.iso.date(),
+    price_basis: z.enum(['today', 'nominal']),
+    home_payment: z.enum(['deposit', 'full']).nullish(),
+    name: z.string().min(1).max(100).regex(/^[^\x00]*$/).nullish()
 });
 
 /**
@@ -576,7 +617,8 @@ export const zProblem = z.object({
         'invalid-filter',
         'invalid-state',
         'unauthenticated',
-        'internal-error'
+        'internal-error',
+        'simulation-timeout'
     ]),
     detail: z.string().nullish()
 });
@@ -721,6 +763,159 @@ export const zSessionUpdate = z.object({
         'locked',
         'failed'
     ])
+});
+
+/**
+ * SimulationCoverage
+ *
+ * What the projection rests on; ``null`` is unknown because nothing was computed.
+ */
+export const zSimulationCoverage = z.object({
+    window_start: z.iso.date().nullable(),
+    window_end: z.iso.date().nullable(),
+    window_months: z.int().nullable(),
+    uncovered_weight: z.string().regex(/^-?\d+(\.\d+)?$/).nullable(),
+    flow_complete: z.boolean(),
+    debt_complete: z.boolean()
+});
+
+/**
+ * SimulationIssue
+ *
+ * Something the reader of a projection must know; a blocking one forbids it.
+ */
+export const zSimulationIssue = z.object({
+    area: z.enum(['portfolio', 'cash-flow']),
+    code: z.enum([
+        'stale-connection',
+        'stale-price',
+        'balance-mismatch',
+        'limited-history',
+        'proxy-used',
+        'empty-portfolio',
+        'non-positive-total',
+        'unvalued-item',
+        'duplicate-source',
+        'missing-source',
+        'missing-prices',
+        'missing-fx',
+        'stale-series',
+        'short-series',
+        'short-common-window',
+        'missing-income',
+        'missing-expense',
+        'unknown-principal',
+        'unknown-interest-rate',
+        'unknown-end-date',
+        'unsupported-currency',
+        'loan-not-modelled',
+        'balance-at-maturity',
+        'payment-below-interest',
+        'unknown-fixed-key'
+    ]),
+    blocking: z.boolean(),
+    subject: z.string().nullable()
+});
+
+/**
+ * SimulationModel
+ *
+ * What is needed to reproduce a result from the same data.
+ */
+export const zSimulationModel = z.object({
+    version: z.string(),
+    seed: z.int(),
+    paths: z.int()
+});
+
+/**
+ * SimulationRequest
+ *
+ * What the client chooses for one run; everything else comes from the signed-in user.
+ */
+export const zSimulationRequest = z.object({
+    horizon: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(5),
+        z.literal(10),
+        z.literal(15),
+        z.literal(20),
+        z.literal(25),
+        z.literal(30),
+        z.literal(40)
+    ]),
+    assumptions: zCashFlowAssumptions,
+    goal: zGoal.nullish()
+});
+
+/**
+ * SimulationYear
+ *
+ * Percentiles over all paths at the end of one year, in nominal EUR.
+ */
+export const zSimulationYear = z.object({
+    year: z.int(),
+    p10: zMoney,
+    p50: zMoney,
+    p90: zMoney,
+    shortfall_share: z.string().regex(/^-?\d+(\.\d+)?$/),
+    price_index: z.string().regex(/^-?\d+(\.\d+)?$/)
+});
+
+/**
+ * SimulationGoalOutcome
+ *
+ * Whether the paths reach the goal and what it does to them.
+ *
+ * ``baseline_available`` and ``available`` are positive cash plus investments, without and
+ * with the goal, and do not subtract debt. ``wealth`` is net worth with the goal, including
+ * what was acquired, net of known debt. All amounts are nominal.
+ */
+export const zSimulationGoalOutcome = z.object({
+    month: z.iso.date(),
+    price: zMoney,
+    success_share: z.string().regex(/^-?\d+(\.\d+)?$/),
+    median_shortfall: zMoney.nullable(),
+    baseline_available: z.array(zSimulationYear),
+    available: z.array(zSimulationYear),
+    wealth: z.array(zSimulationYear)
+});
+
+/**
+ * SimulationProjection
+ *
+ * Yearly net worth, nominal and net of known debt, and the outcome of the goal.
+ */
+export const zSimulationProjection = z.object({
+    years: z.array(zSimulationYear),
+    goal: zSimulationGoalOutcome.nullable()
+});
+
+/**
+ * SimulationResult
+ *
+ * One run. ``projection`` is ``null`` when the data is insufficient, as ``issues`` say.
+ */
+export const zSimulationResult = z.object({
+    as_of: z.iso.datetime(),
+    horizon: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(5),
+        z.literal(10),
+        z.literal(15),
+        z.literal(20),
+        z.literal(25),
+        z.literal(30),
+        z.literal(40)
+    ]),
+    coverage: zSimulationCoverage,
+    model: zSimulationModel,
+    issues: z.array(zSimulationIssue),
+    projection: zSimulationProjection.nullable()
 });
 
 /**
@@ -1436,6 +1631,13 @@ export const zPutProfileValuePath = z.object({
  * Successful Response
  */
 export const zPutProfileValueResponse = zFinancialProfile;
+
+export const zPostSimulationBody = zSimulationRequest;
+
+/**
+ * Successful Response
+ */
+export const zPostSimulationResponse = zSimulationResult;
 
 export const zGetPsd2CallbackQuery = z.object({
     state: z.string(),

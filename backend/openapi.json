@@ -2793,6 +2793,83 @@
         }
       }
     },
+    "/simulation": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Post Simulation",
+        "description": "Project net worth from the user's portfolio and profile; nothing is stored.\n\nIt is a POST only so the private assumptions and goal travel in the body. Without enough\ndata ``projection`` is null and ``issues`` say why.",
+        "operationId": "post_simulation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/callbacks/psd2": {
       "get": {
         "tags": [
@@ -3022,6 +3099,57 @@
         ],
         "title": "Bucket",
         "description": "Weight of one bucket (a sector, a country...) in a dimension."
+      },
+      "CashFlowAssumptions": {
+        "properties": {
+          "salary_growth": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Salary Growth",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "inflation": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Inflation",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "variable_pay_month": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variable Pay Month"
+          },
+          "fixed_keys": {
+            "items": {
+              "type": "string",
+              "pattern": "^(base-salary|variable-pay|other-income|other-spending|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Fixed Keys",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "salary_growth",
+          "inflation"
+        ],
+        "title": "CashFlowAssumptions",
+        "description": "Yearly rates as decimal fractions, and how variable pay and bills behave."
       },
       "CashMovement": {
         "properties": {
@@ -4104,6 +4232,86 @@
         ],
         "title": "GainYearTotal",
         "description": "Realized gain of one year, in EUR."
+      },
+      "Goal": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "car",
+              "home",
+              "savings",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "const": "EUR",
+            "title": "Currency",
+            "default": "EUR"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "price_basis": {
+            "type": "string",
+            "enum": [
+              "today",
+              "nominal"
+            ],
+            "title": "Price Basis"
+          },
+          "home_payment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "deposit",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Payment"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "target_date",
+          "price_basis"
+        ],
+        "title": "Goal",
+        "description": "One financial goal to evaluate at a future date.\n\nAttributes:\n    kind: What the money is for. A savings goal is a threshold, the rest are purchases.\n    amount: Target in EUR.\n    currency: Only EUR.\n    target_date: Day the goal is due.\n    price_basis: Whether ``amount`` is in today's prices or in those of the target date.\n    home_payment: Whether ``amount`` is the deposit or the full price; only for a home.\n    name: What the user calls the goal; only for ``other``."
       },
       "GrossPay": {
         "properties": {
@@ -5442,7 +5650,8 @@
               "invalid-filter",
               "invalid-state",
               "unauthenticated",
-              "internal-error"
+              "internal-error",
+              "simulation-timeout"
             ],
             "title": "Code"
           },
@@ -5879,6 +6088,405 @@
         ],
         "title": "SessionUpdate",
         "description": "What the read after storing the token ended in."
+      },
+      "SimulationCoverage": {
+        "properties": {
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Months"
+          },
+          "uncovered_weight": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "examples": [
+                  "1234.56"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncovered Weight"
+          },
+          "flow_complete": {
+            "type": "boolean",
+            "title": "Flow Complete"
+          },
+          "debt_complete": {
+            "type": "boolean",
+            "title": "Debt Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_start",
+          "window_end",
+          "window_months",
+          "uncovered_weight",
+          "flow_complete",
+          "debt_complete"
+        ],
+        "title": "SimulationCoverage",
+        "description": "What the projection rests on; ``null`` is unknown because nothing was computed."
+      },
+      "SimulationGoalOutcome": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "success_share": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Success Share",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "median_shortfall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_available": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationYear"
+            },
+            "type": "array",
+            "title": "Baseline Available"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationYear"
+            },
+            "type": "array",
+            "title": "Available"
+          },
+          "wealth": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationYear"
+            },
+            "type": "array",
+            "title": "Wealth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "price",
+          "success_share",
+          "median_shortfall",
+          "baseline_available",
+          "available",
+          "wealth"
+        ],
+        "title": "SimulationGoalOutcome",
+        "description": "Whether the paths reach the goal and what it does to them.\n\n``baseline_available`` and ``available`` are positive cash plus investments, without and\nwith the goal, and do not subtract debt. ``wealth`` is net worth with the goal, including\nwhat was acquired, net of known debt. All amounts are nominal."
+      },
+      "SimulationIssue": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "enum": [
+              "portfolio",
+              "cash-flow"
+            ],
+            "title": "Area"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "stale-connection",
+              "stale-price",
+              "balance-mismatch",
+              "limited-history",
+              "proxy-used",
+              "empty-portfolio",
+              "non-positive-total",
+              "unvalued-item",
+              "duplicate-source",
+              "missing-source",
+              "missing-prices",
+              "missing-fx",
+              "stale-series",
+              "short-series",
+              "short-common-window",
+              "missing-income",
+              "missing-expense",
+              "unknown-principal",
+              "unknown-interest-rate",
+              "unknown-end-date",
+              "unsupported-currency",
+              "loan-not-modelled",
+              "balance-at-maturity",
+              "payment-below-interest",
+              "unknown-fixed-key"
+            ],
+            "title": "Code"
+          },
+          "blocking": {
+            "type": "boolean",
+            "title": "Blocking"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "code",
+          "blocking",
+          "subject"
+        ],
+        "title": "SimulationIssue",
+        "description": "Something the reader of a projection must know; a blocking one forbids it."
+      },
+      "SimulationModel": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "paths": {
+            "type": "integer",
+            "title": "Paths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "seed",
+          "paths"
+        ],
+        "title": "SimulationModel",
+        "description": "What is needed to reproduce a result from the same data."
+      },
+      "SimulationProjection": {
+        "properties": {
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationYear"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationGoalOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "goal"
+        ],
+        "title": "SimulationProjection",
+        "description": "Yearly net worth, nominal and net of known debt, and the outcome of the goal."
+      },
+      "SimulationRequest": {
+        "properties": {
+          "horizon": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              5,
+              10,
+              15,
+              20,
+              25,
+              30,
+              40
+            ],
+            "title": "Horizon"
+          },
+          "assumptions": {
+            "$ref": "#/components/schemas/CashFlowAssumptions"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Goal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "horizon",
+          "assumptions"
+        ],
+        "title": "SimulationRequest",
+        "description": "What the client chooses for one run; everything else comes from the signed-in user."
+      },
+      "SimulationResult": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "horizon": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              5,
+              10,
+              15,
+              20,
+              25,
+              30,
+              40
+            ],
+            "title": "Horizon"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/SimulationCoverage"
+          },
+          "model": {
+            "$ref": "#/components/schemas/SimulationModel"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationProjection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "horizon",
+          "coverage",
+          "model",
+          "issues",
+          "projection"
+        ],
+        "title": "SimulationResult",
+        "description": "One run. ``projection`` is ``null`` when the data is insufficient, as ``issues`` say."
+      },
+      "SimulationYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "p10": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "p50": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "p90": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "shortfall_share": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Shortfall Share",
+            "examples": [
+              "1234.56"
+            ]
+          },
+          "price_index": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Price Index",
+            "examples": [
+              "1234.56"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "p10",
+          "p50",
+          "p90",
+          "shortfall_share",
+          "price_index"
+        ],
+        "title": "SimulationYear",
+        "description": "Percentiles over all paths at the end of one year, in nominal EUR."
       },
       "Source": {
         "properties": {

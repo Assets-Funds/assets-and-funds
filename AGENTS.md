@@ -136,6 +136,10 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   [fase 3, §7](docs/fase-3-arquitectura.md). Para comprobar rutas usa `iter_route_contexts`:
   `app.routes` no muestra las de los routers incluidos.
   [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
+- **Simulación por `POST`.** `POST /simulation` solo calcula: no guarda nada y por eso está en
+  `COMPUTATIONS` de [test_contract.py](backend/tests/test_contract.py), no entre las escrituras. Su
+  cuerpo es privado: nunca va en la URL ni en los logs, y los errores solo nombran el campo.
+  [Issue #116](https://github.com/Assets-Funds/assets-and-funds/issues/116).
 - **Estimación de ingresos.** Nunca se añade una paga extra no observada; el solape de fichero y
   API cuenta una vez; bruto y neto nunca se suman; las filas manuales no se tocan; pagadores e
   importes no se escriben en los logs. El CSV no trae pagador y PSD2 sí: el nombre se propaga

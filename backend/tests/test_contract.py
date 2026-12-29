@@ -29,14 +29,18 @@ def db_client(database: None) -> TestClient:
 SESSION = "/connections/{connection_id}/session"
 PERSONAL = "/profile/personal"
 VALUE = "/profile/values/{key}"
+SIMULATION = "/simulation"
 # The only writes, all of A&F's own state: none reaches a provider.
 WRITES = {(SESSION, "post"), (PERSONAL, "put"), (VALUE, "put"), (VALUE, "delete")}
+# Not GET only so private inputs travel in the body: they compute and store nothing.
+COMPUTATIONS = {(SIMULATION, "post")}
 EXPECTED = {
     "/summary", "/net-worth/history", "/positions", "/accounts", "/movements", "/orders",
     "/withholdings", "/realized-gains", "/xray", "/xray/report", "/documents",
     "/documents/{document_id}/file", "/instruments/{isin}/prices", "/connections",
     "/notifications", "/callbacks/psd2",
     "/profile", "/profile/income", "/profile/expenses", "/health", SESSION, PERSONAL, VALUE,
+    SIMULATION,
 }  # fmt: skip
 EMPTY_OK = sorted(
     EXPECTED
@@ -48,6 +52,7 @@ EMPTY_OK = sorted(
         SESSION,
         PERSONAL,
         VALUE,
+        SIMULATION,
     }
 )
 
@@ -67,7 +72,7 @@ def test_only_the_allowed_routes_write() -> None:
         for method in ops
         if method != "get"
     }
-    assert declared == documented == WRITES
+    assert declared == documented == WRITES | COMPUTATIONS
 
 
 def test_every_screen_endpoint_exists_and_nothing_else() -> None:

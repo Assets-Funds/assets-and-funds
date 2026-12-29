@@ -180,8 +180,8 @@ Estado de las cifras:
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
 **Datos de entrada de la simulación** (servicio interno, sin endpoint propio; los usa la
-[orquestación](../backend/src/assets_and_funds/services/simulation.py) de cada proyección, solo para
-el usuario de la sesión):
+[orquestación](../backend/src/assets_and_funds/services/simulation.py) de cada `POST /simulation`,
+solo para el usuario de la sesión):
 
 - **Dos pasos:** el primero lee de la base de datos la cartera de partida y las fuentes de precio y
   las devuelve como datos sueltos. El segundo descarga precios y cambios y calcula sin usar la
@@ -219,8 +219,8 @@ el usuario de la sesión):
   un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
   como rendimiento, porque incluye aportaciones y retiradas.
 
-**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint, tabla ni escritura; lo
-llama la orquestación de la proyección con los ingresos y gastos leídos del usuario, desde el mes
+**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint propio, tabla ni escritura;
+lo llama la orquestación de `POST /simulation` con los ingresos y gastos del usuario, desde el mes
 siguiente a la fecha de la cartera y durante el horizonte pedido; sin flujo completo no se descarga
 ni se proyecta):
 
@@ -265,7 +265,8 @@ ni se proyecta):
 - **Límites:** el tipo del préstamo es nominal (TIN) y constante, sin comisiones ni amortizaciones
   anticipadas. No se calculan los impuestos por vender inversiones para cubrir un déficit.
 
-**Proyección Monte Carlo** (servicio puro, sin endpoint):
+**Proyección Monte Carlo** (servicio puro, sin acceso a la base de datos; lo sirve
+`POST /simulation`):
 
 - **Entradas:** los datos de entrada preparados y el flujo de caja, que debe empezar el mes
   siguiente a la fecha de la cartera. Horizontes admitidos: 1, 2, 3, 5, 10, 15, 20, 25, 30 y 40
@@ -325,6 +326,23 @@ Límites de la proyección:
 - No hay comisiones ni impuestos, y la inflación no está correlacionada con los rendimientos.
 - Con un déficit sin cubrir, el patrimonio está sobrestimado, porque las cuotas siguen reduciendo
   la deuda.
+
+**API de la simulación** (`POST /simulation`, exige sesión y responde con `Cache-Control: no-store`):
+
+- **Petición:** el horizonte, los supuestos y, opcionalmente, un objetivo. No admite usuario,
+  semilla, trayectorias ni fecha. No se guarda nada, ni la petición ni el resultado, y no se
+  escriben en los logs.
+- **Respuesta:** fecha de la cartera, cobertura, versión del modelo, semilla y trayectorias,
+  incidencias y la proyección, con importes nominales en EUR y netos de la deuda conocida. No repite
+  el nombre del objetivo.
+- **Datos insuficientes:** sin historia suficiente o con el perfil incompleto responde 200 con
+  `projection` a `null` y las incidencias que lo explican. Con deuda incompleta proyecta igualmente
+  y marca `debt_complete` a `false`.
+- **Errores:** 422 `invalid-filter` (solo nombra el campo), 401 `unauthenticated` y 503
+  `simulation-timeout`.
+- **Límites:** 60 s en total para descargas, espera y cálculo (la lectura de la base de datos cuenta,
+  pero no se interrumpe). Cada proceso calcula una sola proyección a la vez; si la petición se
+  abandona, el hueco no se libera hasta que termina el cálculo, como mucho al vencer el plazo.
 
 **Objetivos.** La proyección puede evaluar un objetivo (coche, vivienda, ahorro u otro) sobre las
 mismas trayectorias. El resultado base no cambia.
@@ -410,6 +428,9 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
   La lista está cerrada en `backend/tests/test_contract.py`: una escritura nueva exige decidirlo
   aquí. Los ajustes del perfil son un canal aparte del acceso a los proveedores: no llaman a
   ningún adaptador. Los datos de identidad (nombre, correo) siguen en Better Auth.
+- **Cálculos por `POST`** (no escriben nada): `POST /simulation` proyecta el patrimonio del usuario
+  de la sesión. Es un `POST` solo para que los supuestos y el objetivo, que son privados, viajen en
+  el cuerpo y no en la URL. Están en una lista aparte de `test_contract.py`, `COMPUTATIONS`.
 - **El resto de operaciones** (subir un fichero, dar de alta una conexión, renovar un
   consentimiento PSD2, forzar un refresco) van por una **CLI de administración** (`uv run` +
   comando) que llama a los mismos servicios.

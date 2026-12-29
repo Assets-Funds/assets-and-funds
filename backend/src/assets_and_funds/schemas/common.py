@@ -75,7 +75,12 @@ class Problem(BaseModel):
     title: str
     status: int
     code: Literal[
-        "not-found", "invalid-filter", "invalid-state", "unauthenticated", "internal-error"
+        "not-found",
+        "invalid-filter",
+        "invalid-state",
+        "unauthenticated",
+        "internal-error",
+        "simulation-timeout",
     ]
     detail: str | None = None
 
