@@ -49,9 +49,10 @@ ProfileKey = Annotated[
 ]
 # PostgreSQL text cannot hold NUL.
 _NO_NUL = r"^[^\x00]*$"
-City = Annotated[
+RequiredText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=_NO_NUL)
 ]
+City = RequiredText
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100, pattern=_NO_NUL)]
 # Tells the contract the bounds that ``ProfileValueInput.amount`` enforces.
 Amount = Annotated[

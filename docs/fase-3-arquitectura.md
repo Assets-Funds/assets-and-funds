@@ -315,6 +315,41 @@ Límites de la proyección:
 - Con un déficit sin cubrir, el patrimonio está sobrestimado, porque las cuotas siguen reduciendo
   la deuda.
 
+**Objetivos.** La proyección puede evaluar un objetivo (coche, vivienda, ahorro u otro) sobre las
+mismas trayectorias. El resultado base no cambia.
+
+- **Recursos disponibles:** el efectivo positivo más todas las inversiones. No se resta la deuda ni
+  los descubiertos.
+- **Precio:** el importe es en euros de hoy, y entonces sube con la inflación general hasta la
+  fecha, o nominal, y entonces es el que se pagará.
+- **Fecha:** se evalúa al final de su mes natural, después de los rendimientos y del flujo del mes.
+  Puede contar ingresos de hasta un mes después del día exacto. La fecha debe caer en un mes
+  proyectado.
+- **Éxito:** la trayectoria cumple si lo disponible alcanza el precio. El déficit que se informa es
+  la mediana de lo que falta en las que no llegan.
+- **Cargo:** un objetivo de ahorro no retira dinero. Los demás se pagan una vez y enteros, solo en
+  las trayectorias que pueden; las demás no compran nada y siguen como la base.
+- **Valor adquirido:** la vivienda (entrada o precio completo) suma al patrimonio lo pagado, fijo
+  en euros nominales. El coche y los demás gastos valen 0.
+
+Gastar efectivo no es lo mismo que perder patrimonio. Con 50.000 € disponibles y 10.000 € de deuda
+(patrimonio de 40.000 €), un coche de 20.000 € deja 30.000 € disponibles y 20.000 € de patrimonio.
+Una entrada de vivienda de 20.000 € deja los mismos 30.000 € disponibles, pero el patrimonio sigue
+en 40.000 €.
+
+Límites de los objetivos:
+
+- No hay financiación ni cuotas de hipoteca.
+- Los impuestos y gastos de la compra solo cuentan si se incluyen en el importe. No se calcula el
+  impuesto por vender inversiones.
+- Los precios siguen la inflación general, no la de la vivienda.
+- Se considera que todas las inversiones se pueden vender.
+- Una trayectoria con un déficit anterior sin cubrir cuenta por lo que tenga disponible, así que el
+  éxito puede ser optimista. Hay que leerlo junto a la proporción con déficit de la base.
+- Tras la fecha, los percentiles mezclan trayectorias que han comprado y que no.
+- La diferencia entre dos percentiles no es el percentil de la diferencia.
+- Solo euros.
+
 ---
 
 ## 6. Flujos principales
