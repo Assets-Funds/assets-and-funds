@@ -14,6 +14,7 @@ from assets_and_funds.reference.prices import PricePoint, load_histories
 from assets_and_funds.repositories.portfolio import PortfolioRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.schemas.connections import Notification
+from assets_and_funds.schemas.simulation import PortfolioIssueCode
 from assets_and_funds.services.history import month_ends
 from assets_and_funds.services.monthly_returns import (
     common_months,
@@ -41,23 +42,7 @@ Rates = Sequence[tuple[date, Decimal]]  # units per EUR by day, oldest first
 HistoryLoader = Callable[[Sequence[str], date, date], Awaitable[Mapping[str, History]]]
 RateLoader = Callable[[Sequence[str], date], Awaitable[Mapping[str, Rates]]]
 
-IssueCode = Literal[
-    "stale-connection",
-    "stale-price",
-    "balance-mismatch",
-    "limited-history",
-    "proxy-used",
-    "empty-portfolio",
-    "non-positive-total",
-    "unvalued-item",
-    "duplicate-source",
-    "missing-source",
-    "missing-prices",
-    "missing-fx",
-    "stale-series",
-    "short-series",
-    "short-common-window",
-]
+IssueCode = PortfolioIssueCode
 WARNING_CODES: frozenset[IssueCode] = frozenset(
     {"stale-connection", "stale-price", "balance-mismatch", "limited-history", "proxy-used"}
 )

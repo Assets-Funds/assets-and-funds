@@ -1,6 +1,6 @@
 # Frontend de Assets & Funds
 
-Next.js (App Router) con Bun, shadcn/ui y Tailwind. La v1 es de solo lectura, con una única excepción: el botón «Actualizar MyInvestor» del Resumen envía al backend el token web de una conexión `private-api` (`POST /connections/{id}/session`; el token no se guarda en el navegador). La ventana se cierra al enviar y un aviso (toast de shadcn) comunica el resultado; si falla, incluye el enlace «Volver a probar». El envío pasa por `POST /api/connections/{id}/token` de Next, no por una acción de servidor, para no bloquear el resto de botones mientras se lee la entidad. Trabaja con datos mock detrás de la misma interfaz que usará el backend. Plan: [`docs/fase-5-plan-frontend.md`](../docs/fase-5-plan-frontend.md).
+Next.js (App Router) con Bun, shadcn/ui y Tailwind. La v1 es de solo lectura, con una única escritura: el botón «Actualizar MyInvestor» del Resumen envía al backend el token web de una conexión `private-api` (`POST /connections/{id}/session`; el token no se guarda en el navegador). La ventana se cierra al enviar y un aviso (toast de shadcn) comunica el resultado; si falla, incluye el enlace «Volver a probar». El envío pasa por `POST /api/connections/{id}/token` de Next, no por una acción de servidor, para no bloquear el resto de botones mientras se lee la entidad. Trabaja con datos mock detrás de la misma interfaz que usará el backend. Plan: [`docs/fase-5-plan-frontend.md`](../docs/fase-5-plan-frontend.md).
 
 ```bash
 bun install
@@ -42,6 +42,8 @@ API_MODE=http API_BASE_URL=http://host:8000 bun run dev
 ```
 
 Cada respuesta se valida con los esquemas Zod generados. Si el backend no responde, devuelve `application/problem+json` o contesta algo que no cumple el contrato, la pantalla muestra un aviso con su causa y el resto de la interfaz sigue funcionando. Con `API_MODE=mock`, la cookie `scenario=down` simula un backend caído.
+
+`postSimulation` (`POST /simulation`) no escribe nada: es un `POST` para que los supuestos y el objetivo, que son privados, viajen en el cuerpo y no en la URL. Con `http` espera hasta 75 s, por encima de los 60 s que el backend se da para calcular. El mock es solo **ilustrativo**: recorta la proyección de `simulation.json` (datos sintéticos) al horizonte pedido y toma del envío el mes del objetivo, pero ignora los supuestos, el importe y el resto del objetivo; sí rechaza, como el backend, un objetivo fuera del horizonte.
 
 ## Mock estático
 

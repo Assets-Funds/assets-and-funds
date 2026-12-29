@@ -7,8 +7,15 @@ from alembic import command
 from alembic.config import Config
 
 from assets_and_funds.config import get_settings
+from assets_and_funds.reference import downloads
 
 BACKEND = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def fresh_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An empty download cache and request count, so no test sees those of another."""
+    monkeypatch.setattr(downloads, "shared", downloads.Downloads())
 
 
 @pytest.fixture

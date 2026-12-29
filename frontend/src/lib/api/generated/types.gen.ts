@@ -94,6 +94,34 @@ export type Bucket = {
 };
 
 /**
+ * CashFlowAssumptions
+ *
+ * Yearly rates as decimal fractions, and how variable pay and bills behave.
+ */
+export type CashFlowAssumptions = {
+    /**
+     * Salary Growth
+     *
+     * Yearly salary growth from -0.20 to 0.25, with at most 4 decimals.
+     */
+    salary_growth: string;
+    /**
+     * Inflation
+     *
+     * Yearly inflation from -0.05 to 0.25, with at most 4 decimals.
+     */
+    inflation: string;
+    /**
+     * Variable Pay Month
+     */
+    variable_pay_month?: number | null;
+    /**
+     * Fixed Keys
+     */
+    fixed_keys?: Array<string>;
+};
+
+/**
  * CashMovement
  *
  * A movement of a cash account.
@@ -622,6 +650,51 @@ export type GainYearTotal = {
      * Incomplete
      */
     incomplete: boolean;
+};
+
+/**
+ * Goal
+ *
+ * One financial goal to evaluate at a future date.
+ *
+ * Attributes:
+ * kind: What the money is for. A savings goal is a threshold, the rest are purchases.
+ * amount: Target in EUR.
+ * currency: Only EUR.
+ * target_date: Day the goal is due.
+ * price_basis: Whether ``amount`` is in today's prices or in those of the target date.
+ * home_payment: Whether ``amount`` is the deposit or the full price; only for a home.
+ * name: What the user calls the goal; only for ``other``.
+ */
+export type Goal = {
+    /**
+     * Kind
+     */
+    kind: 'car' | 'home' | 'savings' | 'other';
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency?: 'EUR';
+    /**
+     * Target Date
+     */
+    target_date: string;
+    /**
+     * Price Basis
+     */
+    price_basis: 'today' | 'nominal';
+    /**
+     * Home Payment
+     */
+    home_payment?: 'deposit' | 'full' | null;
+    /**
+     * Name
+     */
+    name?: string | null;
 };
 
 /**
@@ -1295,7 +1368,7 @@ export type Problem = {
     /**
      * Code
      */
-    code: 'not-found' | 'invalid-filter' | 'invalid-state' | 'unauthenticated' | 'internal-error';
+    code: 'not-found' | 'invalid-filter' | 'invalid-state' | 'unauthenticated' | 'internal-error' | 'simulation-timeout';
     /**
      * Detail
      */
@@ -1513,6 +1586,189 @@ export type SessionUpdate = {
      * Outcome
      */
     outcome: 'ok' | 'skipped' | 'locked' | 'failed';
+};
+
+/**
+ * SimulationCoverage
+ *
+ * What the projection rests on; ``null`` is unknown because nothing was computed.
+ */
+export type SimulationCoverage = {
+    /**
+     * Window Start
+     */
+    window_start: string | null;
+    /**
+     * Window End
+     */
+    window_end: string | null;
+    /**
+     * Window Months
+     */
+    window_months: number | null;
+    /**
+     * Uncovered Weight
+     */
+    uncovered_weight: string | null;
+    /**
+     * Flow Complete
+     */
+    flow_complete: boolean;
+    /**
+     * Debt Complete
+     */
+    debt_complete: boolean;
+};
+
+/**
+ * SimulationGoalOutcome
+ *
+ * Whether the paths reach the goal and what it does to them.
+ *
+ * ``baseline_available`` and ``available`` are positive cash plus investments, without and
+ * with the goal, and do not subtract debt. ``wealth`` is net worth with the goal, including
+ * what was acquired, net of known debt. All amounts are nominal.
+ */
+export type SimulationGoalOutcome = {
+    /**
+     * Month
+     */
+    month: string;
+    price: Money;
+    /**
+     * Success Share
+     */
+    success_share: string;
+    median_shortfall: Money | null;
+    /**
+     * Baseline Available
+     */
+    baseline_available: Array<SimulationYear>;
+    /**
+     * Available
+     */
+    available: Array<SimulationYear>;
+    /**
+     * Wealth
+     */
+    wealth: Array<SimulationYear>;
+};
+
+/**
+ * SimulationIssue
+ *
+ * Something the reader of a projection must know; a blocking one forbids it.
+ */
+export type SimulationIssue = {
+    /**
+     * Area
+     */
+    area: 'portfolio' | 'cash-flow';
+    /**
+     * Code
+     */
+    code: 'stale-connection' | 'stale-price' | 'balance-mismatch' | 'limited-history' | 'proxy-used' | 'empty-portfolio' | 'non-positive-total' | 'unvalued-item' | 'duplicate-source' | 'missing-source' | 'missing-prices' | 'missing-fx' | 'stale-series' | 'short-series' | 'short-common-window' | 'missing-income' | 'missing-expense' | 'unknown-principal' | 'unknown-interest-rate' | 'unknown-end-date' | 'unsupported-currency' | 'loan-not-modelled' | 'balance-at-maturity' | 'payment-below-interest' | 'unknown-fixed-key';
+    /**
+     * Blocking
+     */
+    blocking: boolean;
+    /**
+     * Subject
+     */
+    subject: string | null;
+};
+
+/**
+ * SimulationModel
+ *
+ * What is needed to reproduce a result from the same data.
+ */
+export type SimulationModel = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Seed
+     */
+    seed: number;
+    /**
+     * Paths
+     */
+    paths: number;
+};
+
+/**
+ * SimulationProjection
+ *
+ * Yearly net worth, nominal and net of known debt, and the outcome of the goal.
+ */
+export type SimulationProjection = {
+    /**
+     * Years
+     */
+    years: Array<SimulationYear>;
+    goal: SimulationGoalOutcome | null;
+};
+
+/**
+ * SimulationRequest
+ *
+ * What the client chooses for one run; everything else comes from the signed-in user.
+ */
+export type SimulationRequest = {
+    /**
+     * Horizon
+     */
+    horizon: 1 | 2 | 3 | 5 | 10 | 15 | 20 | 25 | 30 | 40;
+    assumptions: CashFlowAssumptions;
+    goal?: Goal | null;
+};
+
+/**
+ * SimulationResult
+ *
+ * One run. ``projection`` is ``null`` when the data is insufficient, as ``issues`` say.
+ */
+export type SimulationResult = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Horizon
+     */
+    horizon: 1 | 2 | 3 | 5 | 10 | 15 | 20 | 25 | 30 | 40;
+    coverage: SimulationCoverage;
+    model: SimulationModel;
+    /**
+     * Issues
+     */
+    issues: Array<SimulationIssue>;
+    projection: SimulationProjection | null;
+};
+
+/**
+ * SimulationYear
+ *
+ * Percentiles over all paths at the end of one year, in nominal EUR.
+ */
+export type SimulationYear = {
+    /**
+     * Year
+     */
+    year: number;
+    p10: Money;
+    p50: Money;
+    p90: Money;
+    /**
+     * Shortfall Share
+     */
+    shortfall_share: string;
+    /**
+     * Price Index
+     */
+    price_index: string;
 };
 
 /**
@@ -2927,6 +3183,43 @@ export type PutProfileValueResponses = {
 };
 
 export type PutProfileValueResponse = PutProfileValueResponses[keyof PutProfileValueResponses];
+
+export type PostSimulationData = {
+    body: SimulationRequest;
+    path?: never;
+    query?: never;
+    url: '/simulation';
+};
+
+export type PostSimulationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Content
+     */
+    422: Problem;
+    /**
+     * Service Unavailable
+     */
+    503: Problem;
+};
+
+export type PostSimulationError = PostSimulationErrors[keyof PostSimulationErrors];
+
+export type PostSimulationResponses = {
+    /**
+     * Successful Response
+     */
+    200: SimulationResult;
+};
+
+export type PostSimulationResponse = PostSimulationResponses[keyof PostSimulationResponses];
 
 export type GetPsd2CallbackData = {
     body?: never;

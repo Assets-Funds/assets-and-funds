@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +10,7 @@ from assets_and_funds.adapters.base import CashBalance, MovementRead
 from assets_and_funds.db import make_engine
 from assets_and_funds.imports.manual import set_account, set_position
 from assets_and_funds.models import Connection, Snapshot
+from assets_and_funds.reference.ecb import load_rate_histories
 from assets_and_funds.reference.prices import PricePoint
 from assets_and_funds.repositories.connections import ConnectionRepository
 from assets_and_funds.repositories.fx import FxRepository
@@ -549,6 +551,25 @@ async def test_prepare_inputs_pence_listing_needs_the_pound_rate(session: AsyncS
     assert market.currencies == ["GBP"]
     assert [(i.code, i.subject) for i in inputs.issues] == [("missing-fx", ids["AAA"])]
     assert inputs.uncovered_weight == Decimal("0.5")
+
+
+async def test_prepare_inputs_hung_ecb_reports_missing_fx_after_one_short_attempt(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await deposit(session, await connect(session, "degiro"), "100", currency="USD")
+    timeouts: list[float] = []
+
+    async def hang(_: httpx.AsyncHTTPTransport, request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"]["read"])
+        raise httpx.ReadTimeout("hung", request=request)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", hang)
+    stored = await load_stored_inputs(session, USER, NOW)
+
+    inputs = await prepare_inputs(stored, None, FakeMarket().load_history, load_rate_histories)
+
+    assert "missing-fx" in codes(inputs)
+    assert timeouts == [15.0]
 
 
 async def test_prepare_inputs_nothing_held_in_a_currency_without_rate_does_not_block(

@@ -15,8 +15,10 @@ import type {
   NotificationList,
   OrderPage,
   PositionPage,
+  PostSimulationData,
   RealizedGainPage,
   SessionUpdate,
+  SimulationResult,
   Summary,
   WithholdingPage,
 } from "./generated";
@@ -57,6 +59,11 @@ export type ApiClient = {
     query?: NonNullable<GetDocumentsData["query"]>,
   ): Promise<DocumentPage>;
   /**
+   * Projects net worth from the user's stored data. A POST only so the private assumptions and goal travel
+   * in the body: it writes nothing.
+   */
+  postSimulation(input: PostSimulationData["body"]): Promise<SimulationResult>;
+  /**
    * The only write the frontend makes: hands a private-API provider's web token to the backend, which stores
    * it encrypted and reads the provider once. The token is never kept on this side.
    */
@@ -82,6 +89,7 @@ const downClient: ApiClient = {
   getWithholdings: down,
   getRealizedGains: down,
   getDocuments: down,
+  postSimulation: down,
   postConnectionSession: down,
 };
 

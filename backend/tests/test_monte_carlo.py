@@ -1,3 +1,4 @@
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime
@@ -6,9 +7,9 @@ from typing import Any, get_args
 
 import pytest
 
+from assets_and_funds.schemas.simulation import Goal, Horizon
 from assets_and_funds.services.cash_flow import CashFlowMonth, CashFlowProjection
 from assets_and_funds.services.monte_carlo import (
-    Horizon,
     WealthProjection,
     simulate_wealth,
 )
@@ -111,6 +112,35 @@ def test_simulate_wealth_same_seed_reproduces_the_result() -> None:
         WINDOW[-1],
         48,
     )
+
+
+CAR = Goal.model_validate(
+    {"kind": "car", "amount": "1000", "target_date": date(2027, 1, 15), "price_basis": "nominal"}
+)
+
+
+@pytest.mark.parametrize("goal", [None, CAR], ids=["no-goal", "goal"])
+def test_simulate_wealth_past_deadline_raises(goal: Goal | None) -> None:
+    with pytest.raises(TimeoutError, match="the projection ran out of time"):
+        simulate_wealth(
+            _volatile_inputs(),
+            _cash_flow(),
+            1,
+            paths=PATHS,
+            goal=goal,
+            deadline=time.monotonic() - 1,
+        )
+
+
+@pytest.mark.parametrize("goal", [None, CAR], ids=["no-goal", "goal"])
+def test_simulate_wealth_distant_deadline_changes_nothing(goal: Goal | None) -> None:
+    inputs, cash_flow = _volatile_inputs(), _cash_flow(["500", "-900"])
+
+    bounded = simulate_wealth(
+        inputs, cash_flow, 3, paths=PATHS, goal=goal, deadline=time.monotonic() + 3600
+    )
+
+    assert bounded == simulate_wealth(inputs, cash_flow, 3, paths=PATHS, goal=goal)
 
 
 def test_simulate_wealth_shorter_horizons_are_prefixes_of_the_longest() -> None:

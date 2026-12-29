@@ -178,7 +178,7 @@ async def test_load_histories_keeps_the_others_when_one_fails(
     api = ReadOnlyClient(
         BASE_URL, {CHART + "BAD": 0.0, CHART + "X": 0.0}, transport=httpx.MockTransport(handler)
     )
-    monkeypatch.setattr(prices, "client", lambda symbols: api)
+    monkeypatch.setattr(prices, "history_client", lambda symbols: api)
 
     found = await load_histories(["BAD", "X"], date(2026, 12, 1), date(2026, 12, 2))
 

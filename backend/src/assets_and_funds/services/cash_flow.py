@@ -4,29 +4,17 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal
 
 from assets_and_funds.schemas.expenses import ExpenseBreakdown, ExpenseConcept, LoanTerms
 from assets_and_funds.schemas.income import IncomeEstimate
-from assets_and_funds.schemas.simulation import CashFlowAssumptions
+from assets_and_funds.schemas.simulation import CashFlowAssumptions, CashFlowIssueCode
 from assets_and_funds.services.movements import first_day, month_index
 from assets_and_funds.services.valuation import CENT, cents
 
 MONTHS_PER_YEAR = 12
 RESIDUAL_KEY = "other-spending"
 
-IssueCode = Literal[
-    "missing-income",
-    "missing-expense",
-    "unknown-principal",
-    "unknown-interest-rate",
-    "unknown-end-date",
-    "unsupported-currency",
-    "loan-not-modelled",
-    "balance-at-maturity",
-    "payment-below-interest",
-    "unknown-fixed-key",
-]
+IssueCode = CashFlowIssueCode
 FLOW_GAPS: frozenset[IssueCode] = frozenset({"missing-income", "missing-expense"})
 DEBT_GAPS: frozenset[IssueCode] = frozenset(
     {

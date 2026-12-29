@@ -179,7 +179,9 @@ Estado de las cifras:
   [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
-**Datos de entrada de la simulación** (servicio interno, sin endpoint propio):
+**Datos de entrada de la simulación** (servicio interno, sin endpoint propio; los usa la
+[orquestación](../backend/src/assets_and_funds/services/simulation.py) de cada `POST /simulation`,
+solo para el usuario de la sesión):
 
 - **Dos pasos:** el primero lee de la base de datos la cartera de partida y las fuentes de precio y
   las devuelve como datos sueltos. El segundo descarga precios y cambios y calcula sin usar la
@@ -201,7 +203,15 @@ Estado de las cifras:
   zona horaria de la bolsa. Una respuesta sin `adjclose`, sin divisa, con otra granularidad o con
   precios no positivos se rechaza, y solo ese activo queda sin precios.
 - **Divisas:** histórico diario de referencia del BCE de cada divisa necesaria, leído en memoria:
-  no se guarda en `fx_rate`. Los días sin observación se omiten.
+  no se guarda en `fx_rate`. Los días sin observación se omiten. Cada serie espera como mucho 15 s
+  y un tiempo agotado no se reintenta: la divisa queda sin histórico y se avisa con `missing-fx`.
+- **Caché y límite de las descargas:** cada histórico de precios o de cambios descargado con éxito se
+  guarda 15 minutos en memoria, por símbolo o divisa y periodo pedido, y se comparte entre usuarios
+  porque son datos públicos de mercado. Varias peticiones simultáneas del mismo histórico hacen una
+  sola descarga; un fallo no se guarda. Entre precios y cambios salen como mucho 50 peticiones,
+  reintentos incluidos, en cualquier intervalo de 60 s; las siguientes esperan hueco dentro del
+  plazo de la simulación. Ambas cosas son por proceso y se pierden al reiniciar. No afectan a las
+  cotizaciones ni a las series de Cartera, ni a la sincronización diaria.
 - **Rendimientos mensuales:** en EUR, solo de meses completos. Cada mes vale su último cierre, al
   cambio de ese día; un cierre o un cambio de más de 7 días cuenta como ausente. Un hueco queda sin
   valor: no se rellena ni se une el mes anterior con el siguiente. Las cotizaciones en unidades
@@ -210,14 +220,18 @@ Estado de las cifras:
   menos 36 rendimientos mensuales; por debajo de 120 meses comunes se avisa. Una serie sin el último
   mes completo está cortada. Un activo sin fuente de precio, sin precios, sin cambio o con una serie
   corta o cortada conserva su peso, se suma al peso sin cubrir y bloquea la proyección. El efectivo
-  en euros no necesita serie.
+  en euros no necesita serie. Con la cartera vacía, un total no positivo o una partida sin valorar, los
+  pesos no significan nada y la respuesta da el peso sin cubrir como `null`.
 - **Sustitutos (*proxies*):** solo los que declare quien pide los datos, por instrumento. Sustituyen
   la serie completa, se avisa de su uso y no se guardan.
 - **Excluido:** comisiones de corretaje, custodia y cambio de divisa, e impuestos. El efectivo rinde
   un 0 %; en otra divisa solo refleja el tipo de cambio. La foto diaria del patrimonio no se usa
   como rendimiento, porque incluye aportaciones y retiradas.
 
-**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint, tabla ni escritura):
+**Flujo de caja y deuda de la simulación** (servicio puro, sin endpoint propio, tabla ni escritura;
+lo llama la orquestación de `POST /simulation` con los ingresos y gastos del usuario, desde el mes
+siguiente a la fecha de la cartera y durante el horizonte pedido; sin flujo completo no se descarga
+ni se proyecta):
 
 - **Entradas:** los ingresos netos y el desglose de gastos ya revisados, y unos supuestos que se dan
   en cada ejecución y no se guardan: subida salarial anual (de -20 % a 25 %) e inflación anual (de
@@ -260,7 +274,8 @@ Estado de las cifras:
 - **Límites:** el tipo del préstamo es nominal (TIN) y constante, sin comisiones ni amortizaciones
   anticipadas. No se calculan los impuestos por vender inversiones para cubrir un déficit.
 
-**Proyección Monte Carlo** (servicio puro, sin endpoint):
+**Proyección Monte Carlo** (servicio puro, sin acceso a la base de datos; lo sirve
+`POST /simulation`):
 
 - **Entradas:** los datos de entrada preparados y el flujo de caja, que debe empezar el mes
   siguiente a la fecha de la cartera. Horizontes admitidos: 1, 2, 3, 5, 10, 15, 20, 25, 30 y 40
@@ -286,6 +301,9 @@ Estado de las cifras:
 - **Reproducibilidad:** con los mismos datos y semilla el resultado es el mismo, y un horizonte
   corto coincide con el principio de uno largo. Se registran la semilla, el número de
   trayectorias (10.000 por defecto), la versión del modelo y la ventana de la muestra.
+- **Plazo de cálculo:** quien llama puede dar un instante límite. Se comprueba antes de cada mes
+  simulado, con o sin objetivo, y al superarlo el cálculo se abandona sin resultado parcial. Sin
+  plazo no cambia nada; el resultado y la versión del modelo tampoco.
 
 Convergencia y tiempo a 40 años, medidos con
 [measure_monte_carlo.py](../backend/scripts/measure_monte_carlo.py): caso sintético de 240 meses con
@@ -303,6 +321,9 @@ Equipo: Apple M1 Pro con 16 GB, macOS 26.7.3 y Python 3.15.2.
 Se usan 10.000 trayectorias: es el menor tamaño medido con las tres desviaciones en un 3 % como
 máximo y una mediana de 10 s como máximo.
 
+El peor caso medido (40 años, 10.000 trayectorias y un coche comprado el primer mes, que obliga a
+simular dos estados) tarda 9,1 s de mediana y 9,8 s como máximo.
+
 Límites de la proyección:
 
 - Los percentiles se calculan año a año: no son límites garantizados ni trayectorias concretas.
@@ -314,6 +335,23 @@ Límites de la proyección:
 - No hay comisiones ni impuestos, y la inflación no está correlacionada con los rendimientos.
 - Con un déficit sin cubrir, el patrimonio está sobrestimado, porque las cuotas siguen reduciendo
   la deuda.
+
+**API de la simulación** (`POST /simulation`, exige sesión y responde con `Cache-Control: no-store`):
+
+- **Petición:** el horizonte, los supuestos y, opcionalmente, un objetivo. No admite usuario,
+  semilla, trayectorias ni fecha. No se guarda nada, ni la petición ni el resultado, y no se
+  escriben en los logs.
+- **Respuesta:** fecha de la cartera, cobertura, versión del modelo, semilla y trayectorias,
+  incidencias y la proyección, con importes nominales en EUR y netos de la deuda conocida. No repite
+  el nombre del objetivo.
+- **Datos insuficientes:** sin historia suficiente o con el perfil incompleto responde 200 con
+  `projection` a `null` y las incidencias que lo explican. Con deuda incompleta proyecta igualmente
+  y marca `debt_complete` a `false`.
+- **Errores:** 422 `invalid-filter` (solo nombra el campo), 401 `unauthenticated` y 503
+  `simulation-timeout`.
+- **Límites:** 60 s en total para descargas, espera y cálculo (la lectura de la base de datos cuenta,
+  pero no se interrumpe). Cada proceso calcula una sola proyección a la vez; si la petición se
+  abandona, el hueco no se libera hasta que termina el cálculo, como mucho al vencer el plazo.
 
 **Objetivos.** La proyección puede evaluar un objetivo (coche, vivienda, ahorro u otro) sobre las
 mismas trayectorias. El resultado base no cambia.
@@ -399,6 +437,9 @@ operaciones modifican el **estado del propio A&F** (nunca el de un proveedor).
   La lista está cerrada en `backend/tests/test_contract.py`: una escritura nueva exige decidirlo
   aquí. Los ajustes del perfil son un canal aparte del acceso a los proveedores: no llaman a
   ningún adaptador. Los datos de identidad (nombre, correo) siguen en Better Auth.
+- **Cálculos por `POST`** (no escriben nada): `POST /simulation` proyecta el patrimonio del usuario
+  de la sesión. Es un `POST` solo para que los supuestos y el objetivo, que son privados, viajen en
+  el cuerpo y no en la URL. Están en una lista aparte de `test_contract.py`, `COMPUTATIONS`.
 - **El resto de operaciones** (subir un fichero, dar de alta una conexión, renovar un
   consentimiento PSD2, forzar un refresco) van por una **CLI de administración** (`uv run` +
   comando) que llama a los mismos servicios.

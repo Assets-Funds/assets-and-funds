@@ -20,6 +20,7 @@ from assets_and_funds.routers import (
     instruments,
     portfolio,
     profile,
+    simulation,
     summary,
     xray,
 )
@@ -45,6 +46,7 @@ def create_app() -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().allowed_hosts)
     app.state.engine = make_engine()
     app.state.registry = default_registry()
+    app.state.simulation_lock = asyncio.Lock()  # one projection computes at a time
     register_handlers(app)
     for module in (
         summary,
@@ -55,6 +57,7 @@ def create_app() -> FastAPI:
         documents,
         connections,
         profile,
+        simulation,
         callbacks,
         health,
     ):
