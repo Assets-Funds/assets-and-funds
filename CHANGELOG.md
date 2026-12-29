@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.6.0] - 2026-12-29
+
+### Features
+
+- **simulation:** define the financial goal input
+- **simulation:** evaluate one financial goal over the baseline paths
+
+### Tests
+
+- **simulation:** cover goal draws, median shortfall, overdraft and deficits
+
+### Chores
+
+- **simulation:** share the monthly step between simulated paths
+
 ## [v0.5.0] - 2026-12-29
 
 ### Features
