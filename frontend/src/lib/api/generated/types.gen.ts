@@ -101,10 +101,14 @@ export type Bucket = {
 export type CashFlowAssumptions = {
     /**
      * Salary Growth
+     *
+     * Yearly salary growth from -0.20 to 0.25, with at most 4 decimals.
      */
     salary_growth: string;
     /**
      * Inflation
+     *
+     * Yearly inflation from -0.05 to 0.25, with at most 4 decimals.
      */
     inflation: string;
     /**

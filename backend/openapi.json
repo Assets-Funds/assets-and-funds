@@ -3106,6 +3106,7 @@
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Salary Growth",
+            "description": "Yearly salary growth from -0.20 to 0.25, with at most 4 decimals.",
             "examples": [
               "1234.56"
             ]
@@ -3114,6 +3115,7 @@
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Inflation",
+            "description": "Yearly inflation from -0.05 to 0.25, with at most 4 decimals.",
             "examples": [
               "1234.56"
             ]

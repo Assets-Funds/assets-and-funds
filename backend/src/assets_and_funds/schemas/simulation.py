@@ -50,8 +50,19 @@ class CashFlowAssumptions(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
-    salary_growth: DecimalStr = Field(ge=Decimal("-0.20"), le=Decimal("0.25"), decimal_places=4)
-    inflation: DecimalStr = Field(ge=Decimal("-0.05"), le=Decimal("0.25"), decimal_places=4)
+    # The range is also told in words: JSON Schema cannot bound a string.
+    salary_growth: DecimalStr = Field(
+        ge=Decimal("-0.20"),
+        le=Decimal("0.25"),
+        decimal_places=4,
+        description="Yearly salary growth from -0.20 to 0.25, with at most 4 decimals.",
+    )
+    inflation: DecimalStr = Field(
+        ge=Decimal("-0.05"),
+        le=Decimal("0.25"),
+        decimal_places=4,
+        description="Yearly inflation from -0.05 to 0.25, with at most 4 decimals.",
+    )
     # Calendar month that receives the whole variable pay; spread over the year when None.
     variable_pay_month: int | None = Field(default=None, ge=1, le=12)
     fixed_keys: frozenset[ProfileKey] = frozenset()  # expenses that do not follow inflation
