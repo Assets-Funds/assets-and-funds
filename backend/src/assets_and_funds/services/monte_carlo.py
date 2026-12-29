@@ -2,6 +2,7 @@
 
 import random
 import statistics
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -242,6 +243,7 @@ def simulate_wealth(
     seed: int = DEFAULT_SEED,
     paths: int = DEFAULT_PATHS,
     goal: Goal | None = None,
+    deadline: float | None = None,
 ) -> WealthProjection:
     """Project the distribution of net worth by resampling historical months.
 
@@ -264,6 +266,8 @@ def simulate_wealth(
         seed: Seed of the draws; the same data and seed give the same result.
         paths: Number of simulated paths.
         goal: Optional goal to evaluate.
+        deadline: ``time.monotonic()`` instant after which the projection is abandoned. It is
+            checked before each month; ``None`` never stops it.
 
     Returns:
         The percentiles of each year, the opening being year 0, and the outcome of the goal.
@@ -272,6 +276,7 @@ def simulate_wealth(
         ValueError: If the inputs are not ready, the horizon is not supported, there are fewer
             than two paths, the cash flow is short or starts in the wrong month, or the goal date
             is outside the projected months.
+        TimeoutError: If the deadline passes before the last month is simulated.
     """
     _check_inputs(inputs, cash_flow, horizon, paths, goal)
     factors = _monthly_factors(inputs)
@@ -286,6 +291,9 @@ def simulate_wealth(
     rng = random.Random(seed)  # noqa: S311 - reproducible simulation, not security
     # Months outside and paths inside, so a shorter horizon is a prefix of a longer one.
     for number, month in enumerate(cash_flow.months[: horizon * MONTHS_PER_YEAR], start=1):
+        # A thread cannot be cancelled, so the loop has to stop itself.
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeoutError("the projection ran out of time")
         # random() is stable across Python versions; choices() is not.
         draws = [factors[int(rng.random() * len(factors))] for _ in range(paths)]
         if run is not None and run.state is not state:

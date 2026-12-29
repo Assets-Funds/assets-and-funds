@@ -286,6 +286,9 @@ Estado de las cifras:
 - **Reproducibilidad:** con los mismos datos y semilla el resultado es el mismo, y un horizonte
   corto coincide con el principio de uno largo. Se registran la semilla, el número de
   trayectorias (10.000 por defecto), la versión del modelo y la ventana de la muestra.
+- **Plazo de cálculo:** quien llama puede dar un instante límite. Se comprueba antes de cada mes
+  simulado, con o sin objetivo, y al superarlo el cálculo se abandona sin resultado parcial. Sin
+  plazo no cambia nada; el resultado y la versión del modelo tampoco.
 
 Convergencia y tiempo a 40 años, medidos con
 [measure_monte_carlo.py](../backend/scripts/measure_monte_carlo.py): caso sintético de 240 meses con
@@ -302,6 +305,9 @@ Equipo: Apple M1 Pro con 16 GB, macOS 26.7.3 y Python 3.15.2.
 
 Se usan 10.000 trayectorias: es el menor tamaño medido con las tres desviaciones en un 3 % como
 máximo y una mediana de 10 s como máximo.
+
+El peor caso medido (40 años, 10.000 trayectorias y un coche comprado el primer mes, que obliga a
+simular dos estados) tarda 9,1 s de mediana y 9,8 s como máximo.
 
 Límites de la proyección:
 
