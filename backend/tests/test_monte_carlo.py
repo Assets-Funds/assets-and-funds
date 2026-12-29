@@ -227,18 +227,29 @@ def test_simulate_wealth_euro_cash_only_runs_without_a_window() -> None:
 
 
 @pytest.mark.parametrize(
-    "changes",
+    ("changes", "match"),
     [
-        {"inputs": replace(_volatile_inputs(), issues=(InputIssue("missing-fx", True, "x"),))},
-        {"inputs": replace(_volatile_inputs(), series=(), common_months=())},
-        {"horizon": 4},
-        {"paths": 1},
-        {"cash_flow": _cash_flow(months=11)},
-        {"inputs": replace(_volatile_inputs(), as_of=datetime(2026, 11, 30, tzinfo=UTC))},
+        (
+            {"inputs": replace(_volatile_inputs(), issues=(InputIssue("missing-fx", True, "x"),))},
+            "the inputs are not ready for a projection",
+        ),
+        (
+            {"inputs": replace(_volatile_inputs(), series=(), common_months=())},
+            "the inputs are not ready for a projection",
+        ),
+        ({"horizon": 4}, "unsupported horizon"),
+        ({"paths": 1}, "at least two paths are needed"),
+        ({"cash_flow": _cash_flow(months=11)}, "the cash flow is shorter than the horizon"),
+        (
+            {"inputs": replace(_volatile_inputs(), as_of=datetime(2026, 11, 30, tzinfo=UTC))},
+            "the cash flow does not start the month after the inputs",
+        ),
     ],
     ids=["blocked", "no-series", "horizon", "paths", "short-flow", "wrong-start"],
 )
-def test_simulate_wealth_invalid_arguments_are_rejected(changes: dict[str, Any]) -> None:
+def test_simulate_wealth_invalid_arguments_are_rejected(
+    changes: dict[str, Any], match: str
+) -> None:
     arguments: dict[str, Any] = {
         "inputs": _volatile_inputs(),
         "cash_flow": _cash_flow(months=12),
@@ -246,5 +257,5 @@ def test_simulate_wealth_invalid_arguments_are_rejected(changes: dict[str, Any])
         "paths": PATHS,
     }
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=match):
         simulate_wealth(**{**arguments, **changes})
