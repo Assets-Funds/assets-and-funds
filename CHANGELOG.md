@@ -1,5 +1,23 @@
 # Changelog
 
+## [v0.7.0] - 2026-12-29
+
+### Features
+
+- **simulation:** stop a projection at its deadline
+- **simulation:** project the wealth of the signed-in user
+- **simulation:** expose projections through the api
+- **simulation:** add projections to the mock and http clients
+- **simulation:** cache and rate limit the history downloads
+
+### Bug fixes
+
+- **simulation:** keep the compute slot until the thread ends
+- **simulation:** keep amounts out of result validation errors
+- **simulation:** report missing rates when the ecb does not answer
+- **simulation:** give no uncovered share when the weights are unknown
+- **simulation:** document the ranges of the yearly rates
+
 ## [v0.6.0] - 2026-12-29
 
 ### Features
