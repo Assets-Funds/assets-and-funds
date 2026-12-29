@@ -49,6 +49,8 @@ from assets_and_funds.services.valuation import cents
 
 SIMULATION_TIMEOUT_SECONDS = 60  # downloads, wait for the lock and computation together
 RATIO_UNIT = Decimal("0.0001")
+# With any of these the portfolio weights are zero or partial, so no share of them means anything.
+UNKNOWN_WEIGHTS = {"empty-portfolio", "non-positive-total", "unvalued-item"}
 
 
 def _check_goal_date(request: SimulationRequest, today: date) -> None:
@@ -114,6 +116,7 @@ def _result(
     # Without a complete flow the histories are never read, so their coverage is unknown.
     read = cash_flow.flow_complete
     window = inputs.common_months
+    weighted = read and not any(i.code in UNKNOWN_WEIGHTS for i in inputs.issues)
     return SimulationResult(
         as_of=inputs.as_of,
         horizon=request.horizon,
@@ -121,7 +124,7 @@ def _result(
             window_start=window[0] if window else None,
             window_end=window[-1] if window else None,
             window_months=len(window) if read else None,
-            uncovered_weight=inputs.uncovered_weight.quantize(RATIO_UNIT) if read else None,
+            uncovered_weight=inputs.uncovered_weight.quantize(RATIO_UNIT) if weighted else None,
             flow_complete=cash_flow.flow_complete,
             debt_complete=cash_flow.debt_complete,
         ),

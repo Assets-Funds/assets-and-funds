@@ -188,6 +188,25 @@ async def test_run_simulation_empty_portfolio_has_no_projection(session: AsyncSe
 
     assert (result.projection, blocking(result)) == (None, ["empty-portfolio"])
     assert result.coverage.flow_complete
+    assert result.coverage.uncovered_weight is None
+
+
+@pytest.mark.parametrize(
+    ("balances", "code"),
+    [({"EUR": "100", "JPY": "100"}, "unvalued-item"), ({"EUR": "-100"}, "non-positive-total")],
+)
+async def test_run_simulation_unknown_weights_report_no_uncovered_share(
+    session: AsyncSession, balances: dict[str, str], code: str
+) -> None:
+    await save_profile(session)
+    broker = await connect(session, "degiro")
+    for currency, balance in balances.items():
+        await deposit(session, broker, balance, currency=currency)
+
+    result = await run(session)
+
+    assert (result.projection, blocking(result)) == (None, [code])
+    assert result.coverage.uncovered_weight is None
 
 
 @pytest.mark.parametrize(("currency", "code"), [("EUR", "missing-prices"), ("USD", "missing-fx")])

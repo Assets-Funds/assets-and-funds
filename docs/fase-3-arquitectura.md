@@ -220,7 +220,8 @@ solo para el usuario de la sesión):
   menos 36 rendimientos mensuales; por debajo de 120 meses comunes se avisa. Una serie sin el último
   mes completo está cortada. Un activo sin fuente de precio, sin precios, sin cambio o con una serie
   corta o cortada conserva su peso, se suma al peso sin cubrir y bloquea la proyección. El efectivo
-  en euros no necesita serie.
+  en euros no necesita serie. Con la cartera vacía, un total no positivo o una partida sin valorar, los
+  pesos no significan nada y la respuesta da el peso sin cubrir como `null`.
 - **Sustitutos (*proxies*):** solo los que declare quien pide los datos, por instrumento. Sustituyen
   la serie completa, se avisa de su uso y no se guardan.
 - **Excluido:** comisiones de corretaje, custodia y cambio de divisa, e impuestos. El efectivo rinde
