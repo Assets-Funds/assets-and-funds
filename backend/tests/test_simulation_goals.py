@@ -1,4 +1,5 @@
 import random
+import statistics
 from datetime import date
 from decimal import Decimal
 
@@ -15,8 +16,9 @@ from assets_and_funds.services.monte_carlo import (
     simulate_wealth,
 )
 from assets_and_funds.services.simulation_inputs import SimulationInputs
-from tests.test_monte_carlo import PATHS, _cash_flow, _inputs, _volatile_inputs
+from tests.test_monte_carlo import PATHS, VOLATILE, _cash_flow, _inputs, _volatile_inputs
 
+CENT = Decimal("0.01")
 BASE = {"amount": "20000.00", "target_date": "2030-06-15", "price_basis": "today"}
 
 
@@ -156,15 +158,43 @@ def test_simulate_wealth_goal_partial_success_matches_an_independent_count() -> 
 
     rng = random.Random(7)  # noqa: S311 - replays the draws of the simulation
     months = [[rng.random() * 48 >= 24 for _ in range(PATHS)] for _ in range(12)]
-    reached = sum(
-        100000 * Decimal("1.01") ** sum(path) >= 106000 for path in zip(*months, strict=True)
-    )
+    values = [100000 * Decimal("1.01") ** sum(path) for path in zip(*months, strict=True)]
+    shortfalls = [106000 - value.quantize(CENT) for value in values if value < 106000]
+    median = statistics.median(shortfalls).quantize(CENT)
     outcome = projection.goal
     assert outcome is not None
     assert 0 < outcome.success_share < 1
-    assert outcome.success_share == Decimal(reached) / PATHS
+    assert outcome.success_share == Decimal(PATHS - len(shortfalls)) / PATHS
+    assert median != min(shortfalls)
+    assert outcome.median_shortfall == median
     # Only the buyers hold a home, and for them it replaces exactly what they paid.
     assert outcome.wealth == projection.years
+
+
+def test_simulate_wealth_paths_after_a_purchase_keep_the_baseline_draws() -> None:
+    goal = _goal(amount="60000", target=date(2027, 6, 15))
+
+    outcome = _project(goal, _volatile_inputs()).goal
+
+    rng = random.Random(7)  # noqa: S311 - replays the draws of the simulation
+    balances = [(Decimal(10000), Decimal(50000))] * PATHS  # cash, investments
+    yearly = []
+    for month in range(1, 25):
+        returns = [VOLATILE[int(rng.random() * 48)] for _ in range(PATHS)]
+        balances = [(c, i * (1 + r)) for (c, i), r in zip(balances, returns, strict=True)]
+        if month == 6:  # the price exceeds the cash, so buyers sell investments for the rest
+            balances = [
+                (Decimal(0), c + i - 60000) if (c + i).quantize(CENT) >= 60000 else (c, i)
+                for c, i in balances
+            ]
+        if month % 12 == 0:
+            deciles = statistics.quantiles([c + i for c, i in balances], n=10, method="inclusive")
+            yearly.append([deciles[n].quantize(CENT) for n in (0, 4, 8)])
+    assert outcome is not None
+    assert 0 < outcome.success_share < 1
+    # No overdraft, debt or acquired value: net worth and available money are the same.
+    for years in (outcome.available, outcome.wealth):
+        assert [[year.p10, year.p50, year.p90] for year in years[1:]] == yearly
 
 
 @pytest.mark.parametrize(("basis", "price"), [("today", "1012.00"), ("nominal", "1000.00")])
@@ -234,6 +264,28 @@ def test_simulate_wealth_debt_does_not_reduce_what_a_goal_can_use() -> None:
     assert outcome.success_share == 1
     assert _medians(outcome.available) == [1000, 1000, 1000]
     assert _medians(outcome.wealth) == [700, 700, 700]
+
+
+def test_simulate_wealth_overdraft_reduces_net_worth_but_not_what_a_goal_can_use() -> None:
+    inputs = _inputs(cash={"EUR": "1000", "CHF": "-500"}, returns={"cash:CHF": [Decimal(0)] * 48})
+
+    outcome = _project(_goal(), inputs).goal
+
+    assert outcome is not None
+    assert outcome.success_share == 1
+    assert _medians(outcome.available) == [1000, 0, 0]
+    assert _medians(outcome.wealth) == [500, -500, -500]
+
+
+def test_simulate_wealth_purchase_keeps_an_earlier_deficit() -> None:
+    cash_flow = _cash_flow(["-5000", "2000", "0"])
+
+    outcome = _project(_goal(target=date(2027, 2, 15)), cash_flow=cash_flow).goal
+
+    assert outcome is not None
+    assert outcome.success_share == 1
+    assert _medians(outcome.available) == [1000, 1000, 1000]
+    assert [year.shortfall_share for year in outcome.available] == [0, 1, 1]
 
 
 @pytest.mark.parametrize("target", [date(2027, 12, 1), date(2027, 12, 31)])
