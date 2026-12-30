@@ -27,6 +27,7 @@ function stubClient(failure?: ApiError) {
     vi.fn(failure ? async () => Promise.reject(failure) : call);
   const client = {
     getProfile: vi.fn(mock.getProfile),
+    getProfileExpenses: vi.fn(mock.getProfileExpenses),
     putProfilePersonal: writing(mock.putProfilePersonal),
     putProfileValue: writing(mock.putProfileValue),
     deleteProfileValue: writing(mock.deleteProfileValue),
@@ -63,19 +64,51 @@ describe("profile actions", () => {
     );
   });
 
-  it("saveValue_candidateWithoutRow_sendsEurAndNoLabel", async () => {
+  const bill = { kind: "bill", amount: "24,50", frequency: "monthly" };
+
+  it("saveValue_candidateWithoutRow_sendsEurAndTheDetectedLabel", async () => {
     const client = stubClient();
 
-    await saveValue(CANDIDATE, {
-      kind: "bill",
-      amount: "24,50",
-      frequency: "monthly",
-    });
+    await saveValue(CANDIDATE, bill);
 
     expect(client.putProfileValue).toHaveBeenCalledWith(
       CANDIDATE,
-      expect.objectContaining({ label: null, currency: "EUR" }),
+      expect.objectContaining({ label: "Tienda Demo", currency: "EUR" }),
     );
+  });
+
+  it.each([
+    ["a".repeat(101), "a".repeat(100)],
+    [null, null],
+  ])(
+    "saveValue_candidateLabel_isCutToTheContractOrLeftUnknown",
+    async (detected, sent) => {
+      const client = stubClient();
+      client.getProfileExpenses.mockResolvedValue({
+        ...profileFixtures.expenses,
+        candidates: profileFixtures.expenses.candidates.map((c) => ({
+          ...c,
+          label: detected,
+        })),
+      });
+
+      await saveValue(CANDIDATE, bill);
+
+      expect(client.putProfileValue).toHaveBeenCalledWith(
+        CANDIDATE,
+        expect.objectContaining({ label: sent }),
+      );
+    },
+  );
+
+  it("saveValue_detectedExpensesCannotBeRead_failsWithoutWriting", async () => {
+    const client = stubClient();
+    client.getProfileExpenses.mockRejectedValue(
+      new ApiError({ kind: "network" }),
+    );
+
+    expect(await saveValue(CANDIDATE, bill)).toEqual({ status: "failed" });
+    expect(client.putProfileValue).not.toHaveBeenCalled();
   });
 
   it("saveValue_invalidText_writesNothing", async () => {

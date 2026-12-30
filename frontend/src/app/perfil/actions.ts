@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
+import { z } from "zod";
 import { getApiClient, type ApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
+import type { ExpenseBreakdown } from "@/lib/api/generated";
 import { zProfileValue } from "@/lib/api/generated/zod.gen";
 import {
   parsePersonalForm,
@@ -77,6 +79,23 @@ async function readProfile(client: ApiClient) {
   return result.ok ? result.data : null;
 }
 
+const LABEL_LENGTH = 100; // of the contract's `label`
+
+/** The name a concept was detected under, cut by code points as the backend does. */
+function detectedLabel(expenses: ExpenseBreakdown, key: string): string | null {
+  const concept = [
+    expenses.recurring,
+    expenses.candidates,
+    expenses.cancelled,
+    expenses.ignored,
+    expenses.other_spending?.items ?? [],
+  ]
+    .flat()
+    .find((c) => c.key === key);
+  const label = concept?.label;
+  return label ? [...label].slice(0, LABEL_LENGTH).join("") : null;
+}
+
 /** Replaces the personal data with the form's. */
 export async function savePersonal(
   text: PersonalFormText,
@@ -109,11 +128,18 @@ export async function saveValue(
   if (!profile) return { status: "failed" };
   const row = profile.values.find((v) => v.key === key);
   const current = row?.override ?? row?.suggestion;
+  let label = current?.label;
+  // a concept never stored keeps its detected name, or it is lost once no longer detected
+  if (!row && z.guid().safeParse(key).success) {
+    const expenses = await attempt(client.getProfileExpenses());
+    if (!expenses.ok) return { status: "failed" };
+    label = detectedLabel(expenses.data, key);
+  }
   const parsed = parseValueForm(
     form.data,
     await activeLocale(),
-    // an expense never stored (a candidate) keeps its detected label and is in EUR
-    { label: current?.label, currency: current?.currency ?? "EUR" },
+    // what was never stored is in EUR
+    { label, currency: current?.currency ?? "EUR" },
     todayUtc(),
   );
   if (!parsed.ok) return { status: "invalid", fields: parsed.fields };
