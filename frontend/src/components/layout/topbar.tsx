@@ -38,6 +38,7 @@ export async function Topbar(): Promise<React.JSX.Element> {
           { href: "/cartera", label: t("portfolio") },
           { href: "/operaciones", label: t("operations") },
           { href: "/documentos", label: t("documents") },
+          { href: "/simulacion", label: t("simulation") },
         ]}
         label={t("navigation")}
       />

@@ -50,6 +50,12 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Transparencia/desenfoque:** solo el velo `--overlay` de los diálogos. Sin blur.
 - **Modo oscuro:** `class="dark"` en `<html>` (los alias semánticos se resuelven en :root).
 
+## NAVEGACIÓN Y SIMULACIÓN
+- **Menús:** Resumen, Cartera, Operaciones, Documentos y Simulación, en el lateral y en la barra inferior (cinco pestañas iguales en pantallas estrechas; la etiqueta nunca se parte ni se recorta).
+- **Resultado desactualizado:** si cambian los datos después de simular, el resultado sigue a la vista con un aviso con icono y texto («Has cambiado los datos: vuelve a simular»), nunca solo con color.
+- **Supuestos:** inflación y subida salarial van plegados; el resumen muestra los dos valores, y dentro están las unidades («% al año») y «Restablecer supuestos». Se abren solos si un valor no es válido.
+- **Objetivos en modo privacidad:** el importe y el nombre se sustituyen por la máscara y «Muestra los valores para editarlo»; plazo y supuestos siguen editables y el resultado se oculta.
+
 ## ICONOGRAPHY
 - **Lucide** vía CDN (`lucide@0.469.0` UMD), trazo 1,5, monocromo `currentColor`, tamaños 16 / 18 / 20 px. Componente `Icon name="ArrowUpRight"` (PascalCase).
 - Sustitución: no se aportó set propio; Lucide se eligió por su trazo fino y neutro. **Reemplazar si la marca tiene iconos propios.**

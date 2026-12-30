@@ -178,7 +178,8 @@
     "account": "Cuenta",
     "profile": "Perfil",
     "theme": "Tema",
-    "themeAuto": "Automático"
+    "themeAuto": "Automático",
+    "simulation": "Simulación"
   },
   "notifications": {
     "button": "Notificaciones",

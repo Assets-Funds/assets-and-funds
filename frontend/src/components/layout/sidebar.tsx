@@ -30,6 +30,7 @@ export async function Sidebar(): Promise<React.JSX.Element> {
           ))}
           <NavLink href="/operaciones">{t("operations")}</NavLink>
           <NavLink href="/documentos">{t("documents")}</NavLink>
+          <NavLink href="/simulacion">{t("simulation")}</NavLink>
         </nav>
       </div>
     </aside>

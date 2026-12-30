@@ -1110,6 +1110,10 @@ html.theme-fade *::after {
     .doc-check {
       stroke-dashoffset: 0;
     }
+    /* line chart: the trend rises */
+    .chart-trend {
+      transform: translateY(-2px);
+    }
   }
 }
 a:focus-visible .nav-icon {
@@ -1139,6 +1143,10 @@ a:focus-visible .nav-icon {
   }
   .doc-check {
     stroke-dashoffset: 0;
+  }
+  /* line chart: the trend rises */
+  .chart-trend {
+    transform: translateY(-2px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
