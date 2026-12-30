@@ -1,5 +1,30 @@
 # Changelog
 
+## [v0.10.0] - 2026-12-30
+
+### Features
+
+- **simulation:** return the projected wealth in today's euros
+- **simulation:** return the age at the start of the projection
+- **simulation:** lead the result with three labelled scenarios
+- **simulation:** draw the range of projected wealth over time
+- **simulation:** list the projection year by year
+- **simulation:** compare the goal with the baseline
+- **simulation:** explain the assumptions, the gaps and how to recover
+- **mock:** show a simulation result in the published mock
+
+### Bug fixes
+
+- **simulation:** wrap the table captions on narrow screens
+- **simulation:** keep the today label readable over the lines
+- **mock:** simulate the goal the mock figures belong to
+- **simulation:** keep the first choice of how the home amount is read
+- **simulation:** match the today label halo to the page background
+- **simulation:** date the final figures with the month they end in
+- **simulation:** say the figures leave the goal purchase out
+- **simulation:** suggest ways out that reach the price histories
+- **simulation:** name the goal amount after what was typed
+
 ## [v0.9.1] - 2026-12-30
 
 ### Bug fixes
