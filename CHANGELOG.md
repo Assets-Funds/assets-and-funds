@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.9.1] - 2026-12-30
+
+### Bug fixes
+
+- **simulation:** drop the rejected goal fields when the goal type changes
+- **simulation:** keep the result current when only hidden fields change
+
 ## [v0.9.0] - 2026-12-30
 
 ### Features
