@@ -918,6 +918,7 @@ export const zSimulationResult = z.object({
         z.literal(30),
         z.literal(40)
     ]),
+    opening_age: z.int().nullable(),
     coverage: zSimulationCoverage,
     model: zSimulationModel,
     issues: z.array(zSimulationIssue),

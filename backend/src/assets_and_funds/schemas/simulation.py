@@ -191,6 +191,7 @@ class SimulationResult(_Output):
 
     as_of: AwareDatetime
     horizon: Horizon
+    opening_age: int | None  # age of the user at the start; null when the profile has none
     coverage: SimulationCoverage
     model: SimulationModel
     issues: list[SimulationIssue]

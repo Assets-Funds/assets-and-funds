@@ -6410,6 +6410,17 @@
             ],
             "title": "Horizon"
           },
+          "opening_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Age"
+          },
           "coverage": {
             "$ref": "#/components/schemas/SimulationCoverage"
           },
@@ -6438,6 +6449,7 @@
         "required": [
           "as_of",
           "horizon",
+          "opening_age",
           "coverage",
           "model",
           "issues",

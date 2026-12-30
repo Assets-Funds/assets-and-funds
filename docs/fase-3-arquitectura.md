@@ -345,6 +345,9 @@ Límites de la proyección:
   incidencias y la proyección, con importes en EUR y netos de la deuda conocida. Cada año da los
   percentiles nominales (`p10`, `p50`, `p90`) y en euros de hoy (`real_p10`, `real_p50`,
   `real_p90`), que el backend obtiene al dividir por `price_index`. No repite el nombre del objetivo.
+  Incluye `opening_age`, la edad del usuario al inicio de la proyección: la edad de su perfil más
+  los años completos desde que la indicó, o `null` si no la tiene. También llega sin proyección y
+  no se escribe en los logs.
 - **Datos insuficientes:** sin historia suficiente o con el perfil incompleto responde 200 con
   `projection` a `null` y las incidencias que lo explican. Con deuda incompleta proyecta igualmente
   y marca `debt_complete` a `false`.

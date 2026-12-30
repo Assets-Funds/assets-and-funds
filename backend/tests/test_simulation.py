@@ -16,13 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from assets_and_funds.db import make_engine
 from assets_and_funds.errors import ApiError
 from assets_and_funds.main import create_app
-from assets_and_funds.models import Base
+from assets_and_funds.models import Base, Profile
 from assets_and_funds.reference.prices import PricePoint
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.repositories.profile import ProfileRepository
 from assets_and_funds.schemas.common import Money
-from assets_and_funds.schemas.profile import ProfileValueInput
+from assets_and_funds.schemas.profile import PersonalData, ProfileValueInput
 from assets_and_funds.schemas.simulation import (
     Goal,
     SimulationRequest,
@@ -197,6 +197,62 @@ async def test_run_simulation_inflation_reports_every_series_in_money_of_the_sta
     assert all(y.real_p50.amount < y.p50.amount for y in later)
     for years in (result.projection.years, goal.baseline_available, goal.available, goal.wealth):
         assert_real(years)
+
+
+@pytest.mark.parametrize(
+    ("age", "age_as_of", "today", "expected"),
+    [
+        (None, None, date(2026, 12, 13), None),
+        (40, date(2025, 6, 15), date(2026, 6, 14), 40),
+        (40, date(2025, 6, 15), date(2026, 6, 15), 41),
+        (40, date(2024, 2, 29), date(2025, 2, 28), 40),
+        (40, date(2024, 2, 29), date(2025, 3, 1), 41),
+        (40, date(2024, 2, 29), date(2028, 2, 29), 44),
+    ],
+)
+def test_opening_age_counts_the_complete_years_since_the_age_was_given(
+    age: int | None, age_as_of: date | None, today: date, expected: int | None
+) -> None:
+    personal = Profile(user_id=USER, age=age, age_as_of=age_as_of)
+
+    assert simulation._opening_age(personal, today) == expected
+
+
+def test_opening_age_without_a_profile_is_unknown() -> None:
+    assert simulation._opening_age(None, date(2026, 12, 13)) is None
+
+
+async def test_run_simulation_reports_the_age_of_its_user_only(session: AsyncSession) -> None:
+    repo = ProfileRepository(session)
+    for user, age in ((USER, 40), (OTHER, 70)):
+        await repo.save_personal(user, PersonalData(age=age, age_as_of=date(2024, 6, 1)))
+    await save_cash_and_profile(session)
+
+    result = await run(session)
+
+    assert result.projection is not None
+    assert result.opening_age == 42
+
+
+async def test_run_simulation_without_a_profile_row_has_no_age(session: AsyncSession) -> None:
+    await save_cash_and_profile(session)
+
+    result = await run(session)
+
+    assert result.opening_age is None
+
+
+async def test_run_simulation_without_projection_still_reports_the_age(
+    session: AsyncSession,
+) -> None:
+    await ProfileRepository(session).save_personal(
+        USER, PersonalData(age=40, age_as_of=date(2024, 6, 1))
+    )
+
+    result = await run(session)
+
+    assert result.projection is None
+    assert result.opening_age == 42
 
 
 def test_years_negative_wealth_keeps_its_sign_in_real_money() -> None:

@@ -131,8 +131,9 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
 - **Datos privados del perfil.** `/profile` guarda edad, lugar de residencia, ingresos y gastos.
   El valor manual vive en su propia fila y prevalece sobre el inferido: una inferencia no lo
   toca; sin filas es desconocido y cero es un valor. No registres importes ni lugares, ni los
-  lleves a la sesión pública. Una escritura nueva en la API se añade a la lista de
-  [test_contract.py](backend/tests/test_contract.py) y a la
+  lleves a la sesión pública. `POST /simulation` devuelve la edad (`opening_age`) solo a su
+  dueño, sin registrarla, y el modo privacidad la oculta. Una escritura nueva en la API se añade
+  a la lista de [test_contract.py](backend/tests/test_contract.py) y a la
   [fase 3, §7](docs/fase-3-arquitectura.md). Para comprobar rutas usa `iter_route_contexts`:
   `app.routes` no muestra las de los routers incluidos.
   [Issue #108](https://github.com/Assets-Funds/assets-and-funds/issues/108).
