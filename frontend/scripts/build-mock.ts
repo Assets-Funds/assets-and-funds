@@ -457,16 +457,18 @@ async function serialise(
 }
 
 /** Saves every seed route and the query views linked from them. Returns the secrets used. */
-// the published mock shows a result: a car goal, simulated before the page is frozen
+// the published mock shows a result, simulated before the page is frozen. The mock keeps the
+// fixture's goal price (1.500.000 at the goal date's prices), so the form asks for that goal
 async function simulate(page: Page): Promise<void> {
   const choose = async (field: string, option: string): Promise<void> => {
     await page.locator(`#simulation-${field}`).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   };
-  await choose("kind", "Coche");
-  await page.fill("#simulation-amount", "25000");
+  await choose("kind", "Vivienda");
+  await page.fill("#simulation-amount", "1500000");
   await page.fill("#simulation-target_date", "2029-12-31");
-  await choose("price_basis", "Precios de hoy");
+  await choose("price_basis", "Precios de la fecha del objetivo");
+  await choose("home_payment", "El precio completo");
   await choose("horizon", "10 años");
   await page.getByRole("button", { name: "Simular", exact: true }).click();
   await page.locator("#simulation-result").waitFor();
