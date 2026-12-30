@@ -342,8 +342,9 @@ Límites de la proyección:
   semilla, trayectorias ni fecha. No se guarda nada, ni la petición ni el resultado, y no se
   escriben en los logs.
 - **Respuesta:** fecha de la cartera, cobertura, versión del modelo, semilla y trayectorias,
-  incidencias y la proyección, con importes nominales en EUR y netos de la deuda conocida. No repite
-  el nombre del objetivo.
+  incidencias y la proyección, con importes en EUR y netos de la deuda conocida. Cada año da los
+  percentiles nominales (`p10`, `p50`, `p90`) y en euros de hoy (`real_p10`, `real_p50`,
+  `real_p90`), que el backend obtiene al dividir por `price_index`. No repite el nombre del objetivo.
 - **Datos insuficientes:** sin historia suficiente o con el perfil incompleto responde 200 con
   `projection` a `null` y las incidencias que lo explican. Con deuda incompleta proyecta igualmente
   y marca `debt_complete` a `false`.

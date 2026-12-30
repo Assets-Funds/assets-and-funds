@@ -145,12 +145,19 @@ class SimulationModel(_Output):
 
 
 class SimulationYear(_Output):
-    """Percentiles over all paths at the end of one year, in nominal EUR."""
+    """Percentiles over all paths at the end of one year, in EUR.
+
+    ``p10``, ``p50`` and ``p90`` are nominal; ``real_*`` are the same figures in money of the
+    start date, divided by ``price_index``.
+    """
 
     year: int  # 0 is the opening
     p10: Money
     p50: Money
     p90: Money
+    real_p10: Money
+    real_p50: Money
+    real_p90: Money
     shortfall_share: DecimalStr  # fraction of paths with any uncovered deficit so far
     price_index: DecimalStr  # divide by it for money of the start date
 

@@ -72,6 +72,9 @@ def _years(years: tuple[WealthYear, ...]) -> list[SimulationYear]:
             p10=_eur(y.p10),
             p50=_eur(y.p50),
             p90=_eur(y.p90),
+            real_p10=_eur(y.p10 / y.price_index),
+            real_p50=_eur(y.p50 / y.price_index),
+            real_p90=_eur(y.p90 / y.price_index),
             shortfall_share=y.shortfall_share,
             price_index=y.price_index,
         )

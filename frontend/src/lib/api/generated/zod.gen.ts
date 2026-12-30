@@ -853,13 +853,19 @@ export const zSimulationRequest = z.object({
 /**
  * SimulationYear
  *
- * Percentiles over all paths at the end of one year, in nominal EUR.
+ * Percentiles over all paths at the end of one year, in EUR.
+ *
+ * ``p10``, ``p50`` and ``p90`` are nominal; ``real_*`` are the same figures in money of the
+ * start date, divided by ``price_index``.
  */
 export const zSimulationYear = z.object({
     year: z.int(),
     p10: zMoney,
     p50: zMoney,
     p90: zMoney,
+    real_p10: zMoney,
+    real_p50: zMoney,
+    real_p90: zMoney,
     shortfall_share: z.string().regex(/^-?\d+(\.\d+)?$/),
     price_index: z.string().regex(/^-?\d+(\.\d+)?$/)
 });

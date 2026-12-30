@@ -6461,6 +6461,15 @@
           "p90": {
             "$ref": "#/components/schemas/Money"
           },
+          "real_p10": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "real_p50": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "real_p90": {
+            "$ref": "#/components/schemas/Money"
+          },
           "shortfall_share": {
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
@@ -6484,11 +6493,14 @@
           "p10",
           "p50",
           "p90",
+          "real_p10",
+          "real_p50",
+          "real_p90",
           "shortfall_share",
           "price_index"
         ],
         "title": "SimulationYear",
-        "description": "Percentiles over all paths at the end of one year, in nominal EUR."
+        "description": "Percentiles over all paths at the end of one year, in EUR.\n\n``p10``, ``p50`` and ``p90`` are nominal; ``real_*`` are the same figures in money of the\nstart date, divided by ``price_index``."
       },
       "Source": {
         "properties": {

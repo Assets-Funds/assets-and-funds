@@ -195,7 +195,7 @@ export type ApiClient = {
 | `GET /connections` | Resumen, filtros, notificaciones | `provider_id`, nombre, `channel`, `status`, `reason` (código), `last_success_at`, `consent_expires_at`, `file_formats` |
 | `GET /profile`, `GET /profile/income` y `GET /profile/expenses` | Perfil | Datos personales, sugerencias y valores manuales; fuentes de ingresos y neto anual; gastos por grupo, préstamos y sus movimientos |
 | `GET /notifications` | Cabecera | `id`, `code`, `severity`, `provider_id`, `created_at`, `params` |
-| `POST /simulation` | Simulación | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
+| `POST /simulation` | Simulación | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año, nominales y en euros de hoy, y el objetivo); no escribe nada |
 
 Los listados comparten los filtros `provider`, `account`, `from`, `to`, `q`, `sort`, `page` y `page_size`.
 

@@ -1751,7 +1751,10 @@ export type SimulationResult = {
 /**
  * SimulationYear
  *
- * Percentiles over all paths at the end of one year, in nominal EUR.
+ * Percentiles over all paths at the end of one year, in EUR.
+ *
+ * ``p10``, ``p50`` and ``p90`` are nominal; ``real_*`` are the same figures in money of the
+ * start date, divided by ``price_index``.
  */
 export type SimulationYear = {
     /**
@@ -1761,6 +1764,9 @@ export type SimulationYear = {
     p10: Money;
     p50: Money;
     p90: Money;
+    real_p10: Money;
+    real_p50: Money;
+    real_p90: Money;
     /**
      * Shortfall Share
      */

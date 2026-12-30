@@ -31,6 +31,18 @@
           "amount": "1143619.64",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1143619.64",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1143619.64",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "1143619.64",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1"
       },
@@ -46,6 +58,18 @@
         },
         "p90": {
           "amount": "1468256.52",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "976553.80",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1185033.33",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "1439467.18",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -65,6 +89,18 @@
           "amount": "1672719.98",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "932856.17",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1232068.82",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "1607766.22",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.0404"
       },
@@ -80,6 +116,18 @@
         },
         "p90": {
           "amount": "1879276.12",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "911397.61",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1273950.71",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "1770883.86",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -99,6 +147,18 @@
           "amount": "2110770.48",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "901403.99",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1315931.75",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "1950025.65",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.08243216"
       },
@@ -114,6 +174,18 @@
         },
         "p90": {
           "amount": "2319493.57",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "890182.06",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1362536.34",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2100836.79",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -133,6 +205,18 @@
           "amount": "2541619.10",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "889249.18",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1414397.38",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2256885.03",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.126162419264"
       },
@@ -148,6 +232,18 @@
         },
         "p90": {
           "amount": "2800285.11",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "890489.63",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1461861.24",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2437816.71",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -167,6 +263,18 @@
           "amount": "3031155.28",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "886629.47",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1509385.76",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2587061.85",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.1716593810022656"
       },
@@ -182,6 +290,18 @@
         },
         "p90": {
           "amount": "3322962.61",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "892431.59",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1556737.22",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2780506.46",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -201,6 +321,18 @@
           "amount": "3595786.93",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "889552.23",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1611024.53",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "2949797.69",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.21899441999475713024"
       },
@@ -216,6 +348,18 @@
         },
         "p90": {
           "amount": "3926243.21",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "906412.13",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1659944.06",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "3157732.30",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -235,6 +379,18 @@
           "amount": "4270044.28",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "913868.94",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1727088.00",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "3366900.77",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.268241794562545318301696"
       },
@@ -250,6 +406,18 @@
         },
         "p90": {
           "amount": "4671869.06",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "913210.22",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1782837.99",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "3611506.74",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -269,6 +437,18 @@
           "amount": "4988299.07",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "932196.25",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1854103.61",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "3780507.28",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.319478763062872149161084518"
       },
@@ -284,6 +464,18 @@
         },
         "p90": {
           "amount": "5358963.98",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "942728.08",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1902688.63",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "3981789.17",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -303,6 +495,18 @@
           "amount": "5789748.08",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "956105.74",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "1975568.93",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "4217517.75",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.372785705090612183987192333"
       },
@@ -318,6 +522,18 @@
         },
         "p90": {
           "amount": "6207708.26",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "971481.70",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2034545.35",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "4433312.84",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -337,6 +553,18 @@
           "amount": "6746232.68",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "986295.83",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2095212.37",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "4723438.06",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.428246247576272916220274903"
       },
@@ -352,6 +580,18 @@
         },
         "p90": {
           "amount": "7287938.60",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "989302.11",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2175704.51",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "5002665.23",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -371,6 +611,18 @@
           "amount": "7864249.90",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1007865.07",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2220663.69",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "5292414.74",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.485947395978354342035574009"
       },
@@ -386,6 +638,18 @@
         },
         "p90": {
           "amount": "8484077.89",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1028262.02",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2312598.30",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "5597589.42",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -405,6 +669,18 @@
           "amount": "9090021.75",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1046763.65",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2385160.49",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "5879780.91",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.545979670775879857453811199"
       },
@@ -420,6 +696,18 @@
         },
         "p90": {
           "amount": "9716259.92",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1062170.63",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2477455.21",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "6161623.73",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -439,6 +727,18 @@
           "amount": "10343164.81",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1068345.25",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2567948.06",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "6430567.82",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.608437249475225403694945172"
       },
@@ -454,6 +754,18 @@
         },
         "p90": {
           "amount": "11291007.06",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1088725.55",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2668723.97",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "6882217.36",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -473,6 +785,18 @@
           "amount": "12069048.43",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1104795.98",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2747825.20",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "7212213.33",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.673418114354024510004220957"
       },
@@ -488,6 +812,18 @@
         },
         "p90": {
           "amount": "12909447.63",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1107883.49",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2849183.97",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "7563155.37",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -507,6 +843,18 @@
           "amount": "13924441.38",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1127978.45",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "2972137.74",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "7997844.79",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.741024206173927100208391483"
       },
@@ -522,6 +870,18 @@
         },
         "p90": {
           "amount": "15006462.80",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1155249.53",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3070656.07",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "8450323.88",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -541,6 +901,18 @@
           "amount": "15846046.39",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1179414.87",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3157089.80",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "8748140.92",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.811361584103353755056810499"
       },
@@ -556,6 +928,18 @@
         },
         "p90": {
           "amount": "17050702.96",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1190672.59",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3267816.78",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "9228624.26",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -575,6 +959,18 @@
           "amount": "18236714.80",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1207919.03",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3381184.47",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "9677008.22",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.884540592101129246761105643"
       },
@@ -590,6 +986,18 @@
         },
         "p90": {
           "amount": "19549458.64",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1246942.84",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3486850.54",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "10170190.02",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -609,6 +1017,18 @@
           "amount": "20887576.04",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1278079.30",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3585802.34",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "10653252.09",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "1.960676032022014868330254311"
       },
@@ -624,6 +1044,18 @@
         },
         "p90": {
           "amount": "22392400.59",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1300079.94",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3687265.46",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "11196818.62",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -643,6 +1075,18 @@
           "amount": "23980530.64",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1315384.47",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3796229.93",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "11755811.28",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "2.039887343715704269010796586"
       },
@@ -658,6 +1102,18 @@
         },
         "p90": {
           "amount": "25756378.10",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1326052.44",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "3888473.44",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "12378796.88",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -677,6 +1133,18 @@
           "amount": "27180016.38",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1351368.10",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "4001687.66",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "12806875.49",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "2.122298792401818721478832768"
       },
@@ -694,6 +1162,18 @@
           "amount": "29075655.11",
           "currency": "EUR"
         },
+        "real_p10": {
+          "amount": "1371892.57",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "4128832.72",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "13431447.22",
+          "currency": "EUR"
+        },
         "shortfall_share": "0",
         "price_index": "2.164744768249855095908409423"
       },
@@ -709,6 +1189,18 @@
         },
         "p90": {
           "amount": "31270177.71",
+          "currency": "EUR"
+        },
+        "real_p10": {
+          "amount": "1392784.04",
+          "currency": "EUR"
+        },
+        "real_p50": {
+          "amount": "4277148.31",
+          "currency": "EUR"
+        },
+        "real_p90": {
+          "amount": "14161963.77",
           "currency": "EUR"
         },
         "shortfall_share": "0",
@@ -741,6 +1233,18 @@
             "amount": "1143619.64",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1"
         },
@@ -756,6 +1260,18 @@
           },
           "p90": {
             "amount": "1468256.52",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "976553.80",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1185033.33",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1439467.18",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -775,6 +1291,18 @@
             "amount": "1672719.98",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "932856.17",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1232068.82",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1607766.22",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.0404"
         },
@@ -790,6 +1318,18 @@
           },
           "p90": {
             "amount": "1879276.12",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "911397.61",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1273950.71",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1770883.86",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -809,6 +1349,18 @@
             "amount": "2110770.48",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "901403.99",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1315931.75",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1950025.65",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.08243216"
         },
@@ -824,6 +1376,18 @@
           },
           "p90": {
             "amount": "2319493.57",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "890182.06",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1362536.34",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2100836.79",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -843,6 +1407,18 @@
             "amount": "2541619.10",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "889249.18",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1414397.38",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2256885.03",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.126162419264"
         },
@@ -858,6 +1434,18 @@
           },
           "p90": {
             "amount": "2800285.11",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "890489.63",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1461861.24",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2437816.71",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -877,6 +1465,18 @@
             "amount": "3031155.28",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "886629.47",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1509385.76",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2587061.85",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.1716593810022656"
         },
@@ -892,6 +1492,18 @@
           },
           "p90": {
             "amount": "3322962.61",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "892431.59",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1556737.22",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2780506.46",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -911,6 +1523,18 @@
             "amount": "3595786.93",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "889552.23",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1611024.53",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2949797.69",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.21899441999475713024"
         },
@@ -926,6 +1550,18 @@
           },
           "p90": {
             "amount": "3926243.21",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "906412.13",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1659944.06",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3157732.30",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -945,6 +1581,18 @@
             "amount": "4270044.28",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "913868.94",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1727088.00",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3366900.77",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.268241794562545318301696"
         },
@@ -960,6 +1608,18 @@
           },
           "p90": {
             "amount": "4671869.06",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "913210.22",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1782837.99",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3611506.74",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -979,6 +1639,18 @@
             "amount": "4988299.07",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "932196.25",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1854103.61",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3780507.28",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.319478763062872149161084518"
         },
@@ -994,6 +1666,18 @@
           },
           "p90": {
             "amount": "5358963.98",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "942728.08",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1902688.63",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3981789.17",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1013,6 +1697,18 @@
             "amount": "5789748.08",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "956105.74",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1975568.93",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4217517.75",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.372785705090612183987192333"
         },
@@ -1028,6 +1724,18 @@
           },
           "p90": {
             "amount": "6207708.26",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "971481.70",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2034545.35",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4433312.84",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1047,6 +1755,18 @@
             "amount": "6746232.68",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "986295.83",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2095212.37",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4723438.06",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.428246247576272916220274903"
         },
@@ -1062,6 +1782,18 @@
           },
           "p90": {
             "amount": "7287938.60",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "989302.11",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2175704.51",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5002665.23",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1081,6 +1813,18 @@
             "amount": "7864249.90",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1007865.07",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2220663.69",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5292414.74",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.485947395978354342035574009"
         },
@@ -1096,6 +1840,18 @@
           },
           "p90": {
             "amount": "8484077.89",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1028262.02",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2312598.30",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5597589.42",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1115,6 +1871,18 @@
             "amount": "9090021.75",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1046763.65",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2385160.49",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5879780.91",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.545979670775879857453811199"
         },
@@ -1130,6 +1898,18 @@
           },
           "p90": {
             "amount": "9716259.92",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1062170.63",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2477455.21",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6161623.73",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1149,6 +1929,18 @@
             "amount": "10343164.81",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1068345.25",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2567948.06",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6430567.82",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.608437249475225403694945172"
         },
@@ -1164,6 +1956,18 @@
           },
           "p90": {
             "amount": "11291007.06",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1088725.55",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2668723.97",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6882217.36",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1183,6 +1987,18 @@
             "amount": "12069048.43",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1104795.98",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2747825.20",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7212213.33",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.673418114354024510004220957"
         },
@@ -1198,6 +2014,18 @@
           },
           "p90": {
             "amount": "12909447.63",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1107883.49",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2849183.97",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7563155.37",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1217,6 +2045,18 @@
             "amount": "13924441.38",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1127978.45",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2972137.74",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7997844.79",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.741024206173927100208391483"
         },
@@ -1232,6 +2072,18 @@
           },
           "p90": {
             "amount": "15006462.80",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1155249.53",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3070656.07",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8450323.88",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1251,6 +2103,18 @@
             "amount": "15846046.39",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1179414.87",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3157089.80",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8748140.92",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.811361584103353755056810499"
         },
@@ -1266,6 +2130,18 @@
           },
           "p90": {
             "amount": "17050702.96",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1190672.59",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3267816.78",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9228624.26",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1285,6 +2161,18 @@
             "amount": "18236714.80",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1207919.03",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3381184.47",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9677008.22",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.884540592101129246761105643"
         },
@@ -1300,6 +2188,18 @@
           },
           "p90": {
             "amount": "19549458.64",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1246942.84",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3486850.54",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "10170190.02",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1319,6 +2219,18 @@
             "amount": "20887576.04",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1278079.30",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3585802.34",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "10653252.09",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.960676032022014868330254311"
         },
@@ -1334,6 +2246,18 @@
           },
           "p90": {
             "amount": "22392400.59",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1300079.94",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3687265.46",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "11196818.62",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1353,6 +2277,18 @@
             "amount": "23980530.64",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1315384.47",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3796229.93",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "11755811.28",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.039887343715704269010796586"
         },
@@ -1368,6 +2304,18 @@
           },
           "p90": {
             "amount": "25756378.10",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1326052.44",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "3888473.44",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "12378796.88",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1387,6 +2335,18 @@
             "amount": "27180016.38",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1351368.10",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "4001687.66",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "12806875.49",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.122298792401818721478832768"
         },
@@ -1404,6 +2364,18 @@
             "amount": "29075655.11",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1371892.57",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "4128832.72",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "13431447.22",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.164744768249855095908409423"
         },
@@ -1419,6 +2391,18 @@
           },
           "p90": {
             "amount": "31270177.71",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1392784.04",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "4277148.31",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "14161963.77",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1440,6 +2424,18 @@
             "amount": "1143619.64",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1"
         },
@@ -1455,6 +2451,18 @@
           },
           "p90": {
             "amount": "1468256.52",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "976553.80",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1185033.33",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1439467.18",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1474,6 +2482,18 @@
             "amount": "1672719.98",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "932856.17",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1232068.82",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1607766.22",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.0404"
         },
@@ -1489,6 +2509,18 @@
           },
           "p90": {
             "amount": "1402125.37",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "111516.32",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "981653.80",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1321254.05",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1508,6 +2540,18 @@
             "amount": "1559454.04",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "123365.61",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "988301.36",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1440694.48",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.08243216"
         },
@@ -1523,6 +2567,18 @@
           },
           "p90": {
             "amount": "1730016.24",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "136918.01",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "996008.48",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1566929.01",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1542,6 +2598,18 @@
             "amount": "1904778.92",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "151400.95",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1003597.30",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1691389.17",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.126162419264"
         },
@@ -1557,6 +2625,18 @@
           },
           "p90": {
             "amount": "2078778.90",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "166436.74",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1021840.62",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1809702.13",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1576,6 +2656,18 @@
             "amount": "2287506.42",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "179165.24",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1043881.85",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1952364.70",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.1716593810022656"
         },
@@ -1591,6 +2683,18 @@
           },
           "p90": {
             "amount": "2470000.07",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "195353.15",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1071110.39",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2066785.57",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1610,6 +2714,18 @@
             "amount": "2674286.76",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "208025.83",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1091923.87",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2193846.60",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.21899441999475713024"
         },
@@ -1625,6 +2741,18 @@
           },
           "p90": {
             "amount": "2878050.43",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "225383.14",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1124701.20",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2314709.59",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1644,6 +2772,18 @@
             "amount": "3092243.27",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "240567.56",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1146616.68",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2438212.72",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.268241794562545318301696"
         },
@@ -1659,6 +2799,18 @@
           },
           "p90": {
             "amount": "3371504.97",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "259410.71",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1181223.40",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2606283.00",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1678,6 +2830,18 @@
             "amount": "3623362.11",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "274898.64",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1207699.83",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2746055.65",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.319478763062872149161084518"
         },
@@ -1693,6 +2857,18 @@
           },
           "p90": {
             "amount": "3906844.08",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "291253.94",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1248285.11",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2902842.70",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1712,6 +2888,18 @@
             "amount": "4221746.27",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "311361.50",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1291986.99",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3075313.40",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.372785705090612183987192333"
         },
@@ -1727,6 +2915,18 @@
           },
           "p90": {
             "amount": "4537745.37",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "325062.57",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1323915.79",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3240687.86",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1746,6 +2946,18 @@
             "amount": "4894250.47",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "345001.58",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1364186.68",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3426755.35",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.428246247576272916220274903"
         },
@@ -1761,6 +2973,18 @@
           },
           "p90": {
             "amount": "5248489.96",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "364690.92",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1401565.26",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3602724.95",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1780,6 +3004,18 @@
             "amount": "5669644.66",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "381521.78",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1445975.60",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3815508.33",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.485947395978354342035574009"
         },
@@ -1795,6 +3031,18 @@
           },
           "p90": {
             "amount": "6065119.70",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "403825.15",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1488284.26",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4001619.30",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1814,6 +3062,18 @@
             "amount": "6576778.13",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "418045.87",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1530346.97",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4254116.83",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.545979670775879857453811199"
         },
@@ -1829,6 +3089,18 @@
           },
           "p90": {
             "amount": "6992134.95",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "439082.45",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1583885.72",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4434103.76",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1848,6 +3120,18 @@
             "amount": "7494042.10",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "456233.21",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1631091.18",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4659207.01",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.608437249475225403694945172"
         },
@@ -1863,6 +3147,18 @@
           },
           "p90": {
             "amount": "8062082.50",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "475096.51",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1690374.82",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4914088.16",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1882,6 +3178,18 @@
             "amount": "8589009.19",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "498575.28",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1735770.30",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5132613.97",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.673418114354024510004220957"
         },
@@ -1897,6 +3205,18 @@
           },
           "p90": {
             "amount": "9279203.64",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "525981.32",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1801547.91",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5436333.21",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1916,6 +3236,18 @@
             "amount": "9964850.49",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "551315.86",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1842304.05",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5723556.54",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.741024206173927100208391483"
         },
@@ -1931,6 +3263,18 @@
           },
           "p90": {
             "amount": "10535124.67",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "567141.28",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1915679.70",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5932458.35",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1950,6 +3294,18 @@
             "amount": "11349626.58",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "584200.47",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1978013.91",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6265798.44",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.811361584103353755056810499"
         },
@@ -1965,6 +3321,18 @@
           },
           "p90": {
             "amount": "12028661.03",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "598716.58",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2041593.39",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6510464.30",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -1984,6 +3352,18 @@
             "amount": "12932601.82",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "613872.05",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2119830.39",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6862469.23",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.884540592101129246761105643"
         },
@@ -1999,6 +3379,18 @@
           },
           "p90": {
             "amount": "13788296.93",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "634676.24",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2187091.09",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7173068.19",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2018,6 +3410,18 @@
             "amount": "14748088.69",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "645227.61",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2277197.45",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7521940.62",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.960676032022014868330254311"
         },
@@ -2033,6 +3437,18 @@
           },
           "p90": {
             "amount": "15720705.56",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "669291.52",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2345833.17",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7860786.88",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2052,6 +3468,18 @@
             "amount": "16783359.96",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "689863.83",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2423681.47",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8227591.59",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.039887343715704269010796586"
         },
@@ -2067,6 +3495,18 @@
           },
           "p90": {
             "amount": "17903869.39",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "705336.69",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2501974.49",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8604795.35",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2086,6 +3526,18 @@
             "amount": "19294594.79",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "731001.58",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2561840.62",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9091365.86",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.122298792401818721478832768"
         },
@@ -2103,6 +3555,18 @@
             "amount": "20627646.92",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "754038.97",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2651347.27",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9528904.85",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.164744768249855095908409423"
         },
@@ -2118,6 +3582,18 @@
           },
           "p90": {
             "amount": "21933140.68",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "775163.09",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2725610.58",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9933309.19",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2139,6 +3615,18 @@
             "amount": "1143619.64",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1143619.64",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1"
         },
@@ -2154,6 +3642,18 @@
           },
           "p90": {
             "amount": "1468256.52",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "976553.80",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1185033.33",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1439467.18",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2173,6 +3673,18 @@
             "amount": "1672719.98",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "932856.17",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1232068.82",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1607766.22",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.0404"
         },
@@ -2188,6 +3700,18 @@
           },
           "p90": {
             "amount": "1879276.12",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "911397.61",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1273950.71",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1770883.86",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2207,6 +3731,18 @@
             "amount": "1941687.95",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "901403.99",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1351476.89",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1793819.53",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.08243216"
         },
@@ -2222,6 +3758,18 @@
           },
           "p90": {
             "amount": "2050613.96",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "891718.47",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1403364.93",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1857304.24",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2241,6 +3789,18 @@
             "amount": "2172375.12",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "891132.54",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1424269.80",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "1929006.94",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.126162419264"
         },
@@ -2256,6 +3816,18 @@
           },
           "p90": {
             "amount": "2341786.00",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "893179.55",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1442464.19",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2038665.64",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2275,6 +3847,18 @@
             "amount": "2518283.44",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "894631.53",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1460381.52",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2149330.67",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.1716593810022656"
         },
@@ -2290,6 +3874,18 @@
           },
           "p90": {
             "amount": "2679624.50",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "904958.95",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1479148.04",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2242189.91",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2309,6 +3905,18 @@
             "amount": "2859130.93",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "904678.83",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1496267.66",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2345483.20",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.21899441999475713024"
         },
@@ -2324,6 +3932,18 @@
           },
           "p90": {
             "amount": "3039646.52",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "924888.65",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1507051.84",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2444675.35",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2343,6 +3963,18 @@
             "amount": "3247746.03",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "938678.65",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1528353.09",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2560825.58",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.268241794562545318301696"
         },
@@ -2358,6 +3990,18 @@
           },
           "p90": {
             "amount": "3527380.69",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "944126.87",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1556474.63",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2726780.00",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2377,6 +4021,18 @@
             "amount": "3786602.81",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "959031.95",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1584246.63",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "2869771.70",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.319478763062872149161084518"
         },
@@ -2392,6 +4048,18 @@
           },
           "p90": {
             "amount": "4052610.13",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "979597.44",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1615565.91",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3011149.02",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2411,6 +4079,18 @@
             "amount": "4358069.77",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "998067.76",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1637091.47",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3174617.68",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.372785705090612183987192333"
         },
@@ -2426,6 +4106,18 @@
           },
           "p90": {
             "amount": "4667774.56",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1013570.90",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1665767.39",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3333549.84",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2445,6 +4137,18 @@
             "amount": "5031350.30",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1031798.47",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1694381.05",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3522747.08",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.428246247576272916220274903"
         },
@@ -2460,6 +4164,18 @@
           },
           "p90": {
             "amount": "5338260.70",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1049589.26",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1723175.88",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3664346.35",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2479,6 +4195,18 @@
             "amount": "5781071.30",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1059436.63",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1760873.64",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "3890495.26",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.485947395978354342035574009"
         },
@@ -2494,6 +4222,18 @@
           },
           "p90": {
             "amount": "6182201.92",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1081188.22",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1801559.79",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4078867.32",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2513,6 +4253,18 @@
             "amount": "6697119.51",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1103410.21",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1841498.40",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4331958.33",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.545979670775879857453811199"
         },
@@ -2528,6 +4280,18 @@
           },
           "p90": {
             "amount": "7106975.32",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1115230.84",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1880738.87",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4506930.46",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2547,6 +4311,18 @@
             "amount": "7665879.58",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1116245.19",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1936490.21",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "4766042.06",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.608437249475225403694945172"
         },
@@ -2562,6 +4338,18 @@
           },
           "p90": {
             "amount": "8206306.73",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1122798.35",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "1978649.04",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5001997.28",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2581,6 +4369,18 @@
             "amount": "8802636.27",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1132386.35",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2030843.52",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5260273.09",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.673418114354024510004220957"
         },
@@ -2596,6 +4396,18 @@
           },
           "p90": {
             "amount": "9370536.80",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1126327.21",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2083260.10",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5489841.84",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2615,6 +4427,18 @@
             "amount": "10091091.88",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1132015.10",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2145673.32",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "5796066.39",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.741024206173927100208391483"
         },
@@ -2630,6 +4454,18 @@
           },
           "p90": {
             "amount": "10670344.40",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1142079.11",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2204597.96",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6008602.25",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2649,6 +4485,18 @@
             "amount": "11470924.32",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1153582.73",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2252235.58",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6332763.39",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.811361584103353755056810499"
         },
@@ -2664,6 +4512,18 @@
           },
           "p90": {
             "amount": "12192003.56",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1151811.57",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2315907.35",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6598872.79",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2683,6 +4543,18 @@
             "amount": "13119873.02",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1156830.30",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2385195.38",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "6961841.56",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.884540592101129246761105643"
         },
@@ -2698,6 +4570,18 @@
           },
           "p90": {
             "amount": "13958669.52",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1168746.85",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2453414.67",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7261700.90",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2717,6 +4601,18 @@
             "amount": "14909350.17",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1175087.85",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2528154.51",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7604188.52",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "1.960676032022014868330254311"
         },
@@ -2732,6 +4628,18 @@
           },
           "p90": {
             "amount": "15785577.54",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1191553.27",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2607901.47",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "7893224.66",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2751,6 +4659,18 @@
             "amount": "16986180.92",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1191703.97",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2667267.45",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8327019.12",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.039887343715704269010796586"
         },
@@ -2766,6 +4686,18 @@
           },
           "p90": {
             "amount": "18129767.13",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1189194.28",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2733949.90",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "8713364.27",
             "currency": "EUR"
           },
           "shortfall_share": "0",
@@ -2785,6 +4717,18 @@
             "amount": "19457052.21",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1201951.54",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2796154.26",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9167913.72",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.122298792401818721478832768"
         },
@@ -2802,6 +4746,18 @@
             "amount": "20813919.44",
             "currency": "EUR"
           },
+          "real_p10": {
+            "amount": "1219698.43",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2872152.23",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "9614953.11",
+            "currency": "EUR"
+          },
           "shortfall_share": "0",
           "price_index": "2.164744768249855095908409423"
         },
@@ -2817,6 +4773,18 @@
           },
           "p90": {
             "amount": "22117017.27",
+            "currency": "EUR"
+          },
+          "real_p10": {
+            "amount": "1228073.12",
+            "currency": "EUR"
+          },
+          "real_p50": {
+            "amount": "2953737.18",
+            "currency": "EUR"
+          },
+          "real_p90": {
+            "amount": "10016585.13",
             "currency": "EUR"
           },
           "shortfall_share": "0",
