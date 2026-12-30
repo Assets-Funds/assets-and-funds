@@ -909,11 +909,11 @@
       "basis": {
         "real": {
           "name": "Euros de hoy",
-          "note": "Al final de {year}, en euros de hoy."
+          "note": "En {month}, en euros de hoy."
         },
         "nominal": {
           "name": "Euros de cada año",
-          "note": "Al final de {year}, en euros de ese año."
+          "note": "En {month}, en euros de ese año."
         }
       },
       "mid": "Central (P50)",
@@ -953,7 +953,7 @@
       "purchase": "El objetivo solo se compra en las simulaciones que pueden pagarlo.",
       "savings": "Ahorrar no cambia la proyección: es el mismo dinero con y sin el objetivo.",
       "tableLabel": "Comparación con y sin el objetivo",
-      "caption": "Dinero disponible al final de {year}, en {basis, select, real {euros de hoy} other {euros de cada año}}. Es efectivo e inversiones antes de restar deudas, no el patrimonio neto.",
+      "caption": "Dinero disponible en {month}, en {basis, select, real {euros de hoy} other {euros de cada año}}. Es efectivo e inversiones antes de restar deudas, no el patrimonio neto.",
       "scenario": "Escenario",
       "without": "Sin el objetivo",
       "with": "Con el objetivo"

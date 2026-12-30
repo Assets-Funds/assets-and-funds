@@ -17,8 +17,18 @@ import {
 } from "@/components/finance/simulation-notes";
 import { RangeControl } from "@/components/ui/range-control";
 import type { SimulationResult, SimulationYear } from "@/lib/api/generated";
-import { formatDateTime, maskQuantity, type Locale } from "@/lib/format";
-import { pickScenarios, yearLabel, type PriceBasis } from "@/lib/projection";
+import {
+  formatDateTime,
+  formatMonth,
+  maskQuantity,
+  type Locale,
+} from "@/lib/format";
+import {
+  pickScenarios,
+  yearEndMonth,
+  yearLabel,
+  type PriceBasis,
+} from "@/lib/projection";
 import type { SimulationFormText } from "@/lib/simulation";
 
 /** Id of the result's heading, which takes the focus after a run that lost it. */
@@ -54,7 +64,15 @@ export function SimulationScenarios({
     result.opening_age === null ? null : result.opening_age + result.horizon;
   return (
     <>
-      <p className="text-sm">{t(`basis.${basis}.note`, { year })}</p>
+      <p className="text-sm">
+        {t(`basis.${basis}.note`, {
+          month: formatMonth(
+            yearEndMonth(result.as_of, result.horizon),
+            locale,
+            true,
+          ),
+        })}
+      </p>
       {/* the median goes first, so it leads when the columns stack */}
       <dl className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
         {(

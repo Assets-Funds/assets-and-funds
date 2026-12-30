@@ -40,13 +40,14 @@ function render({
   basis = "real" as PriceBasis,
   hidden = false,
   change = {} as Partial<SimulationGoalOutcome>,
+  asOf = result.as_of,
 } = {}): string {
   return inLocale(
     locale,
     <GoalOutcome
       goal={{ ...goal, ...change }}
       kind={kind}
-      asOf={result.as_of}
+      asOf={asOf}
       basis={basis}
       locale={locale}
       hidden={hidden}
@@ -95,6 +96,12 @@ describe("GoalOutcome", () => {
     expect(html).toContain("Ahorrar no cambia la proyección");
     expect(html).not.toContain("<table");
     expect(html).not.toContain("solo se compra");
+  });
+
+  it("caption_marchAsOf_datesTheMoneyInMarch", () => {
+    const html = render({ asOf: "2026-03-15T06:00:00Z" });
+
+    expect(html).toContain("Dinero disponible en marzo de 2066,");
   });
 
   it("english_usesEnglishSentences", () => {

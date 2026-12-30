@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import type { Money, SimulationGoalOutcome } from "@/lib/api/generated";
 import { formatMonth, formatPercent, type Locale } from "@/lib/format";
-import { pickScenarios, yearLabel, type PriceBasis } from "@/lib/projection";
+import { pickScenarios, yearEndMonth, type PriceBasis } from "@/lib/projection";
 
 /**
  * Whether the goal is reached, and the money available with and without it at the horizon.
@@ -77,7 +77,11 @@ export function GoalOutcome({
             label={t("tableLabel")}
             caption={t("caption", {
               basis,
-              year: String(yearLabel(asOf, final?.year ?? 0)),
+              month: formatMonth(
+                yearEndMonth(asOf, final?.year ?? 0),
+                locale,
+                true,
+              ),
             })}
           >
             <TableHeader>

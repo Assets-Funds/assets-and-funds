@@ -241,12 +241,21 @@ describe("SimulationFormView", () => {
     const html = render(done());
 
     expect(html).toContain("Patrimonio dentro de 40 años");
-    expect(html).toContain("Al final de 2066, en euros de hoy.");
+    expect(html).toContain("En diciembre de 2066, en euros de hoy.");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Euros de hoy</);
     expect(html).toContain("Datos a 13 dic 2026, 7:00");
     expect(html).toContain(median);
     expect(html).not.toContain("Has cambiado los datos");
     expect(html).not.toContain("No se ha restado toda la deuda");
+  });
+
+  it.each([
+    ["es-ES", "En marzo de 2066, en euros de hoy."],
+    ["en-GB", "In March 2066, in today’s euros."],
+  ] as const)("render_marchAsOf_%s_datesTheFiguresInMarch", (locale, note) => {
+    const html = render(done({ as_of: "2026-03-15T06:00:00Z" }), { locale });
+
+    expect(html).toContain(note);
   });
 
   it("render_lateUtcAsOf_showsTheMadridDay", () => {

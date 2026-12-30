@@ -909,11 +909,11 @@
       "basis": {
         "real": {
           "name": "Today’s euros",
-          "note": "At the end of {year}, in today’s euros."
+          "note": "In {month}, in today’s euros."
         },
         "nominal": {
           "name": "Each year’s euros",
-          "note": "At the end of {year}, in that year’s euros."
+          "note": "In {month}, in that year’s euros."
         }
       },
       "mid": "Central (P50)",
@@ -953,7 +953,7 @@
       "purchase": "The purchase is only made in the simulations that can pay for it.",
       "savings": "Saving does not change the projection: it is the same money with and without the goal.",
       "tableLabel": "Comparison with and without the goal",
-      "caption": "Money available at the end of {year}, in {basis, select, real {today’s euros} other {each year’s euros}}. It is cash and investments before debt is subtracted, not net worth.",
+      "caption": "Money available in {month}, in {basis, select, real {today’s euros} other {each year’s euros}}. It is cash and investments before debt is subtracted, not net worth.",
       "scenario": "Scenario",
       "without": "Without the goal",
       "with": "With the goal"
