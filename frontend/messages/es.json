@@ -830,5 +830,74 @@
       "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
       "end_date": "Escribe una fecha válida."
     }
+  },
+  "simulation": {
+    "formLabel": "Configurar la simulación",
+    "horizon": "Plazo",
+    "years": "{years, plural, one {# año} other {# años}}",
+    "kind": {
+      "label": "Objetivo",
+      "options": {
+        "none": "Sin objetivo",
+        "car": "Coche",
+        "home": "Vivienda",
+        "savings": "Ahorro",
+        "other": "Otro"
+      }
+    },
+    "name": "Nombre del objetivo",
+    "nameHidden": "Nombre oculto",
+    "amount": "Importe (EUR)",
+    "targetDate": "Fecha del objetivo",
+    "price_basis": {
+      "label": "El importe está en",
+      "options": {
+        "today": "Precios de hoy",
+        "nominal": "Precios de la fecha del objetivo"
+      }
+    },
+    "home_payment": {
+      "label": "El importe es",
+      "options": {
+        "deposit": "La entrada",
+        "full": "El precio completo"
+      }
+    },
+    "choose": "Elige una opción",
+    "showToEdit": "Muestra los valores para editarlo.",
+    "assumptionsSummary": "Supuestos: inflación {inflation} %, salario {salary} %",
+    "assumptionsNote": "Son supuestos de partida: cámbialos si esperas otra cosa.",
+    "inflation": "Inflación (% al año)",
+    "salary_growth": "Subida salarial (% al año)",
+    "reset": "Restablecer supuestos",
+    "run": "Simular",
+    "retry": "Reintentar",
+    "running": "Simulando…",
+    "wait": "Calculando la simulación: puede tardar hasta un minuto.",
+    "timeout": "La simulación ha tardado demasiado. Tus datos siguen aquí: vuelve a intentarlo.",
+    "failed": "No se ha podido simular. Tus datos siguen aquí: vuelve a intentarlo.",
+    "rejected": "No se han aceptado los datos. Revísalos y vuelve a simular.",
+    "outdated": "Has cambiado los datos: vuelve a simular.",
+    "errors": {
+      "horizon": "Elige un plazo.",
+      "kind": "Elige un objetivo.",
+      "name": "Escribe un nombre de hasta 100 caracteres.",
+      "amount": "Escribe un importe mayor que cero, con 2 decimales como máximo.",
+      "target_date": "Elige una fecha entre el {min} y el {max}.",
+      "price_basis": "Elige en qué precios está el importe.",
+      "home_payment": "Elige si es la entrada o el precio completo.",
+      "inflation": "Escribe un porcentaje entre −5 y 25, con 2 decimales como máximo.",
+      "salary_growth": "Escribe un porcentaje entre −20 y 25, con 2 decimales como máximo."
+    },
+    "result": {
+      "title": "Patrimonio mediano dentro de {years, plural, one {# año} other {# años}}",
+      "nominal": "Valor central de los escenarios simulados, en euros de ese año.",
+      "debtIncomplete": "No se ha restado toda la deuda: faltan datos de algún préstamo.",
+      "asOf": "Datos a {date}",
+      "missingTitle": "Faltan datos",
+      "missingIncome": "Revisa tus ingresos en Perfil",
+      "missingExpense": "Revisa tus gastos en Perfil",
+      "otherIssues": "Faltan datos para poder calcular la proyección."
+    }
   }
 }

@@ -830,5 +830,74 @@
       "interest_rate": "Enter a percentage from 0 to 100 with at most three decimals, such as 4.32.",
       "end_date": "Enter a valid date."
     }
+  },
+  "simulation": {
+    "formLabel": "Set up the simulation",
+    "horizon": "Horizon",
+    "years": "{years, plural, one {# year} other {# years}}",
+    "kind": {
+      "label": "Goal",
+      "options": {
+        "none": "No goal",
+        "car": "Car",
+        "home": "Home",
+        "savings": "Savings",
+        "other": "Other"
+      }
+    },
+    "name": "Goal name",
+    "nameHidden": "Hidden name",
+    "amount": "Amount (EUR)",
+    "targetDate": "Goal date",
+    "price_basis": {
+      "label": "The amount is in",
+      "options": {
+        "today": "Today’s prices",
+        "nominal": "Prices on the goal date"
+      }
+    },
+    "home_payment": {
+      "label": "The amount is",
+      "options": {
+        "deposit": "The deposit",
+        "full": "The full price"
+      }
+    },
+    "choose": "Choose an option",
+    "showToEdit": "Show values to edit it.",
+    "assumptionsSummary": "Assumptions: inflation {inflation}%, salary {salary}%",
+    "assumptionsNote": "These are starting assumptions: change them if you expect otherwise.",
+    "inflation": "Inflation (% a year)",
+    "salary_growth": "Salary growth (% a year)",
+    "reset": "Reset assumptions",
+    "run": "Simulate",
+    "retry": "Try again",
+    "running": "Simulating…",
+    "wait": "Running the simulation: it may take up to a minute.",
+    "timeout": "The simulation took too long. Your inputs are still here: try again.",
+    "failed": "The simulation could not be run. Your inputs are still here: try again.",
+    "rejected": "The data was not accepted. Check it and simulate again.",
+    "outdated": "You have changed the inputs: simulate again.",
+    "errors": {
+      "horizon": "Choose a horizon.",
+      "kind": "Choose a goal.",
+      "name": "Enter a name of up to 100 characters.",
+      "amount": "Enter an amount above zero, with at most 2 decimals.",
+      "target_date": "Choose a date between {min} and {max}.",
+      "price_basis": "Choose which prices the amount is in.",
+      "home_payment": "Choose whether it is the deposit or the full price.",
+      "inflation": "Enter a percentage between −5 and 25, with at most 2 decimals.",
+      "salary_growth": "Enter a percentage between −20 and 25, with at most 2 decimals."
+    },
+    "result": {
+      "title": "Median net worth in {years, plural, one {# year} other {# years}}",
+      "nominal": "Middle value of the simulated scenarios, in that year’s euros.",
+      "debtIncomplete": "Not all debt has been subtracted: some loan data is missing.",
+      "asOf": "Data as of {date}",
+      "missingTitle": "Data is missing",
+      "missingIncome": "Review your income in Profile",
+      "missingExpense": "Review your expenses in Profile",
+      "otherIssues": "Some data is missing, so the projection cannot be computed."
+    }
   }
 }
