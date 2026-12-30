@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, unstable_rethrow } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/app/perfil/actions";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,6 @@ export function EditableForm<Name extends string>({
   heading?: string;
   mayMove?: (data: FormData) => boolean;
 }): React.JSX.Element {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ActionResult<string> | null>(null);
   const [failure, setFailure] = useState(labels.failed);
@@ -188,7 +187,6 @@ export function EditableForm<Name extends string>({
         target.focus();
       }
       toast.add({ type: "success", title: done.toast });
-      router.refresh();
     });
   };
 

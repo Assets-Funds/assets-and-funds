@@ -32,11 +32,6 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/preferences", () => ({ getPrivacy: async () => page.hidden }));
 vi.mock("@/lib/api/client", () => ({ getApiClient: vi.fn() }));
-// there is no router outside the app
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
-  unstable_rethrow: vi.fn(),
-}));
 
 type State = {
   profile: FinancialProfile;
