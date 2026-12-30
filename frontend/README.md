@@ -45,6 +45,8 @@ Cada respuesta se valida con los esquemas Zod generados. Si el backend no respon
 
 El mock del perfil (`src/lib/mocks/profile.ts`, datos sintéticos) guarda en memoria lo que se escribe hasta reiniciar el servidor, compartido entre usuarios. Un cambio actualiza el valor y mueve el gasto entre grupos (recurrente, ignorado u otros gastos) como el backend, pero no recalcula totales, la estimación de ingresos ni el neto anual.
 
+Las acciones de servidor del perfil validan y convierten el texto del formulario según el idioma activo (`src/lib/estimates.ts`). `logging.serverFunctions` está desactivado en `next.config.ts` para que `next dev` no imprima sus argumentos, que son datos privados.
+
 `postSimulation` (`POST /simulation`) no escribe nada: es un `POST` para que los supuestos y el objetivo, que son privados, viajen en el cuerpo y no en la URL. Con `http` espera hasta 75 s, por encima de los 60 s que el backend se da para calcular. El mock es solo **ilustrativo**: recorta la proyección de `simulation.json` (datos sintéticos) al horizonte pedido y toma del envío el mes del objetivo, pero ignora los supuestos, el importe y el resto del objetivo; sí rechaza, como el backend, un objetivo fuera del horizonte.
 
 ## Mock estático
