@@ -19,12 +19,14 @@ import { pickScenarios, yearEndMonth, type PriceBasis } from "@/lib/projection";
  *
  * @param goal - Outcome the backend computed; its price and shortfall are nominal.
  * @param kind - Goal type the run was made with; saving does not spend, so it has no comparison.
+ * @param homePayment - What the amount of a home goal was: `deposit` or `full`.
  * @param basis - Money of the comparison only.
  * @param hidden - Privacy mode: no amount is written to the page.
  */
 export function GoalOutcome({
   goal,
   kind,
+  homePayment,
   asOf,
   basis,
   locale,
@@ -32,6 +34,7 @@ export function GoalOutcome({
 }: {
   goal: SimulationGoalOutcome;
   kind: string;
+  homePayment?: string;
   asOf: string;
   basis: PriceBasis;
   locale: Locale;
@@ -50,6 +53,13 @@ export function GoalOutcome({
     />
   );
   const final = goal.available.at(-1);
+  // the form keeps the home choice after another kind is picked, so both are read
+  const priceLabel =
+    kind === "savings"
+      ? "amount"
+      : kind === "home" && homePayment === "deposit"
+        ? "deposit"
+        : "price";
   return (
     <div className="flex flex-col gap-2 border-t pt-3">
       <h3 className="font-serif text-lg">{t("title")}</h3>
@@ -58,7 +68,7 @@ export function GoalOutcome({
       </p>
       <p className="text-sm">{t("month", { month })}</p>
       <p className="text-sm">
-        {t.rich("price", { month, amount: () => amount(goal.price) })}
+        {t.rich(priceLabel, { month, amount: () => amount(goal.price) })}
       </p>
       <p className="text-sm">
         {goal.median_shortfall === null

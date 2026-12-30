@@ -949,6 +949,8 @@
       "success": "You reach the goal in {share} of the simulations.",
       "month": "Goal month: {month}.",
       "price": "Price: <amount></amount>, in {month} euros.",
+      "deposit": "Deposit: <amount></amount>, in {month} euros.",
+      "amount": "Amount: <amount></amount>, in {month} euros.",
       "shortfall": "When it is not reached, <amount></amount> is missing (median), in {month} euros.",
       "alwaysReached": "It is reached in every simulation.",
       "purchase": "The purchase is only made in the simulations that can pay for it.",

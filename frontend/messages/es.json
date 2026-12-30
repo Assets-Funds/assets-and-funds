@@ -949,6 +949,8 @@
       "success": "Alcanzas el objetivo en el {share} de las simulaciones.",
       "month": "Mes del objetivo: {month}.",
       "price": "Precio: <amount></amount>, en euros de {month}.",
+      "deposit": "Entrada: <amount></amount>, en euros de {month}.",
+      "amount": "Importe: <amount></amount>, en euros de {month}.",
       "shortfall": "Cuando no se alcanza, faltan <amount></amount> (mediana), en euros de {month}.",
       "alwaysReached": "Se alcanza en todas las simulaciones.",
       "purchase": "El objetivo solo se compra en las simulaciones que pueden pagarlo.",

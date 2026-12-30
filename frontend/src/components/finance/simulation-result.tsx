@@ -192,6 +192,7 @@ export function SimulationOutcome({
             <GoalOutcome
               goal={result.projection.goal}
               kind={run.kind ?? ""}
+              homePayment={run.home_payment}
               asOf={result.as_of}
               basis={basis}
               locale={locale}

@@ -37,6 +37,7 @@ const inLocale = (locale: Locale, node: React.ReactNode): string =>
 function render({
   locale = "es-ES" as Locale,
   kind = "car",
+  homePayment = undefined as string | undefined,
   basis = "real" as PriceBasis,
   hidden = false,
   change = {} as Partial<SimulationGoalOutcome>,
@@ -47,6 +48,7 @@ function render({
     <GoalOutcome
       goal={{ ...goal, ...change }}
       kind={kind}
+      homePayment={homePayment}
       asOf={asOf}
       basis={basis}
       locale={locale}
@@ -104,6 +106,23 @@ describe("GoalOutcome", () => {
     expect(html).toContain("Dinero disponible en marzo de 2066,");
   });
 
+  it.each([
+    ["es-ES", "car", "", "Precio:"],
+    ["es-ES", "home", "full", "Precio:"],
+    ["es-ES", "home", "deposit", "Entrada:"],
+    ["en-GB", "home", "deposit", "Deposit:"],
+    ["es-ES", "car", "deposit", "Precio:"],
+    ["es-ES", "savings", "", "Importe:"],
+    ["en-GB", "savings", "", "Amount:"],
+  ] as const)(
+    "amount_%s_%sGoal_%s_isLabelled%s",
+    (locale, kind, homePayment, label) => {
+      const html = render({ locale, kind, homePayment });
+
+      expect(html).toContain(`>${label} <`);
+    },
+  );
+
   it("english_usesEnglishSentences", () => {
     const html = render({ locale: "en-GB" });
 
@@ -131,6 +150,31 @@ describe("GoalOutcome", () => {
 
     expect(leakedFigures(html, result, locale)).toEqual([]);
     expect(html).not.toContain("NaN");
+  });
+
+  it("result_depositRun_labelsTheAmountAsTheDeposit", () => {
+    const text = initialText("es-ES");
+    const run = { ...text, kind: "home", home_payment: "deposit" };
+
+    const html = inLocale(
+      "es-ES",
+      <SimulationFormView
+        text={run}
+        failure={null}
+        done={{ text: run, result }}
+        pending={false}
+        ratesOpen={false}
+        locale="es-ES"
+        today="2026-12-13"
+        privacy={false}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        onReset={() => {}}
+        onRatesToggle={() => {}}
+      />,
+    );
+
+    expect(html).toContain(">Entrada: <");
   });
 
   it("result_neverShowsTheGoalName", () => {
