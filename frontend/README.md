@@ -49,6 +49,8 @@ Las acciones de servidor del perfil validan y convierten el texto del formulario
 
 `postSimulation` (`POST /simulation`) no escribe nada: es un `POST` para que los supuestos y el objetivo, que son privados, viajen en el cuerpo y no en la URL. Con `http` espera hasta 75 s, por encima de los 60 s que el backend se da para calcular. El mock es solo **ilustrativo**: recorta la proyección de `simulation.json` (datos sintéticos) al horizonte pedido y toma del envío el mes del objetivo, pero ignora los supuestos, el importe y el resto del objetivo; sí rechaza, como el backend, un objetivo fuera del horizonte.
 
+El formulario lo pide con un `fetch` a `POST /api/simulation`, no con una acción de servidor: Next ejecuta las acciones de una en una y una simulación lenta dejaría sin respuesta los botones de privacidad e idioma. La ruta solo admite peticiones del propio origen, convierte el texto según el idioma activo (`src/lib/simulation.ts`), no registra el cuerpo y responde con `Cache-Control: no-store`.
+
 ## Mock estático
 
 `build:mock` genera en `mock-dist/site` una copia estática de la aplicación con datos ficticios, para publicarla bajo cualquier ruta (GitHub Pages usa `/assets-and-funds/`). Compila y arranca la aplicación con `API_MODE=mock`, registra un usuario ficticio (en la copia aparece siempre como `demo@example.com`), guarda cada pantalla como HTML sin los scripts de la aplicación y comprueba el resultado; las capturas de esa comprobación quedan en `mock-dist/screenshots`.
