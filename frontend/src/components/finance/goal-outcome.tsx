@@ -5,7 +5,6 @@ import { Amount } from "@/components/finance/amount";
 import { ScrollableTable } from "@/components/finance/projection-table";
 import {
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -74,13 +73,13 @@ export function GoalOutcome({
       ) : (
         <>
           <p className="text-sm">{t("purchase")}</p>
-          <ScrollableTable label={t("tableLabel")}>
-            <TableCaption className="mt-2 mb-2 text-left">
-              {t("caption", {
-                basis,
-                year: String(yearLabel(asOf, final?.year ?? 0)),
-              })}
-            </TableCaption>
+          <ScrollableTable
+            label={t("tableLabel")}
+            caption={t("caption", {
+              basis,
+              year: String(yearLabel(asOf, final?.year ?? 0)),
+            })}
+          >
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{t("scenario")}</TableHead>

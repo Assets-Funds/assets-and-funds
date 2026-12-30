@@ -1,11 +1,11 @@
 "use client";
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Amount, Masked } from "@/components/finance/amount";
 import type { ProjectionProps } from "@/components/finance/projection-chart";
 import {
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -19,22 +19,33 @@ import { pickScenarios, yearLabel } from "@/lib/projection";
  * that never takes the focus.
  *
  * @param label - Accessible name of the scroll region.
+ * @param caption - Name of the table. It stays outside the scroller, so it wraps on a phone.
  */
 export function ScrollableTable({
   label,
+  caption,
   children,
 }: {
   label: string;
+  caption: React.ReactNode;
   children: React.ReactNode;
 }): React.JSX.Element {
+  const id = useId();
   return (
-    <div
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-      className="focus-ring overflow-x-auto"
-    >
-      <table className="w-full text-sm">{children}</table>
+    <div>
+      <p id={id} className="text-muted-foreground my-2 text-sm">
+        {caption}
+      </p>
+      <div
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        className="focus-ring overflow-x-auto"
+      >
+        <table aria-labelledby={id} className="w-full text-sm">
+          {children}
+        </table>
+      </div>
     </div>
   );
 }
@@ -61,14 +72,14 @@ export function ProjectionTable({
       <summary className="focus-ring cursor-pointer text-sm underline underline-offset-4">
         {t("show")}
       </summary>
-      <ScrollableTable label={t("label")}>
-        <TableCaption className="mt-2 mb-2 text-left">
-          {/* the run starts in the month of the data, so every year ends in that month */}
-          {t("caption", {
-            basis,
-            month: formatMonth(asOf.slice(0, 10), locale),
-          })}
-        </TableCaption>
+      <ScrollableTable
+        label={t("label")}
+        // the run starts in the month of the data, so every year ends in that month
+        caption={t("caption", {
+          basis,
+          month: formatMonth(asOf.slice(0, 10), locale),
+        })}
+      >
         <TableHeader>
           <TableRow>
             <TableHead scope="col">{t("year")}</TableHead>

@@ -79,6 +79,17 @@ describe("ProjectionTable", () => {
     expect(rows(html)[1]).toContain("2027 · año 1");
   });
 
+  it("caption_namesTheTableAndStaysOutsideTheScrollerSoItWraps", () => {
+    const html = render();
+
+    const id = html.match(/<table aria-labelledby="([^"]+)"/)![1]!;
+    expect(html.indexOf(`<p id="${id}"`)).toBeGreaterThan(-1);
+    expect(html.indexOf(`<p id="${id}"`)).toBeLessThan(
+      html.indexOf('role="region"'),
+    );
+    expect(html).not.toContain("<caption");
+  });
+
   it("table_noAge_hasNoAgeColumn", () => {
     const html = render({ openingAge: null });
 
