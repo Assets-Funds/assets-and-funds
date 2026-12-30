@@ -26,6 +26,16 @@ export type EditableFormLabels = {
   rejected: string;
 };
 
+/** A button that drops what the user set, next to "Edit". */
+export type RestoreAction = {
+  label: string;
+  /** Toast after it. */
+  done: string;
+  /** The call failed: says that trying again is safe. */
+  failed: string;
+  run: () => Promise<ActionResult<string>>;
+};
+
 /** Attributes that tie a control to its label, description and error. */
 export type FieldControl = {
   id: string;
@@ -78,13 +88,16 @@ type Focus = "first" | "error" | "edit";
 /**
  * Read-only rows that an "Edit" button swaps for an inline form. A failed save keeps what was
  * typed and focuses the first invalid field, or the alert; saving or cancelling returns the focus
- * to "Edit".
+ * to "Edit", unless the row may have moved.
  *
  * @param name - What is edited, to tell the buttons and forms apart.
  * @param view - Rows shown while the form is closed.
  * @param fields - Names of the controls in the form; an error elsewhere goes to the alert.
  * @param onSave - Receives the form's data; usually calls a server action.
  * @param children - The controls, given the invalid fields and whether it is saving.
+ * @param restore - Offered while the form is closed. It always moves the focus to `heading`.
+ * @param heading - Id of a focusable heading that outlives the row.
+ * @param mayMove - Whether saving this data may move the row elsewhere.
  */
 export function EditableForm<Name extends string>({
   name,
@@ -93,6 +106,9 @@ export function EditableForm<Name extends string>({
   fields,
   onSave,
   children,
+  restore,
+  heading,
+  mayMove,
 }: {
   name: string;
   labels: EditableFormLabels;
@@ -100,10 +116,14 @@ export function EditableForm<Name extends string>({
   fields: readonly Name[];
   onSave: (data: FormData) => Promise<ActionResult<string>>;
   children: (invalid: ReadonlySet<Name>, saving: boolean) => React.ReactNode;
+  restore?: RestoreAction;
+  heading?: string;
+  mayMove?: (data: FormData) => boolean;
 }): React.JSX.Element {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ActionResult<string> | null>(null);
+  const [failure, setFailure] = useState(labels.failed);
   const [saving, startSaving] = useTransition();
   const focus = useRef<Focus | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -112,12 +132,11 @@ export function EditableForm<Name extends string>({
 
   const rejected = outcome?.status === "invalid" ? outcome.fields : [];
   const invalid = new Set(fields.filter((f) => rejected.includes(f)));
+  const unfixable = rejected.some(
+    (f) => !(fields as readonly string[]).includes(f),
+  );
   const message =
-    outcome?.status === "failed"
-      ? labels.failed
-      : rejected.some((f) => !(fields as readonly string[]).includes(f))
-        ? labels.rejected
-        : null;
+    outcome?.status === "failed" ? failure : unfixable ? labels.rejected : null;
 
   // after rendering: the target only exists, and is enabled, once saving ends
   useEffect(() => {
@@ -142,15 +161,16 @@ export function EditableForm<Name extends string>({
     setOpen(next);
   };
 
-  // not a form action: React would reset the fields after a failure
-  const submit = (event: React.FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  const run = (
+    call: () => Promise<ActionResult<string>>,
+    done: { toast: string; failed: string; focusOn?: string },
+  ): void => {
     setOutcome(null);
+    setFailure(done.failed);
     startSaving(async () => {
       let result: ActionResult<string>;
       try {
-        result = await onSave(data);
+        result = await call();
       } catch (error) {
         unstable_rethrow(error); // the redirect to the sign-in page
         result = { status: "failed" };
@@ -161,26 +181,75 @@ export function EditableForm<Name extends string>({
         return;
       }
       toggle(false);
-      toast.add({ type: "success", title: labels.saved });
+      // at once: a row that moved is unmounted and runs no more effects
+      const target = done.focusOn && document.getElementById(done.focusOn);
+      if (target) {
+        focus.current = null;
+        target.focus();
+      }
+      toast.add({ type: "success", title: done.toast });
       router.refresh();
     });
   };
+
+  // not a form action: React would reset the fields after a failure
+  const submit = (event: React.FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    run(() => onSave(data), {
+      toast: labels.saved,
+      failed: labels.failed,
+      focusOn: mayMove?.(data) ? heading : undefined,
+    });
+  };
+
+  const alertBox = message && (
+    <p
+      ref={alert}
+      role="alert"
+      tabIndex={-1}
+      className="text-destructive focus-ring border p-3 text-sm"
+    >
+      {message}
+    </p>
+  );
 
   if (!open)
     return (
       <div className="flex flex-col gap-3">
         {view}
-        <Button
-          ref={edit}
-          type="button"
-          variant="outline"
-          size="sm"
-          className="self-start"
-          onClick={() => toggle(true)}
-        >
-          {labels.edit}
-          <span className="sr-only">: {name}</span>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            ref={edit}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            onClick={() => toggle(true)}
+          >
+            {labels.edit}
+            <span className="sr-only">: {name}</span>
+          </Button>
+          {restore && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={saving}
+              onClick={() =>
+                run(restore.run, {
+                  toast: restore.done,
+                  failed: restore.failed,
+                  focusOn: heading,
+                })
+              }
+            >
+              {restore.label}
+              <span className="sr-only">: {name}</span>
+            </Button>
+          )}
+        </div>
+        {alertBox}
       </div>
     );
 
@@ -188,16 +257,7 @@ export function EditableForm<Name extends string>({
     <form ref={form} noValidate aria-label={name} onSubmit={submit}>
       <fieldset disabled={saving} aria-busy={saving}>
         <FieldGroup>
-          {message && (
-            <p
-              ref={alert}
-              role="alert"
-              tabIndex={-1}
-              className="text-destructive focus-ring border p-3 text-sm"
-            >
-              {message}
-            </p>
-          )}
+          {alertBox}
           {children(invalid, saving)}
           <div className="flex flex-wrap gap-2">
             <Button type="submit">{labels.save}</Button>

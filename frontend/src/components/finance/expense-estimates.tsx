@@ -1,4 +1,5 @@
 import { ConceptRow, period } from "@/components/finance/concept-row";
+import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
   EstimateRow,
   Facts,
@@ -15,10 +16,12 @@ import { groupExpenses } from "@/lib/estimates";
 function ConceptList({
   concepts,
   profile,
+  open = false,
   ctx,
 }: {
   concepts: readonly ExpenseConcept[];
   profile: FinancialProfile;
+  open?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
@@ -28,6 +31,8 @@ function ConceptList({
           key={concept.key}
           concept={concept}
           profile={profile}
+          section="gastos"
+          open={open}
           ctx={ctx}
         />
       ))}
@@ -66,6 +71,21 @@ function OtherSpendingRow({
               ctx={ctx}
             />
           )
+        }
+        actions={
+          <EstimateEditor
+            rowKey="other-spending"
+            name={t("kind.other-spending")}
+            type="other"
+            row={row}
+            detected={{
+              kind: "other-spending",
+              amount: other?.annual,
+              frequency: other?.annual ? "annual" : null,
+            }}
+            heading="gastos-title"
+            ctx={ctx}
+          />
         }
         ctx={ctx}
       >
@@ -168,7 +188,12 @@ export function ExpenseEstimates({
       {open.map((name) => (
         <div key={name} className="flex flex-col gap-1">
           <h4 className="text-sm font-medium">{t(`group.${name}`)}</h4>
-          <ConceptList concepts={groups[name]} profile={profile} ctx={ctx} />
+          <ConceptList
+            concepts={groups[name]}
+            profile={profile}
+            open={name === "candidates"}
+            ctx={ctx}
+          />
         </div>
       ))}
       <OtherSpendingRow profile={profile} expenses={expenses} ctx={ctx} />
@@ -183,6 +208,8 @@ export function ExpenseEstimates({
                 key={concept.key}
                 concept={concept}
                 profile={profile}
+                section="gastos"
+                open={expenses.cancelled.includes(concept)}
                 status={t(
                   `status.${expenses.cancelled.includes(concept) ? "cancelled" : "ignored"}`,
                 )}
@@ -207,7 +234,21 @@ export function LoanEstimates({
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { loans } = groupExpenses(expenses);
+  const waiting = loans.filter((c) => expenses.candidates.includes(c));
   if (!loans.length)
     return <p className="text-muted-foreground text-sm">{ctx.t("noLoans")}</p>;
-  return <ConceptList concepts={loans} profile={profile} ctx={ctx} />;
+  return (
+    <ul className="divide-y border-t">
+      {loans.map((concept) => (
+        <ConceptRow
+          key={concept.key}
+          concept={concept}
+          profile={profile}
+          section="prestamos"
+          open={waiting.includes(concept)}
+          ctx={ctx}
+        />
+      ))}
+    </ul>
+  );
 }

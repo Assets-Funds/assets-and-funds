@@ -39,7 +39,12 @@ function Block({
       aria-labelledby={`${id}-title`}
       className="flex scroll-mt-20 flex-col gap-3 border p-4 sm:p-6"
     >
-      <h3 id={`${id}-title`} className="font-serif text-xl">
+      {/* focusable: it takes the focus when a corrected row moves */}
+      <h3
+        id={`${id}-title`}
+        tabIndex={-1}
+        className="focus-ring w-fit font-serif text-xl outline-none"
+      >
         {title}
       </h3>
       {children}

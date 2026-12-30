@@ -114,6 +114,7 @@ export function EstimateRow({
   status,
   figure,
   children,
+  actions,
   ctx,
 }: {
   name: string;
@@ -124,6 +125,8 @@ export function EstimateRow({
   figure: React.ReactNode;
   /** The details, if the estimate has any. */
   children?: React.ReactNode;
+  /** The buttons to correct it, or its open form. */
+  actions?: React.ReactNode;
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { t } = ctx;
@@ -157,6 +160,7 @@ export function EstimateRow({
           </div>
         </details>
       )}
+      {actions}
     </li>
   );
 }

@@ -796,6 +796,40 @@
       "province": "Elige una provincia; hace falta si indicas la ciudad.",
       "city": "Usa 100 caracteres como máximo.",
       "deduction_rate": "Escribe un porcentaje de 0 a 60 con dos decimales como máximo, por ejemplo 21,5."
+    },
+    "add": "Añadir",
+    "restore": "Restaurar sugerencia",
+    "removeManual": "Quitar valor manual",
+    "valueSaved": "Cambios guardados.",
+    "restored": "Sugerencia restaurada.",
+    "manualRemoved": "Valor manual quitado.",
+    "restoreFailed": "No se ha podido completar. Vuelve a intentarlo: repetirlo no duplica nada.",
+    "amount": "Importe",
+    "frequencyField": "Frecuencia",
+    "basisField": "Bruto o neto",
+    "expenseType": "Tipo de gasto",
+    "treatmentField": "Cómo se cuenta",
+    "interestRatePercent": "Tipo de interés (%)",
+    "choose": "Elige una opción",
+    "basisOption": {
+      "gross": "Bruto",
+      "net": "Neto"
+    },
+    "expenseKind": {
+      "subscription": "Suscripción",
+      "loan": "Préstamo",
+      "bill": "Recibo"
+    },
+    "valueErrors": {
+      "kind": "Elige el tipo de gasto.",
+      "amount": "Escribe un importe de 0 o más con dos decimales como máximo, por ejemplo 12,50.",
+      "frequency": "Elige cada cuánto se paga o se cobra.",
+      "basis": "Elige si el importe es bruto o neto.",
+      "treatment": "Elige cómo se cuenta.",
+      "remaining_principal": "Escribe el capital pendiente, o deja vacíos el capital y su fecha.",
+      "principal_as_of": "Indica la fecha del capital pendiente; no puede ser futura.",
+      "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
+      "end_date": "Escribe una fecha válida."
     }
   }
 }

@@ -1,3 +1,4 @@
+import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
   EstimateRow,
   Facts,
@@ -42,11 +43,17 @@ export function ConceptRow({
   concept,
   profile,
   status,
+  section,
+  open = false,
   ctx,
 }: {
   concept: ExpenseConcept;
   profile: FinancialProfile;
   status?: string;
+  /** Id of the section that lists it. */
+  section: "gastos" | "prestamos";
+  /** It waits for review or no longer counts, so saving it moves it. */
+  open?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { t, locale } = ctx;
@@ -61,9 +68,15 @@ export function ConceptRow({
   const payment = conceptFigure(concept, profile, ctx);
   const unknown = <span className="text-muted-foreground">{ctx.noData}</span>;
 
+  const name = concept.label ?? t("unnamed");
+  const value = row?.override ?? suggestion;
+  // ignored or counted as other spending: the backend keeps no suggestion until it is restored
+  const noSuggestionYet =
+    !suggestion && row?.override && concept.movements.length > 0;
+
   return (
     <EstimateRow
-      name={concept.label ?? t("unnamed")}
+      name={name}
       origin={row ? row.origin : concept.origin}
       flagged={concept.flags.length > 0}
       status={status}
@@ -86,26 +99,56 @@ export function ConceptRow({
           payment
         )
       }
+      actions={
+        <EstimateEditor
+          rowKey={concept.key}
+          name={name}
+          type="expense"
+          row={row}
+          detected={{
+            kind: concept.purpose,
+            amount: concept.amount,
+            frequency: concept.cadence,
+            loanTerms: concept.loan_terms,
+          }}
+          heading={`${section}-title`}
+          place={
+            open || !concept.purpose
+              ? null
+              : {
+                  kind: concept.purpose,
+                  treatment: value?.treatment ?? "count",
+                  end_date: value?.end_date ?? "",
+                }
+          }
+          hasMovements={concept.movements.length > 0}
+          ctx={ctx}
+        />
+      }
       ctx={ctx}
     >
       <Facts
         items={[
-          [
-            t("suggestion"),
-            suggestion ? (
-              <Figure
-                key="suggestion"
-                value={{
-                  amount: suggestion.amount,
-                  currency: suggestion.currency,
-                }}
-                unit={t(`frequency.${suggestion.frequency}`)}
-                ctx={ctx}
-              />
-            ) : (
-              t("noSuggestion")
-            ),
-          ],
+          ...(noSuggestionYet
+            ? []
+            : ([
+                [
+                  t("suggestion"),
+                  suggestion ? (
+                    <Figure
+                      key="suggestion"
+                      value={{
+                        amount: suggestion.amount,
+                        currency: suggestion.currency,
+                      }}
+                      unit={t(`frequency.${suggestion.frequency}`)}
+                      ctx={ctx}
+                    />
+                  ) : (
+                    t("noSuggestion")
+                  ),
+                ],
+              ] as const)),
           [t("period"), from && to ? period(from, to, ctx) : ctx.noData],
           [
             t("confidence"),

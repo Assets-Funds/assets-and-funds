@@ -29,6 +29,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Mayúsculas:** tipo frase en títulos y botones («Nueva operación», no «Nueva Operación»). Versalitas espaciadas solo en overlines y badges.
 - **Cifras:** siempre con signo en variaciones (+ / − tipográfico), dos decimales en importes de cliente, sin decimales en cifras redondas de marketing.
 - **Avisos legales** visibles y en tono neutro: «Rentabilidades pasadas no garantizan rentabilidades futuras.»
+- **Datos estimados:** distingue siempre lo sugerido de lo manual, deja la evidencia tras un desplegable («Detalles») y no permitas editar en modo privacidad.
 - **Emoji:** nunca. **Citas** en serif itálica con comillas latinas «».
 - Ejemplos: «Preservar y hacer crecer su patrimonio, con criterio.» · «Las órdenes recibidas antes de las 14:00 se tramitan con el valor liquidativo del día.»
 

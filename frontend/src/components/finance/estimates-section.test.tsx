@@ -9,7 +9,7 @@ import type {
   IncomeEstimate,
 } from "@/lib/api/generated";
 import { formatDate, formatMoney, type Locale } from "@/lib/format";
-import { profileFixtures } from "@/lib/mocks/profile";
+import { createMockProfile, profileFixtures } from "@/lib/mocks/profile";
 import en from "../../../messages/en.json";
 import es from "../../../messages/es.json";
 import { EstimatesSection } from "./estimates-section";
@@ -230,6 +230,81 @@ describe("estimates section", () => {
     );
     expect(html).toContain("Desactiva el modo privacidad para editar.");
     expect(html).not.toContain("<form");
+    expect(html).not.toContain("<input");
+  });
+
+  const actions = (html: string, name: string): string[] =>
+    [...html.matchAll(/<button[^>]*>([^<]*)<span class="sr-only">: ([^<]*)</g)]
+      .filter((m) => m[2] === name)
+      .map((m) => m[1] ?? "");
+
+  it("offers to restore only what has a manual value", async () => {
+    const html = await render();
+
+    expect(actions(html, "Luz Ejemplo")).toEqual([
+      "Editar",
+      "Restaurar sugerencia",
+    ]);
+    expect(actions(html, "Streaming Demo")).toEqual(["Editar"]);
+    expect(actions(html, "Salario base")).toEqual(["Editar"]);
+    expect(actions(html, "Retribución variable")).toEqual(["Añadir"]);
+    expect(actions(html, "Otros gastos")).toEqual(["Editar"]);
+    expect(actions(html, "Préstamo Coche Ejemplo")).toEqual(["Editar"]);
+    expect(actions(html, "Tienda Demo")).toEqual(["Editar"]);
+  });
+
+  it("offers to remove a manual value that nothing would replace", async () => {
+    const override = {
+      kind: "variable-pay",
+      amount: "100.00",
+      currency: "EUR",
+      frequency: "annual",
+      basis: "net",
+      treatment: "count",
+    } as const;
+    const profile: FinancialProfile = {
+      personal: {},
+      values: [
+        { key: "variable-pay", origin: "manual", suggestion: null, override },
+      ],
+    };
+
+    const html = await render({ profile });
+
+    expect(actions(html, "Retribución variable")).toEqual([
+      "Editar",
+      "Quitar valor manual",
+    ]);
+  });
+
+  it("restores an ignored bill that has movements but no suggestion", async () => {
+    const BILL = "00000000-0000-4000-8000-000000000004";
+    const mock = createMockProfile();
+    const row = async (html: string): Promise<string> =>
+      section(html, "gastos")
+        .split(">Cuota Antigua Demo</span>")[1]
+        ?.split("</li></ul></div></details>")[0] ?? "";
+
+    const before = await row(await render());
+    await mock.deleteProfileValue(BILL);
+    const after = await mock.getProfileExpenses();
+
+    expect(before).toContain("Restaurar sugerencia");
+    expect(before).not.toContain("Sugerencia</dt>");
+    expect(before).not.toContain("Sin sugerencia");
+    expect(after.ignored.map((c) => c.key)).not.toContain(BILL);
+    expect(after.recurring.map((c) => c.key)).toContain(BILL);
+  });
+
+  it("locks every row in privacy mode", async () => {
+    page.hidden = true;
+
+    const html = await render();
+
+    const buttons = [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
+    expect(buttons.length).toBeGreaterThan(8);
+    for (const button of buttons) expect(button).toContain('disabled=""');
+    expect(html).not.toContain("Restaurar sugerencia");
     expect(html).not.toContain("<input");
   });
 

@@ -3,6 +3,7 @@ import type {
   ExpenseBreakdown,
   ExpenseConcept,
   PersonalData,
+  ProfileValue,
   ProfileValueInput,
 } from "@/lib/api/generated";
 import { zPersonalData, zProfileValueInput } from "@/lib/api/generated/zod.gen";
@@ -81,10 +82,14 @@ export function percentToFraction(text: string, locale: Locale): string | null {
   return percent === null ? null : shiftPoint(percent, -2);
 }
 
+/** The text of a number field for an API decimal: `2100.00` is `2100,00` in Spanish. */
+export function decimalToInput(value: string, locale: Locale): string {
+  return locale === "es-ES" ? value.replace(".", ",") : value;
+}
+
 /** The text of a percentage field for an API fraction: `0.215` is `21,5` in Spanish. */
 export function fractionToPercent(fraction: string, locale: Locale): string {
-  const percent = shiftPoint(fraction, 2);
-  return locale === "es-ES" ? percent.replace(".", ",") : percent;
+  return decimalToInput(shiftPoint(fraction, 2), locale);
 }
 
 /** Joins the hand-made checks with those of the generated schema. */
@@ -198,7 +203,8 @@ export function parseValueForm(
   const isIncome = INCOME_KINDS.has(text.kind);
   if (isIncome && !text.basis) invalid.push("basis");
   const treatment = text.treatment || "count";
-  if (treatment !== "count" && !REPEATABLE_KINDS.has(text.kind))
+  // a type not chosen yet is reported on its own field
+  if (text.kind && treatment !== "count" && !REPEATABLE_KINDS.has(text.kind))
     invalid.push("treatment");
 
   const loan = text.kind === "loan" ? readLoanTerms(text, locale, today) : null;
@@ -217,6 +223,48 @@ export function parseValueForm(
     },
     [...invalid, ...(loan?.invalid ?? [])],
   );
+}
+
+/** What the statements show for a concept without a stored value. */
+export type DetectedValue = {
+  kind: string | null;
+  amount?: string | null;
+  frequency?: string | null;
+  basis?: string | null;
+  loanTerms?: ExpenseConcept["loan_terms"];
+};
+
+/**
+ * The starting text of an income or expense form: the manual value, else the suggestion, else what
+ * was detected. A balance without date is dated today.
+ *
+ * @param today - ISO date.
+ */
+export function prefillValueForm(
+  row: ProfileValue | undefined,
+  detected: DetectedValue,
+  locale: Locale,
+  today: string,
+): Required<ValueFormText> {
+  const value = row?.override ?? row?.suggestion;
+  const amount = value?.amount ?? detected.amount;
+  const terms = value ?? detected.loanTerms;
+  const principal = value
+    ? value.remaining_principal
+    : detected.loanTerms?.remaining_principal?.amount;
+  return {
+    kind: value?.kind ?? detected.kind ?? "",
+    amount: amount ? decimalToInput(amount, locale) : "",
+    frequency: value?.frequency ?? detected.frequency ?? "",
+    basis: value?.basis ?? detected.basis ?? "",
+    treatment: value?.treatment ?? "count",
+    remaining_principal: principal ? decimalToInput(principal, locale) : "",
+    principal_as_of: terms?.principal_as_of ?? today,
+    interest_rate: terms?.interest_rate
+      ? fractionToPercent(terms.interest_rate, locale)
+      : "",
+    end_date: terms?.end_date ?? "",
+  };
 }
 
 /** The expense concepts as the profile shows them: each one is in exactly one list. */

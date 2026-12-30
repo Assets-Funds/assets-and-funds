@@ -10,6 +10,7 @@ import {
   percentToFraction,
   type PersonalFormText,
   type ValueFormText,
+  prefillValueForm,
 } from "./estimates";
 import { PROVINCES } from "./provinces";
 
@@ -312,6 +313,96 @@ describe("groupExpenses", () => {
       otherItems: ["i"],
       loans: ["c", "f"],
       excluded: ["g", "h"],
+    });
+  });
+});
+
+describe("prefillValueForm", () => {
+  const value = {
+    kind: "loan",
+    amount: "2100.00",
+    currency: "EUR",
+    frequency: "monthly",
+    treatment: "count",
+  } as const;
+  const suggestion = {
+    ...value,
+    coverage_start: "2026-09-01",
+    coverage_end: "2026-11-30",
+    confidence: "high",
+  } as const;
+  const detected = { kind: "bill", amount: "10.00", frequency: "weekly" };
+
+  it.each([
+    [
+      "the manual value",
+      { override: { ...value, amount: "5.00" }, suggestion },
+      "5,00",
+    ],
+    ["else the suggestion", { override: null, suggestion }, "2100,00"],
+    ["else what was detected", undefined, "10,00"],
+  ])("prefillValueForm_takes_%s", (_, row, amount) => {
+    const text = prefillValueForm(
+      row && { key: "k", origin: "manual", ...row },
+      detected,
+      "es-ES",
+      "2026-12-30",
+    );
+
+    expect(text.amount).toBe(amount);
+  });
+
+  it("prefillValueForm_keeps_the_dot_in_english", () => {
+    const text = prefillValueForm(undefined, detected, "en-GB", "2026-12-30");
+
+    expect(text.amount).toBe("10.00");
+  });
+
+  it("prefillValueForm_leaves_a_candidate_without_cadence_to_choose", () => {
+    const text = prefillValueForm(
+      undefined,
+      { kind: null, amount: "24.50", frequency: null },
+      "es-ES",
+      "2026-12-30",
+    );
+
+    expect(text).toMatchObject({
+      kind: "",
+      frequency: "",
+      treatment: "count",
+      principal_as_of: "2026-12-30",
+    });
+    expect(
+      parseValueForm(
+        { ...text, treatment: "ignore" },
+        "es-ES",
+        { currency: "EUR" },
+        "2026-12-30",
+      ),
+    ).toEqual({ ok: false, fields: ["kind", "frequency"] });
+  });
+
+  it("prefillValueForm_shows_the_stored_loan_terms", () => {
+    const override = {
+      ...value,
+      remaining_principal: "8765.40",
+      principal_as_of: "2026-11-23",
+      interest_rate: "0.0432",
+      end_date: "2029-05-17",
+    };
+
+    const text = prefillValueForm(
+      { key: "k", origin: "manual", override, suggestion: null },
+      detected,
+      "es-ES",
+      "2026-12-30",
+    );
+
+    expect(text).toMatchObject({
+      remaining_principal: "8765,40",
+      principal_as_of: "2026-11-23",
+      interest_rate: "4,32",
+      end_date: "2029-05-17",
     });
   });
 });

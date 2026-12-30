@@ -1,3 +1,4 @@
+import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
   EstimateRow,
   Facts,
@@ -57,6 +58,22 @@ function IncomeRow({
       origin={origin}
       flagged={sources.some((s) => s.review.length > 0)}
       figure={figure}
+      actions={
+        <EstimateEditor
+          rowKey={kind}
+          name={t(`kind.${kind}`)}
+          type="income"
+          row={row}
+          detected={{
+            kind,
+            amount: takeHome?.annual_net,
+            frequency: takeHome?.annual_net ? "annual" : null,
+            basis: takeHome?.annual_net ? "net" : null,
+          }}
+          heading="ingresos-title"
+          ctx={ctx}
+        />
+      }
       ctx={ctx}
     >
       {(row || sources.length > 0) && (
