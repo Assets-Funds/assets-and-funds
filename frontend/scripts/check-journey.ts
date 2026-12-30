@@ -317,23 +317,24 @@ async function journey(
     await assertNoOverflow(page);
     return salaryRow.innerText();
   };
-  const simulate = async (): Promise<string> => {
+  const simulate = async (): Promise<{ p50: string; sent: unknown }> => {
     const answered = page.waitForResponse(
       (r) => r.url() === `${origin}/api/simulation`,
     );
     await press(button(t.run));
-    assert.ok((await answered).ok(), "The simulation failed");
+    const response = await answered;
+    assert.ok(response.ok(), "The simulation failed");
     await page.locator('fieldset[aria-busy="true"]').waitFor({
       state: "detached",
     });
     await result.waitFor();
     await remember(page, locale, amounts);
-    return result
+    const p50 = await result
       .locator("dt", { hasText: t.mid })
       .locator("xpath=following-sibling::dd[1]")
       .innerText();
+    return { p50, sent: response.request().postDataJSON() };
   };
-
   const original = await profile();
   assert.equal(
     await page.locator("html.dark").count(),
@@ -364,10 +365,14 @@ async function journey(
   await open(page, `${origin}/simulacion`);
   const changed = await simulate();
   if (mode === "connected")
-    assert.notEqual(changed, baseline, "P50 ignores the salary");
+    assert.notEqual(changed.p50, baseline.p50, "P50 ignores the salary");
   await press(page.locator("#main form summary")); // the assumptions
   await type(page.locator("#simulation-inflation"), "3");
-  await simulate();
+  const adjusted = await simulate();
+  // the mock returns a fixture, so there only what was sent can be checked
+  if (mode === "connected")
+    assert.notEqual(adjusted.p50, changed.p50, "P50 ignores the inflation");
+  else assert.equal((adjusted.sent as { inflation?: string }).inflation, "3");
   assert.equal(await profile(), edited, "The simulation changed the profile");
 
   await open(page, `${origin}/simulacion`);

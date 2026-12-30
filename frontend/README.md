@@ -74,7 +74,7 @@ En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañ
 `test:e2e` comprueba con Chromium el recorrido del perfil a la proyección, contra la aplicación real en dos modos: conectada a la API (`http`, con el backend y PostgreSQL) y con datos de demostración (`mock`, con la misma compilación). En cada modo recorre español e inglés, tema claro y oscuro, escritorio (1440×900) y móvil (390×844): 16 pasadas. Cada pasada:
 
 - guarda el salario base en `/perfil`, comprueba que persiste al recargar y al final lo restaura;
-- simula en `/simulacion`, cambia la inflación, vuelve a simular y comprueba que el perfil no cambia; conectada, además, que la mediana (P50) cambia con el salario;
+- simula en `/simulacion`, cambia la inflación, vuelve a simular y comprueba que el perfil no cambia; conectada, además, que la mediana (P50) cambia con el salario y con la inflación, y en `mock`, que se envía la inflación escrita;
 - abre la tabla anual (una fila por año, más la de partida) y comprueba que el gráfico tiene nombre accesible;
 - comprueba que no hay desplazamiento horizontal ni errores en la consola;
 - con el modo privacidad, comprueba que ningún importe mostrado antes aparece en el texto, los nombres accesibles o los campos y, tras recargar, tampoco en el HTML. No comprueba el HTML antes de recargar, por la [limitación del modo privacidad](#estado).
