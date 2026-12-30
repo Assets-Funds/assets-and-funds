@@ -179,6 +179,9 @@ Estado de las cifras:
   [Real Decreto 439/2007](https://www.boe.es/buscar/act.php?id=BOE-A-2007-6820) y
   [Seguridad Social](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/CotizacionRecaudacionTrabajadores/36537).
 
+**Simulación.** Índice de lo que sigue: datos de entrada; flujo de caja y deuda; proyección Monte
+Carlo, con su convergencia, su tiempo y sus límites; API; objetivos, y validación.
+
 **Datos de entrada de la simulación** (servicio interno, sin endpoint propio; los usa la
 [orquestación](../backend/src/assets_and_funds/services/simulation.py) de cada `POST /simulation`,
 solo para el usuario de la sesión):
@@ -391,6 +394,19 @@ Límites de los objetivos:
 - Tras la fecha, los percentiles mezclan trayectorias que han comprado y que no.
 - La diferencia entre dos percentiles no es el percentil de la diferencia.
 - Solo euros.
+
+**Validación del recorrido completo** ([issue #119](https://github.com/Assets-Funds/assets-and-funds/issues/119)),
+con datos ficticios:
+
+- **Del movimiento a la proyección:**
+  [test_simulation_journey.py](../backend/tests/test_simulation_journey.py), a través de la API y
+  contra PostgreSQL.
+- **Plazos y objetivos:** [test_simulation_goals.py](../backend/tests/test_simulation_goals.py)
+  cruza todos los horizontes con todos los tipos de objetivo, con semillas fijas.
+- **Del perfil a la simulación en el navegador:**
+  [`test:e2e`](../frontend/README.md#recorrido-en-navegador), conectado a la API y en modo mock.
+- **Tiempo:** al repetir la medición anterior, 10.000 trayectorias a 40 años tardaron 4,28 s de
+  mediana.
 
 ---
 
