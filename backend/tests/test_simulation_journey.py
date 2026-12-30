@@ -34,7 +34,8 @@ from tests.test_simulation_inputs import FakeMarket, closes, connect, deposit, l
 TODAY = datetime.now(UTC).date()  # over HTTP the clock is the real one
 MONTHS_OF_HISTORY = 14
 PAYER, UTILITY = "Acme Research SL", "Electra Ficticia SA"
-PAYMENTS = (("Nomina", "2000", 28, PAYER), ("Recibo electricidad", "-100", 5, UTILITY))
+# the salary concept names a payer of its own, which only the API copies tie to the real one
+PAYMENTS = (("Nomina Acme", "2000", 28, PAYER), ("Recibo electricidad", "-100", 5, UTILITY))
 OPENING, NET_INCOME, SPENDING = Decimal(1000), Decimal(24000), Decimal(1200)
 CENT = Decimal("0.01")
 
@@ -205,11 +206,14 @@ async def test_journey_repeated_and_aliased_movements_count_once(
     bank: str,
 ) -> None:
     before = await simulate(client, session)
+    [alone] = (await call(client, "GET", "/profile/income"))["sources"]
     copies = [
         MovementRead(
             "live", f"api-{number}", day, day, amount, "EUR", concept, payer, "transfer", "booked"
         )
-        for number, (day, concept, amount, payer) in enumerate(payments())
+        for number, (day, concept, amount, payer) in enumerate(
+            payments(3)
+        )  # older months only come from the file
     ]
 
     assert await import_statement(session, bank) == "duplicate"
@@ -223,7 +227,9 @@ async def test_journey_repeated_and_aliased_movements_count_once(
     assert wealth(before)[1] == OPENING + NET_INCOME - SPENDING
     for result in (same_file, overlap, aliased):
         assert result["projection"] == before["projection"]
-    assert [s["payer"] for s in income["sources"]] == [PAYER]  # the API copies were read
+    [source] = income["sources"]
+    assert source["payer"] == PAYER  # the API copies were read
+    assert source["coverage_start"] == alone["coverage_start"]  # and name the older pay too
 
 
 async def test_journey_disputed_balance_is_reported_and_still_projects(
