@@ -973,6 +973,8 @@
       "unknownGap": "Faltan datos para poder calcular la proyección.",
       "recovery": {
         "sync": "Ejecuta «aaf sync» y vuelve a simular.",
+        "retry": "Prueba a simular de nuevo dentro de unos minutos.",
+        "map": "Si tiene ISIN, asígnale una con «aaf prices map ISIN SÍMBOLO» y vuelve a simular.",
         "portfolio": "Ir a Cartera",
         "income": "Revisa tus ingresos en Perfil",
         "expense": "Revisa tus gastos en Perfil",

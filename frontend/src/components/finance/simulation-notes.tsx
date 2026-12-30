@@ -8,11 +8,22 @@ import type { SimulationFormText } from "@/lib/simulation";
 
 type Issue = SimulationResult["issues"][number];
 
-// what the user can do about each gap or warning
+const LINKS = {
+  portfolio: "/cartera",
+  income: "/perfil#ingresos",
+  expense: "/perfil#gastos",
+  loans: "/perfil#prestamos",
+} as const;
+
+// ways out that are only a sentence, with no screen to link to
+type Action = "sync" | "retry" | "map";
+
+// what the user can do about each gap or warning; `aaf sync` does not read the price and rate
+// histories of a simulation, which are downloaded on each run
 const RECOVERY = {
   "stale-connection": "sync",
   "stale-price": "sync",
-  "stale-series": "sync",
+  "stale-series": "retry",
   "balance-mismatch": "portfolio",
   "limited-history": null,
   "proxy-used": null,
@@ -20,9 +31,9 @@ const RECOVERY = {
   "non-positive-total": "portfolio",
   "unvalued-item": "portfolio",
   "duplicate-source": "portfolio",
-  "missing-source": "portfolio",
-  "missing-prices": "portfolio",
-  "missing-fx": "portfolio",
+  "missing-source": "map",
+  "missing-prices": "retry",
+  "missing-fx": "retry",
   "short-series": null,
   "short-common-window": null,
   "missing-income": "income",
@@ -35,17 +46,7 @@ const RECOVERY = {
   "balance-at-maturity": "loans",
   "payment-below-interest": "loans",
   "unknown-fixed-key": "expense",
-} as const satisfies Record<
-  Issue["code"],
-  "sync" | "portfolio" | "income" | "expense" | "loans" | null
->;
-
-const LINKS = {
-  portfolio: "/cartera",
-  income: "/perfil#ingresos",
-  expense: "/perfil#gastos",
-  loans: "/perfil#prestamos",
-} as const;
+} as const satisfies Record<Issue["code"], Action | keyof typeof LINKS | null>;
 
 // each problem once, with its way out; the subject of an issue is never written
 function IssueList({
@@ -61,15 +62,19 @@ function IssueList({
         const recovery = RECOVERY[code];
         return (
           <li key={code}>
-            {t(`issues.${code}`)} {recovery === "sync" && t("recovery.sync")}
-            {recovery && recovery !== "sync" && (
+            {t(`issues.${code}`)}{" "}
+            {recovery === "sync" ||
+            recovery === "retry" ||
+            recovery === "map" ? (
+              t(`recovery.${recovery}`)
+            ) : recovery ? (
               <Link
                 href={LINKS[recovery]}
                 className="text-link focus-ring underline underline-offset-4"
               >
                 {t(`recovery.${recovery}`)}
               </Link>
-            )}
+            ) : null}
           </li>
         );
       })}

@@ -93,12 +93,29 @@ describe("simulation notes", () => {
     ["empty-portfolio", "importar o sincronizar"],
     ["stale-connection", "aaf sync"],
     ["stale-price", "aaf sync"],
-    ["stale-series", "aaf sync"],
-    ["missing-fx", 'href="/cartera"'],
+    ["stale-series", "simular de nuevo dentro de unos minutos"],
+    ["missing-prices", "simular de nuevo dentro de unos minutos"],
+    ["missing-fx", "simular de nuevo dentro de unos minutos"],
+    ["missing-source", "aaf prices map ISIN SÍMBOLO"],
   ] as const)("gap_%s_offers_%s", (code, action) => {
     expect(
       inLocale("es-ES", <MissingData issues={[issue(code, true)]} />),
     ).toContain(action);
+  });
+
+  it.each([
+    "stale-series",
+    "missing-source",
+    "missing-prices",
+    "missing-fx",
+  ] as const)("gap_%s_pointsToNoScreenNorSync", (code) => {
+    const html = inLocale(
+      "es-ES",
+      <MissingData issues={[issue(code, true)]} />,
+    );
+
+    expect(html).not.toContain("href=");
+    expect(html).not.toContain("aaf sync");
   });
 
   it("gap_shortHistory_isOnlyExplained", () => {

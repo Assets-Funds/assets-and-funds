@@ -973,6 +973,8 @@
       "unknownGap": "Some data is missing, so the projection cannot be computed.",
       "recovery": {
         "sync": "Run “aaf sync” and simulate again.",
+        "retry": "Try simulating again in a few minutes.",
+        "map": "If it has an ISIN, give it one with “aaf prices map ISIN SYMBOL” and simulate again.",
         "portfolio": "Go to Portfolio",
         "income": "Review your income in Profile",
         "expense": "Review your expenses in Profile",
