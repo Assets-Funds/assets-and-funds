@@ -14,6 +14,7 @@ export const PRIVATE_ROUTES = [
   "/documentos",
   "/buscar",
   "/perfil",
+  "/simulacion",
   "/ayuda/psd2",
   "/contacto",
   "/privacidad",
