@@ -602,7 +602,7 @@ async function main(): Promise<void> {
 const stopAll = (): void => {
   for (const child of children) stop(child);
 };
-for (const signal of ["SIGINT", "SIGTERM"] as const)
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
   process.on(signal, () => {
     stopAll();
     process.exit(1);
