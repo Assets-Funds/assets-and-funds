@@ -1,0 +1,310 @@
+"use client";
+
+import { Info } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { FormField } from "@/components/finance/editable-form";
+import {
+  Assumptions,
+  GoalFields,
+  KeptSelect,
+  RATE_FIELDS,
+} from "@/components/finance/simulation-fields";
+import {
+  RESULT_HEADING_ID,
+  SimulationOutcome,
+} from "@/components/finance/simulation-result";
+import { Button } from "@/components/ui/button";
+import type { SimulationResult } from "@/lib/api/generated";
+import { fractionToPercent } from "@/lib/estimates";
+import type { Locale } from "@/lib/format";
+import {
+  DEFAULT_RATES,
+  GOAL_KINDS,
+  HORIZONS,
+  type SimulationField,
+  type SimulationFormText,
+} from "@/lib/simulation";
+import { requestSimulation, type RunOutcome } from "@/lib/simulation-request";
+
+const DEFAULT_HORIZON = "10";
+const ALERT_ID = "simulation-alert";
+
+/** The text the form starts with: ten years, the starting assumptions and no goal. */
+export function initialText(locale: Locale): Required<SimulationFormText> {
+  return {
+    horizon: DEFAULT_HORIZON,
+    inflation: fractionToPercent(DEFAULT_RATES.inflation, locale),
+    salary_growth: fractionToPercent(DEFAULT_RATES.salary_growth, locale),
+    kind: "",
+    amount: "",
+    target_date: "",
+    price_basis: "today",
+    home_payment: "",
+    name: "",
+  };
+}
+
+/** Everything the form shows. */
+export type SimulationView = {
+  text: Required<SimulationFormText>;
+  /** The last run that was not successful. */
+  failure: Exclude<
+    RunOutcome,
+    { status: "ok" } | { status: "signedOut" }
+  > | null;
+  /** The last successful run, with the text it was run with. */
+  done: {
+    text: Required<SimulationFormText>;
+    result: SimulationResult;
+  } | null;
+  pending: boolean;
+  ratesOpen: boolean;
+};
+
+type ViewProps = SimulationView & {
+  locale: Locale;
+  /** ISO date, which bounds the goal date. */
+  today: string;
+  privacy: boolean;
+  onChange: (field: SimulationField, value: string) => void;
+  onSubmit: () => void;
+  onReset: () => void;
+  onRatesToggle: (open: boolean) => void;
+};
+
+// the fields on screen, to tell which rejections have somewhere to show
+function shownFields(text: Required<SimulationFormText>): Set<string> {
+  const goal = text.kind ? ["amount", "target_date", "price_basis"] : [];
+  if (text.kind === "home") goal.push("home_payment");
+  if (text.kind === "other") goal.push("name");
+  return new Set(["horizon", "kind", ...RATE_FIELDS, ...goal]);
+}
+
+/** The form and its latest result, as a function of its state. */
+export function SimulationFormView(props: ViewProps): React.JSX.Element {
+  const { text, failure, done, pending, locale, privacy, onChange } = props;
+  const t = useTranslations("simulation");
+  const rejected = failure?.status === "invalid" ? failure.fields : [];
+  const shown = shownFields(text);
+  const invalid = new Set(rejected.filter((field) => shown.has(field)));
+  const unshown = rejected.some((field) => !shown.has(field));
+  const alert =
+    failure?.status === "timeout" || failure?.status === "failed"
+      ? t(failure.status)
+      : unshown
+        ? t("rejected")
+        : null;
+  const retry = failure?.status === "timeout" || failure?.status === "failed";
+  const outdated =
+    done !== null && JSON.stringify(done.text) !== JSON.stringify(text);
+  const error = (field: SimulationField): string | undefined =>
+    invalid.has(field) ? t(`errors.${field}`) : undefined;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form
+        noValidate
+        aria-label={t("formLabel")}
+        onSubmit={(e) => {
+          e.preventDefault();
+          props.onSubmit();
+        }}
+      >
+        <fieldset
+          disabled={pending}
+          aria-busy={pending}
+          className="flex max-w-md flex-col gap-4"
+        >
+          <FormField
+            id="simulation-horizon"
+            name="horizon"
+            label={t("horizon")}
+            error={error("horizon")}
+          >
+            {(control) => (
+              <KeptSelect
+                {...control}
+                options={HORIZONS.map((years) => ({
+                  value: String(years),
+                  label: t("years", { years }),
+                }))}
+                value={text.horizon}
+                onChange={(value) => onChange("horizon", value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            id="simulation-kind"
+            name="kind"
+            label={t("kind.label")}
+            error={error("kind")}
+          >
+            {(control) => (
+              <KeptSelect
+                {...control}
+                options={["", ...GOAL_KINDS].map((value) => ({
+                  value,
+                  label: t(`kind.options.${value || "none"}`),
+                }))}
+                value={text.kind}
+                onChange={(value) => onChange("kind", value)}
+              />
+            )}
+          </FormField>
+          {text.kind && <GoalFields {...props} invalid={invalid} />}
+          <Assumptions
+            text={text}
+            invalid={invalid}
+            onChange={onChange}
+            open={props.ratesOpen}
+            onToggle={props.onRatesToggle}
+            onReset={props.onReset}
+          />
+          {alert && (
+            <p
+              id={ALERT_ID}
+              role="alert"
+              tabIndex={-1}
+              className="text-destructive focus-ring border p-3 text-sm"
+            >
+              {alert}
+            </p>
+          )}
+          <Button type="submit" className="self-start">
+            {t(pending ? "running" : retry ? "retry" : "run")}
+          </Button>
+        </fieldset>
+      </form>
+      {/* always mounted, so the change is announced */}
+      <p
+        role="status"
+        className={pending ? "text-muted-foreground text-sm" : "sr-only"}
+      >
+        {pending ? t("wait") : ""}
+      </p>
+      {done && (
+        <div className="flex flex-col gap-2">
+          <div role="status">
+            {outdated && (
+              <p className="border-warning bg-warning-soft flex items-center gap-2 border p-3 text-sm">
+                <Info aria-hidden className="size-4 shrink-0" />
+                {t("outdated")}
+              </p>
+            )}
+          </div>
+          <SimulationOutcome
+            result={done.result}
+            locale={locale}
+            hidden={privacy}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Configures, runs and resets a projection. Nothing typed here is stored: the state lives only in
+ * this component.
+ *
+ * @param today - ISO date (UTC), which bounds the goal date.
+ * @param privacy - Privacy mode: the goal's amount and name and the result are not shown.
+ */
+export function SimulationForm({
+  locale,
+  today,
+  privacy,
+}: {
+  locale: Locale;
+  today: string;
+  privacy: boolean;
+}): React.JSX.Element {
+  const [view, setView] = useState<SimulationView>(() => ({
+    text: initialText(locale),
+    failure: null,
+    done: null,
+    pending: false,
+    ratesOpen: false,
+  }));
+  const router = useRouter();
+  const root = useRef<HTMLDivElement>(null);
+  // set at once: a second click can arrive before the form is disabled
+  const running = useRef(false);
+  const mustFocus = useRef(false);
+
+  // the disabled form drops the focus: give it back only if nothing else took it
+  useEffect(() => {
+    if (view.pending || !mustFocus.current) return;
+    mustFocus.current = false;
+    if (document.activeElement && document.activeElement !== document.body)
+      return;
+    const find = (selector: string) =>
+      root.current?.querySelector<HTMLElement>(selector);
+    (
+      find("[aria-invalid=true], [data-invalid-field]") ??
+      find(`#${ALERT_ID}`) ??
+      find(`#${RESULT_HEADING_ID}`)
+    )?.focus();
+  });
+
+  const run = async (): Promise<void> => {
+    if (running.current) return;
+    running.current = true;
+    const text = view.text;
+    setView((v) => ({ ...v, pending: true, failure: null }));
+    const outcome = await requestSimulation(text);
+    running.current = false;
+    if (outcome.status === "signedOut") {
+      router.push("/acceso");
+      return;
+    }
+    mustFocus.current = true;
+    const badRate =
+      outcome.status === "invalid" &&
+      RATE_FIELDS.some((field) => outcome.fields.includes(field));
+    setView((v) => ({
+      ...v,
+      pending: false,
+      ratesOpen: v.ratesOpen || badRate,
+      ...(outcome.status === "ok"
+        ? { done: { text, result: outcome.result } }
+        : { failure: outcome }),
+    }));
+  };
+
+  const reset = (): void => {
+    const { inflation, salary_growth } = initialText(locale);
+    setView((v) => ({
+      ...v,
+      text: { ...v.text, inflation, salary_growth },
+      failure:
+        v.failure?.status === "invalid"
+          ? {
+              status: "invalid",
+              fields: v.failure.fields.filter(
+                (f) => !(RATE_FIELDS as readonly string[]).includes(f),
+              ),
+            }
+          : v.failure,
+    }));
+  };
+
+  return (
+    <div ref={root}>
+      <SimulationFormView
+        {...view}
+        locale={locale}
+        today={today}
+        privacy={privacy}
+        onChange={(field, value) =>
+          setView((v) => ({ ...v, text: { ...v.text, [field]: value } }))
+        }
+        onSubmit={() => void run()}
+        onReset={reset}
+        onRatesToggle={(ratesOpen) => setView((v) => ({ ...v, ratesOpen }))}
+      />
+    </div>
+  );
+}

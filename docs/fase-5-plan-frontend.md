@@ -60,6 +60,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
 | `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos, gastos y préstamos) con su evidencia plegada; sesión y cierre de cuenta |
+| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial; muestra el patrimonio mediano al final del plazo. No cambia el Perfil |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.
 
@@ -194,7 +195,7 @@ export type ApiClient = {
 | `GET /connections` | Resumen, filtros, notificaciones | `provider_id`, nombre, `channel`, `status`, `reason` (código), `last_success_at`, `consent_expires_at`, `file_formats` |
 | `GET /profile`, `GET /profile/income` y `GET /profile/expenses` | Perfil | Datos personales, sugerencias y valores manuales; fuentes de ingresos y neto anual; gastos por grupo, préstamos y sus movimientos |
 | `GET /notifications` | Cabecera | `id`, `code`, `severity`, `provider_id`, `created_at`, `params` |
-| `POST /simulation` | Página de proyección, pendiente | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
+| `POST /simulation` | Simulación | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
 
 Los listados comparten los filtros `provider`, `account`, `from`, `to`, `q`, `sort`, `page` y `page_size`.
 

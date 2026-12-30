@@ -1,6 +1,6 @@
 /*
- * Inline copies of lucide's layout-dashboard, chart-pie, arrow-left-right and file-text (ISC), split
- * into parts that globals.css animates when the link is hovered or focused (`.nav-icon`).
+ * Inline copies of lucide's layout-dashboard, chart-pie, arrow-left-right, file-text and
+ * chart-line (ISC), split into parts that globals.css animates when the link is hovered or focused (`.nav-icon`).
  */
 const SHAPES: Record<string, React.ReactNode> = {
   "/": (
@@ -56,6 +56,12 @@ const SHAPES: Record<string, React.ReactNode> = {
         <path d="M16 17H8" />
       </g>
       <path className="doc-check" pathLength={1} d="m9 15 2 2 4-4" />
+    </>
+  ),
+  "/simulacion": (
+    <>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path className="chart-trend" d="m19 9-5 5-4-4-3 3" />
     </>
   ),
 };

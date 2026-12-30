@@ -92,8 +92,13 @@ export function fractionToPercent(fraction: string, locale: Locale): string {
   return decimalToInput(shiftPoint(fraction, 2), locale);
 }
 
-/** Joins the hand-made checks with those of the generated schema. */
-function check<Input, Field extends string>(
+/**
+ * Joins the hand-made checks with those of the generated schema.
+ *
+ * @param invalid - Fields already rejected by hand.
+ * @returns The schema's input, or every rejected field, named by the end of its path.
+ */
+export function check<Input, Field extends string>(
   schema: z.ZodType<Input>,
   candidate: unknown,
   invalid: readonly Field[],
@@ -103,7 +108,7 @@ function check<Input, Field extends string>(
     return { ok: true, input: result.data };
   const issues = result.success ? [] : result.error.issues;
   // the schema's paths are its own field names
-  const fields = issues.map((i) => String(i.path[0]) as Field);
+  const fields = issues.map((i) => String(i.path.at(-1)) as Field);
   return { ok: false, fields: [...new Set([...invalid, ...fields])] };
 }
 

@@ -1,0 +1,279 @@
+import { NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import en from "../../../messages/en.json";
+import es from "../../../messages/es.json";
+import type { SimulationResult } from "@/lib/api/generated";
+import { zSimulationResult } from "@/lib/api/generated/zod.gen";
+import { formatMoney } from "@/lib/format";
+import fixture from "@/lib/mocks/fixtures/simulation.json";
+import {
+  initialText,
+  SimulationFormView,
+  type SimulationView,
+} from "./simulation-form";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// the popup is a portal that does not render on the server: a plain select shows the options
+vi.mock("@/components/ui/select", () => ({
+  Select: ({
+    id,
+    name,
+    options,
+    defaultValue,
+    "aria-invalid": invalid,
+    "aria-describedby": describedBy,
+  }: {
+    id: string;
+    name: string;
+    options: { value: string; label: string }[];
+    defaultValue: string;
+    "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
+  }) => (
+    <select
+      id={id}
+      name={name}
+      defaultValue={defaultValue}
+      aria-invalid={invalid}
+      aria-describedby={describedBy}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}));
+
+const result: SimulationResult = zSimulationResult.parse(fixture);
+const median = formatMoney(
+  result.projection?.years.at(-1)?.p50.amount ?? "",
+  "EUR",
+  "es-ES",
+);
+const text = initialText("es-ES");
+const goal = { ...text, kind: "car", amount: "987654", name: "Velero" };
+
+const render = (
+  view: Partial<SimulationView> = {},
+  { privacy = false, locale = "es-ES" as "es-ES" | "en-GB" } = {},
+): string =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === "es-ES" ? es : en}
+      timeZone="UTC"
+    >
+      <SimulationFormView
+        text={text}
+        failure={null}
+        done={null}
+        pending={false}
+        ratesOpen={false}
+        {...view}
+        locale={locale}
+        today="2026-12-13"
+        privacy={privacy}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        onReset={() => {}}
+        onRatesToggle={() => {}}
+      />
+    </NextIntlClientProvider>,
+  );
+const tag = (html: string, id: string): string =>
+  html.match(new RegExp(`<\\w+[^>]* id="${id}"[^>]*>`))?.[0] ?? "";
+const done = (change: Partial<SimulationResult> = {}) => ({
+  done: { text, result: { ...result, ...change } },
+});
+
+describe("SimulationFormView", () => {
+  it("render_default_offersTenHorizonsAndNoGoal", () => {
+    const html = render();
+
+    expect(
+      [...html.matchAll(/<option value="(\d+)"/g)].map((m) => m[1]),
+    ).toEqual(["1", "2", "3", "5", "10", "15", "20", "25", "30", "40"]);
+    expect(html).toContain('<option value="10" selected="">10 años</option>');
+    expect(html).toContain("Sin objetivo");
+    expect(html).not.toContain('id="simulation-amount"');
+    expect(html).toContain("Supuestos: inflación 2 %, salario 2 %");
+    expect(html).toContain("Simular</button>");
+  });
+
+  it("render_english_usesEnglishLabels", () => {
+    const html = render({}, { locale: "en-GB" });
+
+    expect(html).toContain("Assumptions: inflation 2%, salary 2%");
+    expect(html).toContain("Simulate</button>");
+  });
+
+  it.each([
+    ["car", []],
+    ["savings", []],
+    ["home", ["home_payment"]],
+    ["other", ["name"]],
+  ])("render_%sGoal_showsItsFields", (kind, extra) => {
+    const html = render({ text: { ...text, kind } });
+
+    for (const field of ["amount", "target_date", "price_basis", ...extra])
+      expect(html).toContain(`for="simulation-${field}"`);
+    for (const field of ["home_payment", "name"].filter(
+      (f) => !extra.includes(f),
+    ))
+      expect(html).not.toContain(`simulation-${field}`);
+    expect(tag(html, "simulation-target_date")).toContain('min="2027-01-01"');
+    expect(tag(html, "simulation-target_date")).toContain('max="2036-12-31"');
+  });
+
+  it("render_invalidFields_linkEachError", () => {
+    const html = render({
+      text: goal,
+      ratesOpen: true,
+      failure: { status: "invalid", fields: ["target_date", "inflation"] },
+    });
+
+    for (const field of ["target_date", "inflation"]) {
+      expect(tag(html, `simulation-${field}`)).toContain('aria-invalid="true"');
+      expect(tag(html, `simulation-${field}`)).toContain(
+        `aria-describedby="simulation-${field}-error"`,
+      );
+      expect(html).toContain(`id="simulation-${field}-error"`);
+    }
+    expect(html).toContain("<details open");
+    expect(tag(html, "simulation-inflation")).not.toContain("inputMode");
+    expect(html).not.toContain('id="simulation-alert"');
+  });
+
+  it("render_rejectionWithoutField_showsAlert", () => {
+    const html = render({
+      failure: { status: "invalid", fields: ["form", "name"] },
+    });
+
+    expect(html).toContain("No se han aceptado los datos");
+  });
+
+  it("render_pending_disablesFormAndAnnouncesIt", () => {
+    const html = render({ pending: true });
+
+    expect(html).toContain('<fieldset disabled="" aria-busy="true"');
+    expect(html).toContain("puede tardar hasta un minuto");
+    expect(html).toContain("Simulando…</button>");
+  });
+
+  it.each([
+    ["timeout", "ha tardado demasiado"],
+    ["failed", "No se ha podido simular"],
+  ] as const)("render_%s_keepsInputsAndOffersRetry", (status, message) => {
+    const html = render({ text: goal, failure: { status }, ...done() });
+
+    expect(html).toContain(message);
+    expect(html).toContain("Reintentar</button>");
+    expect(html).toContain('value="987654"');
+    expect(html).toContain('id="simulation-result"');
+  });
+
+  it("render_success_showsNominalMedianAndDate", () => {
+    const html = render(done());
+
+    expect(html).toContain("Patrimonio mediano dentro de");
+    expect(html).toContain("en euros de ese año");
+    expect(html).toContain("Datos a 13 dic 2026, 7:00");
+    expect(html).toContain(median);
+    expect(html).not.toContain("Has cambiado los datos");
+    expect(html).not.toContain("No se ha restado toda la deuda");
+  });
+
+  it("render_lateUtcAsOf_showsTheMadridDay", () => {
+    const html = render(done({ as_of: "2026-12-13T23:30:00Z" }));
+
+    expect(html).toContain("Datos a 14 dic 2026, 0:30");
+  });
+
+  it("render_editedAfterRun_marksResultAsOutdated", () => {
+    const html = render({ ...done(), text: { ...text, horizon: "20" } });
+
+    expect(html).toContain("Has cambiado los datos: vuelve a simular.");
+    expect(html).toContain('id="simulation-result"');
+  });
+
+  it("render_incompleteDebt_saysSo", () => {
+    const html = render(
+      done({ coverage: { ...result.coverage, debt_complete: false } }),
+    );
+
+    expect(html).toContain("No se ha restado toda la deuda");
+  });
+
+  it.each([
+    [["missing-income"], ["ingresos"], false],
+    [["missing-income", "missing-expense"], ["ingresos", "gastos"], false],
+    [["missing-expense", "empty-portfolio"], ["gastos"], true],
+    [["empty-portfolio"], [], true],
+  ] as const)(
+    "render_noProjectionFor_%j_namesWhatIsMissing",
+    (codes, anchors, other) => {
+      const issues = codes.map((code) => ({
+        area: "cash-flow" as const,
+        code,
+        blocking: true,
+        subject: null,
+      }));
+
+      const html = render(done({ projection: null, issues }));
+
+      expect(html).toContain("Faltan datos</h2>");
+      expect(
+        [...html.matchAll(/href="\/perfil#(\w+)"/g)].map((m) => m[1]),
+      ).toEqual(anchors);
+      expect(html.includes("Faltan datos para poder calcular")).toBe(other);
+    },
+  );
+
+  it.each(["home", "other"])(
+    "render_privacy%sGoal_hasNoAmountNameOrResult",
+    (kind) => {
+      const private_ = { ...goal, kind };
+
+      const html = render(
+        { text: private_, done: { text: private_, result } },
+        { privacy: true },
+      );
+
+      expect(html).not.toContain("987654");
+      expect(html).not.toContain("Velero");
+      expect(html).not.toContain(median);
+      expect(html).toContain("Muestra los valores para editarlo.");
+      expect(html).toContain("Importe oculto");
+      expect(tag(html, "simulation-horizon")).not.toBe("");
+      expect(html).toContain("Inflación (% al año)");
+    },
+  );
+
+  it("render_privacyInvalidAmount_keepsErrorOnMask", () => {
+    const html = render(
+      { text: goal, failure: { status: "invalid", fields: ["amount"] } },
+      { privacy: true },
+    );
+
+    expect(tag(html, "simulation-amount")).toContain("data-invalid-field");
+    expect(tag(html, "simulation-amount")).toContain(
+      "simulation-amount-hint simulation-amount-error",
+    );
+  });
+});
+
+describe("simulation messages", () => {
+  const keys = (node: object, path = ""): string[] =>
+    Object.entries(node).flatMap(([key, value]) =>
+      typeof value === "string"
+        ? [`${path}${key}`]
+        : keys(value, `${path}${key}.`),
+    );
+
+  it("messages_bothLocales_haveTheSameKeys", () => {
+    expect(keys(en.simulation)).toEqual(keys(es.simulation));
+  });
+});
