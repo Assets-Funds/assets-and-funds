@@ -236,6 +236,26 @@ describe("SimulationFormView", () => {
     expect(html).toContain('id="simulation-result"');
   });
 
+  it.each([
+    ["", { amount: "5000" }],
+    ["car", { home_payment: "100", name: "Velero" }],
+  ])("render_editedHiddenFieldsOf%sGoal_keepsResultCurrent", (kind, hidden) => {
+    const run = { ...text, kind };
+
+    const html = render({
+      done: { text: run, result },
+      text: { ...run, ...hidden },
+    });
+
+    expect(html).not.toContain("Has cambiado los datos");
+  });
+
+  it("render_goalChosenAfterRun_marksResultAsOutdated", () => {
+    const html = render({ ...done(), text: { ...text, kind: "car" } });
+
+    expect(html).toContain("Has cambiado los datos");
+  });
+
   it("render_incompleteDebt_saysSo", () => {
     const html = render(
       done({ coverage: { ...result.coverage, debt_complete: false } }),

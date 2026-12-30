@@ -130,8 +130,12 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
         ? t("rejected")
         : null;
   const retry = failure?.status === "timeout" || failure?.status === "failed";
-  const outdated =
-    done !== null && JSON.stringify(done.text) !== JSON.stringify(text);
+  // a hidden field is not sent, so it cannot make the result outdated
+  const onScreen = (values: Required<SimulationFormText>): string =>
+    JSON.stringify(
+      Object.entries(values).filter(([field]) => shown.has(field)),
+    );
+  const outdated = done !== null && onScreen(done.text) !== onScreen(text);
   const error = (field: SimulationField): string | undefined =>
     invalid.has(field) ? t(`errors.${field}`) : undefined;
 
