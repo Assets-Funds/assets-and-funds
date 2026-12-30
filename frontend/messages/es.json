@@ -904,8 +904,26 @@
       "salary_growth": "Escribe un porcentaje entre −20 y 25, con 2 decimales como máximo."
     },
     "result": {
-      "title": "Patrimonio mediano dentro de {years, plural, one {# año} other {# años}}",
-      "nominal": "Valor central de los escenarios simulados, en euros de ese año.",
+      "title": "Patrimonio dentro de {years, plural, one {# año} other {# años}}",
+      "basisLabel": "Unidad de los importes",
+      "basis": {
+        "real": {
+          "name": "Euros de hoy",
+          "note": "Al final de {year}, en euros de hoy."
+        },
+        "nominal": {
+          "name": "Euros de cada año",
+          "note": "Al final de {year}, en euros de ese año."
+        }
+      },
+      "mid": "Central (P50)",
+      "low": "Desfavorable (P10)",
+      "high": "Favorable (P90)",
+      "scenariosNote": "1 de cada 10 simulaciones termina por debajo del P10 y 1 de cada 10 por encima del P90. Ninguna cifra es una previsión.",
+      "ageThen": "Tu edad en {year}:",
+      "ageValue": "{age, plural, one {# año} other {# años}}",
+      "ageHidden": "Edad oculta",
+      "addAge": "Añade tu edad en Perfil para verla en el resultado",
       "debtIncomplete": "No se ha restado toda la deuda: faltan datos de algún préstamo.",
       "asOf": "Datos a {date}",
       "missingTitle": "Faltan datos",

@@ -904,8 +904,26 @@
       "salary_growth": "Enter a percentage between −20 and 25, with at most 2 decimals."
     },
     "result": {
-      "title": "Median net worth in {years, plural, one {# year} other {# years}}",
-      "nominal": "Middle value of the simulated scenarios, in that year’s euros.",
+      "title": "Net worth in {years, plural, one {# year} other {# years}}",
+      "basisLabel": "Money the amounts are in",
+      "basis": {
+        "real": {
+          "name": "Today’s euros",
+          "note": "At the end of {year}, in today’s euros."
+        },
+        "nominal": {
+          "name": "Each year’s euros",
+          "note": "At the end of {year}, in that year’s euros."
+        }
+      },
+      "mid": "Central (P50)",
+      "low": "Unfavourable (P10)",
+      "high": "Favourable (P90)",
+      "scenariosNote": "1 in 10 simulations end below P10 and 1 in 10 above P90. None of these figures is a forecast.",
+      "ageThen": "Your age in {year}:",
+      "ageValue": "{age, plural, one {# year} other {# years}}",
+      "ageHidden": "Hidden age",
+      "addAge": "Add your age in Profile to see it in the result",
       "debtIncomplete": "Not all debt has been subtracted: some loan data is missing.",
       "asOf": "Data as of {date}",
       "missingTitle": "Data is missing",

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Amount } from "@/components/finance/amount";
-import type { SimulationResult } from "@/lib/api/generated";
-import { formatDateTime, type Locale } from "@/lib/format";
+import { useState } from "react";
+import { Amount, Masked } from "@/components/finance/amount";
+import { RangeControl } from "@/components/ui/range-control";
+import type { SimulationResult, SimulationYear } from "@/lib/api/generated";
+import { formatDateTime, maskQuantity, type Locale } from "@/lib/format";
+import { pickScenarios, yearLabel, type PriceBasis } from "@/lib/projection";
 
 /** Id of the result's heading, which takes the focus after a run that lost it. */
 export const RESULT_HEADING_ID = "simulation-result";
@@ -46,10 +49,87 @@ function MissingData({
   );
 }
 
+const BASES = ["real", "nominal"] as const;
+
 /**
- * The outcome of a run: median wealth at the horizon, or what is missing to compute it.
+ * The three scenarios of the last year, with that year and the age then.
  *
- * @param hidden - Privacy mode: the figure is never written to the page.
+ * @param final - Last year of the projection.
+ * @param basis - Money the figures are read in.
+ * @param hidden - Privacy mode: neither the amounts nor the age are written to the page.
+ */
+export function SimulationScenarios({
+  result,
+  final,
+  basis,
+  locale,
+  hidden,
+}: {
+  result: SimulationResult;
+  final: SimulationYear;
+  basis: PriceBasis;
+  locale: Locale;
+  hidden: boolean;
+}): React.JSX.Element {
+  const t = useTranslations("simulation.result");
+  const tp = useTranslations("privacy");
+  const { low, mid, high } = pickScenarios(final, basis);
+  const year = yearLabel(result.as_of, result.horizon);
+  const age =
+    result.opening_age === null ? null : result.opening_age + result.horizon;
+  return (
+    <>
+      <p className="text-sm">{t(`basis.${basis}.note`, { year })}</p>
+      {/* the median goes first, so it leads when the columns stack */}
+      <dl className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
+        {(
+          [
+            ["mid", mid, "text-3xl"],
+            ["low", low, "text-xl"],
+            ["high", high, "text-xl"],
+          ] as const
+        ).map(([name, value, size]) => (
+          <div key={name} className="flex flex-col gap-1">
+            <dt className="text-muted-foreground text-sm">{t(name)}</dt>
+            <dd className={`font-serif ${size}`}>
+              <Amount
+                value={value}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={tp("amountHidden")}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-muted-foreground text-sm">{t("scenariosNote")}</p>
+      <p className="text-sm">
+        {age === null ? (
+          <Link
+            href="/perfil#datos-personales"
+            className="text-link focus-ring underline underline-offset-4"
+          >
+            {t("addAge")}
+          </Link>
+        ) : (
+          <>
+            {t("ageThen", { year })}{" "}
+            {hidden ? (
+              <Masked filler={maskQuantity()} label={t("ageHidden")} />
+            ) : (
+              <span className="tabular-nums">{t("ageValue", { age })}</span>
+            )}
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
+/**
+ * The outcome of a run: the wealth scenarios at the horizon, or what is missing to compute them.
+ *
+ * @param hidden - Privacy mode: no figure is written to the page.
  */
 export function SimulationOutcome({
   result,
@@ -61,8 +141,8 @@ export function SimulationOutcome({
   hidden: boolean;
 }): React.JSX.Element {
   const t = useTranslations("simulation.result");
-  const tp = useTranslations("privacy");
-  const median = result.projection?.years.at(-1)?.p50;
+  const [basis, setBasis] = useState<PriceBasis>("real");
+  const final = result.projection?.years.at(-1);
   return (
     <section
       aria-labelledby={RESULT_HEADING_ID}
@@ -73,19 +153,27 @@ export function SimulationOutcome({
         tabIndex={-1}
         className="focus-ring font-serif text-xl"
       >
-        {median ? t("title", { years: result.horizon }) : t("missingTitle")}
+        {final ? t("title", { years: result.horizon }) : t("missingTitle")}
       </h2>
-      {median ? (
+      {final ? (
         <>
-          <p className="font-serif text-3xl">
-            <Amount
-              value={median}
-              locale={locale}
-              hidden={hidden}
-              hiddenLabel={tp("amountHidden")}
-            />
-          </p>
-          <p className="text-muted-foreground text-sm">{t("nominal")}</p>
+          <RangeControl
+            label={t("basisLabel")}
+            ranges={BASES}
+            names={{
+              real: t("basis.real.name"),
+              nominal: t("basis.nominal.name"),
+            }}
+            value={basis}
+            onChange={setBasis}
+          />
+          <SimulationScenarios
+            result={result}
+            final={final}
+            basis={basis}
+            locale={locale}
+            hidden={hidden}
+          />
           {!result.coverage.debt_complete && (
             <p className="text-sm">{t("debtIncomplete")}</p>
           )}
