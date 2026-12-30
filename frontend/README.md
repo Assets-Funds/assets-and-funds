@@ -77,7 +77,7 @@ En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañ
 - simula en `/simulacion`, cambia la inflación, vuelve a simular y comprueba que el perfil no cambia; conectada, además, que la mediana (P50) cambia con el salario y con la inflación, y en `mock`, que se envía la inflación escrita;
 - abre la tabla anual (una fila por año, más la de partida), comprueba que el gráfico tiene nombre accesible y, con teclado, que las flechas lo leen año a año;
 - comprueba que no hay desplazamiento horizontal ni errores en la consola;
-- con el modo privacidad, comprueba que ningún importe mostrado antes aparece en el texto, los nombres accesibles o los campos y, tras recargar, tampoco en el HTML. No comprueba el HTML antes de recargar, por la [limitación del modo privacidad](#estado).
+- con un objetivo escrito y el modo privacidad activo, comprueba que no aparecen en el texto, los nombres accesibles o los campos ni, tras recargar, en el HTML los importes mostrados antes (como se ven, como decimales con coma o punto y como etiquetas compactas del eje, «mil» o «M») ni el importe del objetivo. No comprueba el HTML antes de recargar, por la [limitación del modo privacidad](#estado). Tampoco busca importes que no se hayan mostrado antes (como los «euros de cada año», que no llega a elegir), ni los escritos sin moneda con separador de millares o sin decimales.
 
 En español y tema claro, las pasadas de escritorio y móvil se hacen solo con teclado y comprueban que el foco se ve.
 

@@ -264,7 +264,7 @@ El [mock publicado](https://assets-funds.github.io/assets-and-funds/) muestra en
 |---|---|---|
 | **Vitest** (`bun run test`) | `format.ts` en los dos idiomas, `<Amount>` con privacidad, claves de traducción, esquemas y coherencia de los fixtures, filtros de la URL | A mano y en la CI, en cada PR |
 | **Vitest y Testing Library** | `DataTable`, `Delta`, avisos por estado de conexión | A mano y en la CI, en cada PR |
-| **Playwright** (`bun run test:e2e`) | [Recorrido del perfil a la simulación](../frontend/README.md#recorrido-en-navegador), conectado y en mock, en los dos idiomas, claro y oscuro, escritorio y móvil; con privacidad activa, ningún importe en `/perfil` ni en `/simulacion` | A mano y en la CI (workflow `pages`); no en *pre-commit*, por lento |
+| **Playwright** (`bun run test:e2e`) | [Recorrido del perfil a la simulación](../frontend/README.md#recorrido-en-navegador), conectado y en mock, en los dos idiomas, claro y oscuro, escritorio y móvil; con privacidad activa, ningún importe de los mostrados antes en `/perfil` ni en `/simulacion` | A mano y en la CI (workflow `pages`); no en *pre-commit*, por lento |
 
 Las páginas asíncronas no se prueban con Vitest, que no las admite bien ⚠️: se mantienen finas. Playwright recorre hoy `/perfil` y `/simulacion`; el resto de rutas solo se comprueba que se renderizan al generar el mock.
 

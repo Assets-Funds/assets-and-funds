@@ -32,6 +32,8 @@ import { assertMockDatabase } from "./mock-lib";
 const BACKEND_BIN = join(ROOT, "../backend/.venv/bin");
 const HORIZON = 10; // the one the form starts with
 const SALARY = "2345";
+const GOAL = "43210";
+const COMPACT = /mil|bn|[km]/i; // axis labels: "20 mil €", "€20k", "1,5 M €"
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
@@ -47,6 +49,7 @@ const TEXTS = {
     table: "Ver tabla anual",
     privacyOn: "Incógnito",
     privacyOff: "Ver valores",
+    car: "Coche",
   },
   "en-GB": {
     salary: "Base salary",
@@ -58,6 +61,7 @@ const TEXTS = {
     table: "See the yearly table",
     privacyOn: "Incognito",
     privacyOff: "See values",
+    car: "Car",
   },
 };
 
@@ -242,16 +246,16 @@ async function exposed(page: Page): Promise<string> {
   return text.replace(/\s+/g, " ");
 }
 
-/** Adds the amounts the page shows: as written and, from a thousand up, as plain decimals. */
+/** Adds the amounts the page shows: as written, compact axis labels too, and as plain decimals. */
 async function remember(
   page: Page,
   locale: Pass["locale"],
   amounts: Set<string>,
 ): Promise<void> {
   for (const [match] of (await exposed(page)).matchAll(
-    /€ ?\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)? ?€/g,
+    /€ ?\d(?:[\d.,]*\d)?(?:k|m|bn)?|\d(?:[\d.,]*\d)?(?: ?mil| ?M)? ?€/g,
   )) {
-    const digits = match.replace(/[€ ]/g, "");
+    const digits = match.replace(/[^\d.,]/g, "");
     const value = Number(
       locale === "es-ES"
         ? digits.replaceAll(".", "").replace(",", ".")
@@ -259,8 +263,24 @@ async function remember(
     );
     if (value === 0) continue;
     amounts.add(match);
-    if (value >= 1000) amounts.add(value.toFixed(2));
+    if (!COMPACT.test(match)) amounts.add(value.toFixed(2));
   }
+}
+
+/**
+ * Finds an amount only as a whole number: a plain decimal also matches with a decimal comma and
+ * extra zeros, and is not mistaken for a percentage.
+ */
+function pattern(amount: string): RegExp {
+  const escape = (text: string): string =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const decimal = /^(\d+)\.(\d\d)$/.exec(amount);
+  if (decimal)
+    return new RegExp(
+      `(?<![\\d.,])${decimal[1]}[.,]${decimal[2]}0*(?!\\d| ?%)`,
+    );
+  if (amount === GOAL) return new RegExp(`(?<![\\w.,])${amount}(?!\\w)`);
+  return new RegExp(`(?<![\\d.,])${escape(amount)}(?!\\d)`);
 }
 
 async function assertNoOverflow(page: Page): Promise<void> {
@@ -278,7 +298,9 @@ async function assertMasked(
   amounts: ReadonlySet<string>,
 ): Promise<void> {
   const assertNone = (content: string, where: string): void => {
-    const shown = [...amounts].filter((amount) => content.includes(amount));
+    const shown = [...amounts].filter((amount) =>
+      pattern(amount).test(content),
+    );
     assert.deepEqual(shown, [], `Amounts in the ${where} of ${page.url()}`);
   };
   assertNone(await exposed(page), "page");
@@ -347,6 +369,28 @@ async function journey(
       .innerText();
     return { p50, sent: response.request().postDataJSON() };
   };
+  // the list opens on "no goal", and the car comes right after it
+  const chooseCar = async (): Promise<void> => {
+    const car = page.getByRole("option", { name: t.car, exact: true });
+    await press(page.locator("#simulation-kind"));
+    if (!keyboard) return car.click();
+    // the list takes the focus after opening: an arrow pressed before that is lost
+    await page.locator('[role="option"]:focus').waitFor();
+    await page.keyboard.press("ArrowDown");
+    await car.and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Enter");
+  };
+  // the same day and month, so the order the browser asks for them does not matter
+  const setGoal = async (): Promise<void> => {
+    const year = String(new Date().getUTCFullYear() + 3);
+    const date = page.locator("#simulation-target_date");
+    await chooseCar();
+    await type(page.locator("#simulation-amount"), GOAL);
+    if (keyboard) await type(date, `0606${year}`);
+    else await date.fill(`${year}-06-06`);
+    assert.equal(await date.inputValue(), `${year}-06-06`);
+  };
+
   const original = await profile();
   assert.equal(
     await page.locator("html.dark").count(),
@@ -400,6 +444,15 @@ async function journey(
     await assertChartReading(page, chart);
   }
   await remember(page, locale, amounts);
+  assert.ok(
+    [...amounts].some((amount) => COMPACT.test(amount)),
+    "No axis label was seen",
+  );
+  // a goal typed and run: privacy mode also has a field and a comparison to hide
+  await setGoal();
+  await simulate();
+  assert.ok((await exposed(page)).includes(GOAL), "The goal was not seen");
+  amounts.add(GOAL);
   await assertNoOverflow(page);
   assert.ok(
     amounts.has(written.replace(/\s/g, " ")),
