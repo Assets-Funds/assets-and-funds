@@ -3,8 +3,7 @@
 // checks that the result renders under the base path of GitHub Pages.
 // Usage: MOCK_DATABASE_URL=postgres://…@127.0.0.1:<port>/<name>_mock bun run build:mock
 // The database must be migrated already (`alembic upgrade head`).
-import { spawn, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import {
@@ -17,7 +16,7 @@ import {
 } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { dirname, extname, join, posix, resolve } from "node:path";
+import { dirname, extname, join, posix } from "node:path";
 import {
   chromium,
   type Browser,
@@ -25,9 +24,17 @@ import {
   type Page,
 } from "playwright";
 import {
+  appEnv,
+  freePort,
+  ROOT,
+  runNext,
+  signUp,
+  stop,
+  waitForServer,
+} from "./app-server";
+import {
   assertMockDatabase,
   assetFile,
-  blockedIbans,
   fileFor,
   missingRoutes,
   normalizeRoute,
@@ -37,7 +44,6 @@ import {
   rewriteLink,
 } from "./mock-lib";
 
-const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "mock-dist");
 const SITE = join(OUT, "site");
 const SHOTS = join(OUT, "screenshots");
@@ -60,70 +66,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-async function freePort(): Promise<number> {
-  const server = createServer().listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const { port } = server.address() as AddressInfo; // a TCP server has an address object
-  server.close();
-  return port;
-}
-
-/** Environment of the app: nothing is inherited, and local `.env` values are overridden. */
-async function appEnv(
-  database: string,
-  origin: string,
-): Promise<NodeJS.ProcessEnv> {
-  // `ibanOf` reads the root `.env` when a variable is empty: blocked, so pages show the masked
-  // IBAN of the mock data
-  const fixtures = join(ROOT, "src/lib/mocks/fixtures");
-  const ibans = blockedIbans(
-    await Promise.all(
-      (await readdir(fixtures)).map((f) => readFile(join(fixtures, f), "utf8")),
-    ),
-  );
-  return {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    NODE_ENV: "production",
-    NEXT_TELEMETRY_DISABLED: "1",
-    API_MODE: "mock",
-    API_BASE_URL: "",
-    CONTACT_EMAIL: "",
-    CASH_RATES: "",
-    ...ibans,
-    DATABASE_URL: database,
-    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
-    BETTER_AUTH_URL: origin,
-  };
-}
-
-function runNext(args: string[], env: NodeJS.ProcessEnv): ChildProcess {
-  return spawn(join(ROOT, "node_modules/.bin/next"), args, {
-    cwd: ROOT,
-    env,
-    stdio: "inherit",
-    detached: true, // own process group, so its workers stop with it
-  });
-}
-
-function stop(child: ChildProcess): void {
-  if (child.pid && child.exitCode === null && child.signalCode === null)
-    process.kill(-child.pid);
-}
-
-async function waitForServer(url: string, child: ChildProcess): Promise<void> {
-  for (let attempt = 0; attempt < 120; attempt++) {
-    if (child.exitCode !== null) break;
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      // not listening yet
-    }
-    await new Promise((done) => setTimeout(done, 500));
-  }
-  throw new Error("The app did not start");
-}
-
 async function newContext(browser: Browser): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: DESKTOP,
@@ -133,34 +75,6 @@ async function newContext(browser: Browser): Promise<BrowserContext> {
   });
   await context.addInitScript(() => localStorage.setItem("theme", "light"));
   return context;
-}
-
-async function signUp(
-  context: BrowserContext,
-  origin: string,
-): Promise<{ email: string; secrets: string[] }> {
-  const password = randomBytes(18).toString("hex");
-  const email = `demo.${randomBytes(4).toString("hex")}@example.com`;
-  const response = await context.request.post(
-    `${origin}/api/auth/sign-up/email`,
-    {
-      headers: { origin },
-      data: {
-        name: "Usuario de ejemplo",
-        email,
-        password,
-      },
-    },
-  );
-  if (!response.ok()) throw new Error(`Sign-up failed: ${response.status()}`);
-  const cookies = await context.cookies();
-  if (cookies.length === 0) throw new Error("Sign-up gave no session cookie");
-  // what must never show up in the output
-  const tokens = cookies.flatMap((c) => {
-    const value = decodeURIComponent(c.value);
-    return [c.name, c.value, value.split(".")[0] ?? value];
-  });
-  return { email, secrets: [password, ...tokens] };
 }
 
 /** Waits for streamed content, fonts and finite animations. */
