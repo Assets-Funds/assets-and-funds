@@ -2,6 +2,8 @@ import type {
   AccountList,
   ConnectionList,
   DocumentPage,
+  ExpenseBreakdown,
+  FinancialProfile,
   GetAccountsData,
   GetDocumentsData,
   GetMovementsData,
@@ -9,6 +11,7 @@ import type {
   GetPositionsData,
   GetRealizedGainsData,
   GetWithholdingsData,
+  IncomeEstimate,
   MovementPage,
   PriceHistory,
   NetWorthHistory,
@@ -16,6 +19,8 @@ import type {
   OrderPage,
   PositionPage,
   PostSimulationData,
+  PutProfilePersonalData,
+  PutProfileValueData,
   RealizedGainPage,
   SessionUpdate,
   SimulationResult,
@@ -63,8 +68,23 @@ export type ApiClient = {
    * in the body: it writes nothing.
    */
   postSimulation(input: PostSimulationData["body"]): Promise<SimulationResult>;
+  /** The user's private inputs: personal data, suggestions and manual values. */
+  getProfile(): Promise<FinancialProfile>;
+  getProfileIncome(): Promise<IncomeEstimate>;
+  getProfileExpenses(): Promise<ExpenseBreakdown>;
+  /** Replaces the personal data: a null or missing field clears it. */
+  putProfilePersonal(
+    input: PutProfilePersonalData["body"],
+  ): Promise<FinancialProfile>;
+  /** Sets the manual value of a concept, which wins over its suggestion. */
+  putProfileValue(
+    key: string,
+    input: PutProfileValueData["body"],
+  ): Promise<FinancialProfile>;
+  /** Removes the manual value of a concept, restoring its suggestion. */
+  deleteProfileValue(key: string): Promise<FinancialProfile>;
   /**
-   * The only write the frontend makes: hands a private-API provider's web token to the backend, which stores
+   * Hands a private-API provider's web token to the backend, which stores
    * it encrypted and reads the provider once. The token is never kept on this side.
    */
   postConnectionSession(
@@ -90,6 +110,12 @@ const downClient: ApiClient = {
   getRealizedGains: down,
   getDocuments: down,
   postSimulation: down,
+  getProfile: down,
+  getProfileIncome: down,
+  getProfileExpenses: down,
+  putProfilePersonal: down,
+  putProfileValue: down,
+  deleteProfileValue: down,
   postConnectionSession: down,
 };
 

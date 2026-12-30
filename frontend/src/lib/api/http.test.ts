@@ -3,6 +3,9 @@ import accounts from "@/lib/mocks/fixtures/accounts.json";
 import documents from "@/lib/mocks/fixtures/documents.json";
 import movements from "@/lib/mocks/fixtures/movements.json";
 import orders from "@/lib/mocks/fixtures/orders.json";
+import expenses from "@/lib/mocks/fixtures/expenses.json";
+import income from "@/lib/mocks/fixtures/income.json";
+import profile from "@/lib/mocks/fixtures/profile.json";
 import simulation from "@/lib/mocks/fixtures/simulation.json";
 import { ApiError } from "./errors";
 import { createHttpClient } from "./http";
@@ -220,5 +223,85 @@ describe("http client", () => {
     const error = await failure(client.postSimulation(request));
     expect(error.info.kind).toBe("invalid-response");
     expect(JSON.stringify(error.info)).not.toContain("987654.32");
+  });
+
+  it("reads the profile, the income and the expenses", async () => {
+    for (const [body, path, call] of [
+      [profile, "/profile", () => client.getProfile()],
+      [income, "/profile/income", () => client.getProfileIncome()],
+      [expenses, "/profile/expenses", () => client.getProfileExpenses()],
+    ] as const) {
+      const fetchMock = stub(json(body));
+      await call();
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [
+        URL,
+        RequestInit,
+      ];
+      expect(url.toString()).toBe(`http://backend.test${path}`);
+      expect(init.method).toBe("GET");
+    }
+  });
+
+  const personal = { age: 34, age_as_of: "2026-12-13" };
+  const value = {
+    kind: "bill" as const,
+    amount: "65.00",
+    currency: "EUR",
+    frequency: "monthly" as const,
+  };
+
+  it.each([
+    ["/profile/personal", personal, () => client.putProfilePersonal(personal)],
+    [
+      "/profile/values/other-spending",
+      value,
+      () => client.putProfileValue("other-spending", value),
+    ],
+  ])("puts %s with its JSON body", async (path, body, call) => {
+    const fetchMock = stub(json(profile));
+    await call();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.toString()).toBe(`http://backend.test${path}`);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual(body);
+    expect(new Headers(init.headers).get("Content-Type")).toBe(
+      "application/json",
+    );
+  });
+
+  it("deletes a manual value without a body", async () => {
+    const fetchMock = stub(json(profile));
+    await client.deleteProfileValue("base-salary");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.toString()).toBe(
+      "http://backend.test/profile/values/base-salary",
+    );
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+    expect(new Headers(init.headers).has("Content-Type")).toBe(false);
+  });
+
+  it("keeps the field names of a rejected write", async () => {
+    const problem = {
+      type: "about:blank",
+      title: "Invalid filter",
+      status: 422,
+      code: "invalid-filter",
+      detail: "amount, frequency",
+    };
+    stub(json(problem, { status: 422 }));
+    const error = await failure(client.putProfileValue("base-salary", value));
+    expect(error.info).toEqual({
+      kind: "problem",
+      status: 422,
+      code: "invalid-filter",
+      detail: "amount, frequency",
+    });
   });
 });

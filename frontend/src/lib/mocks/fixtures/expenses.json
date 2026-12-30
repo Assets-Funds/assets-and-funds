@@ -1,0 +1,378 @@
+{
+  "currency": "EUR",
+  "coverage_start": "2026-09-01",
+  "coverage_end": "2026-11-30",
+  "reconciliation": {
+    "eligible_spending": "3314.17",
+    "applied_refunds": "0.00",
+    "system_exclusions": "300.00",
+    "total_outflows": "3614.17",
+    "complete": true
+  },
+  "recurring": [
+    {
+      "key": "00000000-0000-4000-8000-000000000003",
+      "label": "Préstamo Coche Ejemplo",
+      "origin": "inferred",
+      "purpose": "loan",
+      "method": "direct-debit",
+      "cadence": "monthly",
+      "amount": "180.00",
+      "annual": "2160.00",
+      "observed": "540.00",
+      "confidence": "medium",
+      "flags": ["unknown-loan-terms"],
+      "loan_terms": {
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null
+      },
+      "movements": [
+        {
+          "id": "loan-09",
+          "booking_date": "2026-09-05",
+          "description": "CUOTA PRESTAMO EJEMPLO",
+          "amount": {
+            "amount": "-180.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "loan-10",
+          "booking_date": "2026-10-05",
+          "description": "CUOTA PRESTAMO EJEMPLO",
+          "amount": {
+            "amount": "-180.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "loan-11",
+          "booking_date": "2026-11-05",
+          "description": "CUOTA PRESTAMO EJEMPLO",
+          "amount": {
+            "amount": "-180.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000002",
+      "label": "Luz Ejemplo",
+      "origin": "manual",
+      "purpose": "bill",
+      "method": "direct-debit",
+      "cadence": "monthly",
+      "amount": "65.00",
+      "annual": "780.00",
+      "observed": "175.20",
+      "confidence": "high",
+      "flags": [],
+      "loan_terms": null,
+      "movements": [
+        {
+          "id": "power-09",
+          "booking_date": "2026-09-05",
+          "description": "RECIBO LUZ EJEMPLO",
+          "amount": {
+            "amount": "-58.40",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "power-10",
+          "booking_date": "2026-10-05",
+          "description": "RECIBO LUZ EJEMPLO",
+          "amount": {
+            "amount": "-58.40",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "power-11",
+          "booking_date": "2026-11-05",
+          "description": "RECIBO LUZ EJEMPLO",
+          "amount": {
+            "amount": "-58.40",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000001",
+      "label": "Streaming Demo",
+      "origin": "inferred",
+      "purpose": "subscription",
+      "method": "card",
+      "cadence": "monthly",
+      "amount": "12.99",
+      "annual": "155.88",
+      "observed": "38.97",
+      "confidence": "high",
+      "flags": [],
+      "loan_terms": null,
+      "movements": [
+        {
+          "id": "streaming-09",
+          "booking_date": "2026-09-05",
+          "description": "STREAMING DEMO",
+          "amount": {
+            "amount": "-12.99",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "streaming-10",
+          "booking_date": "2026-10-05",
+          "description": "STREAMING DEMO",
+          "amount": {
+            "amount": "-12.99",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "streaming-11",
+          "booking_date": "2026-11-05",
+          "description": "STREAMING DEMO",
+          "amount": {
+            "amount": "-12.99",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "key": "00000000-0000-4000-8000-000000000005",
+      "label": "Tienda Demo",
+      "origin": "inferred",
+      "purpose": null,
+      "method": "card",
+      "cadence": "monthly",
+      "amount": "24.50",
+      "annual": "294.00",
+      "observed": "49.00",
+      "confidence": "low",
+      "flags": ["unidentified-purpose"],
+      "loan_terms": null,
+      "movements": [
+        {
+          "id": "shop-10",
+          "booking_date": "2026-10-12",
+          "description": "TIENDA DEMO",
+          "amount": {
+            "amount": "-24.50",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "shop-11",
+          "booking_date": "2026-11-12",
+          "description": "TIENDA DEMO",
+          "amount": {
+            "amount": "-24.50",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    }
+  ],
+  "cancelled": [],
+  "ignored": [
+    {
+      "key": "00000000-0000-4000-8000-000000000004",
+      "label": "Cuota Antigua Demo",
+      "origin": "manual",
+      "purpose": "bill",
+      "method": "direct-debit",
+      "cadence": "monthly",
+      "amount": "20.00",
+      "annual": null,
+      "observed": "60.00",
+      "confidence": "high",
+      "flags": [],
+      "loan_terms": null,
+      "movements": [
+        {
+          "id": "old-fee-09",
+          "booking_date": "2026-09-05",
+          "description": "CUOTA ANTIGUA DEMO",
+          "amount": {
+            "amount": "-20.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "old-fee-10",
+          "booking_date": "2026-10-05",
+          "description": "CUOTA ANTIGUA DEMO",
+          "amount": {
+            "amount": "-20.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        },
+        {
+          "id": "old-fee-11",
+          "booking_date": "2026-11-05",
+          "description": "CUOTA ANTIGUA DEMO",
+          "amount": {
+            "amount": "-20.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    }
+  ],
+  "other_spending": {
+    "observed": "2500.00",
+    "annual": "10000.00",
+    "origin": "inferred",
+    "confidence": "medium",
+    "items": []
+  },
+  "annual_total": "13095.88",
+  "exclusions": [
+    {
+      "reason": "investment",
+      "total": "300.00",
+      "movements": [
+        {
+          "id": "invest-10",
+          "booking_date": "2026-10-05",
+          "description": "APORTACION FONDO DEMO",
+          "amount": {
+            "amount": "-300.00",
+            "currency": "EUR"
+          },
+          "provider_id": "trading-212",
+          "source_channel": "official-api",
+          "account": {
+            "id": "t212-cash",
+            "name": "Efectivo Trading 212",
+            "alias": null,
+            "iban_masked": null
+          }
+        }
+      ]
+    }
+  ],
+  "unmatched_refunds": [],
+  "unreconciled_card_settlements": [],
+  "missing_rate": []
+}
