@@ -8,6 +8,7 @@ import { zSimulationResult } from "@/lib/api/generated/zod.gen";
 import { formatMoney } from "@/lib/format";
 import fixture from "@/lib/mocks/fixtures/simulation.json";
 import {
+  changeText,
   initialText,
   SimulationFormView,
   type SimulationView,
@@ -153,6 +154,42 @@ describe("SimulationFormView", () => {
     });
 
     expect(html).toContain("No se han aceptado los datos");
+  });
+
+  const rejectedGoal = (
+    kind: string,
+    fields: ("form" | "amount" | "target_date" | "home_payment" | "name")[],
+  ): SimulationView => ({
+    text: { ...goal, kind },
+    failure: { status: "invalid", fields },
+    done: null,
+    pending: false,
+    ratesOpen: false,
+  });
+
+  it.each([
+    ["home", "car", ["home_payment"]],
+    ["home", "car", ["amount", "home_payment"]],
+    ["car", "", ["amount", "target_date"]],
+    ["other", "", ["name"]],
+  ] as const)(
+    "changeText_%sTo%sGoalAfterRejection_showsNoError",
+    (from, to, fields) => {
+      const view = rejectedGoal(from, [...fields]);
+
+      const html = render(changeText(view, "kind", to));
+
+      expect(html).not.toContain('id="simulation-alert"');
+      expect(html).not.toContain('aria-invalid="true"');
+    },
+  );
+
+  it("changeText_goalChangeAfterRejectionWithoutField_keepsAlert", () => {
+    const view = rejectedGoal("other", ["form", "name"]);
+
+    const html = render(changeText(view, "kind", "car"));
+
+    expect(html).toContain('id="simulation-alert"');
   });
 
   it("render_pending_disablesFormAndAnnouncesIt", () => {

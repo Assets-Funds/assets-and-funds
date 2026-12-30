@@ -30,6 +30,13 @@ import { requestSimulation, type RunOutcome } from "@/lib/simulation-request";
 
 const DEFAULT_HORIZON = "10";
 const ALERT_ID = "simulation-alert";
+const GOAL_FIELDS = [
+  "amount",
+  "target_date",
+  "price_basis",
+  "home_payment",
+  "name",
+];
 
 /** The text the form starts with: ten years, the starting assumptions and no goal. */
 export function initialText(locale: Locale): Required<SimulationFormText> {
@@ -80,6 +87,32 @@ function shownFields(text: Required<SimulationFormText>): Set<string> {
   if (text.kind === "home") goal.push("home_payment");
   if (text.kind === "other") goal.push("name");
   return new Set(["horizon", "kind", ...RATE_FIELDS, ...goal]);
+}
+
+// forgets the rejection of some fields; "form" is never one of them
+function dropRejected(
+  failure: SimulationView["failure"],
+  fields: readonly string[],
+): SimulationView["failure"] {
+  if (failure?.status !== "invalid") return failure;
+  return {
+    status: "invalid",
+    fields: failure.fields.filter((field) => !fields.includes(field)),
+  };
+}
+
+/** The state after an edit. Another goal type also forgets the rejected fields of the goal. */
+export function changeText(
+  view: SimulationView,
+  field: SimulationField,
+  value: string,
+): SimulationView {
+  return {
+    ...view,
+    text: { ...view.text, [field]: value },
+    failure:
+      field === "kind" ? dropRejected(view.failure, GOAL_FIELDS) : view.failure,
+  };
 }
 
 /** The form and its latest result, as a function of its state. */
@@ -279,15 +312,7 @@ export function SimulationForm({
     setView((v) => ({
       ...v,
       text: { ...v.text, inflation, salary_growth },
-      failure:
-        v.failure?.status === "invalid"
-          ? {
-              status: "invalid",
-              fields: v.failure.fields.filter(
-                (f) => !(RATE_FIELDS as readonly string[]).includes(f),
-              ),
-            }
-          : v.failure,
+      failure: dropRejected(v.failure, RATE_FIELDS),
     }));
   };
 
@@ -298,9 +323,7 @@ export function SimulationForm({
         locale={locale}
         today={today}
         privacy={privacy}
-        onChange={(field, value) =>
-          setView((v) => ({ ...v, text: { ...v.text, [field]: value } }))
-        }
+        onChange={(field, value) => setView((v) => changeText(v, field, value))}
         onSubmit={() => void run()}
         onReset={reset}
         onRatesToggle={(ratesOpen) => setView((v) => ({ ...v, ratesOpen }))}
