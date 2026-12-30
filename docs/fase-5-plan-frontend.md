@@ -225,6 +225,8 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 - `empty`: sin conexiones ni *snapshots* (primer arranque). Explica cómo conectar la primera entidad.
 - `down`: la API no responde. Comprueba los errores por bloque.
 
+El [mock publicado](https://assets-funds.github.io/assets-and-funds/) muestra en Simulación un resultado ya calculado. Es ilustrativo: no reacciona a la inflación, a la subida salarial ni a los demás campos.
+
 **Cómo se muestra cada estado:** un bloque que falla no tumba la pantalla; los demás se ven. Los datos antiguos **nunca se ocultan**: se muestran con su fecha. Si el total incluye datos antiguos o le falta una entidad, se indica junto a la cifra.
 
 ---

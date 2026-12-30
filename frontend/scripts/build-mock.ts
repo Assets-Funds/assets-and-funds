@@ -457,6 +457,22 @@ async function serialise(
 }
 
 /** Saves every seed route and the query views linked from them. Returns the secrets used. */
+// the published mock shows a result: a car goal, simulated before the page is frozen
+async function simulate(page: Page): Promise<void> {
+  const choose = async (field: string, option: string): Promise<void> => {
+    await page.locator(`#simulation-${field}`).click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+  };
+  await choose("kind", "Coche");
+  await page.fill("#simulation-amount", "25000");
+  await page.fill("#simulation-target_date", "2029-12-31");
+  await choose("price_basis", "Precios de hoy");
+  await choose("horizon", "10 años");
+  await page.getByRole("button", { name: "Simular", exact: true }).click();
+  await page.locator("#simulation-result").waitFor();
+  await settle(page);
+}
+
 async function capture(
   browser: Browser,
   origin: string,
@@ -485,6 +501,7 @@ async function capture(
   const saved = new Set<string>();
   for (const route of captured) {
     const [page, context] = await pageOf(route);
+    if (route === "/simulacion") await simulate(page);
     await freeze(
       page,
       isPublic(route)
@@ -627,6 +644,15 @@ async function checkSite(
   } finally {
     server.close();
   }
+
+  const simulation = await readFile(join(SITE, fileFor("/simulacion")), "utf8");
+  for (const [name, mark] of [
+    ["result heading", 'id="simulation-result"'],
+    ["chart", 'data-series="P50"'],
+    ["table", "<table"],
+  ] as const)
+    if (!simulation.includes(mark))
+      problems.push(`/simulacion: no simulation ${name}`);
 
   for (const file of await readdir(SITE, { recursive: true })) {
     if (![".html", ".css", ".js"].includes(extname(file))) continue;

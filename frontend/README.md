@@ -53,7 +53,7 @@ El formulario lo pide con un `fetch` a `POST /api/simulation`, no con una acció
 
 ## Mock estático
 
-`build:mock` genera en `mock-dist/site` una copia estática de la aplicación con datos ficticios, para publicarla bajo cualquier ruta (GitHub Pages usa `/assets-and-funds/`). Compila y arranca la aplicación con `API_MODE=mock`, registra un usuario ficticio (en la copia aparece siempre como `demo@example.com`), guarda cada pantalla como HTML sin los scripts de la aplicación y comprueba el resultado; las capturas de esa comprobación quedan en `mock-dist/screenshots`.
+`build:mock` genera en `mock-dist/site` una copia estática de la aplicación con datos ficticios, para publicarla bajo cualquier ruta (GitHub Pages usa `/assets-and-funds/`). Compila y arranca la aplicación con `API_MODE=mock`, registra un usuario ficticio (en la copia aparece siempre como `demo@example.com`), guarda cada pantalla como HTML sin los scripts de la aplicación y comprueba el resultado; las capturas de esa comprobación quedan en `mock-dist/screenshots`. `/simulacion` se guarda con un resultado: antes de capturarla, el script simula un objetivo de coche a 10 años y falla si faltan el encabezado, el gráfico o la tabla. Ese resultado es ilustrativo y no reacciona a los supuestos.
 
 Necesita un PostgreSQL desechable, ya migrado, en `MOCK_DATABASE_URL`: el host debe ser local (loopback) y el nombre de la base terminar en `_mock`. El script no usa `DATABASE_URL` ni los ficheros `.env` (Next sí carga `.env.local`, y las variables con datos reales se anulan).
 
