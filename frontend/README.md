@@ -67,6 +67,30 @@ docker rm -f -v aaf-mock-pg
 
 En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañas, filtros, orden y páginas enlazadas desde cada pantalla; un enlace a una vista no capturada lleva a la más parecida, sin salir de la pestaña o del filtro), los menús de ajustes y de cuenta, el selector de tema y la pausa del fondo animado del acceso; el resto de controles (idioma, diálogos, búsqueda, modo privacidad, acceso y cierre de sesión) están desactivados. Una pantalla nueva en `src/app` debe añadirse a las rutas de `scripts/mock-lib.ts` o el script falla.
 
+## Recorrido en navegador
+
+`test:e2e` comprueba con Chromium el recorrido del perfil a la proyección, contra la aplicación real en dos modos: conectada a la API (`http`, con el backend y PostgreSQL) y con datos de demostración (`mock`, con la misma compilación). En cada modo recorre español e inglés, tema claro y oscuro, escritorio (1440×900) y móvil (390×844): 16 pasadas. Cada pasada:
+
+- guarda el salario base en `/perfil`, comprueba que persiste al recargar y al final lo restaura;
+- simula en `/simulacion`, cambia la inflación, vuelve a simular y comprueba que el perfil no cambia; conectada, además, que la mediana (P50) cambia con el salario;
+- abre la tabla anual (una fila por año, más la de partida) y comprueba que el gráfico tiene nombre accesible;
+- comprueba que no hay desplazamiento horizontal ni errores en la consola;
+- con el modo privacidad, comprueba que ningún importe mostrado antes aparece en el texto, los nombres accesibles o los campos y, tras recargar, tampoco en el HTML. Antes de recargar, los importes ya renderizados siguen en los datos de Next: es una limitación aceptada.
+
+En español y tema claro, las pasadas de escritorio y móvil se hacen solo con teclado y comprueban que el foco se ve.
+
+Necesita el entorno del backend (`uv sync --project backend`) y un PostgreSQL desechable, ya migrado y **sin usuarios**, en `MOCK_DATABASE_URL`, con las mismas condiciones que el del mock (host local y nombre terminado en `_mock`). El script se detiene si hay algún usuario y nunca borra la base: los datos que crea el CLI pasan al primer usuario registrado. No hereda las variables `AAF_*` ni usa los ficheros `.env` (Next sí carga `.env.local`, y las variables con datos reales se anulan), no descarga precios ni tipos de cambio y usa solo datos ficticios.
+
+```bash
+docker run -d --name aaf-e2e-pg -e POSTGRES_PASSWORD=mock -e POSTGRES_DB=aaf_e2e_mock -p 127.0.0.1:55432:5432 postgres:18-alpine
+(cd ../backend && AAF_DATABASE_URL=postgresql+asyncpg://postgres:mock@127.0.0.1:55432/aaf_e2e_mock uv run alembic upgrade head)
+bunx playwright install chromium   # solo la primera vez
+MOCK_DATABASE_URL=postgres://postgres:mock@127.0.0.1:55432/aaf_e2e_mock bun run test:e2e
+docker rm -f -v aaf-e2e-pg
+```
+
+La CI lo ejecuta en el workflow `pages`, antes de generar el mock.
+
 ## Logos de entidades
 
 Cada entidad se muestra solo con su logo (el nombre va en su texto alternativo) si existen `public/providers/<id>.svg` (tema claro) y `public/providers/<id>-dark.svg` (tema oscuro); el `id` es el `provider_id` de la API sin guiones (`trading212` sirve para `trading-212` y `trading212`). Si no, se usa un monograma con el nombre. Un saldo cero de una entidad con problemas de conexión se muestra como «—», porque el backend no distingue un cero real de una lectura fallida. En las filas de las tablas (`ProviderLead`), donde el nombre no cabe, se muestra solo un monograma cuadrado y el nombre queda para los lectores de pantalla. Los logos (Trading 212, Santander, BBVA y MyInvestor) los aportó el propietario. Santander, Trading 212 y MyInvestor se muestran como icono (sin texto) en un lienzo 1:1 de 32 px de alto; BBVA conserva la proporción de su logotipo. El enlace a la web de cada entidad está en `src/lib/providers.ts`.

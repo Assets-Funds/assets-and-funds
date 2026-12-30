@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "build:mock": "bun --no-env-file scripts/build-mock.ts",
+    "test:e2e": "bun --no-env-file scripts/check-journey.ts",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
