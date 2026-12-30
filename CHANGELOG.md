@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.8.0] - 2026-12-30
+
+### Features
+
+- **profile:** read and write the profile from the api client
+- **profile:** validate the profile forms on the server
+- **profile:** show the financial estimates and their evidence
+- **profile:** edit age, residence and deduction rate
+- **profile:** correct and restore income, expenses and loans
+
+### Bug fixes
+
+- **profile:** keep the detected name when a candidate is first saved
+- **profile:** stop saying deductions were applied to the estimate
+- **profile:** render the page once after saving or restoring
+
+### Style
+
+- **profile:** explain the locked editing once per section
+
 ## [v0.7.0] - 2026-12-29
 
 ### Features
