@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Amount, Masked } from "@/components/finance/amount";
+import { GoalOutcome } from "@/components/finance/goal-outcome";
 import {
   ProjectionChart,
   type ProjectionProps,
@@ -134,14 +135,17 @@ export function SimulationScenarios({
 /**
  * The outcome of a run: the wealth scenarios at the horizon, or what is missing to compute them.
  *
+ * @param goalKind - Goal type the run was made with, empty without a goal.
  * @param hidden - Privacy mode: no figure is written to the page.
  */
 export function SimulationOutcome({
   result,
+  goalKind,
   locale,
   hidden,
 }: {
   result: SimulationResult;
+  goalKind: string;
   locale: Locale;
   hidden: boolean;
 }): React.JSX.Element {
@@ -189,6 +193,16 @@ export function SimulationOutcome({
           />
           <ProjectionChart {...series} />
           <ProjectionTable {...series} />
+          {result.projection?.goal && (
+            <GoalOutcome
+              goal={result.projection.goal}
+              kind={goalKind}
+              asOf={result.as_of}
+              basis={basis}
+              locale={locale}
+              hidden={hidden}
+            />
+          )}
           {!result.coverage.debt_complete && (
             <p className="text-sm">{t("debtIncomplete")}</p>
           )}

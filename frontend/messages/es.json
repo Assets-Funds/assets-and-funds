@@ -945,6 +945,21 @@
       "caption": "Patrimonio al final de cada año, en {basis, select, real {euros de hoy} other {euros de cada año}}; cada año termina en {month}.",
       "year": "Año",
       "row": "{label} · año {offset}"
+    },
+    "goal": {
+      "title": "Tu objetivo",
+      "success": "Alcanzas el objetivo en el {share} de las simulaciones.",
+      "month": "Mes del objetivo: {month}.",
+      "price": "Precio: <amount></amount>, en euros de {month}.",
+      "shortfall": "Cuando no se alcanza, faltan <amount></amount> (mediana), en euros de {month}.",
+      "alwaysReached": "Se alcanza en todas las simulaciones.",
+      "purchase": "El objetivo solo se compra en las simulaciones que pueden pagarlo.",
+      "savings": "Ahorrar no cambia la proyección: es el mismo dinero con y sin el objetivo.",
+      "tableLabel": "Comparación con y sin el objetivo",
+      "caption": "Dinero disponible al final de {year}, en {basis, select, real {euros de hoy} other {euros de cada año}}. Es efectivo e inversiones antes de restar deudas, no el patrimonio neto.",
+      "scenario": "Escenario",
+      "without": "Sin el objetivo",
+      "with": "Con el objetivo"
     }
   }
 }

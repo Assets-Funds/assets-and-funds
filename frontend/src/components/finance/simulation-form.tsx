@@ -233,6 +233,7 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
           </div>
           <SimulationOutcome
             result={done.result}
+            goalKind={done.text.kind}
             locale={locale}
             hidden={privacy}
           />
