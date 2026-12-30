@@ -290,6 +290,18 @@ async function assertMasked(
   assertNone(await exposed(page), "reloaded page");
 }
 
+/** The arrows read the chart year by year into its live region. */
+async function assertChartReading(page: Page, chart: Locator): Promise<void> {
+  const reading = chart.locator("xpath=..").locator('[aria-live="polite"]');
+  assert.equal(await reading.textContent(), "", "The chart already reads");
+  await page.keyboard.press("ArrowLeft");
+  await reading.filter({ hasText: /20\d\d.*€/ }).waitFor({ timeout: 5000 });
+  const first = (await reading.textContent()) ?? "";
+  await page.keyboard.press("ArrowLeft");
+  await reading.filter({ hasNotText: first }).waitFor({ timeout: 5000 });
+  assert.match((await reading.textContent()) ?? "", /20\d\d.*€/);
+}
+
 async function journey(
   page: Page,
   origin: string,
@@ -385,7 +397,7 @@ async function journey(
   assert.ok((await chart.getAttribute("aria-label"))?.trim(), "Unnamed chart");
   if (keyboard) {
     await tabTo(page, chart);
-    await page.keyboard.press("ArrowLeft");
+    await assertChartReading(page, chart);
   }
   await remember(page, locale, amounts);
   await assertNoOverflow(page);

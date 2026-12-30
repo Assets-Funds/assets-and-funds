@@ -75,7 +75,7 @@ En la copia solo funcionan los enlaces, las vistas de la URL capturadas (pestañ
 
 - guarda el salario base en `/perfil`, comprueba que persiste al recargar y al final lo restaura;
 - simula en `/simulacion`, cambia la inflación, vuelve a simular y comprueba que el perfil no cambia; conectada, además, que la mediana (P50) cambia con el salario y con la inflación, y en `mock`, que se envía la inflación escrita;
-- abre la tabla anual (una fila por año, más la de partida) y comprueba que el gráfico tiene nombre accesible;
+- abre la tabla anual (una fila por año, más la de partida), comprueba que el gráfico tiene nombre accesible y, con teclado, que las flechas lo leen año a año;
 - comprueba que no hay desplazamiento horizontal ni errores en la consola;
 - con el modo privacidad, comprueba que ningún importe mostrado antes aparece en el texto, los nombres accesibles o los campos y, tras recargar, tampoco en el HTML. No comprueba el HTML antes de recargar, por la [limitación del modo privacidad](#estado).
 
