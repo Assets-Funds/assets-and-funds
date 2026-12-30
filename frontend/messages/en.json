@@ -926,10 +926,7 @@
       "addAge": "Add your age in Profile to see it in the result",
       "debtIncomplete": "Not all debt has been subtracted: some loan data is missing.",
       "asOf": "Data as of {date}",
-      "missingTitle": "Data is missing",
-      "missingIncome": "Review your income in Profile",
-      "missingExpense": "Review your expenses in Profile",
-      "otherIssues": "Some data is missing, so the projection cannot be computed."
+      "missingTitle": "Data is missing"
     },
     "chart": {
       "summary": "From {startYear} to {endYear}, the median goes from {first} to {last}; at the end, the P10–P90 range goes from {low} to {high}. Amounts in {basis, select, real {today’s euros} other {each year’s euros}}.",
@@ -960,6 +957,53 @@
       "scenario": "Scenario",
       "without": "Without the goal",
       "with": "With the goal"
+    },
+    "runAgain": "Simulate again",
+    "previousRun": "The result below is from the previous run.",
+    "notes": {
+      "summary": "Assumptions and limits",
+      "inflation": "Inflation: {value}% a year.",
+      "salary": "Salary growth: {value}% a year.",
+      "window": "History used: from {start} to {end} ({months, plural, one {# month} other {# months}}).",
+      "uncovered": "Share of the portfolio without usable history: {share}.",
+      "paths": "Simulations: {paths, number}.",
+      "pastPerformance": "Past performance does not guarantee future results.",
+      "count": "{count, plural, one {# warning} other {# warnings}} about the data, in “Assumptions and limits”.",
+      "unknownGap": "Some data is missing, so the projection cannot be computed.",
+      "recovery": {
+        "sync": "Run “aaf sync” and simulate again.",
+        "portfolio": "Go to Portfolio",
+        "income": "Review your income in Profile",
+        "expense": "Review your expenses in Profile",
+        "loans": "Review your loans in Profile"
+      },
+      "issues": {
+        "stale-connection": "A connection has not been updated for a while.",
+        "stale-price": "A price is out of date.",
+        "stale-series": "A price history is out of date.",
+        "balance-mismatch": "A balance does not match its movements.",
+        "limited-history": "The available history is shorter than recommended.",
+        "proxy-used": "An asset was estimated with the history of a similar one.",
+        "empty-portfolio": "The portfolio is empty: your data must be imported or synchronised.",
+        "non-positive-total": "The portfolio total is not positive.",
+        "unvalued-item": "An asset could not be valued.",
+        "duplicate-source": "An asset arrives through two channels and may count twice.",
+        "missing-source": "An asset has no price source.",
+        "missing-prices": "Prices of an asset are missing.",
+        "missing-fx": "Exchange rates of a currency are missing.",
+        "short-series": "An asset has very little history.",
+        "short-common-window": "The assets have very little history in common.",
+        "missing-income": "Your income is missing.",
+        "missing-expense": "Your expenses are missing.",
+        "unknown-principal": "The outstanding principal of a loan is unknown.",
+        "unknown-interest-rate": "The interest rate of a loan is unknown.",
+        "unknown-end-date": "The end date of a loan is unknown.",
+        "unsupported-currency": "A loan is in a currency that cannot be projected.",
+        "loan-not-modelled": "A loan could not be projected.",
+        "balance-at-maturity": "A loan ends with debt still owed.",
+        "payment-below-interest": "The instalment of a loan does not cover its interest.",
+        "unknown-fixed-key": "An expense marked as fixed does not exist."
+      }
     }
   }
 }

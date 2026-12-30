@@ -926,10 +926,7 @@
       "addAge": "Añade tu edad en Perfil para verla en el resultado",
       "debtIncomplete": "No se ha restado toda la deuda: faltan datos de algún préstamo.",
       "asOf": "Datos a {date}",
-      "missingTitle": "Faltan datos",
-      "missingIncome": "Revisa tus ingresos en Perfil",
-      "missingExpense": "Revisa tus gastos en Perfil",
-      "otherIssues": "Faltan datos para poder calcular la proyección."
+      "missingTitle": "Faltan datos"
     },
     "chart": {
       "summary": "De {startYear} a {endYear}, la mediana pasa de {first} a {last}; al final, el rango P10–P90 va de {low} a {high}. Importes en {basis, select, real {euros de hoy} other {euros de cada año}}.",
@@ -960,6 +957,53 @@
       "scenario": "Escenario",
       "without": "Sin el objetivo",
       "with": "Con el objetivo"
+    },
+    "runAgain": "Volver a simular",
+    "previousRun": "El resultado de abajo es de la simulación anterior.",
+    "notes": {
+      "summary": "Supuestos y límites",
+      "inflation": "Inflación: {value} % al año.",
+      "salary": "Subida salarial: {value} % al año.",
+      "window": "Historia usada: de {start} a {end} ({months, plural, one {# mes} other {# meses}}).",
+      "uncovered": "Parte de la cartera sin historia utilizable: {share}.",
+      "paths": "Simulaciones: {paths, number}.",
+      "pastPerformance": "Rentabilidades pasadas no garantizan rentabilidades futuras.",
+      "count": "{count, plural, one {# aviso} other {# avisos}} sobre los datos, en «Supuestos y límites».",
+      "unknownGap": "Faltan datos para poder calcular la proyección.",
+      "recovery": {
+        "sync": "Ejecuta «aaf sync» y vuelve a simular.",
+        "portfolio": "Ir a Cartera",
+        "income": "Revisa tus ingresos en Perfil",
+        "expense": "Revisa tus gastos en Perfil",
+        "loans": "Revisa tus préstamos en Perfil"
+      },
+      "issues": {
+        "stale-connection": "Alguna conexión lleva tiempo sin actualizarse.",
+        "stale-price": "Algún precio está desactualizado.",
+        "stale-series": "Algún histórico de precios está desactualizado.",
+        "balance-mismatch": "Algún saldo no cuadra con sus movimientos.",
+        "limited-history": "La historia disponible es más corta de lo recomendable.",
+        "proxy-used": "Algún activo se ha estimado con la historia de otro parecido.",
+        "empty-portfolio": "La cartera está vacía: hay que importar o sincronizar tus datos.",
+        "non-positive-total": "El total de la cartera no es positivo.",
+        "unvalued-item": "Algún activo no se ha podido valorar.",
+        "duplicate-source": "Algún activo llega por dos vías y podría contar dos veces.",
+        "missing-source": "Algún activo no tiene fuente de precios.",
+        "missing-prices": "Faltan precios de algún activo.",
+        "missing-fx": "Faltan tipos de cambio de alguna divisa.",
+        "short-series": "Algún activo tiene muy poca historia.",
+        "short-common-window": "Los activos tienen muy poca historia en común.",
+        "missing-income": "Faltan tus ingresos.",
+        "missing-expense": "Faltan tus gastos.",
+        "unknown-principal": "No se conoce el capital pendiente de algún préstamo.",
+        "unknown-interest-rate": "No se conoce el interés de algún préstamo.",
+        "unknown-end-date": "No se conoce cuándo termina algún préstamo.",
+        "unsupported-currency": "Algún préstamo está en una divisa que no se puede proyectar.",
+        "loan-not-modelled": "Algún préstamo no se ha podido proyectar.",
+        "balance-at-maturity": "Algún préstamo termina con deuda pendiente.",
+        "payment-below-interest": "La cuota de algún préstamo no cubre los intereses.",
+        "unknown-fixed-key": "Un gasto marcado como fijo no existe."
+      }
     }
   }
 }

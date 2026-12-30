@@ -291,13 +291,16 @@ describe("SimulationFormView", () => {
   });
 
   it.each([
-    [["missing-income"], ["ingresos"], false],
-    [["missing-income", "missing-expense"], ["ingresos", "gastos"], false],
-    [["missing-expense", "empty-portfolio"], ["gastos"], true],
-    [["empty-portfolio"], [], true],
+    [["missing-income"], ["ingresos"]],
+    [
+      ["missing-income", "missing-expense"],
+      ["ingresos", "gastos"],
+    ],
+    [["missing-expense", "empty-portfolio"], ["gastos"]],
+    [["empty-portfolio"], []],
   ] as const)(
     "render_noProjectionFor_%j_namesWhatIsMissing",
-    (codes, anchors, other) => {
+    (codes, anchors) => {
       const issues = codes.map((code) => ({
         area: "cash-flow" as const,
         code,
@@ -311,7 +314,6 @@ describe("SimulationFormView", () => {
       expect(
         [...html.matchAll(/href="\/perfil#(\w+)"/g)].map((m) => m[1]),
       ).toEqual(anchors);
-      expect(html.includes("Faltan datos para poder calcular")).toBe(other);
     },
   );
 
