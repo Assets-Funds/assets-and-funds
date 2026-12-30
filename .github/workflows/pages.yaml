@@ -9,11 +9,17 @@ on:
     paths:
       - "frontend/**"
       - "backend/migrations/**"
+      - "backend/src/**"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
       - ".github/workflows/pages.yaml"
   pull_request:
     paths:
       - "frontend/**"
       - "backend/migrations/**"
+      - "backend/src/**"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
       - ".github/workflows/pages.yaml"
   workflow_dispatch:
 
