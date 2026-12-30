@@ -8,6 +8,7 @@ import { zSimulationResult } from "@/lib/api/generated/zod.gen";
 import { formatMoney } from "@/lib/format";
 import fixture from "@/lib/mocks/fixtures/simulation.json";
 import {
+  changeText,
   initialText,
   SimulationFormView,
   type SimulationView,
@@ -155,6 +156,42 @@ describe("SimulationFormView", () => {
     expect(html).toContain("No se han aceptado los datos");
   });
 
+  const rejectedGoal = (
+    kind: string,
+    fields: ("form" | "amount" | "target_date" | "home_payment" | "name")[],
+  ): SimulationView => ({
+    text: { ...goal, kind },
+    failure: { status: "invalid", fields },
+    done: null,
+    pending: false,
+    ratesOpen: false,
+  });
+
+  it.each([
+    ["home", "car", ["home_payment"]],
+    ["home", "car", ["amount", "home_payment"]],
+    ["car", "", ["amount", "target_date"]],
+    ["other", "", ["name"]],
+  ] as const)(
+    "changeText_%sTo%sGoalAfterRejection_showsNoError",
+    (from, to, fields) => {
+      const view = rejectedGoal(from, [...fields]);
+
+      const html = render(changeText(view, "kind", to));
+
+      expect(html).not.toContain('id="simulation-alert"');
+      expect(html).not.toContain('aria-invalid="true"');
+    },
+  );
+
+  it("changeText_goalChangeAfterRejectionWithoutField_keepsAlert", () => {
+    const view = rejectedGoal("other", ["form", "name"]);
+
+    const html = render(changeText(view, "kind", "car"));
+
+    expect(html).toContain('id="simulation-alert"');
+  });
+
   it("render_pending_disablesFormAndAnnouncesIt", () => {
     const html = render({ pending: true });
 
@@ -197,6 +234,26 @@ describe("SimulationFormView", () => {
 
     expect(html).toContain("Has cambiado los datos: vuelve a simular.");
     expect(html).toContain('id="simulation-result"');
+  });
+
+  it.each([
+    ["", { amount: "5000" }],
+    ["car", { home_payment: "100", name: "Velero" }],
+  ])("render_editedHiddenFieldsOf%sGoal_keepsResultCurrent", (kind, hidden) => {
+    const run = { ...text, kind };
+
+    const html = render({
+      done: { text: run, result },
+      text: { ...run, ...hidden },
+    });
+
+    expect(html).not.toContain("Has cambiado los datos");
+  });
+
+  it("render_goalChosenAfterRun_marksResultAsOutdated", () => {
+    const html = render({ ...done(), text: { ...text, kind: "car" } });
+
+    expect(html).toContain("Has cambiado los datos");
   });
 
   it("render_incompleteDebt_saysSo", () => {
