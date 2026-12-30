@@ -151,16 +151,12 @@ export function IncomeEstimates({
           )}
         </span>
       </p>
-      <p className="text-muted-foreground text-sm">
-        {rate ? (
-          <>
-            {t("ownRate")}{" "}
-            <Private value={formatPercent(rate, locale)} ctx={ctx} />
-          </>
-        ) : (
-          t("defaultRate")
-        )}
-      </p>
+      {rate && (
+        <p className="text-muted-foreground text-sm">
+          {t("ownRate")}{" "}
+          <Private value={formatPercent(rate, locale)} ctx={ctx} />
+        </p>
+      )}
       {income.review.length > 0 && (
         <ul className="text-muted-foreground list-disc pl-4 text-sm">
           {income.review.map((reason) => (

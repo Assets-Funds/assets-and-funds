@@ -181,6 +181,22 @@ describe("estimates section", () => {
     expect(html).not.toContain("0,00");
   });
 
+  it("states the own rate as configured for gross amounts, not as applied", async () => {
+    // the salary of the fixtures is net, so no deductions are taken from it
+    const html = section(await render(filled), "ingresos");
+
+    expect(html).toContain("Tipo de deducciones para importes brutos:");
+    expect(html).toContain("23,75");
+    expect(html).not.toContain("aplicadas");
+  });
+
+  it("says nothing of deductions without income or a rate", async () => {
+    const html = section(await render(empty), "ingresos");
+
+    expect(html).not.toContain("aplicadas");
+    expect(html).not.toContain("deducciones");
+  });
+
   it("explains a total it cannot work out, never as zero", async () => {
     const income: IncomeEstimate = {
       ...profileFixtures.income,
