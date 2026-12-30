@@ -180,10 +180,16 @@ describe("SimulationFormView", () => {
 
     expect(html).toContain("Patrimonio mediano dentro de");
     expect(html).toContain("en euros de ese año");
-    expect(html).toContain("Datos a 13 dic 2026");
+    expect(html).toContain("Datos a 13 dic 2026, 7:00");
     expect(html).toContain(median);
     expect(html).not.toContain("Has cambiado los datos");
     expect(html).not.toContain("No se ha restado toda la deuda");
+  });
+
+  it("render_lateUtcAsOf_showsTheMadridDay", () => {
+    const html = render(done({ as_of: "2026-12-13T23:30:00Z" }));
+
+    expect(html).toContain("Datos a 14 dic 2026, 0:30");
   });
 
   it("render_editedAfterRun_marksResultAsOutdated", () => {

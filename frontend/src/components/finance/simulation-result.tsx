@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Amount } from "@/components/finance/amount";
 import type { SimulationResult } from "@/lib/api/generated";
-import { formatDate, type Locale } from "@/lib/format";
+import { formatDateTime, type Locale } from "@/lib/format";
 
 /** Id of the result's heading, which takes the focus after a run that lost it. */
 export const RESULT_HEADING_ID = "simulation-result";
@@ -94,7 +94,7 @@ export function SimulationOutcome({
         <MissingData issues={result.issues} />
       )}
       <p className="text-muted-foreground text-xs">
-        {t("asOf", { date: formatDate(result.as_of.slice(0, 10), locale) })}
+        {t("asOf", { date: formatDateTime(result.as_of, locale) })}
       </p>
     </section>
   );
