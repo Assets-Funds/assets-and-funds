@@ -24,6 +24,7 @@ import positions from "./fixtures/positions.json";
 import realizedGains from "./fixtures/realized-gains.json";
 import { mockPerformance } from "./performance";
 import { mockPriceHistory } from "./prices";
+import { mockProfile } from "./profile";
 import { mockSimulation } from "./simulation";
 import simulation from "./fixtures/simulation.json";
 import summary from "./fixtures/summary.json";
@@ -117,6 +118,8 @@ const inRange = (date: string, from?: string | null, to?: string | null) =>
 
 // shortcut: positions and accounts answer one page (page_size is ignored); the fixtures are small. Upgrade when they grow.
 export const mockClient: ApiClient = {
+  ...mockProfile,
+
   getDocuments: async (query = {}) => {
     const q = query.q ? norm(query.q) : null;
     const filtered = fixtures.documents.items.filter(

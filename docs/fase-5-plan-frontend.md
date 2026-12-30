@@ -59,6 +59,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos` | **Documentos:** solo los X-Ray de Morningstar, por entidad y fecha, con descarga del PDF original. Enlaza a la Radiografía A&F |
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
+| `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos, gastos y préstamos) con su evidencia plegada; sesión y cierre de cuenta |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.
 
@@ -191,6 +192,7 @@ export type ApiClient = {
 | `GET /xray` | Radiografía | `PortfolioXRay`: `exposures`, `coverage` por dimensión, `top_holdings`, índice de concentración, `costs` y el `as_of` **más antiguo** por dimensión |
 | `GET /xray/report` | Radiografía | El PDF, en *streaming*; parámetros `locale` y `privacy` |
 | `GET /connections` | Resumen, filtros, notificaciones | `provider_id`, nombre, `channel`, `status`, `reason` (código), `last_success_at`, `consent_expires_at`, `file_formats` |
+| `GET /profile`, `GET /profile/income` y `GET /profile/expenses` | Perfil | Datos personales, sugerencias y valores manuales; fuentes de ingresos y neto anual; gastos por grupo, préstamos y sus movimientos |
 | `GET /notifications` | Cabecera | `id`, `code`, `severity`, `provider_id`, `created_at`, `params` |
 | `POST /simulation` | Página de proyección, pendiente | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
 

@@ -1,0 +1,147 @@
+{
+  "personal": {
+    "age": null,
+    "age_as_of": null,
+    "community": null,
+    "province": null,
+    "city": null,
+    "deduction_rate": null
+  },
+  "values": [
+    {
+      "key": "base-salary",
+      "origin": "inferred",
+      "suggestion": {
+        "kind": "base-salary",
+        "label": null,
+        "amount": "2100.00",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": "net",
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null,
+        "coverage_start": "2026-09-01",
+        "coverage_end": "2026-11-30",
+        "confidence": "medium"
+      },
+      "override": null
+    },
+    {
+      "key": "other-spending",
+      "origin": "inferred",
+      "suggestion": {
+        "kind": "other-spending",
+        "label": null,
+        "amount": "10000.00",
+        "currency": "EUR",
+        "frequency": "annual",
+        "basis": null,
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null,
+        "coverage_start": "2026-09-01",
+        "coverage_end": "2026-11-30",
+        "confidence": "medium"
+      },
+      "override": null
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000001",
+      "origin": "inferred",
+      "suggestion": {
+        "kind": "subscription",
+        "label": "Streaming Demo",
+        "amount": "12.99",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": null,
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null,
+        "coverage_start": "2026-09-01",
+        "coverage_end": "2026-11-30",
+        "confidence": "high"
+      },
+      "override": null
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000002",
+      "origin": "manual",
+      "suggestion": {
+        "kind": "bill",
+        "label": "Luz Ejemplo",
+        "amount": "58.40",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": null,
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null,
+        "coverage_start": "2026-09-01",
+        "coverage_end": "2026-11-30",
+        "confidence": "high"
+      },
+      "override": {
+        "kind": "bill",
+        "label": "Luz Ejemplo",
+        "amount": "65.00",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": null,
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null
+      }
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000003",
+      "origin": "inferred",
+      "suggestion": {
+        "kind": "loan",
+        "label": "Préstamo Coche Ejemplo",
+        "amount": "180.00",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": null,
+        "treatment": "count",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null,
+        "coverage_start": "2026-09-01",
+        "coverage_end": "2026-11-30",
+        "confidence": "medium"
+      },
+      "override": null
+    },
+    {
+      "key": "00000000-0000-4000-8000-000000000004",
+      "origin": "manual",
+      "suggestion": null,
+      "override": {
+        "kind": "bill",
+        "label": "Cuota Antigua Demo",
+        "amount": "20.00",
+        "currency": "EUR",
+        "frequency": "monthly",
+        "basis": null,
+        "treatment": "ignore",
+        "remaining_principal": null,
+        "principal_as_of": null,
+        "interest_rate": null,
+        "end_date": null
+      }
+    }
+  ]
+}

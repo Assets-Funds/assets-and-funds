@@ -289,7 +289,8 @@
       "invalid-filter": "Los filtros indicados no son válidos.",
       "invalid-state": "Los datos no están en un estado válido.",
       "internal-error": "El servidor ha tenido un error interno.",
-      "simulation-timeout": "La simulación ha tardado demasiado en calcularse."
+      "simulation-timeout": "La simulación ha tardado demasiado en calcularse.",
+      "unauthenticated": "Tu sesión ha caducado. Vuelve a entrar."
     }
   },
   "operations": {
@@ -677,5 +678,157 @@
     "title": "Página no encontrada",
     "body": "Puede que el enlace haya cambiado o esté mal escrito.",
     "home": "Volver al resumen"
+  },
+  "estimates": {
+    "title": "Datos para tu proyección",
+    "loading": "Cargando tus datos…",
+    "personalTitle": "Datos personales",
+    "incomeTitle": "Ingresos",
+    "expensesTitle": "Gastos",
+    "loansTitle": "Préstamos",
+    "age": "Edad",
+    "ageValue": "{age} años",
+    "asOf": "a fecha de {date}",
+    "residence": "Residencia",
+    "deductionRate": "Tipo de deducciones",
+    "personalNote": "La edad y el lugar de residencia se guardan, pero todavía no cambian la proyección.",
+    "valueHidden": "Dato oculto",
+    "netPerYear": "Neto al año",
+    "spendingPerYear": "Gasto al año",
+    "spendingUnknown": "Falta historial o algún importe para calcular el total.",
+    "ownRate": "Tipo de deducciones para importes brutos:",
+    "suggested": "Sugerido",
+    "manual": "Manual",
+    "toReview": "Revisar",
+    "details": "Detalles",
+    "unnamed": "Sin nombre",
+    "unknownPayer": "Pagador sin identificar",
+    "suggestion": "Sugerencia",
+    "noSuggestion": "Sin sugerencia",
+    "period": "Periodo",
+    "confidence": "Confianza",
+    "treatment": "Tratamiento",
+    "observed": "Pagado en el periodo",
+    "reasons": "Motivos de revisión",
+    "movements": "Movimientos",
+    "payment": "Cuota",
+    "principal": "Capital pendiente",
+    "principalAsOf": "Capital a fecha de",
+    "interestRate": "Tipo de interés",
+    "endDate": "Fecha de fin",
+    "noExpenses": "No se han detectado pagos en tu historial.",
+    "noLoans": "No se han detectado pagos de préstamos.",
+    "frequency": {
+      "weekly": "a la semana",
+      "monthly": "al mes",
+      "bimonthly": "cada dos meses",
+      "quarterly": "al trimestre",
+      "semiannual": "al semestre",
+      "annual": "al año"
+    },
+    "basis": {
+      "gross": "bruto",
+      "net": "neto"
+    },
+    "kind": {
+      "base-salary": "Salario base",
+      "variable-pay": "Retribución variable",
+      "other-income": "Otros ingresos",
+      "other-spending": "Otros gastos"
+    },
+    "group": {
+      "subscriptions": "Suscripciones",
+      "bills": "Recibos",
+      "candidates": "Por revisar",
+      "excluded": "No se cuentan"
+    },
+    "status": {
+      "cancelled": "Cancelado",
+      "ignored": "Ignorado"
+    },
+    "level": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "treatments": {
+      "count": "Cuenta como recurrente",
+      "residual": "Cuenta como otros gastos",
+      "ignore": "No se cuenta"
+    },
+    "flags": {
+      "unidentified-purpose": "No se sabe a qué corresponde.",
+      "unknown-loan-terms": "Faltan datos del préstamo.",
+      "possible-several-contracts": "Puede incluir varios contratos.",
+      "no-recent-evidence": "No hay pagos recientes.",
+      "ended": "La fecha de fin ya ha pasado."
+    },
+    "sourceReview": {
+      "short-history": "Hay poco historial.",
+      "stale-history": "El historial no está al día.",
+      "instalments-unconfirmed": "No se ha confirmado el número de pagas.",
+      "multiple-employers": "Hay varios pagadores.",
+      "unidentified-payer": "No se ha identificado al pagador.",
+      "partial-pay": "Alguna paga parece incompleta.",
+      "possible-payroll": "Puede ser una nómina.",
+      "missing-rate": "Falta un tipo de cambio."
+    },
+    "incomeReview": {
+      "default-deductions": "Se usa una estimación de deducciones por defecto.",
+      "missing-deductions": "No se puede calcular el neto de otros ingresos brutos: indica su importe neto.",
+      "missing-rate": "Falta un tipo de cambio para convertir algún importe.",
+      "no-income": "No se han detectado ingresos."
+    },
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "editLocked": "Desactiva el modo privacidad para editar.",
+    "personalSaved": "Datos personales guardados.",
+    "saveFailed": "No se ha podido guardar. Lo que has escrito sigue aquí: vuelve a pulsar Guardar, repetirlo no duplica nada.",
+    "saveRejected": "No se han aceptado los datos. Revisa los campos y vuelve a guardar.",
+    "province": "Provincia",
+    "city": "Ciudad",
+    "deductionRatePercent": "Tipo de deducciones (%)",
+    "rateDescription": "Déjalo vacío para usar la estimación por defecto.",
+    "fieldErrors": {
+      "age": "Escribe un número entero de 0 a 120.",
+      "province": "Elige una provincia; hace falta si indicas la ciudad.",
+      "city": "Usa 100 caracteres como máximo.",
+      "deduction_rate": "Escribe un porcentaje de 0 a 60 con dos decimales como máximo, por ejemplo 21,5."
+    },
+    "add": "Añadir",
+    "restore": "Restaurar sugerencia",
+    "removeManual": "Quitar valor manual",
+    "valueSaved": "Cambios guardados.",
+    "restored": "Sugerencia restaurada.",
+    "manualRemoved": "Valor manual quitado.",
+    "restoreFailed": "No se ha podido completar. Vuelve a intentarlo: repetirlo no duplica nada.",
+    "amount": "Importe",
+    "frequencyField": "Frecuencia",
+    "basisField": "Bruto o neto",
+    "expenseType": "Tipo de gasto",
+    "treatmentField": "Cómo se cuenta",
+    "interestRatePercent": "Tipo de interés (%)",
+    "choose": "Elige una opción",
+    "basisOption": {
+      "gross": "Bruto",
+      "net": "Neto"
+    },
+    "expenseKind": {
+      "subscription": "Suscripción",
+      "loan": "Préstamo",
+      "bill": "Recibo"
+    },
+    "valueErrors": {
+      "kind": "Elige el tipo de gasto.",
+      "amount": "Escribe un importe de 0 o más con dos decimales como máximo, por ejemplo 12,50.",
+      "frequency": "Elige cada cuánto se paga o se cobra.",
+      "basis": "Elige si el importe es bruto o neto.",
+      "treatment": "Elige cómo se cuenta.",
+      "remaining_principal": "Escribe el capital pendiente, o deja vacíos el capital y su fecha.",
+      "principal_as_of": "Indica la fecha del capital pendiente; no puede ser futura.",
+      "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
+      "end_date": "Escribe una fecha válida."
+    }
   }
 }

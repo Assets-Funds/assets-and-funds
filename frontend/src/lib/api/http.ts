@@ -5,6 +5,9 @@ import {
   zAccountList,
   zConnectionList,
   zDocumentPage,
+  zExpenseBreakdown,
+  zFinancialProfile,
+  zIncomeEstimate,
   zMovementPage,
   zNotificationList,
   zOrderPage,
@@ -40,7 +43,7 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     path: string,
     schema: S,
     query: Query = {},
-    send?: { method: "POST"; body: unknown },
+    send?: { method: "POST" | "PUT" | "DELETE"; body?: unknown },
     timeoutMs = TIMEOUT_MS,
   ): Promise<z.infer<S>> {
     const url = new URL(path, baseUrl);
@@ -52,11 +55,13 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
       res = await fetch(url, {
         cache: "no-store", // financial data is never stored by Next
         method: send?.method ?? "GET",
-        body: send ? JSON.stringify(send.body) : undefined,
+        body: send?.body === undefined ? undefined : JSON.stringify(send.body),
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
-          ...(send ? { "Content-Type": "application/json" } : {}),
+          ...(send?.body === undefined
+            ? {}
+            : { "Content-Type": "application/json" }),
         },
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -101,7 +106,29 @@ export function createHttpClient(baseUrl: string, token: string): ApiClient {
     query: Query = {},
   ): Promise<z.infer<S>> => request(path, schema, query);
 
+  const valuePath = (key: string): string =>
+    `/profile/values/${encodeURIComponent(key)}`;
+
   return {
+    getProfile: () => get("/profile", zFinancialProfile),
+    getProfileIncome: () => get("/profile/income", zIncomeEstimate),
+    getProfileExpenses: () => get("/profile/expenses", zExpenseBreakdown),
+    putProfilePersonal: (input) =>
+      request(
+        "/profile/personal",
+        zFinancialProfile,
+        {},
+        { method: "PUT", body: input },
+      ),
+    putProfileValue: (key, input) =>
+      request(
+        valuePath(key),
+        zFinancialProfile,
+        {},
+        { method: "PUT", body: input },
+      ),
+    deleteProfileValue: (key) =>
+      request(valuePath(key), zFinancialProfile, {}, { method: "DELETE" }),
     getSummary: () => get("/summary", zSummary),
     getNetWorthHistory: () => get("/net-worth/history", zNetWorthHistory),
     getInstrumentPrices: (isin, range) =>
