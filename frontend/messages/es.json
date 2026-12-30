@@ -916,6 +916,7 @@
           "note": "En {month}, en euros de ese año."
         }
       },
+      "withoutGoal": "Estas cifras no incluyen la compra del objetivo.",
       "mid": "Central (P50)",
       "low": "Desfavorable (P10)",
       "high": "Favorable (P90)",

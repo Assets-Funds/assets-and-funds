@@ -258,6 +258,34 @@ describe("SimulationFormView", () => {
     expect(html).toContain(note);
   });
 
+  it.each([
+    ["es-ES", "car", "Estas cifras no incluyen la compra del objetivo."],
+    ["en-GB", "home", "These figures do not include the goal purchase."],
+  ] as const)(
+    "render_%s_%sGoal_saysThePurchaseIsLeftOut",
+    (locale, kind, note) => {
+      const html = render(
+        { done: { text: { ...text, kind }, result } },
+        { locale },
+      );
+
+      expect(html).toContain(note);
+    },
+  );
+
+  it.each([
+    ["savings", result.projection],
+    ["", { ...result.projection!, goal: null }],
+  ])("render_%sGoalRun_hasNoPurchaseNote", (kind, projection) => {
+    const run = { ...text, kind };
+
+    const html = render({
+      done: { text: run, result: { ...result, projection } },
+    });
+
+    expect(html).not.toContain("la compra del objetivo");
+  });
+
   it("render_lateUtcAsOf_showsTheMadridDay", () => {
     const html = render(done({ as_of: "2026-12-13T23:30:00Z" }));
 

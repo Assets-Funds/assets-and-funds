@@ -916,6 +916,7 @@
           "note": "In {month}, in that year’s euros."
         }
       },
+      "withoutGoal": "These figures do not include the goal purchase.",
       "mid": "Central (P50)",
       "low": "Unfavourable (P10)",
       "high": "Favourable (P90)",

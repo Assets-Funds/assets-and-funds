@@ -42,6 +42,7 @@ const BASES = ["real", "nominal"] as const;
  * @param final - Last year of the projection.
  * @param basis - Money the figures are read in.
  * @param hidden - Privacy mode: neither the amounts nor the age are written to the page.
+ * @param excludesGoal - Says that the figures leave the goal purchase out.
  */
 export function SimulationScenarios({
   result,
@@ -49,12 +50,14 @@ export function SimulationScenarios({
   basis,
   locale,
   hidden,
+  excludesGoal = false,
 }: {
   result: SimulationResult;
   final: SimulationYear;
   basis: PriceBasis;
   locale: Locale;
   hidden: boolean;
+  excludesGoal?: boolean;
 }): React.JSX.Element {
   const t = useTranslations("simulation.result");
   const tp = useTranslations("privacy");
@@ -73,6 +76,7 @@ export function SimulationScenarios({
           ),
         })}
       </p>
+      {excludesGoal && <p className="text-sm">{t("withoutGoal")}</p>}
       {/* the median goes first, so it leads when the columns stack */}
       <dl className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
         {(
@@ -177,6 +181,9 @@ export function SimulationOutcome({
             basis={basis}
             locale={locale}
             hidden={hidden}
+            excludesGoal={
+              Boolean(result.projection?.goal) && run.kind !== "savings"
+            }
           />
           <IssueCount issues={result.issues} />
           <ProjectionChart {...series} />
