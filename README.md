@@ -16,7 +16,7 @@ Tu patrimonio de bancos, neobancos y brókers en un solo sitio. Aplicación de *
 
 ## Cómo se calcula la simulación
 
-- **Método:** Monte Carlo con 10.000 trayectorias. Cada mes simulado repite al azar un mes del histórico de tu cartera actual y después suma tus ingresos, resta tus gastos y las cuotas de tus préstamos y, si lo hay, paga el objetivo. P10, P50 y P90 son escenarios calculados año a año, no trayectorias concretas.
+- **Método:** Monte Carlo con 10.000 trayectorias. Cada mes simulado repite al azar un mes del histórico de tu cartera actual y después suma tus ingresos, resta tus gastos y las cuotas de tus préstamos y, si hay un objetivo de compra, lo paga en las trayectorias donde el dinero alcanza; un objetivo de ahorro solo se comprueba, sin retirar dinero. P10, P50 y P90 son escenarios calculados año a año, no trayectorias concretas.
 - **Qué no predice:** ni la rentabilidad ni los precios futuros. Supone que la media pasada se mantiene, sortea meses independientes (sin rachas ni crisis encadenadas), no aplica comisiones ni impuestos y no prevé cambios en tu vida.
 - **Detalle:** datos de entrada, cobertura, validación y límites en la [arquitectura](docs/fase-3-arquitectura.md).
 
