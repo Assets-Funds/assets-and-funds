@@ -124,6 +124,12 @@ describe("ProjectionChart", () => {
     expect(render({ series: data }).includes("data-zero")).toBe(expected);
   });
 
+  it("todayLabel_hasAHaloOverTheLines", () => {
+    expect(render()).toMatch(
+      /<text[^>]*stroke="var\(--card\)"[^>]*paint-order="stroke"[^>]*>Hoy<\/text>/,
+    );
+  });
+
   it("lines_useOneColourAndThreeStyles", () => {
     const lines = [...render().matchAll(/<path data-series="P\d+"[^>]*>/g)].map(
       (m) => m[0],
