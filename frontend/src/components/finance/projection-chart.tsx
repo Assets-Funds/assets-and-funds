@@ -22,8 +22,8 @@ const SERIES = [
   { key: "low", label: "P10", width: 1.5, dash: "8 5" },
 ] as const;
 
-/** What the chart and the reading of one of its years need. */
-type ProjectionProps = {
+/** What every view of the yearly series needs. */
+export type ProjectionProps = {
   years: readonly SimulationYear[];
   asOf: string;
   openingAge: number | null;

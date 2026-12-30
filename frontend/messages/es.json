@@ -938,6 +938,13 @@
       "observed": "Hoy, según tus datos",
       "simulated": "Simulado",
       "age": "Edad"
+    },
+    "table": {
+      "show": "Ver tabla anual",
+      "label": "Tabla anual de la proyección",
+      "caption": "Patrimonio al final de cada año, en {basis, select, real {euros de hoy} other {euros de cada año}}; cada año termina en {month}.",
+      "year": "Año",
+      "row": "{label} · año {offset}"
     }
   }
 }

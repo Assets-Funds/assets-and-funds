@@ -120,6 +120,25 @@ export function formatDate(date: string, locale: Locale): string {
 }
 
 /**
+ * Formats the month of a calendar date: `diciembre` / `December`.
+ *
+ * @param date - ISO 8601 date, `YYYY-MM-DD`.
+ * @param locale - Active locale.
+ * @param withYear - Add the year (`diciembre de 2029`).
+ */
+export function formatMonth(
+  date: string,
+  locale: Locale,
+  withYear = false,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
  * Formats a calendar date short, for chart axes: `13 dic` / `13 Dec`.
  *
  * @param date - ISO 8601 date, `YYYY-MM-DD`.

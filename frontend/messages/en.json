@@ -938,6 +938,13 @@
       "observed": "Today, from your data",
       "simulated": "Simulated",
       "age": "Age"
+    },
+    "table": {
+      "show": "See the yearly table",
+      "label": "Yearly table of the projection",
+      "caption": "Net worth at the end of each year, in {basis, select, real {today’s euros} other {each year’s euros}}; every year ends in {month}.",
+      "year": "Year",
+      "row": "{label} · year {offset}"
     }
   }
 }

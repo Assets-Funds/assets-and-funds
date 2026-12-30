@@ -56,6 +56,7 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Supuestos:** inflación y subida salarial van plegados; el resumen muestra los dos valores, y dentro están las unidades («% al año») y «Restablecer supuestos». Se abren solos si un valor no es válido.
 - **Escenarios:** el resultado abre con la cifra central (P50), grande, y a su lado la desfavorable (P10) y la favorable (P90); en pantallas estrechas se apilan, la central primero. Una nota explica que 1 de cada 10 simulaciones queda por debajo del P10, 1 de cada 10 por encima del P90 y que ninguna es una previsión. Debajo, la edad en el año final, o un enlace a Perfil si falta. Con objetivo, estas cifras son las del patrimonio sin él.
 - **Unidad de los importes:** «Euros de hoy» (por defecto) o «Euros de cada año», con botones de texto; la frase sobre las cifras dice siempre el año final y la unidad.
+- **Tabla anual:** plegada tras «Ver tabla anual», con una fila por año (la primera, «Hoy, según tus datos»), la edad si se conoce y las tres cifras en la unidad elegida. El título de la tabla dice la unidad y el mes en que termina cada año. En pantallas estrechas se desplaza en horizontal, también con el teclado.
 - **Objetivos en modo privacidad:** el importe y el nombre se sustituyen por la máscara y «Muestra los valores para editarlo»; plazo y supuestos siguen editables, y en el resultado se ocultan los importes y la edad.
 
 ## ICONOGRAPHY
