@@ -126,7 +126,7 @@ describe("ProjectionChart", () => {
 
   it("todayLabel_hasAHaloOverTheLines", () => {
     expect(render()).toMatch(
-      /<text[^>]*stroke="var\(--card\)"[^>]*paint-order="stroke"[^>]*>Hoy<\/text>/,
+      /<text[^>]*stroke="var\(--background\)"[^>]*paint-order="stroke"[^>]*>Hoy<\/text>/,
     );
   });
 

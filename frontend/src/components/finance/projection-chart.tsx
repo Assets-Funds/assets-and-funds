@@ -333,7 +333,7 @@ export function ProjectionChart(
               y={yOf(values.mid[0] ?? 0) - 10}
               className="fill-foreground text-xs"
               // the lines start under this label: a halo of the background keeps it readable
-              stroke="var(--card)"
+              stroke="var(--background)"
               strokeWidth={4}
               strokeLinejoin="round"
               paintOrder="stroke"
