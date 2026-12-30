@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import { pageTitle } from "@/lib/page-title";
 import { LogOut } from "lucide-react";
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/app/actions";
 import { DeleteAccount } from "@/components/finance/delete-account";
+import {
+  EstimatesSection,
+  EstimatesSkeleton,
+} from "@/components/finance/estimates-section";
 import { ProfileForm } from "@/components/finance/profile-form";
 import { Button } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth/session";
@@ -12,10 +17,11 @@ export function generateMetadata(): Promise<Metadata> {
   return pageTitle("profile");
 }
 
-/** Profile page: name, picture, sign out and closing the account. */
+/** Profile page: name, picture, projection data, sign out and closing the account. */
 export default async function ProfilePage(): Promise<React.JSX.Element> {
-  const [t, session] = [
+  const [t, tEstimates, session] = [
     await getTranslations("profile"),
+    await getTranslations("estimates"),
     await requireSession(),
   ];
   const { user } = session;
@@ -49,6 +55,9 @@ export default async function ProfilePage(): Promise<React.JSX.Element> {
           }}
         />
       </section>
+      <Suspense fallback={<EstimatesSkeleton label={tEstimates("loading")} />}>
+        <EstimatesSection />
+      </Suspense>
       <section className="flex flex-col gap-4">
         <h2 className="font-serif text-2xl">{t("session")}</h2>
         <p className="text-muted-foreground text-sm">

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { ExpenseBreakdown, ExpenseConcept } from "@/lib/api/generated";
 import {
   fractionToPercent,
+  groupExpenses,
   parseDecimalInput,
   parsePersonalForm,
   parseValueForm,
@@ -274,5 +276,42 @@ describe("provinces", () => {
     expect(own).toEqual(backend.toSorted());
     expect(PROVINCES).toHaveLength(52);
     expect(new Set(PROVINCES.map((p) => p.community)).size).toBe(19);
+  });
+});
+
+describe("groupExpenses", () => {
+  const concept = (key: string, purpose: ExpenseConcept["purpose"]) =>
+    ({ key, purpose }) as ExpenseConcept; // only these two are read
+
+  it("puts every concept in exactly one list", () => {
+    const breakdown = {
+      recurring: [
+        concept("a", "subscription"),
+        concept("b", "bill"),
+        concept("c", "loan"),
+        concept("d", null),
+      ],
+      candidates: [concept("e", null), concept("f", "loan")],
+      cancelled: [concept("g", "loan")],
+      ignored: [concept("h", "bill")],
+      other_spending: { items: [concept("i", "loan")] },
+    } as unknown as ExpenseBreakdown; // the totals are not read
+
+    const groups = groupExpenses(breakdown);
+
+    const keys = Object.fromEntries(
+      Object.entries(groups).map(([name, list]) => [
+        name,
+        list.map((c) => c.key),
+      ]),
+    );
+    expect(keys).toEqual({
+      subscriptions: ["a"],
+      bills: ["b"],
+      candidates: ["d", "e"],
+      otherItems: ["i"],
+      loans: ["c", "f"],
+      excluded: ["g", "h"],
+    });
   });
 });

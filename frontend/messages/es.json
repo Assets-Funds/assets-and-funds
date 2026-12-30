@@ -289,7 +289,8 @@
       "invalid-filter": "Los filtros indicados no son válidos.",
       "invalid-state": "Los datos no están en un estado válido.",
       "internal-error": "El servidor ha tenido un error interno.",
-      "simulation-timeout": "La simulación ha tardado demasiado en calcularse."
+      "simulation-timeout": "La simulación ha tardado demasiado en calcularse.",
+      "unauthenticated": "Tu sesión ha caducado. Vuelve a entrar."
     }
   },
   "operations": {
@@ -677,5 +678,107 @@
     "title": "Página no encontrada",
     "body": "Puede que el enlace haya cambiado o esté mal escrito.",
     "home": "Volver al resumen"
+  },
+  "estimates": {
+    "title": "Datos para tu proyección",
+    "loading": "Cargando tus datos…",
+    "personalTitle": "Datos personales",
+    "incomeTitle": "Ingresos",
+    "expensesTitle": "Gastos",
+    "loansTitle": "Préstamos",
+    "age": "Edad",
+    "ageValue": "{age} años",
+    "asOf": "a fecha de {date}",
+    "residence": "Residencia",
+    "deductionRate": "Tipo de deducciones",
+    "personalNote": "La edad y el lugar de residencia se guardan, pero todavía no cambian la proyección.",
+    "valueHidden": "Dato oculto",
+    "netPerYear": "Neto al año",
+    "spendingPerYear": "Gasto al año",
+    "spendingUnknown": "Falta historial o algún importe para calcular el total.",
+    "ownRate": "Deducciones aplicadas, con tu tipo:",
+    "defaultRate": "Deducciones aplicadas: estimación por defecto.",
+    "suggested": "Sugerido",
+    "manual": "Manual",
+    "toReview": "Revisar",
+    "details": "Detalles",
+    "unnamed": "Sin nombre",
+    "unknownPayer": "Pagador sin identificar",
+    "suggestion": "Sugerencia",
+    "noSuggestion": "Sin sugerencia",
+    "period": "Periodo",
+    "confidence": "Confianza",
+    "treatment": "Tratamiento",
+    "observed": "Pagado en el periodo",
+    "reasons": "Motivos de revisión",
+    "movements": "Movimientos",
+    "payment": "Cuota",
+    "principal": "Capital pendiente",
+    "principalAsOf": "Capital a fecha de",
+    "interestRate": "Tipo de interés",
+    "endDate": "Fecha de fin",
+    "noExpenses": "No se han detectado pagos en tu historial.",
+    "noLoans": "No se han detectado pagos de préstamos.",
+    "frequency": {
+      "weekly": "a la semana",
+      "monthly": "al mes",
+      "bimonthly": "cada dos meses",
+      "quarterly": "al trimestre",
+      "semiannual": "al semestre",
+      "annual": "al año"
+    },
+    "basis": {
+      "gross": "bruto",
+      "net": "neto"
+    },
+    "kind": {
+      "base-salary": "Salario base",
+      "variable-pay": "Retribución variable",
+      "other-income": "Otros ingresos",
+      "other-spending": "Otros gastos"
+    },
+    "group": {
+      "subscriptions": "Suscripciones",
+      "bills": "Recibos",
+      "candidates": "Por revisar",
+      "excluded": "No se cuentan"
+    },
+    "status": {
+      "cancelled": "Cancelado",
+      "ignored": "Ignorado"
+    },
+    "level": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "treatments": {
+      "count": "Cuenta como recurrente",
+      "residual": "Cuenta como otros gastos",
+      "ignore": "No se cuenta"
+    },
+    "flags": {
+      "unidentified-purpose": "No se sabe a qué corresponde.",
+      "unknown-loan-terms": "Faltan datos del préstamo.",
+      "possible-several-contracts": "Puede incluir varios contratos.",
+      "no-recent-evidence": "No hay pagos recientes.",
+      "ended": "La fecha de fin ya ha pasado."
+    },
+    "sourceReview": {
+      "short-history": "Hay poco historial.",
+      "stale-history": "El historial no está al día.",
+      "instalments-unconfirmed": "No se ha confirmado el número de pagas.",
+      "multiple-employers": "Hay varios pagadores.",
+      "unidentified-payer": "No se ha identificado al pagador.",
+      "partial-pay": "Alguna paga parece incompleta.",
+      "possible-payroll": "Puede ser una nómina.",
+      "missing-rate": "Falta un tipo de cambio."
+    },
+    "incomeReview": {
+      "default-deductions": "Se usa una estimación de deducciones por defecto.",
+      "missing-deductions": "No se puede calcular el neto de otros ingresos brutos: indica su importe neto.",
+      "missing-rate": "Falta un tipo de cambio para convertir algún importe.",
+      "no-income": "No se han detectado ingresos."
+    }
   }
 }

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { PersonalData, ProfileValueInput } from "@/lib/api/generated";
+import type {
+  ExpenseBreakdown,
+  ExpenseConcept,
+  PersonalData,
+  ProfileValueInput,
+} from "@/lib/api/generated";
 import { zPersonalData, zProfileValueInput } from "@/lib/api/generated/zod.gen";
 import { compareDecimal } from "@/lib/decimal";
 import type { Locale } from "@/lib/format";
@@ -212,4 +217,36 @@ export function parseValueForm(
     },
     [...invalid, ...(loan?.invalid ?? [])],
   );
+}
+
+/** The expense concepts as the profile shows them: each one is in exactly one list. */
+export type ExpenseGroups = Record<
+  | "subscriptions"
+  | "bills"
+  | "candidates"
+  | "otherItems"
+  | "loans"
+  | "excluded",
+  ExpenseConcept[]
+>;
+
+/**
+ * Sorts the breakdown by what the user reviews. Loans that count or wait for review go apart;
+ * cancelled and ignored concepts are excluded, loans included.
+ */
+export function groupExpenses(breakdown: ExpenseBreakdown): ExpenseGroups {
+  const { recurring, candidates, cancelled, ignored } = breakdown;
+  const open = [...recurring, ...candidates];
+  return {
+    subscriptions: recurring.filter((c) => c.purpose === "subscription"),
+    bills: recurring.filter((c) => c.purpose === "bill"),
+    candidates: [
+      // a recurring payment of unknown purpose also waits for review
+      ...recurring.filter((c) => c.purpose === null),
+      ...candidates.filter((c) => c.purpose !== "loan"),
+    ],
+    otherItems: [...(breakdown.other_spending?.items ?? [])],
+    loans: open.filter((c) => c.purpose === "loan"),
+    excluded: [...cancelled, ...ignored],
+  };
 }

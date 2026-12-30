@@ -289,7 +289,8 @@
       "invalid-filter": "The filters are not valid.",
       "invalid-state": "The data is not in a valid state.",
       "internal-error": "The server had an internal error.",
-      "simulation-timeout": "The projection took too long to compute."
+      "simulation-timeout": "The projection took too long to compute.",
+      "unauthenticated": "Your session has expired. Sign in again."
     }
   },
   "operations": {
@@ -677,5 +678,107 @@
     "title": "Page not found",
     "body": "The link may have changed or be mistyped.",
     "home": "Back to overview"
+  },
+  "estimates": {
+    "title": "Data for your projection",
+    "loading": "Loading your data…",
+    "personalTitle": "Personal data",
+    "incomeTitle": "Income",
+    "expensesTitle": "Expenses",
+    "loansTitle": "Loans",
+    "age": "Age",
+    "ageValue": "{age} years old",
+    "asOf": "as of {date}",
+    "residence": "Residence",
+    "deductionRate": "Deduction rate",
+    "personalNote": "Your age and place of residence are stored, but they do not change the projection yet.",
+    "valueHidden": "Hidden value",
+    "netPerYear": "Net per year",
+    "spendingPerYear": "Spending per year",
+    "spendingUnknown": "Some history or an amount is missing to work out the total.",
+    "ownRate": "Deductions applied, at your rate:",
+    "defaultRate": "Deductions applied: default estimate.",
+    "suggested": "Suggested",
+    "manual": "Manual",
+    "toReview": "Review",
+    "details": "Details",
+    "unnamed": "Unnamed",
+    "unknownPayer": "Unidentified payer",
+    "suggestion": "Suggestion",
+    "noSuggestion": "No suggestion",
+    "period": "Period",
+    "confidence": "Confidence",
+    "treatment": "Treatment",
+    "observed": "Paid in the period",
+    "reasons": "Reasons to review",
+    "movements": "Movements",
+    "payment": "Payment",
+    "principal": "Remaining principal",
+    "principalAsOf": "Principal as of",
+    "interestRate": "Interest rate",
+    "endDate": "End date",
+    "noExpenses": "No payments were detected in your history.",
+    "noLoans": "No loan payments were detected.",
+    "frequency": {
+      "weekly": "a week",
+      "monthly": "a month",
+      "bimonthly": "every two months",
+      "quarterly": "a quarter",
+      "semiannual": "every six months",
+      "annual": "a year"
+    },
+    "basis": {
+      "gross": "gross",
+      "net": "net"
+    },
+    "kind": {
+      "base-salary": "Base salary",
+      "variable-pay": "Variable pay",
+      "other-income": "Other income",
+      "other-spending": "Other spending"
+    },
+    "group": {
+      "subscriptions": "Subscriptions",
+      "bills": "Bills",
+      "candidates": "To review",
+      "excluded": "Not counted"
+    },
+    "status": {
+      "cancelled": "Cancelled",
+      "ignored": "Ignored"
+    },
+    "level": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "treatments": {
+      "count": "Counted as recurring",
+      "residual": "Counted as other spending",
+      "ignore": "Not counted"
+    },
+    "flags": {
+      "unidentified-purpose": "Its purpose is unknown.",
+      "unknown-loan-terms": "Some loan details are missing.",
+      "possible-several-contracts": "It may include several contracts.",
+      "no-recent-evidence": "There are no recent payments.",
+      "ended": "The end date has passed."
+    },
+    "sourceReview": {
+      "short-history": "There is little history.",
+      "stale-history": "The history is out of date.",
+      "instalments-unconfirmed": "The number of payments a year is unconfirmed.",
+      "multiple-employers": "There are several payers.",
+      "unidentified-payer": "The payer could not be identified.",
+      "partial-pay": "A payment looks incomplete.",
+      "possible-payroll": "It may be a salary.",
+      "missing-rate": "An exchange rate is missing."
+    },
+    "incomeReview": {
+      "default-deductions": "A default deduction estimate is used.",
+      "missing-deductions": "The net of other gross income cannot be worked out: enter its net amount.",
+      "missing-rate": "An exchange rate is missing to convert an amount.",
+      "no-income": "No income was detected."
+    }
   }
 }
