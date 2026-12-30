@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.9.0] - 2026-12-30
+
+### Features
+
+- **simulation:** read the projection form
+- **simulation:** add the route that runs a projection
+- **simulation:** add the assumptions and goal form
+- **simulation:** add the simulation page
+- **navigation:** add simulation to the menus
+
+### Bug fixes
+
+- **simulation:** show the result date in the local time zone
+
 ## [v0.8.0] - 2026-12-30
 
 ### Features
