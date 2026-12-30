@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import {
   Facts,
+  LockedEdit,
   Private,
   type EstimateContext,
 } from "@/components/finance/estimate-row";
@@ -10,10 +11,15 @@ import {
   LoanEstimates,
 } from "@/components/finance/expense-estimates";
 import { IncomeEstimates } from "@/components/finance/income-estimates";
+import {
+  PersonalDataForm,
+  type PersonalFormLabels,
+} from "@/components/finance/personal-data-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { PersonalData } from "@/lib/api/generated";
+import { fractionToPercent } from "@/lib/estimates";
 import { formatDate, formatPercent, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
 import { PROVINCES } from "@/lib/provinces";
@@ -41,6 +47,29 @@ function Block({
   );
 }
 
+const personalLabels = ({ t }: EstimateContext): PersonalFormLabels => ({
+  title: t("personalTitle"),
+  edit: t("edit"),
+  save: t("save"),
+  cancel: t("cancel"),
+  saved: t("personalSaved"),
+  failed: t("saveFailed"),
+  rejected: t("saveRejected"),
+  rateDescription: t("rateDescription"),
+  fields: {
+    age: t("age"),
+    province: t("province"),
+    city: t("city"),
+    deduction_rate: t("deductionRatePercent"),
+  },
+  errors: {
+    age: t("fieldErrors.age"),
+    province: t("fieldErrors.province"),
+    city: t("fieldErrors.city"),
+    deduction_rate: t("fieldErrors.deduction_rate"),
+  },
+});
+
 function PersonalFacts({
   personal,
   ctx,
@@ -62,27 +91,58 @@ function PersonalFacts({
   const place = [city, PROVINCES.find((p) => p.code === province)?.name]
     .filter(Boolean)
     .join(", ");
+  const facts = (
+    <Facts
+      items={[
+        [t("age"), <Private key="age" value={ageText} ctx={ctx} />],
+        [
+          t("residence"),
+          <Private key="place" value={place || null} ctx={ctx} />,
+        ],
+        [
+          t("deductionRate"),
+          <Private
+            key="rate"
+            value={
+              deduction_rate ? formatPercent(deduction_rate, locale) : null
+            }
+            ctx={ctx}
+          />,
+        ],
+      ]}
+    />
+  );
   return (
     <>
-      <Facts
-        items={[
-          [t("age"), <Private key="age" value={ageText} ctx={ctx} />],
-          [
-            t("residence"),
-            <Private key="place" value={place || null} ctx={ctx} />,
-          ],
-          [
-            t("deductionRate"),
-            <Private
-              key="rate"
-              value={
-                deduction_rate ? formatPercent(deduction_rate, locale) : null
-              }
-              ctx={ctx}
-            />,
-          ],
-        ]}
-      />
+      {ctx.hidden ? (
+        <>
+          {facts}
+          <LockedEdit
+            id="personal-locked"
+            name={t("personalTitle")}
+            ctx={ctx}
+          />
+        </>
+      ) : (
+        <PersonalDataForm
+          view={facts}
+          labels={personalLabels(ctx)}
+          provinces={[
+            { value: "", label: ctx.noData },
+            ...PROVINCES.map((p) => ({ value: p.code, label: p.name })).sort(
+              (a, b) => a.label.localeCompare(b.label, locale),
+            ),
+          ]}
+          values={{
+            age: age == null ? "" : String(age),
+            province: province ?? "",
+            city: city ?? "",
+            deduction_rate: deduction_rate
+              ? fractionToPercent(deduction_rate, locale)
+              : "",
+          }}
+        />
+      )}
       <p className="text-muted-foreground text-sm">{t("personalNote")}</p>
     </>
   );

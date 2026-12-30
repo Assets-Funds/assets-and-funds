@@ -32,6 +32,11 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/preferences", () => ({ getPrivacy: async () => page.hidden }));
 vi.mock("@/lib/api/client", () => ({ getApiClient: vi.fn() }));
+// there is no router outside the app
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  unstable_rethrow: vi.fn(),
+}));
 
 type State = {
   profile: FinancialProfile;
@@ -206,6 +211,26 @@ describe("estimates section", () => {
 
     expect(occurrences(html, 'role="alert"')).toBe(1);
     expect(html).not.toContain("<section");
+  });
+
+  it("offers to edit the personal data", async () => {
+    const html = section(await render(filled), "datos-personales");
+
+    expect(html).toContain("Editar");
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it("disables editing in privacy mode, with the reason", async () => {
+    page.hidden = true;
+
+    const html = section(await render(filled), "datos-personales");
+
+    expect(html).toMatch(
+      /<button[^>]*disabled[^>]*aria-describedby="personal-locked"/,
+    );
+    expect(html).toContain("Desactiva el modo privacidad para editar.");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<input");
   });
 
   it.each(["es-ES", "en-GB"] as const)(

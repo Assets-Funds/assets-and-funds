@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import type { getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { Money } from "@/lib/api/generated";
 import { formatDate, maskQuantity, type Locale } from "@/lib/format";
 
@@ -157,5 +158,34 @@ export function EstimateRow({
         </details>
       )}
     </li>
+  );
+}
+
+/** The disabled "Edit" of privacy mode: it takes no value, so none reaches the browser. */
+export function LockedEdit({
+  id,
+  name,
+  ctx,
+}: {
+  id: string;
+  name: string;
+  ctx: EstimateContext;
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled
+        aria-describedby={id}
+      >
+        {ctx.t("edit")}
+        <span className="sr-only">: {name}</span>
+      </Button>
+      <p id={id} className="text-muted-foreground text-sm">
+        {ctx.t("editLocked")}
+      </p>
+    </div>
   );
 }

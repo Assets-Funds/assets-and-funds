@@ -779,6 +779,23 @@
       "missing-deductions": "The net of other gross income cannot be worked out: enter its net amount.",
       "missing-rate": "An exchange rate is missing to convert an amount.",
       "no-income": "No income was detected."
+    },
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "editLocked": "Turn privacy mode off to edit.",
+    "personalSaved": "Personal data saved.",
+    "saveFailed": "It could not be saved. What you typed is still here: press Save again, repeating it duplicates nothing.",
+    "saveRejected": "The data was not accepted. Check the fields and save again.",
+    "province": "Province",
+    "city": "City",
+    "deductionRatePercent": "Deduction rate (%)",
+    "rateDescription": "Leave it blank to use the default estimate.",
+    "fieldErrors": {
+      "age": "Enter a whole number from 0 to 120.",
+      "province": "Choose a province; it is required with a city.",
+      "city": "Use 100 characters at most.",
+      "deduction_rate": "Enter a percentage from 0 to 60 with at most two decimals, such as 21.5."
     }
   }
 }

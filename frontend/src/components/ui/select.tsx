@@ -16,6 +16,7 @@ export type SelectOption = { value: string; label: string };
  * @param options - Choices; the first one is usually the empty "all" choice (`value: ""`).
  * @param defaultValue - Initially selected value.
  * @param onChange - Called with the new value, for selects that act at once instead of in a form.
+ * @param id - Id of the button, for a `<label htmlFor>`.
  */
 export function Select({
   name,
@@ -23,23 +24,35 @@ export function Select({
   defaultValue = "",
   onChange,
   className,
+  id,
+  disabled,
+  "aria-invalid": invalid,
+  "aria-describedby": describedBy,
 }: {
   name: string;
   options: readonly SelectOption[];
   defaultValue?: string;
   onChange?: (value: string) => void;
   className?: string;
+  id?: string;
+  disabled?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }): React.JSX.Element {
   return (
     <SelectPrimitive.Root
       name={name}
       items={options}
       defaultValue={defaultValue}
+      id={id}
+      disabled={disabled}
       onValueChange={(v) => onChange?.(String(v))}
     >
       <SelectPrimitive.Trigger
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         className={cn(
-          "group border-input bg-background hover:bg-muted focus-ring data-popup-open:border-ring flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none",
+          "group border-input bg-background hover:bg-muted focus-ring data-popup-open:border-ring aria-invalid:border-destructive flex h-8 min-w-44 cursor-pointer items-center justify-between gap-2 border px-2 text-left text-sm transition-colors duration-150 outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50",
           className,
         )}
       >

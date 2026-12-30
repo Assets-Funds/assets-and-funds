@@ -779,6 +779,23 @@
       "missing-deductions": "No se puede calcular el neto de otros ingresos brutos: indica su importe neto.",
       "missing-rate": "Falta un tipo de cambio para convertir algún importe.",
       "no-income": "No se han detectado ingresos."
+    },
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "editLocked": "Desactiva el modo privacidad para editar.",
+    "personalSaved": "Datos personales guardados.",
+    "saveFailed": "No se ha podido guardar. Lo que has escrito sigue aquí: vuelve a pulsar Guardar, repetirlo no duplica nada.",
+    "saveRejected": "No se han aceptado los datos. Revisa los campos y vuelve a guardar.",
+    "province": "Provincia",
+    "city": "Ciudad",
+    "deductionRatePercent": "Tipo de deducciones (%)",
+    "rateDescription": "Déjalo vacío para usar la estimación por defecto.",
+    "fieldErrors": {
+      "age": "Escribe un número entero de 0 a 120.",
+      "province": "Elige una provincia; hace falta si indicas la ciudad.",
+      "city": "Usa 100 caracteres como máximo.",
+      "deduction_rate": "Escribe un porcentaje de 0 a 60 con dos decimales como máximo, por ejemplo 21,5."
     }
   }
 }
