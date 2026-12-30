@@ -226,7 +226,7 @@ describe("estimates section", () => {
     const html = section(await render(filled), "datos-personales");
 
     expect(html).toMatch(
-      /<button[^>]*disabled[^>]*aria-describedby="personal-locked"/,
+      /<button[^>]*disabled[^>]*aria-describedby="datos-personales-title-locked"/,
     );
     expect(html).toContain("Desactiva el modo privacidad para editar.");
     expect(html).not.toContain("<form");
@@ -304,6 +304,14 @@ describe("estimates section", () => {
     const buttons = [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
     expect(buttons.length).toBeGreaterThan(8);
     for (const button of buttons) expect(button).toContain('disabled=""');
+    for (const id of ["datos-personales", "ingresos", "gastos", "prestamos"]) {
+      const part = section(html, id);
+      const reason = "Desactiva el modo privacidad para editar.";
+      expect(occurrences(part, reason)).toBe(1);
+      expect(part).toContain(`id="${id}-title-locked"`);
+      for (const [button] of part.matchAll(/<button[^>]*>/g))
+        expect(button).toContain(`aria-describedby="${id}-title-locked"`);
+    }
     expect(html).not.toContain("Restaurar sugerencia");
     expect(html).not.toContain("<input");
   });

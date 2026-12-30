@@ -165,31 +165,32 @@ export function EstimateRow({
   );
 }
 
-/** The disabled "Edit" of privacy mode: it takes no value, so none reaches the browser. */
+/**
+ * The disabled "Edit" of privacy mode: it takes no value, so none reaches the browser. Its section
+ * says why once, which the button takes as its description.
+ *
+ * @param heading - Id of the heading of its section.
+ */
 export function LockedEdit({
-  id,
+  heading,
   name,
   ctx,
 }: {
-  id: string;
+  heading: string;
   name: string;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled
-        aria-describedby={id}
-      >
-        {ctx.t("edit")}
-        <span className="sr-only">: {name}</span>
-      </Button>
-      <p id={id} className="text-muted-foreground text-sm">
-        {ctx.t("editLocked")}
-      </p>
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="self-start"
+      disabled
+      aria-describedby={`${heading}-locked`}
+    >
+      {ctx.t("edit")}
+      <span className="sr-only">: {name}</span>
+    </Button>
   );
 }

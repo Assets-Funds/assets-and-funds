@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { PersonalData } from "@/lib/api/generated";
-import { fractionToPercent } from "@/lib/estimates";
+import { fractionToPercent, groupExpenses } from "@/lib/estimates";
 import { formatDate, formatPercent, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
 import { PROVINCES } from "@/lib/provinces";
@@ -27,10 +27,13 @@ import { PROVINCES } from "@/lib/provinces";
 function Block({
   id,
   title,
+  lockedReason,
   children,
 }: {
   id: string;
   title: string;
+  /** Why the "Edit" buttons of the section are disabled, when they are. */
+  lockedReason?: string | false;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
@@ -47,6 +50,11 @@ function Block({
       >
         {title}
       </h3>
+      {lockedReason && (
+        <p id={`${id}-title-locked`} className="text-muted-foreground text-sm">
+          {lockedReason}
+        </p>
+      )}
       {children}
     </section>
   );
@@ -123,7 +131,7 @@ function PersonalFacts({
         <>
           {facts}
           <LockedEdit
-            id="personal-locked"
+            heading="datos-personales-title"
             name={t("personalTitle")}
             ctx={ctx}
           />
@@ -194,6 +202,10 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
     noData: tPrivacy("noData"),
   };
 
+  const lockedReason = hidden && t("editLocked");
+  // without loans there is no button to explain
+  const hasLoans = expenses.ok && groupExpenses(expenses.data).loans.length > 0;
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="font-serif text-2xl">{t("title")}</h2>
@@ -201,10 +213,18 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
         <ApiErrorState error={profile.error} />
       ) : (
         <>
-          <Block id="datos-personales" title={t("personalTitle")}>
+          <Block
+            id="datos-personales"
+            title={t("personalTitle")}
+            lockedReason={lockedReason}
+          >
             <PersonalFacts personal={profile.data.personal} ctx={ctx} />
           </Block>
-          <Block id="ingresos" title={t("incomeTitle")}>
+          <Block
+            id="ingresos"
+            title={t("incomeTitle")}
+            lockedReason={income.ok && lockedReason}
+          >
             {income.ok ? (
               <IncomeEstimates
                 profile={profile.data}
@@ -215,7 +235,11 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
               <ApiErrorState error={income.error} />
             )}
           </Block>
-          <Block id="gastos" title={t("expensesTitle")}>
+          <Block
+            id="gastos"
+            title={t("expensesTitle")}
+            lockedReason={expenses.ok && lockedReason}
+          >
             {expenses.ok ? (
               <ExpenseEstimates
                 profile={profile.data}
@@ -226,7 +250,11 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
               <ApiErrorState error={expenses.error} />
             )}
           </Block>
-          <Block id="prestamos" title={t("loansTitle")}>
+          <Block
+            id="prestamos"
+            title={t("loansTitle")}
+            lockedReason={hasLoans && lockedReason}
+          >
             {expenses.ok ? (
               <LoanEstimates
                 profile={profile.data}

@@ -106,8 +106,7 @@ export function EstimateEditor({
   hasMovements?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
-  if (ctx.hidden)
-    return <LockedEdit id={`locked-${rowKey}`} name={name} ctx={ctx} />;
+  if (ctx.hidden) return <LockedEdit heading={heading} name={name} ctx={ctx} />;
   const { t } = ctx;
   const today = new Date().toISOString().slice(0, 10);
   const values = prefillValueForm(row, detected, ctx.locale, today);
