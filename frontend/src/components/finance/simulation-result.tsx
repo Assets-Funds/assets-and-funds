@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Amount, Masked } from "@/components/finance/amount";
+import { ProjectionChart } from "@/components/finance/projection-chart";
 import { RangeControl } from "@/components/ui/range-control";
 import type { SimulationResult, SimulationYear } from "@/lib/api/generated";
 import { formatDateTime, maskQuantity, type Locale } from "@/lib/format";
@@ -170,6 +171,14 @@ export function SimulationOutcome({
           <SimulationScenarios
             result={result}
             final={final}
+            basis={basis}
+            locale={locale}
+            hidden={hidden}
+          />
+          <ProjectionChart
+            years={result.projection?.years ?? []}
+            asOf={result.as_of}
+            openingAge={result.opening_age}
             basis={basis}
             locale={locale}
             hidden={hidden}

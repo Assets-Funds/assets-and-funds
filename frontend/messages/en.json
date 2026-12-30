@@ -930,6 +930,14 @@
       "missingIncome": "Review your income in Profile",
       "missingExpense": "Review your expenses in Profile",
       "otherIssues": "Some data is missing, so the projection cannot be computed."
+    },
+    "chart": {
+      "summary": "From {startYear} to {endYear}, the median goes from {first} to {last}; at the end, the P10–P90 range goes from {low} to {high}. Amounts in {basis, select, real {today’s euros} other {each year’s euros}}.",
+      "summaryHidden": "From {startYear} to {endYear}: median and P10–P90 range in {basis, select, real {today’s euros} other {each year’s euros}}. Amounts hidden.",
+      "today": "Today",
+      "observed": "Today, from your data",
+      "simulated": "Simulated",
+      "age": "Age"
     }
   }
 }

@@ -26,10 +26,12 @@ export function leakedFigures(
     .flatMap((amount) => [amount, formatMoney(amount, "EUR", locale)])
     .filter((text) => html.includes(text));
   const { opening_age: age, horizon } = result;
-  // as whole words, so an age does not match inside a longer number
+  // as whole numbers, so an age does not match inside a longer one or a chart coordinate
   const ages = age === null ? [] : [age, age + horizon];
   return [
     ...leaked,
-    ...ages.map(String).filter((n) => new RegExp(`\\b${n}\\b`).test(html)),
+    ...ages
+      .map(String)
+      .filter((n) => new RegExp(`(?<![\\w.])${n}(?!\\.?\\w)`).test(html)),
   ];
 }

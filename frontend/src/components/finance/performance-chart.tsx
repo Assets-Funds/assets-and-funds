@@ -17,6 +17,7 @@ import { Delta } from "@/components/finance/delta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  formatCompactMoney,
   formatDate,
   formatMoney,
   formatPercent,
@@ -335,12 +336,6 @@ export function PerformancePlot({
     percent: diff.percent,
   };
   const withYear = span > 180; // a half-year axis repeats months, so it needs the year
-  const compact = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    notation: "compact",
-    maximumFractionDigits: 2,
-  });
   const yTicks = niceTicks(shown);
   const xSlots =
     width < 480 ? ([0, 2, 4] as const) : ([0, 1, 2, 3, 4] as const);
@@ -450,7 +445,7 @@ export function PerformancePlot({
                     dominantBaseline="middle"
                     className="fill-muted-foreground text-xs tabular-nums"
                   >
-                    {compact.format(v)}
+                    {formatCompactMoney(v, currency, locale)}
                   </text>
                 )}
               </g>

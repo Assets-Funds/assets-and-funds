@@ -930,6 +930,14 @@
       "missingIncome": "Revisa tus ingresos en Perfil",
       "missingExpense": "Revisa tus gastos en Perfil",
       "otherIssues": "Faltan datos para poder calcular la proyección."
+    },
+    "chart": {
+      "summary": "De {startYear} a {endYear}, la mediana pasa de {first} a {last}; al final, el rango P10–P90 va de {low} a {high}. Importes en {basis, select, real {euros de hoy} other {euros de cada año}}.",
+      "summaryHidden": "De {startYear} a {endYear}: mediana y rango P10–P90 en {basis, select, real {euros de hoy} other {euros de cada año}}. Importes ocultos.",
+      "today": "Hoy",
+      "observed": "Hoy, según tus datos",
+      "simulated": "Simulado",
+      "age": "Edad"
     }
   }
 }

@@ -120,7 +120,7 @@ Los tests van junto al fichero que prueban (`format.test.ts`).
 | `Icon` (Lucide por CDN) | `lucide-react` | Sin CDN |
 | `DataTable` | **Propio**, sobre `table` | Orden por URL; sin TanStack Table hasta que haga falta |
 | `Stat`, `Delta`, `RiskScale` | **Propios** | Reciben el idioma y respetan la privacidad. `RiskScale` solo en fondos y ETF: las acciones no tienen SRI |
-| `PerformanceChart` | `chart` de shadcn (Recharts) ⚠️ | El del mock no tiene ejes, valores ni *tooltip* |
+| `PerformanceChart` y `ProjectionChart` | **Propios**, en SVG | Ejes, valores, *tooltip* y teclado, sin biblioteca de gráficos; comparten las ayudas de `lib/performance.ts` |
 | `AllocationBar` | **Propio** (HTML y CSS) | Se reutiliza en la Radiografía |
 | `Sidebar`, `Topbar` | **Propios**, con `sheet` en móvil | El `sidebar` de shadcn trae mucho más de lo necesario |
 | — | `popover`, `skeleton`, `alert`, `dropdown-menu` | Notificaciones, carga, avisos y tema |
@@ -252,7 +252,7 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 **Rendimiento**
 - Server Components por defecto. Solo son de cliente el gráfico, los botones de cabecera, la búsqueda, las notificaciones y el botón de copiar.
 - Peticiones en paralelo y cada bloque con su `<Suspense>` y su esqueleto del mismo tamaño.
-- Recharts con `next/dynamic`, y solo en Resumen.
+- Gráficos en SVG propio, sin biblioteca de gráficos.
 - Listados paginados en el backend; sin virtualización.
 - Las respuestas con datos financieros no se guardan en la caché de Next.js.
 
@@ -335,7 +335,6 @@ Los hitos 5, 6 y 7 son independientes entre sí. El README se actualiza en el hi
 | Se toma la variación del patrimonio por rentabilidad | Etiqueta explícita y sin la palabra «rentabilidad» hasta la v2 |
 | Un importe se escapa del modo privacidad | Componente único y prueba de Playwright sobre el HTML |
 | El generador no produce bien los decimales en texto o los esquemas Zod ⚠️ | Prueba corta con `@hey-api/openapi-ts` al empezar el hito 3; `orval` es la alternativa |
-| Recharts pesa o no encaja con la versión de React ⚠️ | El gráfico está aislado; un SVG propio como el del mock es viable |
 | Hooks de *pre-commit* del frontend sin estrenar | Se comprueban en el hito 0, introduciendo un fallo a propósito. `bun run --cwd` ya está comprobado |
 
 ---
