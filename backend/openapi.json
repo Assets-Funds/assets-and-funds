@@ -6410,6 +6410,17 @@
             ],
             "title": "Horizon"
           },
+          "opening_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Age"
+          },
           "coverage": {
             "$ref": "#/components/schemas/SimulationCoverage"
           },
@@ -6438,6 +6449,7 @@
         "required": [
           "as_of",
           "horizon",
+          "opening_age",
           "coverage",
           "model",
           "issues",
@@ -6459,6 +6471,15 @@
             "$ref": "#/components/schemas/Money"
           },
           "p90": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "real_p10": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "real_p50": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "real_p90": {
             "$ref": "#/components/schemas/Money"
           },
           "shortfall_share": {
@@ -6484,11 +6505,14 @@
           "p10",
           "p50",
           "p90",
+          "real_p10",
+          "real_p50",
+          "real_p90",
           "shortfall_share",
           "price_index"
         ],
         "title": "SimulationYear",
-        "description": "Percentiles over all paths at the end of one year, in nominal EUR."
+        "description": "Percentiles over all paths at the end of one year, in EUR.\n\n``p10``, ``p50`` and ``p90`` are nominal; ``real_*`` are the same figures in money of the\nstart date, divided by ``price_index``."
       },
       "Source": {
         "properties": {

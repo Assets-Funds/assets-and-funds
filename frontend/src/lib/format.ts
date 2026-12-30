@@ -35,6 +35,28 @@ export function formatMoney(
 }
 
 /**
+ * Formats a number for an axis, e.g. `1,2 M€`. Only for scales: a figure the user reads as their
+ * own goes through `formatMoney`, which keeps the decimal string.
+ *
+ * @param value - Position on the scale.
+ * @param currency - ISO 4217 code.
+ * @param locale - Active locale.
+ */
+export function formatCompactMoney(
+  value: number,
+  currency: string,
+  locale: Locale,
+): string {
+  const nf = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 2,
+  });
+  return typographicMinus(nf.formatToParts(value));
+}
+
+/**
  * Formats a decimal quantity (units, shares) without currency.
  *
  * @param value - Decimal string.
@@ -93,6 +115,25 @@ export function formatDate(date: string, locale: Locale): string {
   // a date has no instant: format it in UTC so no time zone can move the day
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
+ * Formats the month of a calendar date: `diciembre` / `December`.
+ *
+ * @param date - ISO 8601 date, `YYYY-MM-DD`.
+ * @param locale - Active locale.
+ * @param withYear - Add the year (`diciembre de 2029`).
+ */
+export function formatMonth(
+  date: string,
+  locale: Locale,
+  withYear = false,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: withYear ? "numeric" : undefined,
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }

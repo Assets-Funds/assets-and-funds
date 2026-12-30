@@ -904,14 +904,111 @@
       "salary_growth": "Enter a percentage between −20 and 25, with at most 2 decimals."
     },
     "result": {
-      "title": "Median net worth in {years, plural, one {# year} other {# years}}",
-      "nominal": "Middle value of the simulated scenarios, in that year’s euros.",
+      "title": "Net worth in {years, plural, one {# year} other {# years}}",
+      "basisLabel": "Money the amounts are in",
+      "basis": {
+        "real": {
+          "name": "Today’s euros",
+          "note": "In {month}, in today’s euros."
+        },
+        "nominal": {
+          "name": "Each year’s euros",
+          "note": "In {month}, in that year’s euros."
+        }
+      },
+      "withoutGoal": "These figures do not include the goal purchase.",
+      "mid": "Central (P50)",
+      "low": "Unfavourable (P10)",
+      "high": "Favourable (P90)",
+      "scenariosNote": "1 in 10 simulations end below P10 and 1 in 10 above P90. None of these figures is a forecast.",
+      "ageThen": "Your age in {year}:",
+      "ageValue": "{age, plural, one {# year} other {# years}}",
+      "ageHidden": "Hidden age",
+      "addAge": "Add your age in Profile to see it in the result",
       "debtIncomplete": "Not all debt has been subtracted: some loan data is missing.",
       "asOf": "Data as of {date}",
-      "missingTitle": "Data is missing",
-      "missingIncome": "Review your income in Profile",
-      "missingExpense": "Review your expenses in Profile",
-      "otherIssues": "Some data is missing, so the projection cannot be computed."
+      "missingTitle": "Data is missing"
+    },
+    "chart": {
+      "summary": "From {startYear} to {endYear}, the median goes from {first} to {last}; at the end, the P10–P90 range goes from {low} to {high}. Amounts in {basis, select, real {today’s euros} other {each year’s euros}}.",
+      "summaryHidden": "From {startYear} to {endYear}: median and P10–P90 range in {basis, select, real {today’s euros} other {each year’s euros}}. Amounts hidden.",
+      "today": "Today",
+      "observed": "Today, from your data",
+      "simulated": "Simulated",
+      "age": "Age"
+    },
+    "table": {
+      "show": "See the yearly table",
+      "label": "Yearly table of the projection",
+      "caption": "Net worth at the end of each year, in {basis, select, real {today’s euros} other {each year’s euros}}; every year ends in {month}.",
+      "year": "Year",
+      "row": "{label} · year {offset}"
+    },
+    "goal": {
+      "title": "Your goal",
+      "success": "You reach the goal in {share} of the simulations.",
+      "month": "Goal month: {month}.",
+      "price": "Price: <amount></amount>, in {month} euros.",
+      "deposit": "Deposit: <amount></amount>, in {month} euros.",
+      "amount": "Amount: <amount></amount>, in {month} euros.",
+      "shortfall": "When it is not reached, <amount></amount> is missing (median), in {month} euros.",
+      "alwaysReached": "It is reached in every simulation.",
+      "purchase": "The purchase is only made in the simulations that can pay for it.",
+      "savings": "Saving does not change the projection: it is the same money with and without the goal.",
+      "tableLabel": "Comparison with and without the goal",
+      "caption": "Money available in {month}, in {basis, select, real {today’s euros} other {each year’s euros}}. It is cash and investments before debt is subtracted, not net worth.",
+      "scenario": "Scenario",
+      "without": "Without the goal",
+      "with": "With the goal"
+    },
+    "runAgain": "Simulate again",
+    "previousRun": "The result below is from the previous run.",
+    "notes": {
+      "summary": "Assumptions and limits",
+      "inflation": "Inflation: {value}% a year.",
+      "salary": "Salary growth: {value}% a year.",
+      "window": "History used: from {start} to {end} ({months, plural, one {# month} other {# months}}).",
+      "uncovered": "Share of the portfolio without usable history: {share}.",
+      "paths": "Simulations: {paths, number}.",
+      "pastPerformance": "Past performance does not guarantee future results.",
+      "count": "{count, plural, one {# warning} other {# warnings}} about the data, in “Assumptions and limits”.",
+      "unknownGap": "Some data is missing, so the projection cannot be computed.",
+      "recovery": {
+        "sync": "Run “aaf sync” and simulate again.",
+        "retry": "Try simulating again in a few minutes.",
+        "map": "If it has an ISIN, give it one with “aaf prices map ISIN SYMBOL” and simulate again.",
+        "portfolio": "Go to Portfolio",
+        "income": "Review your income in Profile",
+        "expense": "Review your expenses in Profile",
+        "loans": "Review your loans in Profile"
+      },
+      "issues": {
+        "stale-connection": "A connection has not been updated for a while.",
+        "stale-price": "A price is out of date.",
+        "stale-series": "A price history is out of date.",
+        "balance-mismatch": "A balance does not match its movements.",
+        "limited-history": "The available history is shorter than recommended.",
+        "proxy-used": "An asset was estimated with the history of a similar one.",
+        "empty-portfolio": "The portfolio is empty: your data must be imported or synchronised.",
+        "non-positive-total": "The portfolio total is not positive.",
+        "unvalued-item": "An asset could not be valued.",
+        "duplicate-source": "An asset arrives through two channels and may count twice.",
+        "missing-source": "An asset has no price source.",
+        "missing-prices": "Prices of an asset are missing.",
+        "missing-fx": "Exchange rates of a currency are missing.",
+        "short-series": "An asset has very little history.",
+        "short-common-window": "The assets have very little history in common.",
+        "missing-income": "Your income is missing.",
+        "missing-expense": "Your expenses are missing.",
+        "unknown-principal": "The outstanding principal of a loan is unknown.",
+        "unknown-interest-rate": "The interest rate of a loan is unknown.",
+        "unknown-end-date": "The end date of a loan is unknown.",
+        "unsupported-currency": "A loan is in a currency that cannot be projected.",
+        "loan-not-modelled": "A loan could not be projected.",
+        "balance-at-maturity": "A loan ends with debt still owed.",
+        "payment-below-interest": "The instalment of a loan does not cover its interest.",
+        "unknown-fixed-key": "An expense marked as fixed does not exist."
+      }
     }
   }
 }

@@ -3,6 +3,7 @@ import { getApiClient } from "@/lib/api/client";
 import type { PostSimulationData } from "@/lib/api/generated";
 import { zSimulationResult } from "@/lib/api/generated/zod.gen";
 import { mockClient } from "./client";
+import fixture from "./fixtures/simulation.json";
 
 const scenario = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/headers", () => ({
@@ -72,5 +73,26 @@ describe("mock simulation", () => {
     await expect(
       client.postSimulation({ horizon: 1, assumptions }),
     ).rejects.toMatchObject({ info: { kind: "network" } });
+  });
+});
+
+describe("simulation fixture", () => {
+  const projection = fixture.projection!;
+  const goal = projection.goal!;
+
+  it.each([
+    ["years", projection.years],
+    ["baseline_available", goal.baseline_available],
+    ["available", goal.available],
+    ["wealth", goal.wealth],
+  ])("states %s in money of the start date within a cent", (_, years) => {
+    for (const year of years)
+      for (const key of ["p10", "p50", "p90"] as const) {
+        const nominal = Number(year[key].amount);
+        const real = Number(year[`real_${key}`].amount);
+        expect(
+          Math.abs(real - nominal / Number(year.price_index)),
+        ).toBeLessThanOrEqual(0.01);
+      }
   });
 });

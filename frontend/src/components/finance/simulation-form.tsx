@@ -228,11 +228,23 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
               <p className="border-warning bg-warning-soft flex items-center gap-2 border p-3 text-sm">
                 <Info aria-hidden className="size-4 shrink-0" />
                 {t("outdated")}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={pending}
+                  onClick={props.onSubmit}
+                >
+                  {t("runAgain")}
+                </Button>
               </p>
             )}
+            {failure && <p className="text-sm">{t("previousRun")}</p>}
           </div>
           <SimulationOutcome
             result={done.result}
+            run={done.text}
             locale={locale}
             hidden={privacy}
           />

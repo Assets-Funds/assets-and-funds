@@ -7,12 +7,14 @@ import type { SimulationResult } from "@/lib/api/generated";
 import { zSimulationResult } from "@/lib/api/generated/zod.gen";
 import { formatMoney } from "@/lib/format";
 import fixture from "@/lib/mocks/fixtures/simulation.json";
+import { leakedFigures } from "@/lib/test-privacy";
 import {
   changeText,
   initialText,
   SimulationFormView,
   type SimulationView,
 } from "./simulation-form";
+import { SimulationScenarios } from "./simulation-result";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // the popup is a portal that does not render on the server: a plain select shows the options
@@ -50,7 +52,7 @@ vi.mock("@/components/ui/select", () => ({
 
 const result: SimulationResult = zSimulationResult.parse(fixture);
 const median = formatMoney(
-  result.projection?.years.at(-1)?.p50.amount ?? "",
+  result.projection?.years.at(-1)?.real_p50.amount ?? "",
   "EUR",
   "es-ES",
 );
@@ -81,6 +83,29 @@ const render = (
         onSubmit={() => {}}
         onReset={() => {}}
         onRatesToggle={() => {}}
+      />
+    </NextIntlClientProvider>,
+  );
+const renderScenarios = (
+  basis: "real" | "nominal",
+  {
+    locale = "es-ES" as "es-ES" | "en-GB",
+    hidden = false,
+    change = {} as Partial<SimulationResult>,
+  } = {},
+): string =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === "es-ES" ? es : en}
+      timeZone="UTC"
+    >
+      <SimulationScenarios
+        result={{ ...result, ...change }}
+        final={result.projection!.years.at(-1)!}
+        basis={basis}
+        locale={locale}
+        hidden={hidden}
       />
     </NextIntlClientProvider>,
   );
@@ -212,15 +237,53 @@ describe("SimulationFormView", () => {
     expect(html).toContain('id="simulation-result"');
   });
 
-  it("render_success_showsNominalMedianAndDate", () => {
+  it("render_success_showsTodaysEurosByDefaultAndDate", () => {
     const html = render(done());
 
-    expect(html).toContain("Patrimonio mediano dentro de");
-    expect(html).toContain("en euros de ese año");
+    expect(html).toContain("Patrimonio dentro de 40 años");
+    expect(html).toContain("En diciembre de 2066, en euros de hoy.");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Euros de hoy</);
     expect(html).toContain("Datos a 13 dic 2026, 7:00");
     expect(html).toContain(median);
     expect(html).not.toContain("Has cambiado los datos");
     expect(html).not.toContain("No se ha restado toda la deuda");
+  });
+
+  it.each([
+    ["es-ES", "En marzo de 2066, en euros de hoy."],
+    ["en-GB", "In March 2066, in today’s euros."],
+  ] as const)("render_marchAsOf_%s_datesTheFiguresInMarch", (locale, note) => {
+    const html = render(done({ as_of: "2026-03-15T06:00:00Z" }), { locale });
+
+    expect(html).toContain(note);
+  });
+
+  it.each([
+    ["es-ES", "car", "Estas cifras no incluyen la compra del objetivo."],
+    ["en-GB", "home", "These figures do not include the goal purchase."],
+  ] as const)(
+    "render_%s_%sGoal_saysThePurchaseIsLeftOut",
+    (locale, kind, note) => {
+      const html = render(
+        { done: { text: { ...text, kind }, result } },
+        { locale },
+      );
+
+      expect(html).toContain(note);
+    },
+  );
+
+  it.each([
+    ["savings", result.projection],
+    ["", { ...result.projection!, goal: null }],
+  ])("render_%sGoalRun_hasNoPurchaseNote", (kind, projection) => {
+    const run = { ...text, kind };
+
+    const html = render({
+      done: { text: run, result: { ...result, projection } },
+    });
+
+    expect(html).not.toContain("la compra del objetivo");
   });
 
   it("render_lateUtcAsOf_showsTheMadridDay", () => {
@@ -265,13 +328,16 @@ describe("SimulationFormView", () => {
   });
 
   it.each([
-    [["missing-income"], ["ingresos"], false],
-    [["missing-income", "missing-expense"], ["ingresos", "gastos"], false],
-    [["missing-expense", "empty-portfolio"], ["gastos"], true],
-    [["empty-portfolio"], [], true],
+    [["missing-income"], ["ingresos"]],
+    [
+      ["missing-income", "missing-expense"],
+      ["ingresos", "gastos"],
+    ],
+    [["missing-expense", "empty-portfolio"], ["gastos"]],
+    [["empty-portfolio"], []],
   ] as const)(
     "render_noProjectionFor_%j_namesWhatIsMissing",
-    (codes, anchors, other) => {
+    (codes, anchors) => {
       const issues = codes.map((code) => ({
         area: "cash-flow" as const,
         code,
@@ -285,7 +351,52 @@ describe("SimulationFormView", () => {
       expect(
         [...html.matchAll(/href="\/perfil#(\w+)"/g)].map((m) => m[1]),
       ).toEqual(anchors);
-      expect(html.includes("Faltan datos para poder calcular")).toBe(other);
+    },
+  );
+
+  it.each(
+    (["es-ES", "en-GB"] as const).flatMap((locale) =>
+      (["real", "nominal"] as const).map((basis) => [locale, basis] as const),
+    ),
+  )("scenarios_%s_%s_matchTheLastYearOfTheResult", (locale, basis) => {
+    const final = result.projection!.years.at(-1)!;
+    const prefix = basis === "real" ? "real_" : "";
+
+    const html = renderScenarios(basis, { locale });
+
+    for (const key of ["p10", "p50", "p90"] as const)
+      expect(html).toContain(
+        formatMoney(final[`${prefix}${key}`].amount, "EUR", locale),
+      );
+    expect(html).toContain("2066");
+    expect(html).toContain(locale === "es-ES" ? "78 años" : "78 years");
+  });
+
+  it("scenarios_noAge_linkToTheProfile", () => {
+    const html = renderScenarios("real", { change: { opening_age: null } });
+
+    expect(html).toContain('href="/perfil#datos-personales"');
+  });
+
+  it("leakedFigures_shownResult_findsAmountsAndAge", () => {
+    const leaked = leakedFigures(renderScenarios("real"), result, "es-ES");
+
+    expect(leaked).toEqual(expect.arrayContaining([median, "78"]));
+  });
+
+  it.each(["es-ES", "en-GB"] as const)(
+    "render_privacy_%s_leaksNoAmountOrAge",
+    (locale) => {
+      const private_ = { ...result, opening_age: 47 };
+
+      const html = [
+        render({ done: { text, result: private_ } }, { privacy: true, locale }),
+        ...(["real", "nominal"] as const).map((basis) =>
+          renderScenarios(basis, { locale, hidden: true, change: private_ }),
+        ),
+      ].join("");
+
+      expect(leakedFigures(html, private_, locale)).toEqual([]);
     },
   );
 

@@ -904,14 +904,111 @@
       "salary_growth": "Escribe un porcentaje entre −20 y 25, con 2 decimales como máximo."
     },
     "result": {
-      "title": "Patrimonio mediano dentro de {years, plural, one {# año} other {# años}}",
-      "nominal": "Valor central de los escenarios simulados, en euros de ese año.",
+      "title": "Patrimonio dentro de {years, plural, one {# año} other {# años}}",
+      "basisLabel": "Unidad de los importes",
+      "basis": {
+        "real": {
+          "name": "Euros de hoy",
+          "note": "En {month}, en euros de hoy."
+        },
+        "nominal": {
+          "name": "Euros de cada año",
+          "note": "En {month}, en euros de ese año."
+        }
+      },
+      "withoutGoal": "Estas cifras no incluyen la compra del objetivo.",
+      "mid": "Central (P50)",
+      "low": "Desfavorable (P10)",
+      "high": "Favorable (P90)",
+      "scenariosNote": "1 de cada 10 simulaciones termina por debajo del P10 y 1 de cada 10 por encima del P90. Ninguna cifra es una previsión.",
+      "ageThen": "Tu edad en {year}:",
+      "ageValue": "{age, plural, one {# año} other {# años}}",
+      "ageHidden": "Edad oculta",
+      "addAge": "Añade tu edad en Perfil para verla en el resultado",
       "debtIncomplete": "No se ha restado toda la deuda: faltan datos de algún préstamo.",
       "asOf": "Datos a {date}",
-      "missingTitle": "Faltan datos",
-      "missingIncome": "Revisa tus ingresos en Perfil",
-      "missingExpense": "Revisa tus gastos en Perfil",
-      "otherIssues": "Faltan datos para poder calcular la proyección."
+      "missingTitle": "Faltan datos"
+    },
+    "chart": {
+      "summary": "De {startYear} a {endYear}, la mediana pasa de {first} a {last}; al final, el rango P10–P90 va de {low} a {high}. Importes en {basis, select, real {euros de hoy} other {euros de cada año}}.",
+      "summaryHidden": "De {startYear} a {endYear}: mediana y rango P10–P90 en {basis, select, real {euros de hoy} other {euros de cada año}}. Importes ocultos.",
+      "today": "Hoy",
+      "observed": "Hoy, según tus datos",
+      "simulated": "Simulado",
+      "age": "Edad"
+    },
+    "table": {
+      "show": "Ver tabla anual",
+      "label": "Tabla anual de la proyección",
+      "caption": "Patrimonio al final de cada año, en {basis, select, real {euros de hoy} other {euros de cada año}}; cada año termina en {month}.",
+      "year": "Año",
+      "row": "{label} · año {offset}"
+    },
+    "goal": {
+      "title": "Tu objetivo",
+      "success": "Alcanzas el objetivo en el {share} de las simulaciones.",
+      "month": "Mes del objetivo: {month}.",
+      "price": "Precio: <amount></amount>, en euros de {month}.",
+      "deposit": "Entrada: <amount></amount>, en euros de {month}.",
+      "amount": "Importe: <amount></amount>, en euros de {month}.",
+      "shortfall": "Cuando no se alcanza, faltan <amount></amount> (mediana), en euros de {month}.",
+      "alwaysReached": "Se alcanza en todas las simulaciones.",
+      "purchase": "El objetivo solo se compra en las simulaciones que pueden pagarlo.",
+      "savings": "Ahorrar no cambia la proyección: es el mismo dinero con y sin el objetivo.",
+      "tableLabel": "Comparación con y sin el objetivo",
+      "caption": "Dinero disponible en {month}, en {basis, select, real {euros de hoy} other {euros de cada año}}. Es efectivo e inversiones antes de restar deudas, no el patrimonio neto.",
+      "scenario": "Escenario",
+      "without": "Sin el objetivo",
+      "with": "Con el objetivo"
+    },
+    "runAgain": "Volver a simular",
+    "previousRun": "El resultado de abajo es de la simulación anterior.",
+    "notes": {
+      "summary": "Supuestos y límites",
+      "inflation": "Inflación: {value} % al año.",
+      "salary": "Subida salarial: {value} % al año.",
+      "window": "Historia usada: de {start} a {end} ({months, plural, one {# mes} other {# meses}}).",
+      "uncovered": "Parte de la cartera sin historia utilizable: {share}.",
+      "paths": "Simulaciones: {paths, number}.",
+      "pastPerformance": "Rentabilidades pasadas no garantizan rentabilidades futuras.",
+      "count": "{count, plural, one {# aviso} other {# avisos}} sobre los datos, en «Supuestos y límites».",
+      "unknownGap": "Faltan datos para poder calcular la proyección.",
+      "recovery": {
+        "sync": "Ejecuta «aaf sync» y vuelve a simular.",
+        "retry": "Prueba a simular de nuevo dentro de unos minutos.",
+        "map": "Si tiene ISIN, asígnale una con «aaf prices map ISIN SÍMBOLO» y vuelve a simular.",
+        "portfolio": "Ir a Cartera",
+        "income": "Revisa tus ingresos en Perfil",
+        "expense": "Revisa tus gastos en Perfil",
+        "loans": "Revisa tus préstamos en Perfil"
+      },
+      "issues": {
+        "stale-connection": "Alguna conexión lleva tiempo sin actualizarse.",
+        "stale-price": "Algún precio está desactualizado.",
+        "stale-series": "Algún histórico de precios está desactualizado.",
+        "balance-mismatch": "Algún saldo no cuadra con sus movimientos.",
+        "limited-history": "La historia disponible es más corta de lo recomendable.",
+        "proxy-used": "Algún activo se ha estimado con la historia de otro parecido.",
+        "empty-portfolio": "La cartera está vacía: hay que importar o sincronizar tus datos.",
+        "non-positive-total": "El total de la cartera no es positivo.",
+        "unvalued-item": "Algún activo no se ha podido valorar.",
+        "duplicate-source": "Algún activo llega por dos vías y podría contar dos veces.",
+        "missing-source": "Algún activo no tiene fuente de precios.",
+        "missing-prices": "Faltan precios de algún activo.",
+        "missing-fx": "Faltan tipos de cambio de alguna divisa.",
+        "short-series": "Algún activo tiene muy poca historia.",
+        "short-common-window": "Los activos tienen muy poca historia en común.",
+        "missing-income": "Faltan tus ingresos.",
+        "missing-expense": "Faltan tus gastos.",
+        "unknown-principal": "No se conoce el capital pendiente de algún préstamo.",
+        "unknown-interest-rate": "No se conoce el interés de algún préstamo.",
+        "unknown-end-date": "No se conoce cuándo termina algún préstamo.",
+        "unsupported-currency": "Algún préstamo está en una divisa que no se puede proyectar.",
+        "loan-not-modelled": "Algún préstamo no se ha podido proyectar.",
+        "balance-at-maturity": "Algún préstamo termina con deuda pendiente.",
+        "payment-below-interest": "La cuota de algún préstamo no cubre los intereses.",
+        "unknown-fixed-key": "Un gasto marcado como fijo no existe."
+      }
     }
   }
 }

@@ -120,7 +120,7 @@ Los tests van junto al fichero que prueban (`format.test.ts`).
 | `Icon` (Lucide por CDN) | `lucide-react` | Sin CDN |
 | `DataTable` | **Propio**, sobre `table` | Orden por URL; sin TanStack Table hasta que haga falta |
 | `Stat`, `Delta`, `RiskScale` | **Propios** | Reciben el idioma y respetan la privacidad. `RiskScale` solo en fondos y ETF: las acciones no tienen SRI |
-| `PerformanceChart` | `chart` de shadcn (Recharts) ⚠️ | El del mock no tiene ejes, valores ni *tooltip* |
+| `PerformanceChart` y `ProjectionChart` | **Propios**, en SVG | Ejes, valores, *tooltip* y teclado, sin biblioteca de gráficos; comparten las ayudas de `lib/performance.ts` |
 | `AllocationBar` | **Propio** (HTML y CSS) | Se reutiliza en la Radiografía |
 | `Sidebar`, `Topbar` | **Propios**, con `sheet` en móvil | El `sidebar` de shadcn trae mucho más de lo necesario |
 | — | `popover`, `skeleton`, `alert`, `dropdown-menu` | Notificaciones, carga, avisos y tema |
@@ -195,7 +195,7 @@ export type ApiClient = {
 | `GET /connections` | Resumen, filtros, notificaciones | `provider_id`, nombre, `channel`, `status`, `reason` (código), `last_success_at`, `consent_expires_at`, `file_formats` |
 | `GET /profile`, `GET /profile/income` y `GET /profile/expenses` | Perfil | Datos personales, sugerencias y valores manuales; fuentes de ingresos y neto anual; gastos por grupo, préstamos y sus movimientos |
 | `GET /notifications` | Cabecera | `id`, `code`, `severity`, `provider_id`, `created_at`, `params` |
-| `POST /simulation` | Simulación | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año y el objetivo); no escribe nada |
+| `POST /simulation` | Simulación | `as_of`, `horizon`, `coverage`, `model`, `issues[]` y `projection` (P10, P50 y P90 por año, nominales y en euros de hoy, y el objetivo); no escribe nada |
 
 Los listados comparten los filtros `provider`, `account`, `from`, `to`, `q`, `sort`, `page` y `page_size`.
 
@@ -225,6 +225,8 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 - `empty`: sin conexiones ni *snapshots* (primer arranque). Explica cómo conectar la primera entidad.
 - `down`: la API no responde. Comprueba los errores por bloque.
 
+El [mock publicado](https://assets-funds.github.io/assets-and-funds/) muestra en Simulación un resultado ya calculado. Es ilustrativo: no reacciona a la inflación, a la subida salarial ni a los demás campos.
+
 **Cómo se muestra cada estado:** un bloque que falla no tumba la pantalla; los demás se ven. Los datos antiguos **nunca se ocultan**: se muestran con su fecha. Si el total incluye datos antiguos o le falta una entidad, se indica junto a la cifra.
 
 ---
@@ -252,7 +254,7 @@ Una cartera **ficticia y coherente** (los totales cuadran, y un test lo comprueb
 **Rendimiento**
 - Server Components por defecto. Solo son de cliente el gráfico, los botones de cabecera, la búsqueda, las notificaciones y el botón de copiar.
 - Peticiones en paralelo y cada bloque con su `<Suspense>` y su esqueleto del mismo tamaño.
-- Recharts con `next/dynamic`, y solo en Resumen.
+- Gráficos en SVG propio, sin biblioteca de gráficos.
 - Listados paginados en el backend; sin virtualización.
 - Las respuestas con datos financieros no se guardan en la caché de Next.js.
 
@@ -335,7 +337,6 @@ Los hitos 5, 6 y 7 son independientes entre sí. El README se actualiza en el hi
 | Se toma la variación del patrimonio por rentabilidad | Etiqueta explícita y sin la palabra «rentabilidad» hasta la v2 |
 | Un importe se escapa del modo privacidad | Componente único y prueba de Playwright sobre el HTML |
 | El generador no produce bien los decimales en texto o los esquemas Zod ⚠️ | Prueba corta con `@hey-api/openapi-ts` al empezar el hito 3; `orval` es la alternativa |
-| Recharts pesa o no encaja con la versión de React ⚠️ | El gráfico está aislado; un SVG propio como el del mock es viable |
 | Hooks de *pre-commit* del frontend sin estrenar | Se comprueban en el hito 0, introduciendo un fallo a propósito. `bun run --cwd` ya está comprobado |
 
 ---

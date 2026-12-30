@@ -16,12 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from assets_and_funds.db import make_engine
 from assets_and_funds.errors import ApiError
 from assets_and_funds.main import create_app
-from assets_and_funds.models import Base
+from assets_and_funds.models import Base, Profile
 from assets_and_funds.reference.prices import PricePoint
 from assets_and_funds.repositories.fx import FxRepository
 from assets_and_funds.repositories.prices import PriceRepository
 from assets_and_funds.repositories.profile import ProfileRepository
-from assets_and_funds.schemas.profile import ProfileValueInput
+from assets_and_funds.schemas.common import Money
+from assets_and_funds.schemas.profile import PersonalData, ProfileValueInput
 from assets_and_funds.schemas.simulation import (
     Goal,
     SimulationRequest,
@@ -29,6 +30,7 @@ from assets_and_funds.schemas.simulation import (
     SimulationYear,
 )
 from assets_and_funds.services import simulation
+from assets_and_funds.services.monte_carlo import WealthYear
 from tests.test_simulation_inputs import (
     ISIN,
     NOW,
@@ -133,6 +135,13 @@ def money(years: Sequence[SimulationYear]) -> list[tuple[str, str, str]]:
     return [(y["p10"]["amount"], y["p50"]["amount"], y["p90"]["amount"]) for y in dumped]
 
 
+def assert_real(years: Sequence[SimulationYear]) -> None:
+    for y in years:
+        for nominal, real in ((y.p10, y.real_p10), (y.p50, y.real_p50), (y.p90, y.real_p90)):
+            assert abs(real.amount - nominal.amount / y.price_index) <= Decimal("0.01")
+            assert real.currency == "EUR"
+
+
 def blocking(result: SimulationResult) -> list[str]:
     return [issue.code for issue in result.issues if issue.blocking]
 
@@ -156,6 +165,112 @@ async def test_run_simulation_ready_portfolio_projects_the_surplus(session: Asyn
         "debt_complete": True,
     }
     assert result.model.model_dump() == {"version": "1", "seed": 0, "paths": 50}
+
+
+async def test_run_simulation_inflation_reports_every_series_in_money_of_the_start_date(
+    session: AsyncSession,
+) -> None:
+    await save_cash_and_profile(session)
+    asked = SimulationRequest.model_validate(
+        {
+            "horizon": 2,
+            "assumptions": {"salary_growth": "0", "inflation": "0.02"},
+            "goal": {
+                "kind": "car",
+                "amount": "1000",
+                "target_date": "2027-06-01",
+                "price_basis": "nominal",
+            },
+        }
+    )
+
+    result = await run(session, asked)
+
+    assert result.projection is not None and result.projection.goal is not None
+    goal = result.projection.goal
+    opening, *later = result.projection.years
+    assert (opening.real_p10, opening.real_p50, opening.real_p90) == (
+        opening.p10,
+        opening.p50,
+        opening.p90,
+    )
+    assert all(y.real_p50.amount < y.p50.amount for y in later)
+    for years in (result.projection.years, goal.baseline_available, goal.available, goal.wealth):
+        assert_real(years)
+
+
+@pytest.mark.parametrize(
+    ("age", "age_as_of", "today", "expected"),
+    [
+        (None, None, date(2026, 12, 13), None),
+        (40, date(2025, 6, 15), date(2026, 6, 14), 40),
+        (40, date(2025, 6, 15), date(2026, 6, 15), 41),
+        (40, date(2024, 2, 29), date(2025, 2, 28), 40),
+        (40, date(2024, 2, 29), date(2025, 3, 1), 41),
+        (40, date(2024, 2, 29), date(2028, 2, 29), 44),
+    ],
+)
+def test_opening_age_counts_the_complete_years_since_the_age_was_given(
+    age: int | None, age_as_of: date | None, today: date, expected: int | None
+) -> None:
+    personal = Profile(user_id=USER, age=age, age_as_of=age_as_of)
+
+    assert simulation._opening_age(personal, today) == expected
+
+
+def test_opening_age_without_a_profile_is_unknown() -> None:
+    assert simulation._opening_age(None, date(2026, 12, 13)) is None
+
+
+async def test_run_simulation_reports_the_age_of_its_user_only(session: AsyncSession) -> None:
+    repo = ProfileRepository(session)
+    for user, age in ((USER, 40), (OTHER, 70)):
+        await repo.save_personal(user, PersonalData(age=age, age_as_of=date(2024, 6, 1)))
+    await save_cash_and_profile(session)
+
+    result = await run(session)
+
+    assert result.projection is not None
+    assert result.opening_age == 42
+
+
+async def test_run_simulation_without_a_profile_row_has_no_age(session: AsyncSession) -> None:
+    await save_cash_and_profile(session)
+
+    result = await run(session)
+
+    assert result.opening_age is None
+
+
+async def test_run_simulation_without_projection_still_reports_the_age(
+    session: AsyncSession,
+) -> None:
+    await ProfileRepository(session).save_personal(
+        USER, PersonalData(age=40, age_as_of=date(2024, 6, 1))
+    )
+
+    result = await run(session)
+
+    assert result.projection is None
+    assert result.opening_age == 42
+
+
+def test_years_negative_wealth_keeps_its_sign_in_real_money() -> None:
+    value = Decimal("-1020")
+    year = WealthYear(
+        year=1,
+        p10=value,
+        p50=value,
+        p90=value,
+        shortfall_share=Decimal(1),
+        price_index=Decimal("1.02"),
+    )
+
+    (result,) = simulation._years((year,))
+
+    assert (result.real_p10, result.real_p50, result.real_p90) == (
+        Money(amount=Decimal("-1000.00"), currency="EUR"),
+    ) * 3
 
 
 async def test_run_simulation_goal_reports_its_outcome_without_its_name(
@@ -395,7 +510,12 @@ def test_result_validation_error_hides_the_values() -> None:
 
     with pytest.raises(ValidationError) as error:
         SimulationYear.model_validate(
-            {"year": 1, "p10": money, "p50": money, "p90": money, "shortfall_share": NAME}
+            {
+                "year": 1,
+                **{key: money for key in ("p10", "p50", "p90")},
+                **{f"real_{key}": money for key in ("p10", "p50", "p90")},
+                "shortfall_share": NAME,
+            }
         )
 
     assert AMOUNT not in str(error.value)

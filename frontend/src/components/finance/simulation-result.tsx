@@ -2,67 +2,155 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Amount } from "@/components/finance/amount";
-import type { SimulationResult } from "@/lib/api/generated";
-import { formatDateTime, type Locale } from "@/lib/format";
+import { useState } from "react";
+import { Amount, Masked } from "@/components/finance/amount";
+import { GoalOutcome } from "@/components/finance/goal-outcome";
+import {
+  ProjectionChart,
+  type ProjectionProps,
+} from "@/components/finance/projection-chart";
+import { ProjectionTable } from "@/components/finance/projection-table";
+import {
+  IssueCount,
+  MissingData,
+  SimulationNotes,
+} from "@/components/finance/simulation-notes";
+import { RangeControl } from "@/components/ui/range-control";
+import type { SimulationResult, SimulationYear } from "@/lib/api/generated";
+import {
+  formatDateTime,
+  formatMonth,
+  maskQuantity,
+  type Locale,
+} from "@/lib/format";
+import {
+  pickScenarios,
+  yearEndMonth,
+  yearLabel,
+  type PriceBasis,
+} from "@/lib/projection";
+import type { SimulationFormText } from "@/lib/simulation";
 
 /** Id of the result's heading, which takes the focus after a run that lost it. */
 export const RESULT_HEADING_ID = "simulation-result";
 
-// the blocking gaps the user can fill, with where in Perfil
-const PROFILE_GAPS = [
-  { code: "missing-income", message: "missingIncome", href: "ingresos" },
-  { code: "missing-expense", message: "missingExpense", href: "gastos" },
-] as const;
+const BASES = ["real", "nominal"] as const;
 
-// what stopped the projection
-function MissingData({
-  issues,
+/**
+ * The three scenarios of the last year, with that year and the age then.
+ *
+ * @param final - Last year of the projection.
+ * @param basis - Money the figures are read in.
+ * @param hidden - Privacy mode: neither the amounts nor the age are written to the page.
+ * @param excludesGoal - Says that the figures leave the goal purchase out.
+ */
+export function SimulationScenarios({
+  result,
+  final,
+  basis,
+  locale,
+  hidden,
+  excludesGoal = false,
 }: {
-  issues: SimulationResult["issues"];
+  result: SimulationResult;
+  final: SimulationYear;
+  basis: PriceBasis;
+  locale: Locale;
+  hidden: boolean;
+  excludesGoal?: boolean;
 }): React.JSX.Element {
   const t = useTranslations("simulation.result");
-  const blocking = issues.filter((issue) => issue.blocking);
-  const gaps = PROFILE_GAPS.filter((gap) =>
-    blocking.some((issue) => issue.code === gap.code),
-  );
-  const other =
-    !gaps.length ||
-    blocking.some((issue) => !gaps.some((gap) => gap.code === issue.code));
+  const tp = useTranslations("privacy");
+  const { low, mid, high } = pickScenarios(final, basis);
+  const year = yearLabel(result.as_of, result.horizon);
+  const age =
+    result.opening_age === null ? null : result.opening_age + result.horizon;
   return (
-    <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
-      {gaps.map((gap) => (
-        <li key={gap.code}>
+    <>
+      <p className="text-sm">
+        {t(`basis.${basis}.note`, {
+          month: formatMonth(
+            yearEndMonth(result.as_of, result.horizon),
+            locale,
+            true,
+          ),
+        })}
+      </p>
+      {excludesGoal && <p className="text-sm">{t("withoutGoal")}</p>}
+      {/* the median goes first, so it leads when the columns stack */}
+      <dl className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
+        {(
+          [
+            ["mid", mid, "text-3xl"],
+            ["low", low, "text-xl"],
+            ["high", high, "text-xl"],
+          ] as const
+        ).map(([name, value, size]) => (
+          <div key={name} className="flex flex-col gap-1">
+            <dt className="text-muted-foreground text-sm">{t(name)}</dt>
+            <dd className={`font-serif ${size}`}>
+              <Amount
+                value={value}
+                locale={locale}
+                hidden={hidden}
+                hiddenLabel={tp("amountHidden")}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-muted-foreground text-sm">{t("scenariosNote")}</p>
+      <p className="text-sm">
+        {age === null ? (
           <Link
-            href={`/perfil#${gap.href}`}
+            href="/perfil#datos-personales"
             className="text-link focus-ring underline underline-offset-4"
           >
-            {t(gap.message)}
+            {t("addAge")}
           </Link>
-        </li>
-      ))}
-      {other && <li>{t("otherIssues")}</li>}
-    </ul>
+        ) : (
+          <>
+            {t("ageThen", { year })}{" "}
+            {hidden ? (
+              <Masked filler={maskQuantity()} label={t("ageHidden")} />
+            ) : (
+              <span className="tabular-nums">{t("ageValue", { age })}</span>
+            )}
+          </>
+        )}
+      </p>
+    </>
   );
 }
 
 /**
- * The outcome of a run: median wealth at the horizon, or what is missing to compute it.
+ * The outcome of a run: the wealth scenarios at the horizon, or what is missing to compute them.
  *
- * @param hidden - Privacy mode: the figure is never written to the page.
+ * @param run - Text the result was run with.
+ * @param hidden - Privacy mode: no figure is written to the page.
  */
 export function SimulationOutcome({
   result,
+  run,
   locale,
   hidden,
 }: {
   result: SimulationResult;
+  run: SimulationFormText;
   locale: Locale;
   hidden: boolean;
 }): React.JSX.Element {
   const t = useTranslations("simulation.result");
-  const tp = useTranslations("privacy");
-  const median = result.projection?.years.at(-1)?.p50;
+  const [basis, setBasis] = useState<PriceBasis>("real");
+  const final = result.projection?.years.at(-1);
+  const series: ProjectionProps = {
+    years: result.projection?.years ?? [],
+    asOf: result.as_of,
+    openingAge: result.opening_age,
+    basis,
+    locale,
+    hidden,
+  };
   return (
     <section
       aria-labelledby={RESULT_HEADING_ID}
@@ -73,22 +161,48 @@ export function SimulationOutcome({
         tabIndex={-1}
         className="focus-ring font-serif text-xl"
       >
-        {median ? t("title", { years: result.horizon }) : t("missingTitle")}
+        {final ? t("title", { years: result.horizon }) : t("missingTitle")}
       </h2>
-      {median ? (
+      {final ? (
         <>
-          <p className="font-serif text-3xl">
-            <Amount
-              value={median}
+          <RangeControl
+            label={t("basisLabel")}
+            ranges={BASES}
+            names={{
+              real: t("basis.real.name"),
+              nominal: t("basis.nominal.name"),
+            }}
+            value={basis}
+            onChange={setBasis}
+          />
+          <SimulationScenarios
+            result={result}
+            final={final}
+            basis={basis}
+            locale={locale}
+            hidden={hidden}
+            excludesGoal={
+              Boolean(result.projection?.goal) && run.kind !== "savings"
+            }
+          />
+          <IssueCount issues={result.issues} />
+          <ProjectionChart {...series} />
+          <ProjectionTable {...series} />
+          {result.projection?.goal && (
+            <GoalOutcome
+              goal={result.projection.goal}
+              kind={run.kind ?? ""}
+              homePayment={run.home_payment}
+              asOf={result.as_of}
+              basis={basis}
               locale={locale}
               hidden={hidden}
-              hiddenLabel={tp("amountHidden")}
             />
-          </p>
-          <p className="text-muted-foreground text-sm">{t("nominal")}</p>
+          )}
           {!result.coverage.debt_complete && (
             <p className="text-sm">{t("debtIncomplete")}</p>
           )}
+          <SimulationNotes result={result} run={run} locale={locale} />
         </>
       ) : (
         <MissingData issues={result.issues} />
