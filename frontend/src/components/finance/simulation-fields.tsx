@@ -95,6 +95,8 @@ function ChoiceField({
     value,
     label: t(`${field}.options.${value}`),
   }));
+  // fixed at mount: Base UI drops the choice if the placeholder leaves as it is made
+  const [unset] = useState(() => !text[field]);
   return (
     <FormField
       id={`simulation-${field}`}
@@ -106,9 +108,7 @@ function ChoiceField({
         <KeptSelect
           {...control}
           options={
-            text[field]
-              ? choices
-              : [{ value: "", label: t("choose") }, ...choices]
+            unset ? [{ value: "", label: t("choose") }, ...choices] : choices
           }
           value={text[field]}
           onChange={(value) => onChange(field, value)}
