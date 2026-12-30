@@ -1,7 +1,10 @@
+import math
 import random
 import statistics
+import time
 from datetime import date
 from decimal import Decimal
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
@@ -9,12 +12,15 @@ from pydantic import ValidationError
 from assets_and_funds.schemas.simulation import Goal, Horizon
 from assets_and_funds.services.cash_flow import CashFlowProjection
 from assets_and_funds.services.monte_carlo import (
+    DEFAULT_PATHS,
     MODEL_VERSION,
     WealthProjection,
     WealthYear,
     simulate_wealth,
 )
+from assets_and_funds.services.simulation import SIMULATION_TIMEOUT_SECONDS
 from assets_and_funds.services.simulation_inputs import SimulationInputs
+from assets_and_funds.services.valuation import cents
 from tests.test_monte_carlo import PATHS, VOLATILE, _cash_flow, _inputs, _volatile_inputs
 
 CENT = Decimal("0.01")
@@ -314,3 +320,60 @@ def test_simulate_wealth_goals_leave_the_baseline_and_inputs_unchanged() -> None
     assert inputs == _volatile_inputs()
     assert cash_flow == _cash_flow(["500", "-900"])
     assert MODEL_VERSION == "1"
+
+
+@pytest.mark.parametrize(("kind", "payment"), KINDS)
+@pytest.mark.parametrize("horizon", get_args(Horizon))
+def test_simulate_wealth_every_horizon_and_goal_is_consistent(
+    horizon: Horizon, kind: str, payment: str | None
+) -> None:
+    inputs, cash_flow = _volatile_inputs(), _cash_flow(["500", "-900", "700"])
+    last_month = date(2026 + horizon, 12, 15)
+    goal = _goal(kind, "60000", last_month, "today", payment or "full")
+
+    projection = _project(goal, inputs, cash_flow, horizon)
+
+    outcome = projection.goal
+    assert outcome is not None
+    series = (projection.years, outcome.baseline_available, outcome.available, outcome.wealth)
+    for years in series:
+        assert [year.year for year in years] == list(range(horizon + 1))
+        assert all(year.p10 <= year.p50 <= year.p90 for year in years)
+    assert 0 <= outcome.success_share <= 1
+    baseline = _project(None, inputs, cash_flow, horizon).years
+    assert projection.years == baseline
+    # Without debt or overdraft, the money available is the net worth.
+    assert outcome.baseline_available == baseline
+
+
+def test_simulate_wealth_goal_success_share_matches_the_binomial_tail() -> None:
+    inputs = _inputs({"a": "100000"}, returns={"a": [Decimal(0)] * 24 + [Decimal("0.01")] * 24})
+    needed = 8  # months out of 12 that must draw the 1% return
+    price = cents(100000 * Decimal("1.01") ** needed)
+    goal = _goal("savings", str(price), date(2027, 12, 1))
+    paths = 10_000
+
+    outcome = simulate_wealth(inputs, _cash_flow(), 1, seed=7, paths=paths, goal=goal).goal
+
+    probability = sum(math.comb(12, k) for k in range(needed, 13)) / 2**12
+    standard_error = math.sqrt(probability * (1 - probability) / paths)
+    assert outcome is not None
+    assert abs(float(outcome.success_share) - probability) <= 4 * standard_error
+
+
+def test_simulate_wealth_longest_worst_case_ends_within_the_product_limit() -> None:
+    # A car bought in the first month makes every later month advance two sets of paths.
+    deadline = time.monotonic() + SIMULATION_TIMEOUT_SECONDS
+
+    outcome = simulate_wealth(
+        _volatile_inputs(),
+        _cash_flow(),
+        40,
+        paths=DEFAULT_PATHS,
+        goal=_goal(),
+        deadline=deadline,
+    ).goal
+
+    assert time.monotonic() < deadline
+    assert outcome is not None
+    assert outcome.success_share == 1
