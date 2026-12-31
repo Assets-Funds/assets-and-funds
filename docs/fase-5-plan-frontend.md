@@ -60,7 +60,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
 | `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos, gastos y préstamos) con su evidencia plegada; sesión y cierre de cuenta |
-| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial; muestra el patrimonio mediano al final del plazo. No cambia el Perfil |
+| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial; muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.
 
@@ -76,7 +76,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 frontend/
 ├── package.json · bun.lock · tsconfig.json · components.json · next.config.ts
 ├── messages/es.json · en.json
-├── e2e/                          # Playwright: humo y accesibilidad
+├── scripts/                      # mock estático y recorrido en navegador (Playwright)
 └── src/
     ├── app/
     │   ├── layout.tsx            # fuentes, tema, idioma, lateral y cabecera
@@ -264,9 +264,19 @@ El [mock publicado](https://assets-funds.github.io/assets-and-funds/) muestra en
 |---|---|---|
 | **Vitest** (`bun run test`) | `format.ts` en los dos idiomas, `<Amount>` con privacidad, claves de traducción, esquemas y coherencia de los fixtures, filtros de la URL | A mano y en la CI, en cada PR |
 | **Vitest y Testing Library** | `DataTable`, `Delta`, avisos por estado de conexión | A mano y en la CI, en cada PR |
-| **Playwright con axe** (`bun run test:e2e`) | Cada ruta en claro y oscuro, en los dos idiomas y en los tres escenarios; con privacidad activa, **ningún importe en el HTML** | Al cerrar cada hito; no en *pre-commit*, por lento |
+| **Playwright** (`bun run test:e2e`) | [Recorrido del perfil a la simulación](../frontend/README.md#recorrido-en-navegador), conectado y en mock, en los dos idiomas, claro y oscuro, escritorio y móvil; con privacidad activa, ningún importe de los mostrados antes en `/perfil` ni en `/simulacion` | A mano y en la CI (workflow `pages`); no en *pre-commit*, por lento |
 
-Las páginas asíncronas no se prueban con Vitest, que no las admite bien ⚠️: se mantienen finas y las cubre Playwright.
+Las páginas asíncronas no se prueban con Vitest, que no las admite bien ⚠️: se mantienen finas. Playwright recorre hoy `/perfil` y `/simulacion`; el resto de rutas solo se comprueba que se renderizan al generar el mock.
+
+**Pendiente:** la comprobación automática de accesibilidad con axe, y el resto de rutas y escenarios en el recorrido.
+
+**Hipótesis de usabilidad de la simulación, sin probar** con usuarios. Las personas:
+
+- entienden P10, P50 y P90 como escenarios, no como previsiones;
+- distinguen los euros de hoy de los euros de cada año;
+- entienden que cambiar los supuestos no cambia el Perfil;
+- encuentran la tabla anual como alternativa al gráfico;
+- se dan cuenta de que un resultado está desactualizado.
 
 ---
 

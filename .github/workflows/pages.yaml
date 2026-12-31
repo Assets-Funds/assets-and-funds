@@ -1,5 +1,5 @@
-# Builds the static mock from frontend/ (fictitious data) and checks that it renders; on main it
-# also publishes it on GitHub Pages.
+# Runs the profile to projection journey in a browser, builds the static mock from frontend/
+# (fictitious data) and checks that it renders; on main it also publishes it on GitHub Pages.
 # One-off setup: repository Settings -> Pages -> Source: "GitHub Actions".
 name: pages
 
@@ -9,11 +9,17 @@ on:
     paths:
       - "frontend/**"
       - "backend/migrations/**"
+      - "backend/src/**"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
       - ".github/workflows/pages.yaml"
   pull_request:
     paths:
       - "frontend/**"
       - "backend/migrations/**"
+      - "backend/src/**"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
       - ".github/workflows/pages.yaml"
   workflow_dispatch:
 
@@ -29,7 +35,7 @@ jobs:
       group: pages-build-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     services:
-      # throwaway database: the mock needs it only for the session of its fictitious user
+      # throwaway server: one database for the journey and one for the mock, with their users
       postgres:
         image: postgres:18-alpine
         env:
@@ -57,6 +63,17 @@ jobs:
       - run: bun install --cwd frontend --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
         working-directory: frontend
+      # the journey needs a database without users, so it does not share the one of the mock
+      - run: createdb -h 127.0.0.1 -U postgres aaf_e2e_mock
+        env:
+          PGPASSWORD: mock
+      - run: uv run alembic upgrade head
+        working-directory: backend
+        env:
+          AAF_DATABASE_URL: postgresql+asyncpg://postgres:mock@127.0.0.1:5432/aaf_e2e_mock
+      - run: bun run --cwd frontend test:e2e
+        env:
+          MOCK_DATABASE_URL: postgres://postgres:mock@127.0.0.1:5432/aaf_e2e_mock
       - run: bun run --cwd frontend build:mock
         env:
           MOCK_DATABASE_URL: postgres://postgres:mock@127.0.0.1:5432/aaf_mock
