@@ -1,5 +1,29 @@
 # Changelog
 
+## [v0.10.1] - 2026-12-31
+
+### Documentation
+
+- **simulation:** explain the method, coverage and limits
+- **simulation:** describe the current simulation screen
+- **simulation:** state that savings goals are only checked
+
+### Tests
+
+- **simulation:** cover the journey from booked movements to projection
+- **simulation:** check every horizon and goal with fixed seeds
+- **simulation:** run the profile to projection journey in a browser
+- **simulation:** check payer aliasing with partial api copies
+- **simulation:** check that the assumptions reach the second run
+- **simulation:** check that the arrows read the projection chart
+- **simulation:** widen the privacy check to axis labels and goals
+- **simulation:** stop the servers when the terminal closes
+
+### Chores
+
+- **mock:** share the app launcher between browser scripts
+- **pages:** run the journey when the backend changes
+
 ## [v0.10.0] - 2026-12-30
 
 ### Features
