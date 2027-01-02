@@ -10,7 +10,12 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
+import {
+  SegmentedControl,
+  type SegmentedControlProps,
+} from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast";
 
 /** Translated texts of an {@link EditableForm}. */
@@ -78,6 +83,38 @@ export function FormField({
           {description}
         </FieldDescription>
       )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </Field>
+  );
+}
+
+/** A {@link SegmentedControl} under its visible label, with its error. */
+export function SegmentedField<V extends string>({
+  id,
+  name,
+  label,
+  options,
+  value,
+  onChange,
+  error,
+}: Pick<
+  SegmentedControlProps<V>,
+  "id" | "name" | "options" | "value" | "onChange"
+> & { label: string; error?: string }): React.JSX.Element {
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      {/* not a <label>: a group has no single control for it to point to */}
+      <FieldTitle id={`${id}-label`}>{label}</FieldTitle>
+      <SegmentedControl
+        id={id}
+        name={name}
+        labelledBy={`${id}-label`}
+        options={options}
+        value={value}
+        onChange={onChange}
+        invalid={Boolean(error)}
+        describedBy={error ? `${id}-error` : undefined}
+      />
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   );
