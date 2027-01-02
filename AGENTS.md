@@ -193,3 +193,7 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   la petición; abrir otra a la vez puede agotar el pool con muchas llamadas simultáneas. Usa
   `Session` de la petición y, antes de una lectura con sesión propia, haz `commit`.
   [Issue #135](https://github.com/Assets-Funds/assets-and-funds/issues/135).
+- **Fechas en las pruebas.** Una prueba con *snapshots* de fecha fija falló al cambiar el año,
+  porque `change_ytd` parte del último del año anterior. Lo que dependa del día actual se siembra
+  con fechas relativas a `datetime.now(UTC)`, no a `date.today()`, que es local.
+  [Issue #180](https://github.com/Assets-Funds/assets-and-funds/issues/180).

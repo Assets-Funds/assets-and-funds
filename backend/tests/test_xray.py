@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -83,7 +83,7 @@ async def test_xray_exposes_partial_coverage_and_isolates_users(tmp_path: Path) 
         connection = await session.get(Connection, cid)
         assert connection is not None
         connection.user_id = "id-xray@example.test"
-        await FxRepository(session).upsert([(date.today(), "USD", Decimal("1.06"))])
+        await FxRepository(session).upsert([(datetime.now(UTC).date(), "USD", Decimal("1.06"))])
         instruments = list(await session.scalars(select(Instrument).order_by(Instrument.symbol)))
         instruments[0].isin = "US0000000001"
         instruments[1].kind = "fund"
