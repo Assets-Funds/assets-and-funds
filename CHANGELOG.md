@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.10.2] - 2027-01-02
+
+### Bug fixes
+
+- **tests:** make the year-to-date test independent of the current date
+
 ## [v0.10.1] - 2026-12-31
 
 ### Documentation
