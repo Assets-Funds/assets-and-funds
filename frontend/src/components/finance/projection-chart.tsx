@@ -215,7 +215,8 @@ export function ProjectionChart(
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">{summary}</p>
+      {/* the chart shows it; the text is for those who cannot see it */}
+      <p className="sr-only">{summary}</p>
       <div ref={wrap} className="relative">
         <svg
           role="img"

@@ -298,7 +298,10 @@ describe("SimulationFormView", () => {
 
     expect(html).toContain("Patrimonio dentro de 40 años");
     expect(html).toContain("En diciembre de 2066, en euros de hoy.");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Euros de hoy</);
+    expect(html).toMatch(/<input [^>]*checked="" value="real"/);
+    expect(html.indexOf("Euros de hoy")).toBeGreaterThan(
+      html.indexOf('id="simulation-result"'),
+    );
     expect(html).toContain("Datos a 13 dic 2026, 7:00");
     expect(html).toContain(median);
     expect(html).not.toContain("Has cambiado los datos");

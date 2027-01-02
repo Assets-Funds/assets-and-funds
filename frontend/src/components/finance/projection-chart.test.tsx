@@ -155,12 +155,12 @@ describe("ProjectionChart", () => {
   });
 
   it.each(["es-ES", "en-GB"] as const)(
-    "summary_%s_isTheAccessibleNameAndVisibleText",
+    "summary_%s_isTheAccessibleNameAndScreenReaderText",
     (locale) => {
       const html = render({ locale });
 
       const name = html.match(/aria-label="([^"]+)"/)![1]!;
-      expect(html).toContain(`<p class="text-sm">${name}</p>`);
+      expect(html).toContain(`<p class="sr-only">${name}</p>`);
       for (const amount of [
         years[0]!.real_p50,
         years.at(-1)!.real_p10,

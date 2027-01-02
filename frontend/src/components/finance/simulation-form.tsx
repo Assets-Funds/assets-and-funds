@@ -250,8 +250,8 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
           </p>
         )}
         {done && (
-          <div className="flex flex-col gap-2">
-            <div role="status">
+          <div className="flex flex-col gap-4">
+            <div role="status" className="empty:hidden">
               {outdated && (
                 <p className="border-warning bg-warning-soft flex items-center gap-2 border p-3 text-sm">
                   <Info aria-hidden className="size-4 shrink-0" />

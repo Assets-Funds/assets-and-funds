@@ -15,7 +15,7 @@ import {
   MissingData,
   SimulationNotes,
 } from "@/components/finance/simulation-notes";
-import { RangeControl } from "@/components/ui/range-control";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { SimulationResult, SimulationYear } from "@/lib/api/generated";
 import {
   formatDateTime,
@@ -67,28 +67,23 @@ export function SimulationScenarios({
     result.opening_age === null ? null : result.opening_age + result.horizon;
   return (
     <>
-      <p className="text-sm">
-        {t(`basis.${basis}.note`, {
-          month: formatMonth(
-            yearEndMonth(result.as_of, result.horizon),
-            locale,
-            true,
-          ),
-        })}
-      </p>
-      {excludesGoal && <p className="text-sm">{t("withoutGoal")}</p>}
       {/* the median goes first, so it leads when the columns stack */}
-      <dl className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
+      <dl className="border-foreground grid grid-cols-2 gap-4 border-t pt-4 sm:grid-cols-[1.5fr_1fr_1fr] sm:items-end">
         {(
           [
-            ["mid", mid, "text-3xl"],
-            ["low", low, "text-xl"],
-            ["high", high, "text-xl"],
+            [
+              "mid",
+              mid,
+              "col-span-2 sm:col-span-1",
+              "text-[40px] lg:text-[44px]",
+            ],
+            ["low", low, "", "text-[22px]"],
+            ["high", high, "", "text-[22px]"],
           ] as const
-        ).map(([name, value, size]) => (
-          <div key={name} className="flex flex-col gap-1">
-            <dt className="text-muted-foreground text-sm">{t(name)}</dt>
-            <dd className={`font-serif ${size}`}>
+        ).map(([name, value, cell, size]) => (
+          <div key={name} className={`flex min-w-0 flex-col gap-1 ${cell}`}>
+            <dt className="text-muted-foreground text-[13px]">{t(name)}</dt>
+            <dd className={`font-serif leading-tight ${size}`}>
               <Amount
                 value={value}
                 locale={locale}
@@ -99,7 +94,10 @@ export function SimulationScenarios({
           </div>
         ))}
       </dl>
-      <p className="text-muted-foreground text-sm">{t("scenariosNote")}</p>
+      <p className="text-muted-foreground -mt-2 text-xs leading-relaxed">
+        {t("scenariosNote")}
+      </p>
+      {excludesGoal && <p className="text-sm">{t("withoutGoal")}</p>}
       <p className="text-sm">
         {age === null ? (
           <Link
@@ -154,27 +152,47 @@ export function SimulationOutcome({
   return (
     <section
       aria-labelledby={RESULT_HEADING_ID}
-      className="flex flex-col gap-2 border p-4"
+      className="flex flex-col gap-5 lg:gap-6"
     >
-      <h2
-        id={RESULT_HEADING_ID}
-        tabIndex={-1}
-        className="focus-ring font-serif text-xl"
-      >
-        {final ? t("title", { years: result.horizon }) : t("missingTitle")}
-      </h2>
+      <header className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-6">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2
+            id={RESULT_HEADING_ID}
+            tabIndex={-1}
+            className="focus-ring font-serif text-[26px] leading-tight font-medium text-balance"
+          >
+            {final ? t("title", { years: result.horizon }) : t("missingTitle")}
+          </h2>
+          {final && (
+            <p className="text-muted-foreground text-sm">
+              {t(`basis.${basis}.note`, {
+                month: formatMonth(
+                  yearEndMonth(result.as_of, result.horizon),
+                  locale,
+                  true,
+                ),
+              })}
+            </p>
+          )}
+        </div>
+        {final && (
+          <div className="w-fit max-w-full">
+            <SegmentedControl
+              id="simulation-basis"
+              size="sm"
+              label={t("basisLabel")}
+              options={BASES.map((value) => ({
+                value,
+                label: t(`basis.${value}.name`),
+              }))}
+              value={basis}
+              onChange={setBasis}
+            />
+          </div>
+        )}
+      </header>
       {final ? (
         <>
-          <RangeControl
-            label={t("basisLabel")}
-            ranges={BASES}
-            names={{
-              real: t("basis.real.name"),
-              nominal: t("basis.nominal.name"),
-            }}
-            value={basis}
-            onChange={setBasis}
-          />
           <SimulationScenarios
             result={result}
             final={final}
@@ -186,8 +204,10 @@ export function SimulationOutcome({
             }
           />
           <IssueCount issues={result.issues} />
+          {!result.coverage.debt_complete && (
+            <p className="text-sm">{t("debtIncomplete")}</p>
+          )}
           <ProjectionChart {...series} />
-          <ProjectionTable {...series} />
           {result.projection?.goal && (
             <GoalOutcome
               goal={result.projection.goal}
@@ -199,9 +219,7 @@ export function SimulationOutcome({
               hidden={hidden}
             />
           )}
-          {!result.coverage.debt_complete && (
-            <p className="text-sm">{t("debtIncomplete")}</p>
-          )}
+          <ProjectionTable {...series} />
           <SimulationNotes result={result} run={run} locale={locale} />
         </>
       ) : (
