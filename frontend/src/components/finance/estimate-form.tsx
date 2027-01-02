@@ -216,6 +216,8 @@ export function EstimateForm({
         );
       }}
       restore={restore && { ...restore, run: () => restoreValue(rowKey) }}
+      // what has no amount yet is added, not edited
+      placement={values.amount ? undefined : "add"}
       onSave={(data) => saveValue(rowKey, read(data))}
     >
       {(invalid, saving) => (

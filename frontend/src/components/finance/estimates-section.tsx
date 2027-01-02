@@ -40,7 +40,7 @@ function Block({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="flex scroll-mt-20 flex-col gap-3"
+      className="relative flex scroll-mt-20 flex-col gap-3"
     >
       <div className="border-foreground flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-2.5">
         {/* focusable: it takes the focus when a corrected row moves */}
@@ -132,7 +132,7 @@ function PersonalFacts({
       {ctx.hidden ? (
         <>
           {facts}
-          <LockedEdit name={t("personalTitle")} ctx={ctx} />
+          <LockedEdit name={t("personalTitle")} inHeader ctx={ctx} />
         </>
       ) : (
         <PersonalDataForm

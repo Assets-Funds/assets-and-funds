@@ -42,39 +42,42 @@ export function ProfileSummary({
       <h2 id="summary-title" className="text-[13px] font-semibold">
         {t("summary.title")}
       </h2>
-      <dl className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:gap-x-10 lg:grid lg:grid-cols-2 lg:gap-x-3">
-        {figures.map(([name, amount, unit]) => (
-          <div
-            key={name}
-            className={`min-w-0 ${name === "savings" ? "lg:border-border lg:col-span-2 lg:border-t lg:pt-3" : ""}`}
-          >
-            <dt className="text-muted-foreground text-xs">
-              {t(`summary.${name}`)}
-            </dt>
-            <dd
-              className={`mt-0.5 font-serif text-base sm:text-xl lg:text-lg ${name === "savings" ? "lg:text-3xl" : ""}`}
+      {/* side by side between `sm` and `lg`, the link below when there is no room */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:contents">
+        <dl className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:gap-x-10 lg:grid lg:grid-cols-2 lg:gap-x-3">
+          {figures.map(([name, amount, unit]) => (
+            <div
+              key={name}
+              className={`min-w-0 ${name === "savings" ? "lg:border-border lg:col-span-2 lg:border-t lg:pt-3" : ""}`}
             >
-              {amount === null ? (
-                <span className="text-muted-foreground">{ctx.noData}</span>
-              ) : (
-                <Figure
-                  value={{ amount, currency: "EUR" }}
-                  unit={t(`summary.${unit}`)}
-                  stacked
-                  ctx={ctx}
-                />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Link
-        href="/simulacion"
-        className="text-link focus-ring flex w-fit items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
-      >
-        {t("summary.simulate")}
-        <ArrowRight aria-hidden className="size-4" />
-      </Link>
+              <dt className="text-muted-foreground text-xs">
+                {t(`summary.${name}`)}
+              </dt>
+              <dd
+                className={`mt-0.5 font-serif text-base sm:text-xl lg:text-lg ${name === "savings" ? "lg:text-3xl" : ""}`}
+              >
+                {amount === null ? (
+                  <span className="text-muted-foreground">{ctx.noData}</span>
+                ) : (
+                  <Figure
+                    value={{ amount, currency: "EUR" }}
+                    unit={t(`summary.${unit}`)}
+                    stacked
+                    ctx={ctx}
+                  />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Link
+          href="/simulacion"
+          className="text-link focus-ring flex w-fit items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+        >
+          {t("summary.simulate")}
+          <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      </div>
       {review.length > 0 && (
         <div className="border-border flex flex-col gap-2 border-t pt-3">
           <h3 className="flex items-center gap-2 text-[13px] font-semibold">

@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import type { getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { Badge } from "@/components/ui/badge";
@@ -215,9 +215,12 @@ export function EstimateRow({
  */
 export function LockedEdit({
   name,
+  inHeader = false,
   ctx,
 }: {
   name: string;
+  /** With a pencil, at the top right of the positioned section. */
+  inHeader?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
@@ -225,10 +228,11 @@ export function LockedEdit({
       type="button"
       variant="outline"
       size="sm"
-      className="self-start"
+      className={inHeader ? "absolute top-0 right-0" : "self-start"}
       disabled
       aria-describedby="edit-locked"
     >
+      {inHeader && <Pencil aria-hidden />}
       {ctx.t("edit")}
       <span className="sr-only">: {name}</span>
     </Button>

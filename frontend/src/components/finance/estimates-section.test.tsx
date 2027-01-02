@@ -357,9 +357,25 @@ describe("estimates section", () => {
   });
 
   const actions = (html: string, name: string): string[] =>
-    [...html.matchAll(/<button[^>]*>([^<]*)<span class="sr-only">: ([^<]*)</g)]
+    [
+      ...html.matchAll(
+        // an icon may lead the text
+        /<button[^>]*>(?:<svg(?:(?!<\/svg>).)*<\/svg>)?([^<]*)<span class="sr-only">: ([^<]*)</g,
+      ),
+    ]
       .filter((m) => m[2] === name)
       .map((m) => m[1] ?? "");
+
+  it("puts the edit of the personal data first, as its header shows it", async () => {
+    const html = await render();
+
+    const section = html.slice(html.indexOf('id="datos-personales"'));
+
+    expect(section.indexOf("absolute top-0 right-0")).toBeGreaterThan(0);
+    expect(section.indexOf("absolute top-0 right-0")).toBeLessThan(
+      section.indexOf("<dl"),
+    );
+  });
 
   it("offers to restore only what has a manual value", async () => {
     const html = await render();
