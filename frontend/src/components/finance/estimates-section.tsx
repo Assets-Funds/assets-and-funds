@@ -1,15 +1,14 @@
+import { EyeOff } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ApiErrorState } from "@/components/finance/api-error-state";
 import {
   Facts,
+  Figure,
   LockedEdit,
   Private,
   type EstimateContext,
 } from "@/components/finance/estimate-row";
-import {
-  ExpenseEstimates,
-  LoanEstimates,
-} from "@/components/finance/expense-estimates";
+import { ExpenseEstimates } from "@/components/finance/expense-estimates";
 import { IncomeEstimates } from "@/components/finance/income-estimates";
 import {
   PersonalDataForm,
@@ -19,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { PersonalData } from "@/lib/api/generated";
-import { fractionToPercent, groupExpenses } from "@/lib/estimates";
+import { fractionToPercent } from "@/lib/estimates";
 import { formatDate, formatPercent, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
 import { PROVINCES } from "@/lib/provinces";
@@ -27,34 +26,32 @@ import { PROVINCES } from "@/lib/provinces";
 function Block({
   id,
   title,
-  lockedReason,
+  total,
   children,
 }: {
   id: string;
   title: string;
-  /** Why the "Edit" buttons of the section are disabled, when they are. */
-  lockedReason?: string | false;
+  /** The figure of the whole section, with its unit. */
+  total?: React.ReactNode;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="flex scroll-mt-20 flex-col gap-3 border p-4 sm:p-6"
+      className="flex scroll-mt-20 flex-col gap-3"
     >
-      {/* focusable: it takes the focus when a corrected row moves */}
-      <h3
-        id={`${id}-title`}
-        tabIndex={-1}
-        className="focus-ring w-fit font-serif text-xl outline-none"
-      >
-        {title}
-      </h3>
-      {lockedReason && (
-        <p id={`${id}-title-locked`} className="text-muted-foreground text-sm">
-          {lockedReason}
-        </p>
-      )}
+      <div className="border-foreground flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-2.5">
+        {/* focusable: it takes the focus when a corrected row moves */}
+        <h3
+          id={`${id}-title`}
+          tabIndex={-1}
+          className="focus-ring w-fit font-serif text-[22px] font-medium outline-none"
+        >
+          {title}
+        </h3>
+        {total}
+      </div>
       {children}
     </section>
   );
@@ -130,11 +127,7 @@ function PersonalFacts({
       {ctx.hidden ? (
         <>
           {facts}
-          <LockedEdit
-            heading="datos-personales-title"
-            name={t("personalTitle")}
-            ctx={ctx}
-          />
+          <LockedEdit name={t("personalTitle")} ctx={ctx} />
         </>
       ) : (
         <PersonalDataForm
@@ -161,6 +154,27 @@ function PersonalFacts({
   );
 }
 
+function Total({
+  amount,
+  unit,
+  ctx,
+}: {
+  amount: string | null;
+  unit: string;
+  ctx: EstimateContext;
+}): React.JSX.Element {
+  return (
+    <p className="ml-auto font-serif text-xl">
+      {amount === null ? (
+        <span className="text-muted-foreground">{ctx.noData}</span>
+      ) : (
+        <Figure value={{ amount, currency: "EUR" }} ctx={ctx} />
+      )}{" "}
+      <span className="text-muted-foreground font-sans text-xs">{unit}</span>
+    </p>
+  );
+}
+
 /** Stands in for the estimates while they load. */
 export function EstimatesSkeleton({
   label,
@@ -178,7 +192,7 @@ export function EstimatesSkeleton({
 }
 
 /**
- * The data the projection starts from: personal data, income, expenses and loans, each with its
+ * The data the projection starts from: personal data, income and expenses, each with its
  * evidence behind a disclosure. A failed estimate only takes down its own sections.
  */
 export async function EstimatesSection(): Promise<React.JSX.Element> {
@@ -202,10 +216,6 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
     noData: tPrivacy("noData"),
   };
 
-  const lockedReason = hidden && t("editLocked");
-  // without loans there is no button to explain
-  const hasLoans = expenses.ok && groupExpenses(expenses.data).loans.length > 0;
-
   return (
     <div className="flex flex-col gap-4">
       <h2 className="font-serif text-2xl">{t("title")}</h2>
@@ -213,17 +223,30 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
         <ApiErrorState error={profile.error} />
       ) : (
         <>
-          <Block
-            id="datos-personales"
-            title={t("personalTitle")}
-            lockedReason={lockedReason}
-          >
+          {hidden && (
+            <p
+              id="edit-locked"
+              className="bg-muted flex items-center gap-2 p-3 text-sm"
+            >
+              <EyeOff aria-hidden className="size-4 shrink-0" />
+              {t("editLocked")}
+            </p>
+          )}
+          <Block id="datos-personales" title={t("personalTitle")}>
             <PersonalFacts personal={profile.data.personal} ctx={ctx} />
           </Block>
           <Block
             id="ingresos"
             title={t("incomeTitle")}
-            lockedReason={income.ok && lockedReason}
+            total={
+              income.ok && (
+                <Total
+                  amount={income.data.take_home.total}
+                  unit={t("netPerYear")}
+                  ctx={ctx}
+                />
+              )
+            }
           >
             {income.ok ? (
               <IncomeEstimates
@@ -238,25 +261,18 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
           <Block
             id="gastos"
             title={t("expensesTitle")}
-            lockedReason={expenses.ok && lockedReason}
+            total={
+              expenses.ok && (
+                <Total
+                  amount={expenses.data.annual_total}
+                  unit={t("spendingPerYear")}
+                  ctx={ctx}
+                />
+              )
+            }
           >
             {expenses.ok ? (
               <ExpenseEstimates
-                profile={profile.data}
-                expenses={expenses.data}
-                ctx={ctx}
-              />
-            ) : (
-              <ApiErrorState error={expenses.error} />
-            )}
-          </Block>
-          <Block
-            id="prestamos"
-            title={t("loansTitle")}
-            lockedReason={hasLoans && lockedReason}
-          >
-            {expenses.ok ? (
-              <LoanEstimates
                 profile={profile.data}
                 expenses={expenses.data}
                 ctx={ctx}

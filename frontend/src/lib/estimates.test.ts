@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { ExpenseBreakdown, ExpenseConcept } from "@/lib/api/generated";
 import {
   fractionToPercent,
+  conceptPlace,
   groupExpenses,
+  needsReview,
   parseDecimalInput,
   parsePersonalForm,
   parseValueForm,
@@ -309,11 +311,50 @@ describe("groupExpenses", () => {
     expect(keys).toEqual({
       subscriptions: ["a"],
       bills: ["b"],
-      candidates: ["d", "e"],
-      otherItems: ["i"],
       loans: ["c", "f"],
+      other: ["d", "e"],
+      otherItems: ["i"],
       excluded: ["g", "h"],
     });
+  });
+});
+
+describe("conceptPlace", () => {
+  it("says which list of the breakdown counts the concept", () => {
+    const [counted, candidate, cancelled, ignored, item] = Array.from(
+      { length: 5 },
+      () => ({}) as ExpenseConcept, // told apart by identity
+    );
+    const breakdown = {
+      recurring: [counted],
+      candidates: [candidate],
+      cancelled: [cancelled],
+      ignored: [ignored],
+    } as unknown as ExpenseBreakdown; // only the lists are read
+
+    const places = [counted, candidate, cancelled, ignored, item].map((c) =>
+      conceptPlace(breakdown, c!),
+    );
+
+    expect(places).toEqual([
+      "counted",
+      "candidate",
+      "excluded",
+      "excluded",
+      "other",
+    ]);
+  });
+});
+
+describe("needsReview", () => {
+  it.each([
+    [["short-history"], "counted", true],
+    [[], "counted", false],
+    [[], "candidate", true],
+    [["unidentified-purpose"], "other", false],
+    [["unknown-loan-terms"], "excluded", false],
+  ] as const)("needsReview_%j_%s_is%s", (warnings, place, expected) => {
+    expect(needsReview(warnings, place)).toBe(expected);
   });
 });
 

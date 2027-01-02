@@ -686,7 +686,6 @@
     "personalTitle": "Personal data",
     "incomeTitle": "Income",
     "expensesTitle": "Expenses",
-    "loansTitle": "Loans",
     "age": "Age",
     "ageValue": "{age} years old",
     "asOf": "as of {date}",
@@ -694,14 +693,13 @@
     "deductionRate": "Deduction rate",
     "personalNote": "Your age and place of residence are stored, but they do not change the projection yet.",
     "valueHidden": "Hidden value",
-    "netPerYear": "Net per year",
-    "spendingPerYear": "Spending per year",
+    "netPerYear": "net a year",
+    "spendingPerYear": "a year",
     "spendingUnknown": "Some history or an amount is missing to work out the total.",
     "ownRate": "Deduction rate for gross amounts:",
     "suggested": "Suggested",
     "manual": "Manual",
     "toReview": "Review",
-    "details": "Details",
     "unnamed": "Unnamed",
     "unknownPayer": "Unidentified payer",
     "suggestion": "Suggestion",
@@ -718,7 +716,6 @@
     "interestRate": "Interest rate",
     "endDate": "End date",
     "noExpenses": "No payments were detected in your history.",
-    "noLoans": "No loan payments were detected.",
     "frequency": {
       "weekly": "a week",
       "monthly": "a month",
@@ -740,7 +737,8 @@
     "group": {
       "subscriptions": "Subscriptions",
       "bills": "Bills",
-      "candidates": "To review",
+      "loans": "Loans",
+      "other": "Other",
       "excluded": "Not counted"
     },
     "status": {
@@ -830,7 +828,8 @@
       "principal_as_of": "Give the date of the principal; it cannot be in the future.",
       "interest_rate": "Enter a percentage from 0 to 100 with at most three decimals, such as 4.32.",
       "end_date": "Enter a valid date."
-    }
+    },
+    "alreadyCounted": "Already counted in other spending"
   },
   "simulation": {
     "title": "Simulation",

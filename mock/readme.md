@@ -63,6 +63,13 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Resultado del objetivo:** solo con objetivo. La probabilidad se dice con palabras («Alcanzas el objetivo en el 34,49 % de las simulaciones») con una barra decorativa debajo, y el mes, el precio (la entrada en una vivienda simulada como entrada, el importe en un objetivo de ahorro) y lo que falta (mediana) van en una lista, siempre en euros del mes del objetivo. En compras, una frase junto a los escenarios avisa de que esas cifras no incluyen la compra, y una tabla de tres filas (desfavorable, central y favorable) compara, al final del plazo, el dinero disponible sin y con el objetivo (antes de restar deudas), en la unidad elegida; se avisa de que solo se compra en las simulaciones que pueden pagarlo. En un objetivo de ahorro una frase sustituye a la tabla, porque ahorrar no cambia la proyección. El nombre del objetivo no aparece en el resultado.
 - **Objetivos en modo privacidad:** el importe y el nombre se sustituyen por la máscara y «Muestra los valores para editarlo»; plazo y supuestos siguen editables, y en el resultado se ocultan los importes y la edad.
 
+## PERFIL
+- **Secciones:** Datos personales, Ingresos y Gastos, sin recuadro, con un filete bajo el título y, en Ingresos y Gastos, el total a su derecha («netos al año», «al año»).
+- **Filas:** cada estimación es una fila plegada, con el nombre, el origen («Sugerido» o la etiqueta «Manual»), la cifra y la frecuencia a la vista; dentro van los detalles, los movimientos y «Editar». Una fila sin datos dice «Sin dato» y ofrece «Añadir» sin desplegarse. Los nombres largos se parten, nunca se recortan.
+- **Revisar:** la etiqueta marca solo los candidatos y las cifras que cuentan y tienen avisos; nunca lo excluido ni lo que ya está en Otros gastos.
+- **Gastos:** Suscripciones, Recibos, Préstamos, Otros y, plegado, «No se cuentan». El capital pendiente de un préstamo va en sus detalles. Un candidato dice «Ya se cuenta en Otros gastos»; un recurrente sin tipo cuenta y va en Otros.
+- **Modo privacidad:** un único aviso arriba, los importes y datos ocultos y todos los botones de edición desactivados.
+
 ## ICONOGRAPHY
 - **Lucide** vía CDN (`lucide@0.469.0` UMD), trazo 1,5, monocromo `currentColor`, tamaños 16 / 18 / 20 px. Componente `Icon name="ArrowUpRight"` (PascalCase).
 - Sustitución: no se aportó set propio; Lucide se eligió por su trazo fino y neutro. **Reemplazar si la marca tiene iconos propios.**

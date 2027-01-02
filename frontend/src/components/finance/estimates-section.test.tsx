@@ -67,6 +67,13 @@ const occurrences = (html: string, text: string): number =>
 const section = (html: string, id: string): string =>
   html.split(`<section id="${id}"`)[1]?.split("</section>")[0] ?? "";
 
+/** One row, from its id to its end. */
+const row = (html: string, key: string): string => {
+  const from = html.split(`<li id="row-${key}"`)[1] ?? "";
+  return from.split(/<li id="row-|<\/section>/)[0] ?? "";
+};
+const SECTIONS = ["datos-personales", "ingresos", "gastos"] as const;
+
 const empty: State = {
   profile: { personal: {}, values: [] },
   income: {
@@ -127,13 +134,12 @@ describe("estimates section", () => {
   it.each([
     ["es-ES", "Datos para tu proyección", "Sugerido", "al mes"],
     ["en-GB", "Data for your projection", "Suggested", "a month"],
-  ] as const)("renders the four sections in %s", async (locale, ...texts) => {
+  ] as const)("renders the three sections in %s", async (locale, ...texts) => {
     page.locale = locale;
 
     const html = await render(filled);
 
-    for (const id of ["datos-personales", "ingresos", "gastos", "prestamos"])
-      expect(section(html, id)).not.toBe("");
+    for (const id of SECTIONS) expect(section(html, id)).not.toBe("");
     for (const text of texts) expect(html).toContain(text);
     expect(html).toContain(euros("8765.43", locale));
     for (const name of [
@@ -143,9 +149,73 @@ describe("estimates section", () => {
       "Tienda Demo",
       "Cuota Antigua Demo",
     ])
-      // the name, and its copy for screen readers in the disclosure
       expect(occurrences(html, `>${name}</span>`)).toBe(1);
-    expect(section(html, "prestamos")).toContain("Préstamo Coche Ejemplo");
+  });
+
+  it("lists the expenses by type, loans among them, and the excluded last", async () => {
+    const html = section(await render(filled), "gastos");
+
+    const order = [
+      ">Suscripciones</h4>",
+      ">Streaming Demo<",
+      ">Recibos</h4>",
+      ">Luz Ejemplo<",
+      'id="prestamos"',
+      ">Préstamos</h4>",
+      ">Préstamo Coche Ejemplo<",
+      ">Otros</h4>",
+      ">Otros gastos<",
+      ">Tienda Demo<",
+      "No se cuentan (1)",
+      ">Cuota Antigua Demo<",
+    ].map((text) => html.indexOf(text));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(row(html, LOAN)).toContain("Capital pendiente");
+    expect(row(html, LOAN)).toContain(euros("8765.43"));
+  });
+
+  it("totals the counted expenses, leaving the candidates out", async () => {
+    const { recurring, candidates, other_spending, annual_total } =
+      profileFixtures.expenses;
+    const cents = (amount: string): number => Number(amount.replace(".", ""));
+    const counted = [
+      ...recurring.map((c) => c.annual!),
+      other_spending!.annual!,
+    ];
+
+    const html = section(await render(), "gastos");
+
+    expect(counted.reduce((sum, a) => sum + cents(a), 0)).toBe(
+      cents(annual_total!),
+    );
+    expect(html).toContain(euros("13095.88"));
+    for (const { key } of candidates)
+      expect(row(html, key)).toContain("Ya se cuenta en Otros gastos");
+    for (const { key } of recurring)
+      expect(row(html, key)).not.toContain("Ya se cuenta");
+  });
+
+  it("asks to review only warnings and candidates", async () => {
+    const html = await render();
+
+    const flagged = [...html.matchAll(/<li id="row-([^"]+)"/g)]
+      .map((m) => m[1]!)
+      .filter((key) => row(html, key).includes("Revisar"));
+    expect(flagged).toEqual([
+      "base-salary",
+      LOAN,
+      profileFixtures.expenses.candidates[0]!.key,
+    ]);
+  });
+
+  it("starts with every row closed and offers to add what is empty", async () => {
+    const html = await render();
+
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(row(html, "base-salary")).toContain("<details");
+    expect(row(html, "variable-pay")).not.toContain("<details");
+    expect(row(html, "variable-pay")).toContain("Añadir");
   });
 
   it("shows the manual value over the suggestion", async () => {
@@ -169,9 +239,6 @@ describe("estimates section", () => {
     expect(occurrences(section(html, "ingresos"), "Sin dato")).toBe(4);
     expect(section(html, "gastos")).toContain(
       "No se han detectado pagos en tu historial.",
-    );
-    expect(section(html, "prestamos")).toContain(
-      "No se han detectado pagos de préstamos.",
     );
     expect(html).not.toContain("0,00");
   });
@@ -207,11 +274,11 @@ describe("estimates section", () => {
 
   it.each([
     [["income"], ["ingresos"]],
-    [["expenses"], ["gastos", "prestamos"]],
+    [["expenses"], ["gastos"]],
   ] as const)("keeps the rest when %j fails", async (failing, broken) => {
     const html = await render({}, failing);
 
-    for (const id of ["datos-personales", "ingresos", "gastos", "prestamos"])
+    for (const id of SECTIONS)
       expect(section(html, id).includes('role="alert"')).toBe(
         (broken as readonly string[]).includes(id),
       );
@@ -234,12 +301,14 @@ describe("estimates section", () => {
   it("disables editing in privacy mode, with the reason", async () => {
     page.hidden = true;
 
-    const html = section(await render(filled), "datos-personales");
+    const page_ = await render(filled);
+    const html = section(page_, "datos-personales");
 
     expect(html).toMatch(
-      /<button[^>]*disabled[^>]*aria-describedby="datos-personales-title-locked"/,
+      /<button[^>]*disabled[^>]*aria-describedby="edit-locked"/,
     );
-    expect(html).toContain("Desactiva el modo privacidad para editar.");
+    expect(page_).toContain('id="edit-locked"');
+    expect(page_).toContain("Desactiva el modo privacidad para editar.");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<input");
   });
@@ -291,12 +360,7 @@ describe("estimates section", () => {
   it("restores an ignored bill that has movements but no suggestion", async () => {
     const BILL = "00000000-0000-4000-8000-000000000004";
     const mock = createMockProfile();
-    const row = async (html: string): Promise<string> =>
-      section(html, "gastos")
-        .split(">Cuota Antigua Demo</span>")[1]
-        ?.split("</li></ul></div></details>")[0] ?? "";
-
-    const before = await row(await render());
+    const before = row(await render(), BILL);
     await mock.deleteProfileValue(BILL);
     const after = await mock.getProfileExpenses();
 
@@ -315,14 +379,12 @@ describe("estimates section", () => {
     const buttons = [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
     expect(buttons.length).toBeGreaterThan(8);
     for (const button of buttons) expect(button).toContain('disabled=""');
-    for (const id of ["datos-personales", "ingresos", "gastos", "prestamos"]) {
-      const part = section(html, id);
-      const reason = "Desactiva el modo privacidad para editar.";
-      expect(occurrences(part, reason)).toBe(1);
-      expect(part).toContain(`id="${id}-title-locked"`);
-      for (const [button] of part.matchAll(/<button[^>]*>/g))
-        expect(button).toContain(`aria-describedby="${id}-title-locked"`);
-    }
+    expect(occurrences(html, "Desactiva el modo privacidad para editar.")).toBe(
+      1,
+    );
+    expect(html).toContain('id="edit-locked"');
+    for (const button of buttons)
+      expect(button).toContain('aria-describedby="edit-locked"');
     expect(html).not.toContain("Restaurar sugerencia");
     expect(html).not.toContain("<input");
   });

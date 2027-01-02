@@ -686,7 +686,6 @@
     "personalTitle": "Datos personales",
     "incomeTitle": "Ingresos",
     "expensesTitle": "Gastos",
-    "loansTitle": "Préstamos",
     "age": "Edad",
     "ageValue": "{age} años",
     "asOf": "a fecha de {date}",
@@ -694,14 +693,13 @@
     "deductionRate": "Tipo de deducciones",
     "personalNote": "La edad y el lugar de residencia se guardan, pero todavía no cambian la proyección.",
     "valueHidden": "Dato oculto",
-    "netPerYear": "Neto al año",
-    "spendingPerYear": "Gasto al año",
+    "netPerYear": "netos al año",
+    "spendingPerYear": "al año",
     "spendingUnknown": "Falta historial o algún importe para calcular el total.",
     "ownRate": "Tipo de deducciones para importes brutos:",
     "suggested": "Sugerido",
     "manual": "Manual",
     "toReview": "Revisar",
-    "details": "Detalles",
     "unnamed": "Sin nombre",
     "unknownPayer": "Pagador sin identificar",
     "suggestion": "Sugerencia",
@@ -718,7 +716,6 @@
     "interestRate": "Tipo de interés",
     "endDate": "Fecha de fin",
     "noExpenses": "No se han detectado pagos en tu historial.",
-    "noLoans": "No se han detectado pagos de préstamos.",
     "frequency": {
       "weekly": "a la semana",
       "monthly": "al mes",
@@ -740,7 +737,8 @@
     "group": {
       "subscriptions": "Suscripciones",
       "bills": "Recibos",
-      "candidates": "Por revisar",
+      "loans": "Préstamos",
+      "other": "Otros",
       "excluded": "No se cuentan"
     },
     "status": {
@@ -830,7 +828,8 @@
       "principal_as_of": "Indica la fecha del capital pendiente; no puede ser futura.",
       "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
       "end_date": "Escribe una fecha válida."
-    }
+    },
+    "alreadyCounted": "Ya se cuenta en Otros gastos"
   },
   "simulation": {
     "title": "Simulación",

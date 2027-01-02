@@ -12,7 +12,7 @@ Tu patrimonio de bancos, neobancos y brókers en un solo sitio. Aplicación de *
 - **Interfaz bilingüe** (castellano e inglés) y tema claro/oscuro automático.
 - **Navegación adaptable**: menú lateral en pantallas anchas, solo con iconos en las medianas y barra inferior en las estrechas.
 - **Cuentas de usuario** con correo y contraseña; cada usuario solo ve sus datos.
-- **Datos privados del perfil** (se consultan, corrigen y restauran en Perfil): edad, lugar de residencia, ingresos y gastos recurrentes, con valores manuales que prevalecen sobre las sugerencias. Los ingresos se estiman a partir de los movimientos, con su evidencia y el neto proyectado, y los gastos se desglosan en recurrentes, préstamos y resto, con su evidencia y la proyección anual.
+- **Datos privados del perfil** (se consultan, corrigen y restauran en Perfil): edad, lugar de residencia, ingresos y gastos recurrentes, con valores manuales que prevalecen sobre las sugerencias. Los ingresos se estiman a partir de los movimientos, con su evidencia y el neto proyectado, y los gastos se desglosan en recurrentes (préstamos incluidos) y resto, con su evidencia plegada y la proyección anual.
 - **Credenciales cifradas**: la clave maestra vive en el llavero de macOS, no en el repositorio.
 
 ## Cómo se calcula la simulación

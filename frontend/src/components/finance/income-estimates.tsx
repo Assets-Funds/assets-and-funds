@@ -8,6 +8,7 @@ import {
   type EstimateContext,
 } from "@/components/finance/estimate-row";
 import type { FinancialProfile, IncomeEstimate } from "@/lib/api/generated";
+import { needsReview } from "@/lib/estimates";
 import { formatDate, formatPercent } from "@/lib/format";
 
 const INCOME_KINDS = ["base-salary", "variable-pay", "other-income"] as const;
@@ -32,31 +33,36 @@ function IncomeRow({
     [t(`frequency.${frequency}`), basis ? t(`basis.${basis}`) : null]
       .filter(Boolean)
       .join(" · ");
+  const details = row || sources.length > 0;
+  // the row says the basis under its name, and the frequency under the amount
+  const basis = value ? value.basis : takeHome?.annual_net ? "net" : null;
 
   // without a stored value, what the estimate observed
   const figure = value ? (
     <Figure
       value={{ amount: value.amount, currency: value.currency }}
-      unit={unit(value.frequency, value.basis)}
+      unit={t(`frequency.${value.frequency}`)}
+      stacked
       ctx={ctx}
     />
   ) : takeHome?.annual_net ? (
     <Figure
       value={{ amount: takeHome.annual_net, currency: "EUR" }}
-      unit={unit("annual", "net")}
+      unit={t("frequency.annual")}
+      stacked
       ctx={ctx}
     />
-  ) : (
-    <span className="text-muted-foreground">{ctx.noData}</span>
-  );
+  ) : null;
   const origin = row ? row.origin : (takeHome?.origin ?? null);
   const suggestion = row?.suggestion;
 
   return (
     <EstimateRow
+      rowKey={kind}
       name={t(`kind.${kind}`)}
       origin={origin}
-      flagged={sources.some((s) => s.review.length > 0)}
+      review={needsReview(sources.flatMap((s) => s.review))}
+      notes={basis ? [t(`basis.${basis}`)] : []}
       figure={figure}
       actions={
         <EstimateEditor
@@ -71,12 +77,13 @@ function IncomeRow({
             basis: takeHome?.annual_net ? "net" : null,
           }}
           heading="ingresos-title"
+          adds={!details}
           ctx={ctx}
         />
       }
       ctx={ctx}
     >
-      {(row || sources.length > 0) && (
+      {details && (
         <>
           <Facts
             items={[
@@ -126,7 +133,7 @@ function IncomeRow({
   );
 }
 
-/** Net pay a year, the deductions behind it and one row per kind of income. */
+/** The deductions behind the net pay and one row per kind of income. */
 export function IncomeEstimates({
   profile,
   income,
@@ -137,20 +144,9 @@ export function IncomeEstimates({
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { t, locale } = ctx;
-  const { total } = income.take_home;
   const rate = profile.personal.deduction_rate;
   return (
     <>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="text-muted-foreground">{t("netPerYear")}</span>
-        <span className="font-serif text-2xl">
-          {total === null ? (
-            <span className="text-muted-foreground">{ctx.noData}</span>
-          ) : (
-            <Figure value={{ amount: total, currency: "EUR" }} ctx={ctx} />
-          )}
-        </span>
-      </p>
       {rate && (
         <p className="text-muted-foreground text-sm">
           {t("ownRate")}{" "}
@@ -164,7 +160,7 @@ export function IncomeEstimates({
           ))}
         </ul>
       )}
-      <ul className="divide-y border-t">
+      <ul>
         {INCOME_KINDS.map((kind) => (
           <IncomeRow
             key={kind}

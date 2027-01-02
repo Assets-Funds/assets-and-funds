@@ -346,15 +346,18 @@ async function journey(
     page.getByRole("button", {
       name: new RegExp(`^${action}\\s*: ${t.salary}$`),
     });
-  const salaryRow = page
-    .locator("li")
-    .filter({ has: salaryButton(t.edit) })
-    .last();
+  const salaryRow = page.locator("#row-base-salary");
+  // its buttons are inside the row's details, which start closed
+  const openSalary = async (): Promise<void> => {
+    if (!(await salaryRow.locator("details[open]").count()))
+      await press(salaryRow.locator("summary"));
+  };
   const result = page.locator('section[aria-labelledby="simulation-result"]');
   const amounts = new Set<string>();
 
   const profile = async (): Promise<string> => {
     await open(page, `${origin}/perfil`);
+    await openSalary();
     await remember(page, locale, amounts);
     await assertNoOverflow(page);
     return salaryRow.innerText();
@@ -479,6 +482,7 @@ async function journey(
   await assertNoOverflow(page);
   await press(button(t.privacyOff));
   await button(t.privacyOn).waitFor();
+  await openSalary();
 
   await press(salaryButton(t.restore));
   await salaryButton(t.restore).waitFor({ state: "detached" });

@@ -274,32 +274,54 @@ export function prefillValueForm(
 
 /** The expense concepts as the profile shows them: each one is in exactly one list. */
 export type ExpenseGroups = Record<
-  | "subscriptions"
-  | "bills"
-  | "candidates"
-  | "otherItems"
-  | "loans"
-  | "excluded",
+  "subscriptions" | "bills" | "loans" | "other" | "otherItems" | "excluded",
   ExpenseConcept[]
 >;
 
 /**
- * Sorts the breakdown by what the user reviews. Loans that count or wait for review go apart;
- * cancelled and ignored concepts are excluded, loans included.
+ * Sorts the breakdown as the profile lists it: recurring and candidate concepts by type, those of
+ * unknown type in `other`; cancelled and ignored ones are excluded.
  */
 export function groupExpenses(breakdown: ExpenseBreakdown): ExpenseGroups {
   const { recurring, candidates, cancelled, ignored } = breakdown;
   const open = [...recurring, ...candidates];
+  const of = (purpose: ExpenseConcept["purpose"]): ExpenseConcept[] =>
+    open.filter((c) => c.purpose === purpose);
   return {
-    subscriptions: recurring.filter((c) => c.purpose === "subscription"),
-    bills: recurring.filter((c) => c.purpose === "bill"),
-    candidates: [
-      // a recurring payment of unknown purpose also waits for review
-      ...recurring.filter((c) => c.purpose === null),
-      ...candidates.filter((c) => c.purpose !== "loan"),
-    ],
+    subscriptions: of("subscription"),
+    bills: of("bill"),
+    loans: of("loan"),
+    other: of(null),
     otherItems: [...(breakdown.other_spending?.items ?? [])],
-    loans: open.filter((c) => c.purpose === "loan"),
     excluded: [...cancelled, ...ignored],
   };
+}
+
+/**
+ * How a concept counts: on its own (`counted`), as a candidate or an item already inside the other
+ * spending (`candidate`, `other`), or not at all (`excluded`).
+ */
+export type ConceptPlace = "counted" | "candidate" | "other" | "excluded";
+
+/** Where a concept of the breakdown counts. */
+export function conceptPlace(
+  breakdown: ExpenseBreakdown,
+  concept: ExpenseConcept,
+): ConceptPlace {
+  if (breakdown.recurring.includes(concept)) return "counted";
+  if (breakdown.candidates.includes(concept)) return "candidate";
+  return [...breakdown.cancelled, ...breakdown.ignored].includes(concept)
+    ? "excluded"
+    : "other";
+}
+
+/**
+ * The only rule for "to review": a candidate, or a counted estimate with warnings. What is excluded
+ * or already inside the other spending never is.
+ */
+export function needsReview(
+  warnings: readonly string[],
+  place: ConceptPlace = "counted",
+): boolean {
+  return place === "candidate" || (place === "counted" && warnings.length > 0);
 }
