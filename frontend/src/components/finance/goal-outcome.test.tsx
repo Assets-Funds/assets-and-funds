@@ -82,15 +82,34 @@ describe("GoalOutcome", () => {
     (kind) => {
       const html = render({ kind });
 
-      expect(html).toContain("Alcanzas el objetivo en el 34,49");
+      expect(html).toMatch(/Alcanzas el objetivo en el <strong[^>]*>34,49/);
       expect(html).toContain("en euros de diciembre de 2029");
-      expect(html).toContain("Cuando no se alcanza, faltan");
+      expect(html).toContain("Falta si no se alcanza (mediana)");
       expect(html).toContain("solo se compra en las simulaciones");
       expect(html).toContain("Sin el objetivo");
       expect(html).toContain("Con el objetivo");
       expect(html).toContain("antes de restar deudas");
     },
   );
+
+  it("comparison_rows_areTheScenariosByWithoutAndWith", () => {
+    const html = render();
+
+    expect(
+      [...html.matchAll(/<th[^>]*scope="col"[^>]*>([^<]*)</g)].map((m) => m[1]),
+    ).toEqual(["Escenario", "Sin el objetivo", "Con el objetivo"]);
+    expect(
+      [...html.matchAll(/<th[^>]*scope="row"[^>]*>([^<]*)</g)].map((m) => m[1]),
+    ).toEqual(["Desfavorable (P10)", "Central (P50)", "Favorable (P90)"]);
+  });
+
+  it("bar_drawsTheShareAndIsHiddenFromScreenReaders", () => {
+    const html = render({ change: { success_share: "0.3449" } });
+
+    expect(html).toMatch(
+      /<div aria-hidden="true"[^>]*><div [^>]*width:calc\(0\.3449 \* 100%\)/,
+    );
+  });
 
   it("savingsGoal_replacesTheComparisonWithASentence", () => {
     const html = render({ kind: "savings" });
@@ -119,14 +138,14 @@ describe("GoalOutcome", () => {
     (locale, kind, homePayment, label) => {
       const html = render({ locale, kind, homePayment });
 
-      expect(html).toContain(`>${label} <`);
+      expect(html).toContain(`>${label.slice(0, -1)}</dt>`);
     },
   );
 
   it("english_usesEnglishSentences", () => {
     const html = render({ locale: "en-GB" });
 
-    expect(html).toContain("You reach the goal in 34.49%");
+    expect(html).toMatch(/You reach the goal in <strong[^>]*>34\.49%/);
     expect(html).toContain("December 2029 euros");
   });
 
@@ -136,11 +155,11 @@ describe("GoalOutcome", () => {
   ])("share%s_isStatedInWords", (success_share, median_shortfall, share) => {
     const html = render({ change: { success_share, median_shortfall } });
 
-    expect(html).toContain(`en el ${share}`);
+    expect(html).toMatch(new RegExp(`en el <strong[^>]*>${share}`));
     expect(html.includes("Se alcanza en todas las simulaciones")).toBe(
       median_shortfall === null,
     );
-    expect(html.includes("faltan")).toBe(median_shortfall !== null);
+    expect(html.includes("Falta si no")).toBe(median_shortfall !== null);
   });
 
   it.each(["es-ES", "en-GB"] as const)("privacy_%s_leaksNoAmount", (locale) => {
@@ -174,7 +193,7 @@ describe("GoalOutcome", () => {
       />,
     );
 
-    expect(html).toContain(">Entrada: <");
+    expect(html).toContain(">Entrada</dt>");
   });
 
   it("result_neverShowsTheGoalName", () => {

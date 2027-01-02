@@ -58,7 +58,8 @@ const fields = (type: EstimateType, kind: string): string[] =>
         labels={labels}
         invalid={new Set()}
       />,
-    ).includes(`for="row-${name}"`),
+      // a segmented control names its group instead of a single control
+    ).match(new RegExp(`(for="row-${name}"|id="row-${name}-label")`)),
   );
 
 describe("estimate fields", () => {

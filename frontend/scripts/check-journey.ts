@@ -49,7 +49,16 @@ const TEXTS = {
     table: "Ver tabla anual",
     privacyOn: "Incógnito",
     privacyOff: "Ver valores",
+    goal: "Objetivo",
+    none: "Ninguno",
     car: "Coche",
+    prices: "En precios de",
+    today: "Hoy",
+    rename: "Cambiar nombre",
+    close: "Cerrar cuenta",
+    cancel: "Cancelar",
+    password: "Contraseña",
+    name: "Nombre",
   },
   "en-GB": {
     salary: "Base salary",
@@ -61,7 +70,16 @@ const TEXTS = {
     table: "See the yearly table",
     privacyOn: "Incognito",
     privacyOff: "See values",
+    goal: "Goal",
+    none: "None",
     car: "Car",
+    prices: "In prices of",
+    today: "Today",
+    rename: "Change name",
+    close: "Close account",
+    cancel: "Cancel",
+    password: "Password",
+    name: "Name",
   },
 };
 
@@ -338,18 +356,80 @@ async function journey(
     page.getByRole("button", {
       name: new RegExp(`^${action}\\s*: ${t.salary}$`),
     });
-  const salaryRow = page
-    .locator("li")
-    .filter({ has: salaryButton(t.edit) })
-    .last();
+  const salaryRow = page.locator("#row-base-salary");
+  // its buttons are inside the row's details, which start closed
+  const openSalary = async (): Promise<void> => {
+    if (!(await salaryRow.locator("details[open]").count()))
+      await press(salaryRow.locator("summary"));
+  };
   const result = page.locator('section[aria-labelledby="simulation-result"]');
   const amounts = new Set<string>();
 
   const profile = async (): Promise<string> => {
     await open(page, `${origin}/perfil`);
+    await openSalary();
     await remember(page, locale, amounts);
     await assertNoOverflow(page);
     return salaryRow.innerText();
+  };
+  // each link to review opens its row, brings it into view and focuses it
+  const assertReviewLinks = async (): Promise<void> => {
+    const links = page.locator('a[href^="#row-"]');
+    await links.first().waitFor();
+    for (const link of await links.all()) {
+      const href = await link.getAttribute("href");
+      await press(link);
+      const landed = await page
+        .locator(`${href} summary`)
+        .first()
+        .evaluate((summary) => {
+          const top = summary.getBoundingClientRect().top;
+          return {
+            focused: document.activeElement === summary,
+            open: summary.closest("details")?.open,
+            seen: top >= 0 && top < innerHeight,
+          };
+        });
+      assert.deepEqual(
+        landed,
+        { focused: true, open: true, seen: true },
+        `The link ${href} did not open its row`,
+      );
+    }
+  };
+  const focused = (target: Locator): Promise<boolean> =>
+    target.evaluate((e) => e === document.activeElement);
+  // the name and the account box open in place and give the focus back
+  const assertAccountEdits = async (): Promise<void> => {
+    const pencil = button(t.rename);
+    const name = page.getByRole("textbox", { name: t.name, exact: true });
+    await press(pencil);
+    assert.ok(await focused(name), "The name field has no focus");
+    const original = await name.inputValue();
+    await press(button(t.cancel));
+    assert.ok(await focused(pencil), "Cancel lost the focus of the name");
+
+    for (const value of ["Nombre Nuevo", original]) {
+      await press(pencil);
+      await name.fill(value);
+      // an open candidate row has its own
+      await press(
+        page
+          .locator("#main > header")
+          .getByRole("button", { name: t.save, exact: true }),
+      );
+      // the rail repeats the name, hidden at some widths
+      await page.locator("#main").getByText(value, { exact: true }).waitFor();
+      await name.waitFor({ state: "detached" });
+      assert.ok(await focused(pencil), "Saving lost the focus of the name");
+    }
+
+    const link = button(t.close);
+    await press(link);
+    const password = page.getByLabel(t.password, { exact: true });
+    assert.ok(await focused(password), "The password has no focus");
+    await press(button(t.cancel));
+    assert.ok(await focused(link), "Cancel lost the focus of the account");
   };
   const simulate = async (): Promise<{ p50: string; sent: unknown }> => {
     const answered = page.waitForResponse(
@@ -369,22 +449,25 @@ async function journey(
       .innerText();
     return { p50, sent: response.request().postDataJSON() };
   };
-  // the list opens on "no goal", and the car comes right after it
+  const radio = (group: string, name: string): Locator =>
+    page
+      .getByRole("radiogroup", { name: group, exact: true })
+      .getByRole("radio", { name, exact: true });
   const chooseCar = async (): Promise<void> => {
-    const car = page.getByRole("option", { name: t.car, exact: true });
-    await press(page.locator("#simulation-kind"));
-    if (!keyboard) return car.click();
-    // the list takes the focus after opening: an arrow pressed before that is lost
-    await page.locator('[role="option"]:focus').waitFor();
-    await page.keyboard.press("ArrowDown");
-    await car.and(page.locator(":focus")).waitFor();
-    await page.keyboard.press("Enter");
+    const car = radio(t.goal, t.car);
+    if (!keyboard) return car.check();
+    // nothing is checked yet, so Tab enters at "none"; the car is two arrows away
+    await tabTo(page, radio(t.goal, t.none));
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await car.isChecked(), "The arrows did not reach the car");
   };
   // the same day and month, so the order the browser asks for them does not matter
   const setGoal = async (): Promise<void> => {
     const year = String(new Date().getUTCFullYear() + 3);
     const date = page.locator("#simulation-target_date");
     await chooseCar();
+    await press(radio(t.prices, t.today), "Space");
     await type(page.locator("#simulation-amount"), GOAL);
     if (keyboard) await type(date, `0606${year}`);
     else await date.fill(`${year}-06-06`);
@@ -392,6 +475,8 @@ async function journey(
   };
 
   const original = await profile();
+  await assertReviewLinks();
+  await assertAccountEdits();
   assert.equal(
     await page.locator("html.dark").count(),
     theme === "dark" ? 1 : 0,
@@ -466,8 +551,10 @@ async function journey(
   await open(page, `${origin}/perfil`);
   await assertMasked(page, amounts);
   await assertNoOverflow(page);
+  assert.ok(await button(t.rename).isDisabled(), "Privacy mode edits the name");
   await press(button(t.privacyOff));
   await button(t.privacyOn).waitFor();
+  await openSalary();
 
   await press(salaryButton(t.restore));
   await salaryButton(t.restore).waitFor({ state: "detached" });

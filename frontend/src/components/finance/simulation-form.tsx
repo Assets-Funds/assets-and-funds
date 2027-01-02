@@ -4,7 +4,7 @@ import { Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { FormField } from "@/components/finance/editable-form";
+import { FormField, SegmentedField } from "@/components/finance/editable-form";
 import {
   Assumptions,
   GoalFields,
@@ -22,7 +22,9 @@ import type { Locale } from "@/lib/format";
 import {
   DEFAULT_RATES,
   GOAL_KINDS,
+  hasGoal,
   HORIZONS,
+  NO_GOAL,
   type SimulationField,
   type SimulationFormText,
 } from "@/lib/simulation";
@@ -38,7 +40,7 @@ const GOAL_FIELDS = [
   "name",
 ];
 
-/** The text the form starts with: ten years, the starting assumptions and no goal. */
+/** The text the form starts with: ten years, the starting assumptions and nothing chosen. */
 export function initialText(locale: Locale): Required<SimulationFormText> {
   return {
     horizon: DEFAULT_HORIZON,
@@ -47,7 +49,7 @@ export function initialText(locale: Locale): Required<SimulationFormText> {
     kind: "",
     amount: "",
     target_date: "",
-    price_basis: "today",
+    price_basis: "",
     home_payment: "",
     name: "",
   };
@@ -79,11 +81,15 @@ type ViewProps = SimulationView & {
   onSubmit: () => void;
   onReset: () => void;
   onRatesToggle: (open: boolean) => void;
+  /** What heads the form in its column: the page title and where the projection starts from. */
+  children?: React.ReactNode;
 };
 
 // the fields on screen, to tell which rejections have somewhere to show
 function shownFields(text: Required<SimulationFormText>): Set<string> {
-  const goal = text.kind ? ["amount", "target_date", "price_basis"] : [];
+  const goal = hasGoal(text.kind)
+    ? ["amount", "target_date", "price_basis"]
+    : [];
   if (text.kind === "home") goal.push("home_payment");
   if (text.kind === "other") goal.push("name");
   return new Set(["horizon", "kind", ...RATE_FIELDS, ...goal]);
@@ -131,125 +137,148 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
         : null;
   const retry = failure?.status === "timeout" || failure?.status === "failed";
   // a hidden field is not sent, so it cannot make the result outdated
+  // and choosing "no goal" sends the same as not having chosen
   const onScreen = (values: Required<SimulationFormText>): string =>
     JSON.stringify(
-      Object.entries(values).filter(([field]) => shown.has(field)),
+      Object.entries({
+        ...values,
+        kind: hasGoal(values.kind) ? values.kind : "",
+      }).filter(([field]) => shown.has(field)),
     );
   const outdated = done !== null && onScreen(done.text) !== onScreen(text);
   const error = (field: SimulationField): string | undefined =>
     invalid.has(field) ? t(`errors.${field}`) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
-      <form
-        noValidate
-        aria-label={t("formLabel")}
-        onSubmit={(e) => {
-          e.preventDefault();
-          props.onSubmit();
-        }}
-      >
-        <fieldset
-          disabled={pending}
-          aria-busy={pending}
-          className="flex max-w-md flex-col gap-4"
+    <div className="lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
+      {/* the inputs: beside the result from `lg`, with their own scroll, and above it below that */}
+      <div className="bg-sidebar **:data-[slot=input]:bg-background flex flex-col gap-5 border-b p-4 sm:p-6 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r lg:border-b-0">
+        {props.children}
+        <form
+          noValidate
+          aria-label={t("formLabel")}
+          onSubmit={(e) => {
+            e.preventDefault();
+            props.onSubmit();
+          }}
         >
-          <FormField
-            id="simulation-horizon"
-            name="horizon"
-            label={t("horizon")}
-            error={error("horizon")}
+          <fieldset
+            disabled={pending}
+            aria-busy={pending}
+            className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-1"
           >
-            {(control) => (
-              <KeptSelect
-                {...control}
-                options={HORIZONS.map((years) => ({
-                  value: String(years),
-                  label: t("years", { years }),
-                }))}
-                value={text.horizon}
-                onChange={(value) => onChange("horizon", value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            id="simulation-kind"
-            name="kind"
-            label={t("kind.label")}
-            error={error("kind")}
-          >
-            {(control) => (
-              <KeptSelect
-                {...control}
-                options={["", ...GOAL_KINDS].map((value) => ({
+            <FormField
+              id="simulation-horizon"
+              name="horizon"
+              label={t("horizon")}
+              error={error("horizon")}
+            >
+              {(control) => (
+                <KeptSelect
+                  {...control}
+                  options={HORIZONS.map((years) => ({
+                    value: String(years),
+                    label: t("years", { years }),
+                  }))}
+                  value={text.horizon}
+                  onChange={(value) => onChange("horizon", value)}
+                />
+              )}
+            </FormField>
+            {/* five cells need the room: a line of their own until `md`, and less padding */}
+            <div className="sm:col-span-2 md:col-span-1 [&_label>span]:px-1">
+              <SegmentedField
+                id="simulation-kind"
+                name="kind"
+                label={t("kind.label")}
+                options={[NO_GOAL, ...GOAL_KINDS].map((value) => ({
                   value,
-                  label: t(`kind.options.${value || "none"}`),
+                  label: t(`kind.options.${value}`),
                 }))}
                 value={text.kind}
                 onChange={(value) => onChange("kind", value)}
+                error={error("kind")}
               />
+            </div>
+            {hasGoal(text.kind) && (
+              <div className="grid items-start gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
+                <GoalFields {...props} invalid={invalid} />
+              </div>
             )}
-          </FormField>
-          {text.kind && <GoalFields {...props} invalid={invalid} />}
-          <Assumptions
-            text={text}
-            invalid={invalid}
-            onChange={onChange}
-            open={props.ratesOpen}
-            onToggle={props.onRatesToggle}
-            onReset={props.onReset}
-          />
-          {alert && (
-            <p
-              id={ALERT_ID}
-              role="alert"
-              tabIndex={-1}
-              className="text-destructive focus-ring border p-3 text-sm"
-            >
-              {alert}
-            </p>
-          )}
-          <Button type="submit" className="self-start">
-            {t(pending ? "running" : retry ? "retry" : "run")}
-          </Button>
-        </fieldset>
-      </form>
-      {/* always mounted, so the change is announced */}
-      <p
-        role="status"
-        className={pending ? "text-muted-foreground text-sm" : "sr-only"}
-      >
-        {pending ? t("wait") : ""}
-      </p>
-      {done && (
-        <div className="flex flex-col gap-2">
-          <div role="status">
-            {outdated && (
-              <p className="border-warning bg-warning-soft flex items-center gap-2 border p-3 text-sm">
-                <Info aria-hidden className="size-4 shrink-0" />
-                {t("outdated")}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="ml-auto"
-                  disabled={pending}
-                  onClick={props.onSubmit}
-                >
-                  {t("runAgain")}
-                </Button>
+            <div className="bg-background sm:col-span-2 lg:col-span-1">
+              <Assumptions
+                text={text}
+                invalid={invalid}
+                onChange={onChange}
+                open={props.ratesOpen}
+                onToggle={props.onRatesToggle}
+                onReset={props.onReset}
+              />
+            </div>
+            {alert && (
+              <p
+                id={ALERT_ID}
+                role="alert"
+                tabIndex={-1}
+                className="text-destructive focus-ring bg-background border p-3 text-sm sm:col-span-2 lg:col-span-1"
+              >
+                {alert}
               </p>
             )}
-            {failure && <p className="text-sm">{t("previousRun")}</p>}
+            <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row-reverse sm:items-center sm:justify-between lg:col-span-1 lg:flex-col lg:items-stretch">
+              <Button type="submit" className="h-11 text-[15px] sm:min-w-40">
+                {t(pending ? "running" : retry ? "retry" : "run")}
+              </Button>
+              <p className="text-muted-foreground text-xs">
+                {t("profileNote")}
+              </p>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6 px-4 py-4 sm:px-6 lg:max-w-[960px] lg:px-10 lg:py-8">
+        {/* always mounted, so the change is announced */}
+        <p
+          role="status"
+          className={pending ? "text-muted-foreground text-sm" : "sr-only"}
+        >
+          {pending ? t("wait") : ""}
+        </p>
+        {!done && !pending && (
+          <p className="text-muted-foreground hidden text-sm lg:block">
+            {t("empty")}
+          </p>
+        )}
+        {done && (
+          <div className="flex flex-col gap-4">
+            <div role="status" className="empty:hidden">
+              {outdated && (
+                <p className="border-warning bg-warning-soft flex items-center gap-2 border p-3 text-sm">
+                  <Info aria-hidden className="size-4 shrink-0" />
+                  {t("outdated")}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="ml-auto"
+                    disabled={pending}
+                    onClick={props.onSubmit}
+                  >
+                    {t("runAgain")}
+                  </Button>
+                </p>
+              )}
+              {failure && <p className="text-sm">{t("previousRun")}</p>}
+            </div>
+            <SimulationOutcome
+              result={done.result}
+              run={done.text}
+              locale={locale}
+              hidden={privacy}
+            />
           </div>
-          <SimulationOutcome
-            result={done.result}
-            run={done.text}
-            locale={locale}
-            hidden={privacy}
-          />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -260,15 +289,18 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
  *
  * @param today - ISO date (UTC), which bounds the goal date.
  * @param privacy - Privacy mode: the goal's amount and name and the result are not shown.
+ * @param children - The title and starting figures, which head the form's column.
  */
 export function SimulationForm({
   locale,
   today,
   privacy,
+  children,
 }: {
   locale: Locale;
   today: string;
   privacy: boolean;
+  children: React.ReactNode;
 }): React.JSX.Element {
   const [view, setView] = useState<SimulationView>(() => ({
     text: initialText(locale),
@@ -343,7 +375,9 @@ export function SimulationForm({
         onSubmit={() => void run()}
         onReset={reset}
         onRatesToggle={(ratesOpen) => setView((v) => ({ ...v, ratesOpen }))}
-      />
+      >
+        {children}
+      </SimulationFormView>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Plus } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/app/perfil/actions";
@@ -10,7 +11,12 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
+import {
+  SegmentedControl,
+  type SegmentedControlProps,
+} from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast";
 
 /** Translated texts of an {@link EditableForm}. */
@@ -83,6 +89,38 @@ export function FormField({
   );
 }
 
+/** A {@link SegmentedControl} under its visible label, with its error. */
+export function SegmentedField<V extends string>({
+  id,
+  name,
+  label,
+  options,
+  value,
+  onChange,
+  error,
+}: Pick<
+  SegmentedControlProps<V>,
+  "id" | "name" | "options" | "value" | "onChange"
+> & { label: string; error?: string }): React.JSX.Element {
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      {/* not a <label>: a group has no single control for it to point to */}
+      <FieldTitle id={`${id}-label`}>{label}</FieldTitle>
+      <SegmentedControl
+        id={id}
+        name={name}
+        labelledBy={`${id}-label`}
+        options={options}
+        value={value}
+        onChange={onChange}
+        invalid={Boolean(error)}
+        describedBy={error ? `${id}-error` : undefined}
+      />
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </Field>
+  );
+}
+
 type Focus = "first" | "error" | "edit";
 
 /**
@@ -98,6 +136,8 @@ type Focus = "first" | "error" | "edit";
  * @param restore - Offered while the form is closed. It always moves the focus to `heading`.
  * @param heading - Id of a focusable heading that outlives the row.
  * @param mayMove - Whether saving this data may move the row elsewhere.
+ * @param placement - `header` puts "Edit", with a pencil, at the top right of the positioned
+ * section; `add` makes it a quiet link with a plus, for what has no value yet.
  */
 export function EditableForm<Name extends string>({
   name,
@@ -109,6 +149,7 @@ export function EditableForm<Name extends string>({
   restore,
   heading,
   mayMove,
+  placement,
 }: {
   name: string;
   labels: EditableFormLabels;
@@ -119,6 +160,7 @@ export function EditableForm<Name extends string>({
   restore?: RestoreAction;
   heading?: string;
   mayMove?: (data: FormData) => boolean;
+  placement?: "header" | "add";
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ActionResult<string> | null>(null);
@@ -212,22 +254,37 @@ export function EditableForm<Name extends string>({
     </p>
   );
 
+  const editButton = (
+    <Button
+      ref={edit}
+      type="button"
+      variant={placement === "add" ? "link" : "outline"}
+      size="sm"
+      className={
+        placement === "header"
+          ? "absolute top-0 right-0"
+          : placement === "add"
+            ? "px-0 underline"
+            : undefined
+      }
+      disabled={saving}
+      onClick={() => toggle(true)}
+    >
+      {placement === "header" && <Pencil aria-hidden />}
+      {placement === "add" && <Plus aria-hidden />}
+      {labels.edit}
+      <span className="sr-only">: {name}</span>
+    </Button>
+  );
+
   if (!open)
     return (
       <div className="flex flex-col gap-3">
+        {/* first in the order too, as it is read in the header */}
+        {placement === "header" && editButton}
         {view}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            ref={edit}
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={saving}
-            onClick={() => toggle(true)}
-          >
-            {labels.edit}
-            <span className="sr-only">: {name}</span>
-          </Button>
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {placement !== "header" && editButton}
           {restore && (
             <Button
               type="button"

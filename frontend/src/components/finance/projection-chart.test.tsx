@@ -19,6 +19,7 @@ type Options = {
   hidden?: boolean;
   asOf?: string;
   index?: number;
+  goalMonth?: string;
 };
 
 function render({
@@ -27,6 +28,7 @@ function render({
   hidden = false,
   asOf = result.as_of,
   index,
+  goalMonth,
 }: Options = {}): string {
   const props = {
     years: series,
@@ -43,7 +45,7 @@ function render({
       timeZone="UTC"
     >
       {index === undefined ? (
-        <ProjectionChart {...props} />
+        <ProjectionChart {...props} goalMonth={goalMonth} />
       ) : (
         <YearDetails {...props} index={index} />
       )}
@@ -143,6 +145,36 @@ describe("ProjectionChart", () => {
     ).toBe(3);
   });
 
+  it.each([
+    ["es-ES", "Objetivo · dic 2029", "El objetivo es en diciembre de 2029."],
+    ["en-GB", "Goal · Dec 2029", "The goal is in December 2029."],
+  ] as const)("goalMonth_%s_isMarkedAndNamed", (locale, label, sentence) => {
+    const html = render({ locale, goalMonth: "2029-12-01", hidden: true });
+
+    expect(html).toContain(`>${label}</text>`);
+    expect(html.match(/aria-label="([^"]+)"/)![1]).toContain(sentence);
+  });
+
+  it.each([
+    ["2029-12-01", "start", 6],
+    ["2056-12-01", "end", -6],
+  ])("goalMonth_%s_labelAnchorsAt%s", (goalMonth, anchor, offset) => {
+    const html = render({ asOf: "2026-12-13T07:00:00Z", goalMonth });
+
+    const [, line, x, at] = html.match(
+      /data-goal="true"><line x1="([\d.]+)"[^>]*><\/line><text x="([\d.]+)" y="-8" text-anchor="(\w+)"/,
+    )!;
+    expect(at).toBe(anchor);
+    expect(Number(x) - Number(line)).toBeCloseTo(offset);
+  });
+
+  it("goalMonth_absent_drawsNoMark", () => {
+    const html = render();
+
+    expect(html).not.toContain("data-goal");
+    expect(html).not.toContain("El objetivo es en");
+  });
+
   it("band_lowerEdge_isTheP10CurveBackwards", () => {
     const html = render();
 
@@ -155,12 +187,12 @@ describe("ProjectionChart", () => {
   });
 
   it.each(["es-ES", "en-GB"] as const)(
-    "summary_%s_isTheAccessibleNameAndVisibleText",
+    "summary_%s_isTheAccessibleNameAndScreenReaderText",
     (locale) => {
       const html = render({ locale });
 
       const name = html.match(/aria-label="([^"]+)"/)![1]!;
-      expect(html).toContain(`<p class="text-sm">${name}</p>`);
+      expect(html).toContain(`<p class="sr-only">${name}</p>`);
       for (const amount of [
         years[0]!.real_p50,
         years.at(-1)!.real_p10,

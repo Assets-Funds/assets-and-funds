@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   ExpenseBreakdown,
   ExpenseConcept,
+  IncomeEstimate,
   PersonalData,
   ProfileValue,
   ProfileValueInput,
@@ -12,7 +13,12 @@ import type { Locale } from "@/lib/format";
 import { PROVINCES } from "@/lib/provinces";
 
 const MAX_DEDUCTION_RATE = "0.6"; // the backend's bound; the generated schema lacks it
-const INCOME_KINDS = new Set(["base-salary", "variable-pay", "other-income"]);
+/** The kinds of income, as the profile lists them. */
+export const INCOME_KINDS = [
+  "base-salary",
+  "variable-pay",
+  "other-income",
+] as const;
 const REPEATABLE_KINDS = new Set(["subscription", "loan", "bill"]);
 
 /** Raw text of the personal data form; `deduction_rate` is a percentage. */
@@ -205,7 +211,7 @@ export function parseValueForm(
 ): Parsed<ProfileValueInput, ValueField> {
   const text = zValueText.parse(raw);
   const invalid: ValueField[] = [];
-  const isIncome = INCOME_KINDS.has(text.kind);
+  const isIncome = (INCOME_KINDS as readonly string[]).includes(text.kind);
   if (isIncome && !text.basis) invalid.push("basis");
   const treatment = text.treatment || "count";
   // a type not chosen yet is reported on its own field
@@ -272,34 +278,109 @@ export function prefillValueForm(
   };
 }
 
+/** How an expense counts: on its own, inside the other spending or not at all. */
+export type Treatment = "count" | "residual" | "ignore";
+
+/**
+ * What saving only the treatment of a candidate sends. One of unknown type goes as a bill unless
+ * it is to count on its own: then its type has to be chosen.
+ *
+ * @param values - The starting text of its form.
+ * @returns `null` when the type, amount or frequency is missing.
+ */
+export function treatmentText(
+  values: Required<ValueFormText>,
+  treatment: Treatment,
+): ValueFormText | null {
+  const kind = values.kind || (treatment === "count" ? "" : "bill");
+  if (!kind || !values.amount || !values.frequency) return null;
+  return {
+    ...values,
+    kind,
+    treatment,
+    // the date the form proposes goes with no balance
+    principal_as_of: values.remaining_principal ? values.principal_as_of : "",
+  };
+}
+
 /** The expense concepts as the profile shows them: each one is in exactly one list. */
 export type ExpenseGroups = Record<
-  | "subscriptions"
-  | "bills"
-  | "candidates"
-  | "otherItems"
-  | "loans"
-  | "excluded",
+  "subscriptions" | "bills" | "loans" | "other" | "otherItems" | "excluded",
   ExpenseConcept[]
 >;
 
 /**
- * Sorts the breakdown by what the user reviews. Loans that count or wait for review go apart;
- * cancelled and ignored concepts are excluded, loans included.
+ * Sorts the breakdown as the profile lists it: recurring and candidate concepts by type, those of
+ * unknown type in `other`; cancelled and ignored ones are excluded.
  */
 export function groupExpenses(breakdown: ExpenseBreakdown): ExpenseGroups {
   const { recurring, candidates, cancelled, ignored } = breakdown;
   const open = [...recurring, ...candidates];
+  const of = (purpose: ExpenseConcept["purpose"]): ExpenseConcept[] =>
+    open.filter((c) => c.purpose === purpose);
   return {
-    subscriptions: recurring.filter((c) => c.purpose === "subscription"),
-    bills: recurring.filter((c) => c.purpose === "bill"),
-    candidates: [
-      // a recurring payment of unknown purpose also waits for review
-      ...recurring.filter((c) => c.purpose === null),
-      ...candidates.filter((c) => c.purpose !== "loan"),
-    ],
+    subscriptions: of("subscription"),
+    bills: of("bill"),
+    loans: of("loan"),
+    other: of(null),
     otherItems: [...(breakdown.other_spending?.items ?? [])],
-    loans: open.filter((c) => c.purpose === "loan"),
     excluded: [...cancelled, ...ignored],
   };
+}
+
+/**
+ * How a concept counts: on its own (`counted`), as a candidate or an item already inside the other
+ * spending (`candidate`, `other`), or not at all (`excluded`).
+ */
+export type ConceptPlace = "counted" | "candidate" | "other" | "excluded";
+
+/** Where a concept of the breakdown counts. */
+export function conceptPlace(
+  breakdown: ExpenseBreakdown,
+  concept: ExpenseConcept,
+): ConceptPlace {
+  if (breakdown.recurring.includes(concept)) return "counted";
+  if (breakdown.candidates.includes(concept)) return "candidate";
+  return [...breakdown.cancelled, ...breakdown.ignored].includes(concept)
+    ? "excluded"
+    : "other";
+}
+
+/**
+ * The only rule for "to review": a candidate, or a counted estimate with warnings. What is excluded
+ * or already inside the other spending never is.
+ */
+export function needsReview(
+  warnings: readonly string[],
+  place: ConceptPlace = "counted",
+): boolean {
+  return place === "candidate" || (place === "counted" && warnings.length > 0);
+}
+
+/** A row that waits for review: an income is named by its kind, a concept by its label. */
+export type ReviewRow = { key: string } & (
+  { income: (typeof INCOME_KINDS)[number] } | { label: string | null }
+);
+
+/**
+ * The rows that `needsReview` marks, in the order the profile lists them.
+ *
+ * @param income - `null` when it could not be read; the same for `expenses`.
+ */
+export function rowsToReview(
+  income: IncomeEstimate | null,
+  expenses: ExpenseBreakdown | null,
+): ReviewRow[] {
+  const incomes = INCOME_KINDS.filter((kind) =>
+    needsReview(
+      income?.sources.filter((s) => s.kind === kind).flatMap((s) => s.review) ??
+        [],
+    ),
+  ).map((kind) => ({ key: kind, income: kind }));
+  if (!expenses) return incomes;
+  const { subscriptions, bills, loans, other } = groupExpenses(expenses);
+  const concepts = [...subscriptions, ...bills, ...loans, ...other]
+    .filter((c) => needsReview(c.flags, conceptPlace(expenses, c)))
+    .map((c) => ({ key: c.key, label: c.label }));
+  return [...incomes, ...concepts];
 }

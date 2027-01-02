@@ -28,10 +28,9 @@ export function Logo({ className }: { className?: string }): React.JSX.Element {
 }
 
 /**
- * App name linking home, at the top of the menu (the logo stays in the header). Its bottom border
- * is the separator between the app title and the menu options.
+ * App name linking home, at the top of the menu (the logo stays in the header).
  *
- * @param className - Extra classes, e.g. the height that lines the border up with the header.
+ * @param className - Extra classes, e.g. the size of its slot.
  */
 export function BrandLink({
   className,
@@ -41,7 +40,7 @@ export function BrandLink({
   return (
     <Link
       href="/"
-      className={`flex items-center border-b font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline ${className ?? ""}`}
+      className={`flex items-center font-serif text-xl leading-none tracking-tight whitespace-nowrap no-underline ${className ?? ""}`}
     >
       Assets &amp; Funds
     </Link>

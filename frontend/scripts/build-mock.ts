@@ -235,6 +235,17 @@ async function freeze(
           control.setAttribute("disabled", "");
           control.setAttribute("data-mock-off", "");
         });
+      // a radio keeps its check in a property, which the saved HTML does not have; the text of its
+      // cell is a sibling that dims with it
+      document
+        .querySelectorAll<HTMLInputElement>('input[type="radio"]')
+        .forEach((radio) => {
+          radio.toggleAttribute("checked", radio.checked);
+          const cell = radio.nextElementSibling;
+          cell?.classList.remove(
+            ...[...cell.classList].filter((c) => c.includes("disabled:")),
+          );
+        });
 
       const style = document.createElement("style");
       style.textContent =
@@ -374,16 +385,15 @@ async function serialise(
 // the published mock shows a result, simulated before the page is frozen. The mock keeps the
 // fixture's goal price (1.500.000 at the goal date's prices), so the form asks for that goal
 async function simulate(page: Page): Promise<void> {
-  const choose = async (field: string, option: string): Promise<void> => {
-    await page.locator(`#simulation-${field}`).click();
-    await page.getByRole("option", { name: option, exact: true }).click();
-  };
-  await choose("kind", "Vivienda");
+  const pick = (name: string): Promise<void> =>
+    page.getByRole("radio", { name, exact: true }).check();
+  await pick("Vivienda");
   await page.fill("#simulation-amount", "1500000");
   await page.fill("#simulation-target_date", "2029-12-31");
-  await choose("price_basis", "Precios de la fecha del objetivo");
-  await choose("home_payment", "El precio completo");
-  await choose("horizon", "10 años");
+  await pick("La fecha del objetivo");
+  await pick("El precio completo");
+  await page.locator("#simulation-horizon").click();
+  await page.getByRole("option", { name: "10 años", exact: true }).click();
   await page.getByRole("button", { name: "Simular", exact: true }).click();
   await page.locator("#simulation-result").waitFor();
   await settle(page);

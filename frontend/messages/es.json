@@ -605,27 +605,24 @@
   },
   "profile": {
     "title": "Perfil",
-    "intro": "Sesión iniciada como {email}. Más opciones llegarán pronto.",
-    "data": "Tus datos",
     "name": "Nombre",
     "save": "Guardar",
     "saved": "Cambios guardados.",
-    "photo": "Foto de perfil",
     "choose": "Añadir foto",
     "change": "Cambiar foto",
     "remove": "Quitar foto",
-    "photoHint": "Se recorta en cuadrado y se guarda reducida.",
     "invalidImage": "Elige un archivo de imagen válido.",
     "generic": "No se pudo completar la operación. Inténtalo de nuevo.",
-    "session": "Sesión",
-    "sessionDescription": "Cierra la sesión en este navegador.",
     "signOut": "Cerrar sesión",
     "danger": "Cerrar cuenta",
     "dangerDescription": "Borra tu usuario y todos sus datos: conexiones, posiciones, movimientos, documentos e histórico. No se puede deshacer.",
     "password": "Contraseña",
     "confirm": "Cerrar mi cuenta definitivamente",
     "working": "Un momento…",
-    "wrongPassword": "La contraseña no es correcta."
+    "wrongPassword": "La contraseña no es correcta.",
+    "rename": "Cambiar nombre",
+    "cancel": "Cancelar",
+    "account": "Cuenta"
   },
   "policy": {
     "title": "Política de privacidad",
@@ -686,7 +683,6 @@
     "personalTitle": "Datos personales",
     "incomeTitle": "Ingresos",
     "expensesTitle": "Gastos",
-    "loansTitle": "Préstamos",
     "age": "Edad",
     "ageValue": "{age} años",
     "asOf": "a fecha de {date}",
@@ -694,14 +690,13 @@
     "deductionRate": "Tipo de deducciones",
     "personalNote": "La edad y el lugar de residencia se guardan, pero todavía no cambian la proyección.",
     "valueHidden": "Dato oculto",
-    "netPerYear": "Neto al año",
-    "spendingPerYear": "Gasto al año",
+    "netPerYear": "netos al año",
+    "spendingPerYear": "al año",
     "spendingUnknown": "Falta historial o algún importe para calcular el total.",
     "ownRate": "Tipo de deducciones para importes brutos:",
     "suggested": "Sugerido",
     "manual": "Manual",
     "toReview": "Revisar",
-    "details": "Detalles",
     "unnamed": "Sin nombre",
     "unknownPayer": "Pagador sin identificar",
     "suggestion": "Sugerencia",
@@ -718,7 +713,6 @@
     "interestRate": "Tipo de interés",
     "endDate": "Fecha de fin",
     "noExpenses": "No se han detectado pagos en tu historial.",
-    "noLoans": "No se han detectado pagos de préstamos.",
     "frequency": {
       "weekly": "a la semana",
       "monthly": "al mes",
@@ -740,7 +734,8 @@
     "group": {
       "subscriptions": "Suscripciones",
       "bills": "Recibos",
-      "candidates": "Por revisar",
+      "loans": "Préstamos",
+      "other": "Otros",
       "excluded": "No se cuentan"
     },
     "status": {
@@ -753,8 +748,8 @@
       "high": "Alta"
     },
     "treatments": {
-      "count": "Cuenta como recurrente",
-      "residual": "Cuenta como otros gastos",
+      "count": "Recurrente",
+      "residual": "En otros gastos",
       "ignore": "No se cuenta"
     },
     "flags": {
@@ -830,17 +825,31 @@
       "principal_as_of": "Indica la fecha del capital pendiente; no puede ser futura.",
       "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
       "end_date": "Escribe una fecha válida."
-    }
+    },
+    "alreadyCounted": "Ya se cuenta en Otros gastos",
+    "summary": {
+      "title": "Lo que usa tu simulación",
+      "netIncome": "Ingresos netos",
+      "spending": "Gastos",
+      "savings": "Ahorro estimado",
+      "perYear": "al año",
+      "perMonth": "al mes",
+      "simulate": "Simular con estos datos",
+      "review": "Por revisar"
+    },
+    "byDefault": "Por defecto",
+    "treatmentIncomplete": "No se ha guardado: completa el tipo, el importe y la frecuencia en «Editar»."
   },
   "simulation": {
     "title": "Simulación",
-    "intro": "Proyecta tu patrimonio a partir de tus datos. Nada de lo que escribas aquí cambia tu Perfil.",
+    "profileNote": "Nada de lo que escribas aquí cambia tu Perfil.",
+    "empty": "Elige los datos y pulsa Simular.",
     "loading": "Cargando tus datos…",
     "start": {
       "title": "Punto de partida",
-      "wealth": "Patrimonio",
-      "savings": "Ahorro mensual estimado",
-      "note": "El patrimonio está antes de restar préstamos y el ahorro se estima con tu perfil actual.",
+      "wealth": "Patrimonio hoy",
+      "savings": "Ahorro al mes",
+      "note": "Patrimonio antes de restar préstamos; ahorro estimado con tu Perfil.",
       "asOf": "Datos a {date}",
       "review": "Revisar en Perfil",
       "reviewIncome": "Revisa tus ingresos",
@@ -852,7 +861,7 @@
     "kind": {
       "label": "Objetivo",
       "options": {
-        "none": "Sin objetivo",
+        "none": "Ninguno",
         "car": "Coche",
         "home": "Vivienda",
         "savings": "Ahorro",
@@ -864,10 +873,10 @@
     "amount": "Importe (EUR)",
     "targetDate": "Fecha del objetivo",
     "price_basis": {
-      "label": "El importe está en",
+      "label": "En precios de",
       "options": {
-        "today": "Precios de hoy",
-        "nominal": "Precios de la fecha del objetivo"
+        "today": "Hoy",
+        "nominal": "La fecha del objetivo"
       }
     },
     "home_payment": {
@@ -877,7 +886,6 @@
         "full": "El precio completo"
       }
     },
-    "choose": "Elige una opción",
     "showToEdit": "Muestra los valores para editarlo.",
     "assumptionsSummary": "Supuestos: inflación {inflation} %, salario {salary} %",
     "assumptionsNote": "Son supuestos de partida: cámbialos si esperas otra cosa.",
@@ -935,7 +943,9 @@
       "today": "Hoy",
       "observed": "Hoy, según tus datos",
       "simulated": "Simulado",
-      "age": "Edad"
+      "age": "Edad",
+      "goal": "Objetivo · {date}",
+      "goalSummary": "El objetivo es en {date}."
     },
     "table": {
       "show": "Ver tabla anual",
@@ -946,12 +956,13 @@
     },
     "goal": {
       "title": "Tu objetivo",
-      "success": "Alcanzas el objetivo en el {share} de las simulaciones.",
-      "month": "Mes del objetivo: {month}.",
-      "price": "Precio: <amount></amount>, en euros de {month}.",
-      "deposit": "Entrada: <amount></amount>, en euros de {month}.",
-      "amount": "Importe: <amount></amount>, en euros de {month}.",
-      "shortfall": "Cuando no se alcanza, faltan <amount></amount> (mediana), en euros de {month}.",
+      "success": "Alcanzas el objetivo en el <b>{share}</b> de las simulaciones.",
+      "month": "Mes del objetivo",
+      "price": "Precio",
+      "deposit": "Entrada",
+      "amount": "Importe",
+      "shortfall": "Falta si no se alcanza (mediana)",
+      "unit": "Importes del objetivo en euros de {month}.",
       "alwaysReached": "Se alcanza en todas las simulaciones.",
       "purchase": "El objetivo solo se compra en las simulaciones que pueden pagarlo.",
       "savings": "Ahorrar no cambia la proyección: es el mismo dinero con y sin el objetivo.",

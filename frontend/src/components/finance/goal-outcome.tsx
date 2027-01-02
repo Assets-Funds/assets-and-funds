@@ -60,29 +60,46 @@ export function GoalOutcome({
       : kind === "home" && homePayment === "deposit"
         ? "deposit"
         : "price";
+  const years = { without: goal.baseline_available.at(-1), with: final };
+  const figure = (label: string, value: React.ReactNode): React.JSX.Element => (
+    <div>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-0.5 text-[15px] font-medium">{value}</dd>
+    </div>
+  );
   return (
-    <div className="flex flex-col gap-2 border-t pt-3">
-      <h3 className="font-serif text-lg">{t("title")}</h3>
-      <p>
-        {t("success", { share: formatPercent(goal.success_share, locale) })}
+    <div className="border-foreground flex flex-col gap-3 border-t pt-4">
+      <h3 className="font-serif text-xl font-medium">{t("title")}</h3>
+      <p className="font-serif text-[19px] leading-snug">
+        {t.rich("success", {
+          share: formatPercent(goal.success_share, locale),
+          b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+        })}
       </p>
-      <p className="text-sm">{t("month", { month })}</p>
-      <p className="text-sm">
-        {t.rich(priceLabel, { month, amount: () => amount(goal.price) })}
-      </p>
-      <p className="text-sm">
-        {goal.median_shortfall === null
-          ? t("alwaysReached")
-          : t.rich("shortfall", {
-              month,
-              amount: () => amount(goal.median_shortfall!),
-            })}
+      {/* the sentence above says it: the bar only draws it */}
+      <div aria-hidden className="bg-border h-1.5">
+        <div
+          className="h-full bg-(--chart-1)"
+          style={{ width: `calc(${goal.success_share} * 100%)` }}
+        />
+      </div>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-4 gap-y-3">
+        {figure(t("month"), month)}
+        {figure(t(priceLabel), amount(goal.price))}
+        {goal.median_shortfall !== null &&
+          figure(t("shortfall"), amount(goal.median_shortfall))}
+      </dl>
+      {goal.median_shortfall === null && (
+        <p className="text-sm">{t("alwaysReached")}</p>
+      )}
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {t("unit", { month })}
+        {kind !== "savings" && ` ${t("purchase")}`}
       </p>
       {kind === "savings" ? (
         <p className="text-sm">{t("savings")}</p>
       ) : (
         <>
-          <p className="text-sm">{t("purchase")}</p>
           <ScrollableTable
             label={t("tableLabel")}
             caption={t("caption", {
@@ -97,33 +114,33 @@ export function GoalOutcome({
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{t("scenario")}</TableHead>
-                {(["low", "mid", "high"] as const).map((key) => (
-                  <TableHead key={key} scope="col" className="text-right">
-                    {tr(key)}
+                {(["without", "with"] as const).map((name) => (
+                  <TableHead
+                    key={name}
+                    scope="col"
+                    className="text-right whitespace-normal"
+                  >
+                    {t(name)}
                   </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(
-                [
-                  ["without", goal.baseline_available.at(-1)],
-                  ["with", final],
-                ] as const
-              ).map(([name, year]) => {
-                if (!year) return null;
-                const values = pickScenarios(year, basis);
-                return (
-                  <TableRow key={name}>
-                    <TableHead scope="row">{t(name)}</TableHead>
-                    {(["low", "mid", "high"] as const).map((key) => (
-                      <TableCell key={key} className="text-right">
-                        {amount(values[key])}
+              {(["low", "mid", "high"] as const).map((key) => (
+                <TableRow key={key}>
+                  <TableHead scope="row" className="whitespace-normal">
+                    {tr(key)}
+                  </TableHead>
+                  {(["without", "with"] as const).map((name) => {
+                    const year = years[name];
+                    return (
+                      <TableCell key={name} className="text-right">
+                        {year && amount(pickScenarios(year, basis)[key])}
                       </TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })}
+                    );
+                  })}
+                </TableRow>
+              ))}
             </TableBody>
           </ScrollableTable>
         </>

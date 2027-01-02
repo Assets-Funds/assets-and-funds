@@ -605,27 +605,24 @@
   },
   "profile": {
     "title": "Profile",
-    "intro": "Signed in as {email}.",
-    "data": "Your details",
     "name": "Name",
     "save": "Save",
     "saved": "Changes saved.",
-    "photo": "Profile picture",
     "choose": "Add picture",
     "change": "Change picture",
     "remove": "Remove picture",
-    "photoHint": "Cropped to a square and stored downsized.",
     "invalidImage": "Choose a valid image file.",
     "generic": "The operation could not be completed. Try again.",
-    "session": "Session",
-    "sessionDescription": "Sign out of this browser.",
     "signOut": "Sign out",
     "danger": "Close account",
     "dangerDescription": "Deletes your user and all its data: connections, positions, movements, documents and history. This cannot be undone.",
     "password": "Password",
     "confirm": "Close my account for good",
     "working": "One moment…",
-    "wrongPassword": "The password is not correct."
+    "wrongPassword": "The password is not correct.",
+    "rename": "Change name",
+    "cancel": "Cancel",
+    "account": "Account"
   },
   "policy": {
     "title": "Privacy policy",
@@ -686,7 +683,6 @@
     "personalTitle": "Personal data",
     "incomeTitle": "Income",
     "expensesTitle": "Expenses",
-    "loansTitle": "Loans",
     "age": "Age",
     "ageValue": "{age} years old",
     "asOf": "as of {date}",
@@ -694,14 +690,13 @@
     "deductionRate": "Deduction rate",
     "personalNote": "Your age and place of residence are stored, but they do not change the projection yet.",
     "valueHidden": "Hidden value",
-    "netPerYear": "Net per year",
-    "spendingPerYear": "Spending per year",
+    "netPerYear": "net a year",
+    "spendingPerYear": "a year",
     "spendingUnknown": "Some history or an amount is missing to work out the total.",
     "ownRate": "Deduction rate for gross amounts:",
     "suggested": "Suggested",
     "manual": "Manual",
     "toReview": "Review",
-    "details": "Details",
     "unnamed": "Unnamed",
     "unknownPayer": "Unidentified payer",
     "suggestion": "Suggestion",
@@ -718,7 +713,6 @@
     "interestRate": "Interest rate",
     "endDate": "End date",
     "noExpenses": "No payments were detected in your history.",
-    "noLoans": "No loan payments were detected.",
     "frequency": {
       "weekly": "a week",
       "monthly": "a month",
@@ -740,7 +734,8 @@
     "group": {
       "subscriptions": "Subscriptions",
       "bills": "Bills",
-      "candidates": "To review",
+      "loans": "Loans",
+      "other": "Other",
       "excluded": "Not counted"
     },
     "status": {
@@ -753,8 +748,8 @@
       "high": "High"
     },
     "treatments": {
-      "count": "Counted as recurring",
-      "residual": "Counted as other spending",
+      "count": "Recurring",
+      "residual": "In other spending",
       "ignore": "Not counted"
     },
     "flags": {
@@ -830,17 +825,31 @@
       "principal_as_of": "Give the date of the principal; it cannot be in the future.",
       "interest_rate": "Enter a percentage from 0 to 100 with at most three decimals, such as 4.32.",
       "end_date": "Enter a valid date."
-    }
+    },
+    "alreadyCounted": "Already counted in other spending",
+    "summary": {
+      "title": "What your simulation uses",
+      "netIncome": "Net income",
+      "spending": "Spending",
+      "savings": "Estimated savings",
+      "perYear": "a year",
+      "perMonth": "a month",
+      "simulate": "Simulate with this data",
+      "review": "To review"
+    },
+    "byDefault": "Default",
+    "treatmentIncomplete": "Not saved: complete the type, amount and frequency in “Edit”."
   },
   "simulation": {
     "title": "Simulation",
-    "intro": "Project your net worth from your data. Nothing you type here changes your Profile.",
+    "profileNote": "Nothing you type here changes your Profile.",
+    "empty": "Choose the inputs and press Simulate.",
     "loading": "Loading your data…",
     "start": {
       "title": "Starting point",
-      "wealth": "Net worth",
-      "savings": "Estimated monthly savings",
-      "note": "Net worth is before loans are subtracted, and savings are estimated from your current profile.",
+      "wealth": "Wealth today",
+      "savings": "Monthly savings",
+      "note": "Wealth before loans; savings estimated from your Profile.",
       "asOf": "Data as of {date}",
       "review": "Review in Profile",
       "reviewIncome": "Review your income",
@@ -852,7 +861,7 @@
     "kind": {
       "label": "Goal",
       "options": {
-        "none": "No goal",
+        "none": "None",
         "car": "Car",
         "home": "Home",
         "savings": "Savings",
@@ -864,10 +873,10 @@
     "amount": "Amount (EUR)",
     "targetDate": "Goal date",
     "price_basis": {
-      "label": "The amount is in",
+      "label": "In prices of",
       "options": {
-        "today": "Today’s prices",
-        "nominal": "Prices on the goal date"
+        "today": "Today",
+        "nominal": "The goal date"
       }
     },
     "home_payment": {
@@ -877,7 +886,6 @@
         "full": "The full price"
       }
     },
-    "choose": "Choose an option",
     "showToEdit": "Show values to edit it.",
     "assumptionsSummary": "Assumptions: inflation {inflation}%, salary {salary}%",
     "assumptionsNote": "These are starting assumptions: change them if you expect otherwise.",
@@ -935,7 +943,9 @@
       "today": "Today",
       "observed": "Today, from your data",
       "simulated": "Simulated",
-      "age": "Age"
+      "age": "Age",
+      "goal": "Goal · {date}",
+      "goalSummary": "The goal is in {date}."
     },
     "table": {
       "show": "See the yearly table",
@@ -946,12 +956,13 @@
     },
     "goal": {
       "title": "Your goal",
-      "success": "You reach the goal in {share} of the simulations.",
-      "month": "Goal month: {month}.",
-      "price": "Price: <amount></amount>, in {month} euros.",
-      "deposit": "Deposit: <amount></amount>, in {month} euros.",
-      "amount": "Amount: <amount></amount>, in {month} euros.",
-      "shortfall": "When it is not reached, <amount></amount> is missing (median), in {month} euros.",
+      "success": "You reach the goal in <b>{share}</b> of the simulations.",
+      "month": "Goal month",
+      "price": "Price",
+      "deposit": "Deposit",
+      "amount": "Amount",
+      "shortfall": "Short when it is not reached (median)",
+      "unit": "Goal amounts are in {month} euros.",
       "alwaysReached": "It is reached in every simulation.",
       "purchase": "The purchase is only made in the simulations that can pay for it.",
       "savings": "Saving does not change the projection: it is the same money with and without the goal.",

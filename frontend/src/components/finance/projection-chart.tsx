@@ -7,11 +7,18 @@ import type { SimulationYear } from "@/lib/api/generated";
 import {
   formatCompactMoney,
   formatMoney,
+  formatMonth,
+  formatShortMonth,
   maskQuantity,
   type Locale,
 } from "@/lib/format";
 import { nearestIndex, niceTicks, smoothPath } from "@/lib/performance";
-import { pickScenarios, yearLabel, type PriceBasis } from "@/lib/projection";
+import {
+  monthsBetween,
+  pickScenarios,
+  yearLabel,
+  type PriceBasis,
+} from "@/lib/projection";
 
 const MARGIN = { top: 20, right: 36, bottom: 26, left: 68 } as const;
 const TICK_PX = 4;
@@ -110,12 +117,13 @@ export function YearDetails({
 /**
  * Median wealth and the P10–P90 range over the years, as an SVG read by pointer or keyboard.
  *
+ * @param goalMonth - Month of the goal, `YYYY-MM-DD`, marked with a vertical line.
  * @param hidden - Privacy mode: the shape stays, but no amount or age is written to the page.
  */
 export function ProjectionChart(
-  props: ProjectionProps,
+  props: ProjectionProps & { goalMonth?: string },
 ): React.JSX.Element | null {
-  const { years, asOf, basis, locale, hidden } = props;
+  const { years, asOf, basis, locale, hidden, goalMonth } = props;
   const t = useTranslations("simulation.chart");
   const [cursor, setCursor] = useState<number | null>(null);
   const [width, setWidth] = useState(640);
@@ -180,7 +188,7 @@ export function ProjectionChart(
     endYear: yearLabel(asOf, last.year),
     basis,
   };
-  const summary = hidden
+  const figures = hidden
     ? t("summaryHidden", range)
     : t("summary", {
         ...range,
@@ -189,6 +197,11 @@ export function ProjectionChart(
         low: money(final.low),
         high: money(final.high),
       });
+  const summary = goalMonth
+    ? `${figures} ${t("goalSummary", { date: formatMonth(goalMonth, locale, true) })}`
+    : figures;
+  // in years from the start, like the points; a month outside the series is not drawn
+  const goalAt = goalMonth ? monthsBetween(asOf, goalMonth) / 12 : null;
 
   const moveTo = (e: React.PointerEvent<SVGSVGElement>): void => {
     const x =
@@ -215,7 +228,8 @@ export function ProjectionChart(
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">{summary}</p>
+      {/* the chart shows it; the text is for those who cannot see it */}
+      <p className="sr-only">{summary}</p>
       <div ref={wrap} className="relative">
         <svg
           role="img"
@@ -340,6 +354,27 @@ export function ProjectionChart(
             >
               {t("today")}
             </text>
+            {goalMonth && goalAt !== null && goalAt >= 0 && goalAt <= end && (
+              <g data-goal>
+                <line
+                  x1={xOf(goalAt)}
+                  x2={xOf(goalAt)}
+                  y1={-4}
+                  y2={plotH}
+                  stroke="var(--muted-foreground)"
+                  strokeDasharray="2 3"
+                />
+                <text
+                  // past the middle it reads to the left, so it stays inside the chart
+                  x={xOf(goalAt) + (goalAt > end / 2 ? -6 : 6)}
+                  y={-8}
+                  textAnchor={goalAt > end / 2 ? "end" : "start"}
+                  className="fill-muted-foreground text-xs"
+                >
+                  {t("goal", { date: formatShortMonth(goalMonth, locale) })}
+                </text>
+              </g>
+            )}
             {cursor !== null && (
               <line
                 x1={xOf(cursor)}

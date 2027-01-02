@@ -5,6 +5,7 @@ import { restoreValue, saveValue } from "@/app/perfil/actions";
 import {
   EditableForm,
   FormField,
+  SegmentedField,
   type EditableFormLabels,
 } from "@/components/finance/editable-form";
 import { Input } from "@/components/ui/input";
@@ -94,6 +95,7 @@ export function EstimateFields({
   disabled?: boolean;
 }): React.JSX.Element {
   const [kind, setKind] = useState(values.kind);
+  const [basis, setBasis] = useState(values.basis);
   const field = (name: FieldName, unit?: string) => ({
     id: `${id}-${name}`,
     name,
@@ -138,7 +140,14 @@ export function EstimateFields({
       {type === "expense" && choice("kind", setKind)}
       {input("amount", { inputMode: "decimal" }, currency)}
       {choice("frequency")}
-      {type === "income" && choice("basis")}
+      {type === "income" && (
+        <SegmentedField
+          {...field("basis")}
+          options={labels.options.basis}
+          value={basis}
+          onChange={setBasis}
+        />
+      )}
       {type === "expense" && choice("treatment")}
       {type === "expense" && kind === "loan" && (
         <>
@@ -158,6 +167,7 @@ export function EstimateFields({
  * @param rowKey - Key of the value in the API.
  * @param heading - Id of the heading that takes the focus when the row may have moved.
  * @param place - `null` when saving always moves the row, such as a candidate.
+ * @param adds - Saving renders the row anew, so the heading takes the focus.
  * @param restore - Set only when there is a manual value.
  */
 export function EstimateForm({
@@ -170,6 +180,7 @@ export function EstimateForm({
   labels,
   heading,
   place,
+  adds = false,
   restore,
 }: {
   rowKey: string;
@@ -181,6 +192,7 @@ export function EstimateForm({
   labels: EstimateFormLabels;
   heading: string;
   place: RowPlace | null;
+  adds?: boolean;
   restore?: RestoreLabels;
 }): React.JSX.Element {
   const read = (data: FormData) => readValueText(data, values.kind, today);
@@ -192,6 +204,7 @@ export function EstimateForm({
       fields={FIELDS[type]}
       heading={heading}
       mayMove={(data) => {
+        if (adds) return true;
         if (type !== "expense") return false;
         const { kind, treatment, end_date } = read(data);
         return (
@@ -203,6 +216,8 @@ export function EstimateForm({
         );
       }}
       restore={restore && { ...restore, run: () => restoreValue(rowKey) }}
+      // what has no amount yet is added, not edited
+      placement={values.amount ? undefined : "add"}
       onSave={(data) => saveValue(rowKey, read(data))}
     >
       {(invalid, saving) => (

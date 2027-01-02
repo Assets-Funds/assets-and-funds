@@ -1,3 +1,4 @@
+import { CandidateTreatment } from "@/components/finance/candidate-treatment";
 import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
   EstimateRow,
@@ -7,7 +8,12 @@ import {
   Private,
   type EstimateContext,
 } from "@/components/finance/estimate-row";
-import type { ExpenseConcept, FinancialProfile } from "@/lib/api/generated";
+import type {
+  ExpenseBreakdown,
+  ExpenseConcept,
+  FinancialProfile,
+} from "@/lib/api/generated";
+import { conceptPlace, needsReview, prefillValueForm } from "@/lib/estimates";
 import { formatDate, formatPercent } from "@/lib/format";
 
 /** A range of days, as the details show it. */
@@ -27,12 +33,12 @@ function conceptFigure(
   const value = row?.override ?? row?.suggestion;
   const amount = value?.amount ?? concept.amount;
   const frequency = value?.frequency ?? concept.cadence;
-  if (amount === null)
-    return <span className="text-muted-foreground">{ctx.noData}</span>;
+  if (amount === null) return null;
   return (
     <Figure
       value={{ amount, currency: value?.currency ?? "EUR" }}
       unit={frequency ? ctx.t(`frequency.${frequency}`) : undefined}
+      stacked
       ctx={ctx}
     />
   );
@@ -42,18 +48,13 @@ function conceptFigure(
 export function ConceptRow({
   concept,
   profile,
-  status,
-  section,
-  open = false,
+  expenses,
   ctx,
 }: {
   concept: ExpenseConcept;
   profile: FinancialProfile;
-  status?: string;
-  /** Id of the section that lists it. */
-  section: "gastos" | "prestamos";
-  /** It waits for review or no longer counts, so saving it moves it. */
-  open?: boolean;
+  /** Says where the concept counts. */
+  expenses: ExpenseBreakdown;
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { t, locale } = ctx;
@@ -65,55 +66,46 @@ export function ConceptRow({
     : [days[0], days.at(-1)];
   const terms = concept.loan_terms;
   const principal = terms?.remaining_principal;
-  const payment = conceptFigure(concept, profile, ctx);
-  const unknown = <span className="text-muted-foreground">{ctx.noData}</span>;
+  const place = conceptPlace(expenses, concept);
+  const cancelled = expenses.cancelled.includes(concept);
+  const note = {
+    counted: null,
+    other: null,
+    candidate: t("alreadyCounted"),
+    excluded: t(`status.${cancelled ? "cancelled" : "ignored"}`),
+  }[place];
 
   const name = concept.label ?? t("unnamed");
   const value = row?.override ?? suggestion;
   // ignored or counted as other spending: the backend keeps no suggestion until it is restored
   const noSuggestionYet =
     !suggestion && row?.override && concept.movements.length > 0;
+  const detected = {
+    kind: concept.purpose,
+    amount: concept.amount,
+    frequency: concept.cadence,
+    loanTerms: concept.loan_terms,
+  };
 
   return (
     <EstimateRow
+      rowKey={concept.key}
       name={name}
       origin={row ? row.origin : concept.origin}
-      flagged={concept.flags.length > 0}
-      status={status}
-      figure={
-        concept.purpose === "loan" ? (
-          <Facts
-            items={[
-              [t("payment"), payment],
-              [
-                t("principal"),
-                principal ? (
-                  <Figure key="principal" value={principal} ctx={ctx} />
-                ) : (
-                  unknown
-                ),
-              ],
-            ]}
-          />
-        ) : (
-          payment
-        )
-      }
+      review={needsReview(concept.flags, place)}
+      notes={note ? [note] : []}
+      figure={conceptFigure(concept, profile, ctx)}
       actions={
         <EstimateEditor
           rowKey={concept.key}
           name={name}
           type="expense"
           row={row}
-          detected={{
-            kind: concept.purpose,
-            amount: concept.amount,
-            frequency: concept.cadence,
-            loanTerms: concept.loan_terms,
-          }}
-          heading={`${section}-title`}
+          detected={detected}
+          heading="gastos-title"
+          // a candidate or a cancelled one moves when saved, whatever is saved
           place={
-            open || !concept.purpose
+            place === "candidate" || cancelled || !concept.purpose
               ? null
               : {
                   kind: concept.purpose,
@@ -129,6 +121,18 @@ export function ConceptRow({
     >
       <Facts
         items={[
+          ...(concept.purpose === "loan"
+            ? [
+                [
+                  t("principal"),
+                  principal ? (
+                    <Figure key="principal" value={principal} ctx={ctx} />
+                  ) : (
+                    ctx.noData
+                  ),
+                ] as const,
+              ]
+            : []),
           ...(noSuggestionYet
             ? []
             : ([
@@ -199,11 +203,41 @@ export function ConceptRow({
         ]}
       />
       {concept.flags.length > 0 && (
-        <ul aria-label={t("reasons")} className="list-disc pl-4">
+        <ul aria-label={t("reasons")} className="text-warning list-disc pl-4">
           {concept.flags.map((flag) => (
             <li key={flag}>{t(`flags.${flag}`)}</li>
           ))}
         </ul>
+      )}
+      {place === "candidate" && (
+        <CandidateTreatment
+          rowKey={concept.key}
+          // privacy mode sends no value to the browser
+          values={
+            ctx.hidden
+              ? null
+              : prefillValueForm(
+                  row,
+                  detected,
+                  locale,
+                  new Date().toISOString().slice(0, 10),
+                )
+          }
+          heading="gastos-title"
+          labels={{
+            field: t("treatmentField"),
+            options: {
+              count: t("treatments.count"),
+              residual: t("treatments.residual"),
+              ignore: t("treatments.ignore"),
+            },
+            save: t("save"),
+            saved: t("valueSaved"),
+            failed: t("saveFailed"),
+            rejected: t("saveRejected"),
+            incomplete: t("treatmentIncomplete"),
+          }}
+        />
       )}
       <Movements items={concept.movements} ctx={ctx} />
     </EstimateRow>

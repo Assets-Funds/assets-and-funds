@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { ExpenseBreakdown, ExpenseConcept } from "@/lib/api/generated";
 import {
   fractionToPercent,
+  conceptPlace,
   groupExpenses,
+  needsReview,
+  rowsToReview,
   parseDecimalInput,
   parsePersonalForm,
   parseValueForm,
@@ -11,6 +14,7 @@ import {
   type PersonalFormText,
   type ValueFormText,
   prefillValueForm,
+  treatmentText,
 } from "./estimates";
 import { PROVINCES } from "./provinces";
 
@@ -309,11 +313,56 @@ describe("groupExpenses", () => {
     expect(keys).toEqual({
       subscriptions: ["a"],
       bills: ["b"],
-      candidates: ["d", "e"],
-      otherItems: ["i"],
       loans: ["c", "f"],
+      other: ["d", "e"],
+      otherItems: ["i"],
       excluded: ["g", "h"],
     });
+  });
+});
+
+describe("conceptPlace", () => {
+  it("says which list of the breakdown counts the concept", () => {
+    const [counted, candidate, cancelled, ignored, item] = Array.from(
+      { length: 5 },
+      () => ({}) as ExpenseConcept, // told apart by identity
+    );
+    const breakdown = {
+      recurring: [counted],
+      candidates: [candidate],
+      cancelled: [cancelled],
+      ignored: [ignored],
+    } as unknown as ExpenseBreakdown; // only the lists are read
+
+    const places = [counted, candidate, cancelled, ignored, item].map((c) =>
+      conceptPlace(breakdown, c!),
+    );
+
+    expect(places).toEqual([
+      "counted",
+      "candidate",
+      "excluded",
+      "excluded",
+      "other",
+    ]);
+  });
+});
+
+describe("needsReview", () => {
+  it.each([
+    [["short-history"], "counted", true],
+    [[], "counted", false],
+    [[], "candidate", true],
+    [["unidentified-purpose"], "other", false],
+    [["unknown-loan-terms"], "excluded", false],
+  ] as const)("needsReview_%j_%s_is%s", (warnings, place, expected) => {
+    expect(needsReview(warnings, place)).toBe(expected);
+  });
+});
+
+describe("rowsToReview", () => {
+  it("lists nothing when nothing was read", () => {
+    expect(rowsToReview(null, null)).toEqual([]);
   });
 });
 
@@ -404,5 +453,33 @@ describe("prefillValueForm", () => {
       interest_rate: "4,32",
       end_date: "2029-05-17",
     });
+  });
+});
+
+describe("treatmentText", () => {
+  const values = prefillValueForm(
+    undefined,
+    { kind: null, amount: "24.50", frequency: "monthly" },
+    "es-ES",
+    "2027-01-02",
+  );
+
+  it.each(["residual", "ignore"] as const)(
+    "treatmentText_unknownType_%s_goesAsABill",
+    (treatment) => {
+      expect(treatmentText(values, treatment)).toMatchObject({
+        kind: "bill",
+        treatment,
+        principal_as_of: "",
+      });
+    },
+  );
+
+  it.each([
+    ["type", values, "count"],
+    ["amount", { ...values, amount: "" }, "ignore"],
+    ["frequency", { ...values, frequency: "" }, "residual"],
+  ] as const)("treatmentText_missing_%s_isNull", (_, given, treatment) => {
+    expect(treatmentText(given, treatment)).toBeNull();
   });
 });

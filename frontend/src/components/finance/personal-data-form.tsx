@@ -116,6 +116,7 @@ export function PersonalDataForm({
       name={labels.title}
       labels={labels}
       view={view}
+      placement="header"
       fields={FIELDS}
       onSave={(data) =>
         savePersonal({

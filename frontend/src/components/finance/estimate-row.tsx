@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil } from "lucide-react";
 import type { getTranslations } from "next-intl/server";
 import { Amount, Masked } from "@/components/finance/amount";
 import { Badge } from "@/components/ui/badge";
@@ -16,14 +16,20 @@ export type EstimateContext = {
   noData: string;
 };
 
-/** A money amount that privacy mode masks, with an optional unit such as "a month". */
+/**
+ * A money amount that privacy mode masks, with an optional unit such as "a month".
+ *
+ * @param stacked - Writes the unit under the amount, as the rows do.
+ */
 export function Figure({
   value,
   unit,
+  stacked = false,
   ctx,
 }: {
   value: Money;
   unit?: string;
+  stacked?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
@@ -34,7 +40,14 @@ export function Figure({
         hidden={ctx.hidden}
         hiddenLabel={ctx.amountHidden}
       />
-      {unit && <span className="text-muted-foreground text-xs"> {unit}</span>}
+      {unit && (
+        <span
+          className={`text-muted-foreground text-xs ${stacked ? "block" : ""}`}
+        >
+          {" "}
+          {unit}
+        </span>
+      )}
     </span>
   );
 }
@@ -61,11 +74,11 @@ export function Facts({
   items: readonly (readonly [string, React.ReactNode])[];
 }): React.JSX.Element {
   return (
-    <dl className="flex flex-col gap-1">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-x-4 gap-y-2">
       {items.map(([label, value]) => (
-        <div key={label} className="flex flex-wrap justify-between gap-x-4">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd>{value}</dd>
+        <div key={label} className="min-w-0">
+          <dt className="text-muted-foreground text-xs">{label}</dt>
+          <dd className="font-medium break-words">{value}</dd>
         </div>
       ))}
     </dl>
@@ -106,22 +119,32 @@ export function Movements({
   );
 }
 
-/** One estimate: its name, badges and figure, with the evidence behind a disclosure. */
+const AREAS = "grid items-center gap-x-3 [grid-template-areas:'t_a_c'_'m_a_c']";
+
+/**
+ * One estimate: its name, origin, figure and frequency, with the details and the buttons behind a
+ * disclosure, closed until wanted. A row without details shows its buttons beside it.
+ */
 export function EstimateRow({
+  rowKey,
   name,
   origin,
-  flagged = false,
-  status,
+  review = false,
+  notes = [],
   figure,
   children,
   actions,
   ctx,
 }: {
+  /** Key of the value in the API; the row is `#row-{key}`. */
+  rowKey: string;
   name: string;
   /** Who set the figure; `null` when there is none. */
   origin: "inferred" | "manual" | null;
-  flagged?: boolean;
-  status?: string;
+  review?: boolean;
+  /** What else the second line says. */
+  notes?: readonly string[];
+  /** `null` when there is none, which the row says under its name. */
   figure: React.ReactNode;
   /** The details, if the estimate has any. */
   children?: React.ReactNode;
@@ -130,54 +153,74 @@ export function EstimateRow({
   ctx: EstimateContext;
 }): React.JSX.Element {
   const { t } = ctx;
-  return (
-    <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-medium break-words">{name}</span>
-          {origin && (
-            <Badge variant="outline">
-              {t(origin === "manual" ? "manual" : "suggested")}
-            </Badge>
-          )}
-          {flagged && <Badge variant="warning">{t("toReview")}</Badge>}
-          {status && <Badge variant="secondary">{status}</Badge>}
-        </span>
-        <div className="text-right">{figure}</div>
-      </div>
-      {children && (
-        <details className="group">
-          <summary className="text-muted-foreground hover:text-foreground flex w-fit cursor-pointer list-none items-center gap-1 text-xs [&::-webkit-details-marker]:hidden">
-            <ChevronDown
-              aria-hidden
-              className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-            />
-            {t("details")}
-            <span className="sr-only">: {name}</span>
-          </summary>
-          <div className="bg-muted/30 mt-2 flex flex-col gap-3 p-3">
-            {children}
-          </div>
-        </details>
+  const meta = [
+    origin === "inferred" ? t("suggested") : null,
+    figure === null ? ctx.noData : null,
+    ...notes,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const head = (
+    <>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [grid-area:t]">
+        <span className="text-[15px] font-medium break-words">{name}</span>
+        {origin === "manual" && <Badge variant="outline">{t("manual")}</Badge>}
+        {review && <Badge variant="warning">{t("toReview")}</Badge>}
+      </span>
+      <span className="text-muted-foreground text-xs break-words [grid-area:m]">
+        {meta}
+      </span>
+      {figure !== null && (
+        <span className="text-right text-[15px] [grid-area:a]">{figure}</span>
       )}
-      {actions}
+    </>
+  );
+  const id = `row-${rowKey}`;
+  if (!children)
+    return (
+      <li
+        id={id}
+        className="flex scroll-mt-20 flex-wrap items-center gap-x-3 border-b py-2.5 [&>form]:w-full [&>form]:pt-3"
+      >
+        <div className={`${AREAS} min-w-0 flex-1 grid-cols-[1fr_auto]`}>
+          {head}
+        </div>
+        {actions}
+      </li>
+    );
+  return (
+    <li id={id} className="scroll-mt-20 border-b">
+      <details className="group/row">
+        <summary
+          className={`${AREAS} focus-ring min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_1rem] py-2.5 [&::-webkit-details-marker]:hidden`}
+        >
+          {head}
+          <ChevronDown
+            aria-hidden
+            className="text-muted-foreground size-4 transition-transform duration-200 [grid-area:c] group-open/row:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="flex flex-col gap-3 pt-1 pb-4">
+          {children}
+          {actions}
+        </div>
+      </details>
     </li>
   );
 }
 
 /**
- * The disabled "Edit" of privacy mode: it takes no value, so none reaches the browser. Its section
- * says why once, which the button takes as its description.
- *
- * @param heading - Id of the heading of its section.
+ * The disabled "Edit" of privacy mode: it takes no value, so none reaches the browser. The page
+ * says why once, in `#edit-locked`, which the button takes as its description.
  */
 export function LockedEdit({
-  heading,
   name,
+  inHeader = false,
   ctx,
 }: {
-  heading: string;
   name: string;
+  /** With a pencil, at the top right of the positioned section. */
+  inHeader?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
@@ -185,10 +228,11 @@ export function LockedEdit({
       type="button"
       variant="outline"
       size="sm"
-      className="self-start"
+      className={inHeader ? "absolute top-0 right-0" : "self-start"}
       disabled
-      aria-describedby={`${heading}-locked`}
+      aria-describedby="edit-locked"
     >
+      {inHeader && <Pencil aria-hidden />}
       {ctx.t("edit")}
       <span className="sr-only">: {name}</span>
     </Button>

@@ -34,7 +34,7 @@ El mock es una buena base visual, pero describe otro producto: **una gestora con
 | Privacidad e idioma | **No existen** (`es-ES` está escrito en `Delta.jsx` y `data.js`) | Se añaden |
 | Acciones de escritura | `TradeDialog.jsx`, «Operar», y pulsar una fila abre una orden | Se eliminan |
 | Sección «Mensajes», asesor y login | `AppShell.jsx`, `Login.jsx` | Se eliminan |
-| Móvil | Lateral fijo de 248 px, sin alternativa | Lateral plegable en un panel (`Sheet`) por debajo de 1024 px |
+| Móvil | Lateral fijo de 248 px, sin alternativa | Barra de pestañas inferior por debajo de 1024 px, raíl de iconos entre 1024 y 1279 px y lateral completo desde 1280 px |
 | Estados no felices | Ninguno | §7 |
 | Marca | «Gestora», nombre provisional | «Assets & Funds» |
 | Rentabilidad | «Rentabilidad año» y «Desde el inicio», netas de comisiones | La rentabilidad ponderada es de la **v2** (fase 2, §7.2). La v1 muestra **plusvalía latente** y **variación del patrimonio**, y avisa de que incluye aportaciones y retiradas |
@@ -59,8 +59,8 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos` | **Documentos:** solo los X-Ray de Morningstar, por entidad y fecha, con descarga del PDF original. Enlaza a la Radiografía A&F |
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
-| `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos, gastos y préstamos) con su evidencia plegada; sesión y cierre de cuenta |
-| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial; muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
+| `/perfil` | **Perfil:** resumen de lo que usa la simulación (ingresos netos, gastos y ahorro estimado, con las filas por revisar), en una columna de 300 px a la derecha desde 1024 px y bajo la cabecera por debajo; datos de la cuenta, y datos para la proyección (datos personales, ingresos y gastos, préstamos incluidos) con cada estimación y su evidencia plegadas; sesión y cierre de cuenta |
+| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial, en una columna de 360 px junto al resultado desde 1024 px (encima de él por debajo); muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.
 

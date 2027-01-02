@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { ConceptRow, period } from "@/components/finance/concept-row";
 import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
@@ -13,30 +14,32 @@ import type {
 } from "@/lib/api/generated";
 import { groupExpenses } from "@/lib/estimates";
 
-function ConceptList({
+const GROUPS = ["subscriptions", "bills", "loans"] as const;
+const GROUP_TITLE = "text-muted-foreground text-xs font-medium";
+
+function ConceptRows({
   concepts,
   profile,
-  open = false,
+  expenses,
   ctx,
 }: {
   concepts: readonly ExpenseConcept[];
   profile: FinancialProfile;
-  open?: boolean;
+  expenses: ExpenseBreakdown;
   ctx: EstimateContext;
 }): React.JSX.Element {
   return (
-    <ul className="divide-y border-t">
+    <>
       {concepts.map((concept) => (
         <ConceptRow
           key={concept.key}
           concept={concept}
           profile={profile}
-          section="gastos"
-          open={open}
+          expenses={expenses}
           ctx={ctx}
         />
       ))}
-    </ul>
+    </>
   );
 }
 
@@ -54,100 +57,94 @@ function OtherSpendingRow({
   const row = profile.values.find((v) => v.key === "other-spending");
   const value = row?.override ?? row?.suggestion;
   const amount = value?.amount ?? other?.annual ?? null;
-  const items = other?.items ?? [];
   const suggestion = row?.suggestion;
+  const details = row || other;
   return (
-    <ul className="divide-y border-t">
-      <EstimateRow
-        name={t("kind.other-spending")}
-        origin={row ? row.origin : amount === null ? null : "inferred"}
-        figure={
-          amount === null ? (
-            <span className="text-muted-foreground">{ctx.noData}</span>
-          ) : (
-            <Figure
-              value={{ amount, currency: value?.currency ?? "EUR" }}
-              unit={t(`frequency.${value?.frequency ?? "annual"}`)}
-              ctx={ctx}
-            />
-          )
-        }
-        actions={
-          <EstimateEditor
-            rowKey="other-spending"
-            name={t("kind.other-spending")}
-            type="other"
-            row={row}
-            detected={{
-              kind: "other-spending",
-              amount: other?.annual,
-              frequency: other?.annual ? "annual" : null,
-            }}
-            heading="gastos-title"
+    <EstimateRow
+      rowKey="other-spending"
+      name={t("kind.other-spending")}
+      origin={row ? row.origin : amount === null ? null : "inferred"}
+      figure={
+        amount === null ? null : (
+          <Figure
+            value={{ amount, currency: value?.currency ?? "EUR" }}
+            unit={t(`frequency.${value?.frequency ?? "annual"}`)}
+            stacked
             ctx={ctx}
           />
-        }
-        ctx={ctx}
-      >
-        {(row || other) && (
-          <Facts
-            items={[
-              [
-                t("suggestion"),
-                suggestion ? (
-                  <Figure
-                    key="suggestion"
-                    value={{
-                      amount: suggestion.amount,
-                      currency: suggestion.currency,
-                    }}
-                    unit={t(`frequency.${suggestion.frequency}`)}
-                    ctx={ctx}
-                  />
-                ) : (
-                  t("noSuggestion")
-                ),
-              ],
-              [
-                t("period"),
-                suggestion
-                  ? period(
-                      suggestion.coverage_start,
-                      suggestion.coverage_end,
-                      ctx,
-                    )
-                  : ctx.noData,
-              ],
-              [
-                t("confidence"),
-                suggestion ? t(`level.${suggestion.confidence}`) : ctx.noData,
-              ],
-              [
-                t("observed"),
-                other ? (
-                  <Figure
-                    key="observed"
-                    value={{ amount: other.observed, currency: "EUR" }}
-                    ctx={ctx}
-                  />
-                ) : (
-                  ctx.noData
-                ),
-              ],
-            ]}
-          />
-        )}
-      </EstimateRow>
-      {items.length > 0 && (
-        <li className="pl-4">
-          <ConceptList concepts={items} profile={profile} ctx={ctx} />
-        </li>
+        )
+      }
+      actions={
+        <EstimateEditor
+          rowKey="other-spending"
+          name={t("kind.other-spending")}
+          type="other"
+          row={row}
+          detected={{
+            kind: "other-spending",
+            amount: other?.annual,
+            frequency: other?.annual ? "annual" : null,
+          }}
+          heading="gastos-title"
+          adds={!details}
+          ctx={ctx}
+        />
+      }
+      ctx={ctx}
+    >
+      {details && (
+        <Facts
+          items={[
+            [
+              t("suggestion"),
+              suggestion ? (
+                <Figure
+                  key="suggestion"
+                  value={{
+                    amount: suggestion.amount,
+                    currency: suggestion.currency,
+                  }}
+                  unit={t(`frequency.${suggestion.frequency}`)}
+                  ctx={ctx}
+                />
+              ) : (
+                t("noSuggestion")
+              ),
+            ],
+            [
+              t("period"),
+              suggestion
+                ? period(
+                    suggestion.coverage_start,
+                    suggestion.coverage_end,
+                    ctx,
+                  )
+                : ctx.noData,
+            ],
+            [
+              t("confidence"),
+              suggestion ? t(`level.${suggestion.confidence}`) : ctx.noData,
+            ],
+            [
+              t("observed"),
+              other ? (
+                <Figure
+                  key="observed"
+                  value={{ amount: other.observed, currency: "EUR" }}
+                  ctx={ctx}
+                />
+              ) : (
+                ctx.noData
+              ),
+            ],
+          ]}
+        />
       )}
-    </ul>
+    </EstimateRow>
   );
 }
 
-/** Spending a year, the recurring expenses by type, the rest and what is not counted. */
+/** The recurring expenses by type, loans included, the rest and what is not counted. */
 export function ExpenseEstimates({
   profile,
   expenses,
@@ -159,96 +156,62 @@ export function ExpenseEstimates({
 }): React.JSX.Element {
   const { t } = ctx;
   const groups = groupExpenses(expenses);
-  const open = (["subscriptions", "bills", "candidates"] as const).filter(
-    (name) => groups[name].length > 0,
-  );
-  const total = expenses.annual_total;
-  const detected = open.length || groups.excluded.length;
+  const rows = { profile, expenses, ctx };
+  const detected = Object.values(groups).some((list) => list.length > 0);
   return (
     <>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="text-muted-foreground">{t("spendingPerYear")}</span>
-        <span className="font-serif text-2xl">
-          {total === null ? (
-            <span className="text-muted-foreground">{ctx.noData}</span>
-          ) : (
-            <Figure value={{ amount: total, currency: "EUR" }} ctx={ctx} />
-          )}
-        </span>
-      </p>
-      {!detected && !groups.otherItems.length && !groups.loans.length ? (
+      {!detected ? (
         <p className="text-muted-foreground text-sm">{t("noExpenses")}</p>
       ) : (
-        total === null && (
+        expenses.annual_total === null && (
           <p className="text-muted-foreground text-sm">
             {t("spendingUnknown")}
           </p>
         )
       )}
-      {open.map((name) => (
-        <div key={name} className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">{t(`group.${name}`)}</h4>
-          <ConceptList
-            concepts={groups[name]}
-            profile={profile}
-            open={name === "candidates"}
-            ctx={ctx}
-          />
-        </div>
-      ))}
-      <OtherSpendingRow profile={profile} expenses={expenses} ctx={ctx} />
-      {groups.excluded.length > 0 && (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium">
-            {t("group.excluded")} ({groups.excluded.length})
-          </summary>
-          <ul className="mt-2 divide-y border-t">
-            {groups.excluded.map((concept) => (
-              <ConceptRow
-                key={concept.key}
-                concept={concept}
-                profile={profile}
-                section="gastos"
-                open={expenses.cancelled.includes(concept)}
-                status={t(
-                  `status.${expenses.cancelled.includes(concept) ? "cancelled" : "ignored"}`,
-                )}
-                ctx={ctx}
-              />
-            ))}
+      <div className="flex flex-col gap-4">
+        {GROUPS.filter((name) => groups[name].length > 0).map((name) => (
+          <div
+            key={name}
+            // the simulation's notes about loans link here
+            id={name === "loans" ? "prestamos" : undefined}
+            className="flex scroll-mt-20 flex-col"
+          >
+            <h4 className={GROUP_TITLE}>{t(`group.${name}`)}</h4>
+            <ul>
+              <ConceptRows concepts={groups[name]} {...rows} />
+            </ul>
+          </div>
+        ))}
+        <div className="flex flex-col">
+          <h4 className={GROUP_TITLE}>{t("group.other")}</h4>
+          <ul>
+            <OtherSpendingRow {...rows} />
+            {groups.otherItems.length > 0 && (
+              <li>
+                <ul className="pl-4">
+                  <ConceptRows concepts={groups.otherItems} {...rows} />
+                </ul>
+              </li>
+            )}
+            <ConceptRows concepts={groups.other} {...rows} />
           </ul>
-        </details>
-      )}
+        </div>
+        {groups.excluded.length > 0 && (
+          <details className="group/excluded">
+            <summary className="focus-ring text-muted-foreground flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 border-b text-sm font-medium [&::-webkit-details-marker]:hidden">
+              {t("group.excluded")} ({groups.excluded.length})
+              <ChevronDown
+                aria-hidden
+                className="size-4 transition-transform duration-200 group-open/excluded:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <ul>
+              <ConceptRows concepts={groups.excluded} {...rows} />
+            </ul>
+          </details>
+        )}
+      </div>
     </>
-  );
-}
-
-/** The loans that count or wait for review, with their payment and what is still owed. */
-export function LoanEstimates({
-  profile,
-  expenses,
-  ctx,
-}: {
-  profile: FinancialProfile;
-  expenses: ExpenseBreakdown;
-  ctx: EstimateContext;
-}): React.JSX.Element {
-  const { loans } = groupExpenses(expenses);
-  const waiting = loans.filter((c) => expenses.candidates.includes(c));
-  if (!loans.length)
-    return <p className="text-muted-foreground text-sm">{ctx.t("noLoans")}</p>;
-  return (
-    <ul className="divide-y border-t">
-      {loans.map((concept) => (
-        <ConceptRow
-          key={concept.key}
-          concept={concept}
-          profile={profile}
-          section="prestamos"
-          open={waiting.includes(concept)}
-          ctx={ctx}
-        />
-      ))}
-    </ul>
   );
 }

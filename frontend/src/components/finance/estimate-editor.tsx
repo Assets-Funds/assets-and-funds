@@ -69,13 +69,10 @@ function formLabels(
           label: t(`frequency.${value}`),
         })),
       ],
-      basis: [
-        choose,
-        ...(["gross", "net"] as const).map((value) => ({
-          value,
-          label: t(`basisOption.${value}`),
-        })),
-      ],
+      basis: (["gross", "net"] as const).map((value) => ({
+        value,
+        label: t(`basisOption.${value}`),
+      })),
       treatment: (["count", "residual", "ignore"] as const).map((value) => ({
         value,
         label: t(`treatments.${value}`),
@@ -94,6 +91,7 @@ export function EstimateEditor({
   heading,
   place = null,
   hasMovements = false,
+  adds = false,
   ctx,
 }: {
   rowKey: string;
@@ -104,9 +102,11 @@ export function EstimateEditor({
   heading: string;
   place?: RowPlace | null;
   hasMovements?: boolean;
+  /** The row has no details yet: saving gives it some, which renders it anew. */
+  adds?: boolean;
   ctx: EstimateContext;
 }): React.JSX.Element {
-  if (ctx.hidden) return <LockedEdit heading={heading} name={name} ctx={ctx} />;
+  if (ctx.hidden) return <LockedEdit name={name} ctx={ctx} />;
   const { t } = ctx;
   const today = new Date().toISOString().slice(0, 10);
   const values = prefillValueForm(row, detected, ctx.locale, today);
@@ -123,6 +123,7 @@ export function EstimateEditor({
       labels={formLabels(ctx, !values.amount)}
       heading={heading}
       place={place}
+      adds={adds}
       restore={
         row?.override
           ? {

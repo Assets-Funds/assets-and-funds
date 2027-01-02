@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { User } from "lucide-react";
 import { initials } from "@/lib/avatar";
 
@@ -21,7 +22,11 @@ export function UserAvatar({
   return (
     <span
       aria-hidden
-      className={`bg-primary-soft text-link inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium ${className}`}
+      // merged, so a text size in `className` replaces the default one
+      className={cn(
+        "bg-primary-soft text-link inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium",
+        className,
+      )}
     >
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element -- small data URL, nothing to optimise

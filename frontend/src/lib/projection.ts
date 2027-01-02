@@ -31,6 +31,18 @@ export function yearLabel(asOf: string, year: number): number {
 }
 
 /**
+ * Whole months from one calendar date to another. It reads the text, like {@link yearLabel}.
+ *
+ * @param from - ISO 8601 date or moment.
+ * @param to - ISO 8601 date.
+ */
+export function monthsBetween(from: string, to: string): number {
+  const months = (date: string): number =>
+    Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+  return months(to) - months(from);
+}
+
+/**
  * Month in which a projected year ends: the run starts in the month of the data.
  *
  * @param asOf - ISO 8601 moment of the data.

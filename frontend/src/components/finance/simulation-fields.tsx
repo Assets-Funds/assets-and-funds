@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Masked } from "@/components/finance/amount";
-import { FormField } from "@/components/finance/editable-form";
+import { FormField, SegmentedField } from "@/components/finance/editable-form";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -74,7 +74,7 @@ export function KeptSelect({
     <Select
       {...props}
       defaultValue={initial}
-      className="disabled:cursor-not-allowed disabled:opacity-50"
+      className="bg-background disabled:cursor-not-allowed disabled:opacity-50"
     />
   );
 }
@@ -91,30 +91,19 @@ function ChoiceField({
   options: readonly string[];
 } & FieldsProps): React.JSX.Element {
   const t = useTranslations("simulation");
-  const choices = options.map((value) => ({
-    value,
-    label: t(`${field}.options.${value}`),
-  }));
-  // fixed at mount: Base UI drops the choice if the placeholder leaves as it is made
-  const [unset] = useState(() => !text[field]);
   return (
-    <FormField
+    <SegmentedField
       id={`simulation-${field}`}
       name={field}
       label={t(`${field}.label`)}
+      options={options.map((value) => ({
+        value,
+        label: t(`${field}.options.${value}`),
+      }))}
+      value={text[field]}
+      onChange={(value) => onChange(field, value)}
       error={invalid.has(field) ? t(`errors.${field}`) : undefined}
-    >
-      {(control) => (
-        <KeptSelect
-          {...control}
-          options={
-            unset ? [{ value: "", label: t("choose") }, ...choices] : choices
-          }
-          value={text[field]}
-          onChange={(value) => onChange(field, value)}
-        />
-      )}
-    </FormField>
+    />
   );
 }
 
@@ -143,32 +132,35 @@ export function GoalFields({
     invalid.has(field) ? t(`errors.${field}`) : undefined;
   return (
     <>
-      {text.kind === "other" &&
-        (privacy ? (
-          <MaskedField
-            id="simulation-name"
-            label={t("name")}
-            error={error("name")}
-          >
-            <Masked filler={mask.filler} label={t("nameHidden")} />
-          </MaskedField>
-        ) : (
-          <FormField
-            id="simulation-name"
-            name="name"
-            label={t("name")}
-            error={error("name")}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                value={text.name}
-                maxLength={100}
-                onChange={(e) => onChange("name", e.currentTarget.value)}
-              />
-            )}
-          </FormField>
-        ))}
+      {text.kind === "other" && (
+        <div className="sm:col-span-2 lg:col-span-1">
+          {privacy ? (
+            <MaskedField
+              id="simulation-name"
+              label={t("name")}
+              error={error("name")}
+            >
+              <Masked filler={mask.filler} label={t("nameHidden")} />
+            </MaskedField>
+          ) : (
+            <FormField
+              id="simulation-name"
+              name="name"
+              label={t("name")}
+              error={error("name")}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  value={text.name}
+                  maxLength={100}
+                  onChange={(e) => onChange("name", e.currentTarget.value)}
+                />
+              )}
+            </FormField>
+          )}
+        </div>
+      )}
       {privacy ? (
         <MaskedField
           id="simulation-amount"
@@ -222,13 +214,6 @@ export function GoalFields({
           />
         )}
       </FormField>
-      <ChoiceField
-        field="price_basis"
-        options={["today", "nominal"]}
-        text={text}
-        invalid={invalid}
-        onChange={onChange}
-      />
       {text.kind === "home" && (
         <ChoiceField
           field="home_payment"
@@ -238,6 +223,13 @@ export function GoalFields({
           onChange={onChange}
         />
       )}
+      <ChoiceField
+        field="price_basis"
+        options={["today", "nominal"]}
+        text={text}
+        invalid={invalid}
+        onChange={onChange}
+      />
     </>
   );
 }
