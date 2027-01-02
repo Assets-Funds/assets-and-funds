@@ -77,6 +77,21 @@ describe("profile actions", () => {
     );
   });
 
+  it.each(["residual", "ignore"] as const)(
+    "saveValue_candidate%s_leavesTheRecurringExpensesAlone",
+    async (treatment) => {
+      const client = stubClient();
+      const before = (await client.getProfileExpenses()).recurring.length;
+
+      const result = await saveValue(CANDIDATE, { ...bill, treatment });
+
+      expect(result).toEqual({ status: "ok" });
+      const after = await client.getProfileExpenses();
+      expect(after.candidates.map((c) => c.key)).not.toContain(CANDIDATE);
+      expect(after.recurring).toHaveLength(before);
+    },
+  );
+
   it.each([
     ["a".repeat(101), "a".repeat(100)],
     [null, null],

@@ -748,8 +748,8 @@
       "high": "High"
     },
     "treatments": {
-      "count": "Counted as recurring",
-      "residual": "Counted as other spending",
+      "count": "Recurring",
+      "residual": "In other spending",
       "ignore": "Not counted"
     },
     "flags": {
@@ -837,7 +837,8 @@
       "simulate": "Simulate with this data",
       "review": "To review"
     },
-    "byDefault": "Default"
+    "byDefault": "Default",
+    "treatmentIncomplete": "Not saved: complete the type, amount and frequency in “Edit”."
   },
   "simulation": {
     "title": "Simulation",

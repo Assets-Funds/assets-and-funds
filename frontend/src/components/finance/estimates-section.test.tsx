@@ -429,7 +429,12 @@ describe("estimates section", () => {
     for (const button of buttons)
       expect(button).toContain('aria-describedby="edit-locked"');
     expect(html).not.toContain("Restaurar sugerencia");
-    expect(html).not.toContain("<input");
+    // only the radios of the candidate, which take no value
+    const inputs = [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
+    for (const input of inputs) {
+      expect(input).toContain('type="radio"');
+      expect(input).toContain('disabled=""');
+    }
   });
 
   it.each(["es-ES", "en-GB"] as const)(

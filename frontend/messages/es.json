@@ -748,8 +748,8 @@
       "high": "Alta"
     },
     "treatments": {
-      "count": "Cuenta como recurrente",
-      "residual": "Cuenta como otros gastos",
+      "count": "Recurrente",
+      "residual": "En otros gastos",
       "ignore": "No se cuenta"
     },
     "flags": {
@@ -837,7 +837,8 @@
       "simulate": "Simular con estos datos",
       "review": "Por revisar"
     },
-    "byDefault": "Por defecto"
+    "byDefault": "Por defecto",
+    "treatmentIncomplete": "No se ha guardado: completa el tipo, el importe y la frecuencia en «Editar»."
   },
   "simulation": {
     "title": "Simulación",

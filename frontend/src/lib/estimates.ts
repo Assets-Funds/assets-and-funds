@@ -278,6 +278,31 @@ export function prefillValueForm(
   };
 }
 
+/** How an expense counts: on its own, inside the other spending or not at all. */
+export type Treatment = "count" | "residual" | "ignore";
+
+/**
+ * What saving only the treatment of a candidate sends. One of unknown type goes as a bill unless
+ * it is to count on its own: then its type has to be chosen.
+ *
+ * @param values - The starting text of its form.
+ * @returns `null` when the type, amount or frequency is missing.
+ */
+export function treatmentText(
+  values: Required<ValueFormText>,
+  treatment: Treatment,
+): ValueFormText | null {
+  const kind = values.kind || (treatment === "count" ? "" : "bill");
+  if (!kind || !values.amount || !values.frequency) return null;
+  return {
+    ...values,
+    kind,
+    treatment,
+    // the date the form proposes goes with no balance
+    principal_as_of: values.remaining_principal ? values.principal_as_of : "",
+  };
+}
+
 /** The expense concepts as the profile shows them: each one is in exactly one list. */
 export type ExpenseGroups = Record<
   "subscriptions" | "bills" | "loans" | "other" | "otherItems" | "excluded",

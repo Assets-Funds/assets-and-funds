@@ -1,3 +1,4 @@
+import { CandidateTreatment } from "@/components/finance/candidate-treatment";
 import { EstimateEditor } from "@/components/finance/estimate-editor";
 import {
   EstimateRow,
@@ -12,7 +13,7 @@ import type {
   ExpenseConcept,
   FinancialProfile,
 } from "@/lib/api/generated";
-import { conceptPlace, needsReview } from "@/lib/estimates";
+import { conceptPlace, needsReview, prefillValueForm } from "@/lib/estimates";
 import { formatDate, formatPercent } from "@/lib/format";
 
 /** A range of days, as the details show it. */
@@ -79,6 +80,12 @@ export function ConceptRow({
   // ignored or counted as other spending: the backend keeps no suggestion until it is restored
   const noSuggestionYet =
     !suggestion && row?.override && concept.movements.length > 0;
+  const detected = {
+    kind: concept.purpose,
+    amount: concept.amount,
+    frequency: concept.cadence,
+    loanTerms: concept.loan_terms,
+  };
 
   return (
     <EstimateRow
@@ -94,12 +101,7 @@ export function ConceptRow({
           name={name}
           type="expense"
           row={row}
-          detected={{
-            kind: concept.purpose,
-            amount: concept.amount,
-            frequency: concept.cadence,
-            loanTerms: concept.loan_terms,
-          }}
+          detected={detected}
           heading="gastos-title"
           // a candidate or a cancelled one moves when saved, whatever is saved
           place={
@@ -206,6 +208,36 @@ export function ConceptRow({
             <li key={flag}>{t(`flags.${flag}`)}</li>
           ))}
         </ul>
+      )}
+      {place === "candidate" && (
+        <CandidateTreatment
+          rowKey={concept.key}
+          // privacy mode sends no value to the browser
+          values={
+            ctx.hidden
+              ? null
+              : prefillValueForm(
+                  row,
+                  detected,
+                  locale,
+                  new Date().toISOString().slice(0, 10),
+                )
+          }
+          heading="gastos-title"
+          labels={{
+            field: t("treatmentField"),
+            options: {
+              count: t("treatments.count"),
+              residual: t("treatments.residual"),
+              ignore: t("treatments.ignore"),
+            },
+            save: t("save"),
+            saved: t("valueSaved"),
+            failed: t("saveFailed"),
+            rejected: t("saveRejected"),
+            incomplete: t("treatmentIncomplete"),
+          }}
+        />
       )}
       <Movements items={concept.movements} ctx={ctx} />
     </EstimateRow>

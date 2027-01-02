@@ -148,7 +148,8 @@ mientras documente una regla vigente o ayude a prevenir una regresión.
   [Issue #109](https://github.com/Assets-Funds/assets-and-funds/issues/109).
 - **Gastos recurrentes.** Una cuota no establece una deuda: el capital, el interés y el fin solo los
   escribe el usuario. Un `treatment` distinto de `count` no se suma como recurrente, y los candidatos
-  ya están dentro de `other_spending`: sumarlos aparte los contaría dos veces.
+  ya están dentro de `other_spending`: sumarlos aparte los contaría dos veces. Por eso ignorar un
+  candidato (`ignore`) baja el total y dejarlo en otros gastos (`residual`) no.
   [Issue #110](https://github.com/Assets-Funds/assets-and-funds/issues/110).
 - **Importes y divisas.** Conserva la precisión decimal y la divisa. La API envía importes como
   cadenas decimales y el backend calcula totales y conversiones. Consulta el

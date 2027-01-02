@@ -412,7 +412,12 @@ async function journey(
     for (const value of ["Nombre Nuevo", original]) {
       await press(pencil);
       await name.fill(value);
-      await press(button(t.save));
+      // an open candidate row has its own
+      await press(
+        page
+          .locator("#main > header")
+          .getByRole("button", { name: t.save, exact: true }),
+      );
       // the rail repeats the name, hidden at some widths
       await page.locator("#main").getByText(value, { exact: true }).waitFor();
       await name.waitFor({ state: "detached" });

@@ -14,6 +14,7 @@ import {
   type PersonalFormText,
   type ValueFormText,
   prefillValueForm,
+  treatmentText,
 } from "./estimates";
 import { PROVINCES } from "./provinces";
 
@@ -452,5 +453,33 @@ describe("prefillValueForm", () => {
       interest_rate: "4,32",
       end_date: "2029-05-17",
     });
+  });
+});
+
+describe("treatmentText", () => {
+  const values = prefillValueForm(
+    undefined,
+    { kind: null, amount: "24.50", frequency: "monthly" },
+    "es-ES",
+    "2027-01-02",
+  );
+
+  it.each(["residual", "ignore"] as const)(
+    "treatmentText_unknownType_%s_goesAsABill",
+    (treatment) => {
+      expect(treatmentText(values, treatment)).toMatchObject({
+        kind: "bill",
+        treatment,
+        principal_as_of: "",
+      });
+    },
+  );
+
+  it.each([
+    ["type", values, "count"],
+    ["amount", { ...values, amount: "" }, "ignore"],
+    ["frequency", { ...values, frequency: "" }, "residual"],
+  ] as const)("treatmentText_missing_%s_isNull", (_, given, treatment) => {
+    expect(treatmentText(given, treatment)).toBeNull();
   });
 });
