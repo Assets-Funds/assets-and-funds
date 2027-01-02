@@ -64,13 +64,15 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Objetivos en modo privacidad:** el importe y el nombre se sustituyen por la máscara y «Muestra los valores para editarlo»; plazo y supuestos siguen editables, y en el resultado se ocultan los importes y la edad.
 
 ## PERFIL
-- **Disposición:** cabecera, resumen, datos y cuenta, en ese orden. Desde 1024 px, cabecera y datos a la izquierda y resumen y cuenta en una columna de 300 px; el conjunto no pasa de 1160 px.
+- **Disposición:** cabecera (título e identidad), resumen, datos y cuenta, en ese orden. Desde 1024 px, cabecera y datos a la izquierda y resumen y cuenta en una columna de 300 px; el conjunto no pasa de 1160 px.
+- **Identidad:** bajo el título, el avatar de 56 px con el botón de cámara, el nombre con su lápiz y el correo; con foto, «Quitar foto» junto al correo. El lápiz cambia el nombre por un campo con «Guardar» y «Cancelar», y el foco vuelve al lápiz; un nombre vacío no se guarda.
+- **Cuenta:** «Cerrar sesión» y, como enlace discreto, «Cerrar cuenta», que abre el recuadro de confirmación con la contraseña; el foco va a la contraseña y vuelve al enlace al cancelar.
 - **Lo que usa tu simulación:** ingresos netos y gastos al año, ahorro estimado al mes («Sin dato» si falta o no se pudo leer) y «Simular con estos datos». «Por revisar» cuenta las filas marcadas y enlaza cada una: el enlace la despliega, la muestra y le da el foco. Sin filas por revisar no aparece. Un tipo de deducciones vacío dice «Por defecto».
 - **Secciones:** Datos personales, Ingresos y Gastos, sin recuadro, con un filete bajo el título y, en Ingresos y Gastos, el total a su derecha («netos al año», «al año»).
 - **Filas:** cada estimación es una fila plegada, con el nombre, el origen («Sugerido» o la etiqueta «Manual»), la cifra y la frecuencia a la vista; dentro van los detalles, los movimientos y «Editar». Una fila sin datos dice «Sin dato» y ofrece «Añadir» sin desplegarse. Los nombres largos se parten, nunca se recortan.
 - **Revisar:** la etiqueta marca solo los candidatos y las cifras que cuentan y tienen avisos; nunca lo excluido ni lo que ya está en Otros gastos.
 - **Gastos:** Suscripciones, Recibos, Préstamos, Otros y, plegado, «No se cuentan». El capital pendiente de un préstamo va en sus detalles. Un candidato dice «Ya se cuenta en Otros gastos»; un recurrente sin tipo cuenta y va en Otros.
-- **Modo privacidad:** un único aviso arriba, los importes y datos ocultos y todos los botones de edición desactivados.
+- **Modo privacidad:** un único aviso arriba, los importes y datos ocultos y todos los botones de edición desactivados, nombre y foto incluidos.
 
 ## ICONOGRAPHY
 - **Lucide** vía CDN (`lucide@0.469.0` UMD), trazo 1,5, monocromo `currentColor`, tamaños 16 / 18 / 20 px. Componente `Icon name="ArrowUpRight"` (PascalCase).

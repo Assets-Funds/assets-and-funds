@@ -54,6 +54,11 @@ const TEXTS = {
     car: "Coche",
     prices: "En precios de",
     today: "Hoy",
+    rename: "Cambiar nombre",
+    close: "Cerrar cuenta",
+    cancel: "Cancelar",
+    password: "Contraseña",
+    name: "Nombre",
   },
   "en-GB": {
     salary: "Base salary",
@@ -70,6 +75,11 @@ const TEXTS = {
     car: "Car",
     prices: "In prices of",
     today: "Today",
+    rename: "Change name",
+    close: "Close account",
+    cancel: "Cancel",
+    password: "Password",
+    name: "Name",
   },
 };
 
@@ -387,6 +397,35 @@ async function journey(
       );
     }
   };
+  const focused = (target: Locator): Promise<boolean> =>
+    target.evaluate((e) => e === document.activeElement);
+  // the name and the account box open in place and give the focus back
+  const assertAccountEdits = async (): Promise<void> => {
+    const pencil = button(t.rename);
+    const name = page.getByRole("textbox", { name: t.name, exact: true });
+    await press(pencil);
+    assert.ok(await focused(name), "The name field has no focus");
+    const original = await name.inputValue();
+    await press(button(t.cancel));
+    assert.ok(await focused(pencil), "Cancel lost the focus of the name");
+
+    for (const value of ["Nombre Nuevo", original]) {
+      await press(pencil);
+      await name.fill(value);
+      await press(button(t.save));
+      // the rail repeats the name, hidden at some widths
+      await page.locator("#main").getByText(value, { exact: true }).waitFor();
+      await name.waitFor({ state: "detached" });
+      assert.ok(await focused(pencil), "Saving lost the focus of the name");
+    }
+
+    const link = button(t.close);
+    await press(link);
+    const password = page.getByLabel(t.password, { exact: true });
+    assert.ok(await focused(password), "The password has no focus");
+    await press(button(t.cancel));
+    assert.ok(await focused(link), "Cancel lost the focus of the account");
+  };
   const simulate = async (): Promise<{ p50: string; sent: unknown }> => {
     const answered = page.waitForResponse(
       (r) => r.url() === `${origin}/api/simulation`,
@@ -432,6 +471,7 @@ async function journey(
 
   const original = await profile();
   await assertReviewLinks();
+  await assertAccountEdits();
   assert.equal(
     await page.locator("html.dark").count(),
     theme === "dark" ? 1 : 0,
@@ -506,6 +546,7 @@ async function journey(
   await open(page, `${origin}/perfil`);
   await assertMasked(page, amounts);
   await assertNoOverflow(page);
+  assert.ok(await button(t.rename).isDisabled(), "Privacy mode edits the name");
   await press(button(t.privacyOff));
   await button(t.privacyOn).waitFor();
   await openSalary();
