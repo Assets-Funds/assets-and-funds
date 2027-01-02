@@ -42,10 +42,10 @@ export async function Topbar(): Promise<React.JSX.Element> {
         ]}
         label={t("navigation")}
       />
-      {/* the title lives in the sidebar; it shows here when the sidebar does not */}
+      {/* the title lives in the full sidebar; it shows here when that one does not */}
       <Link href="/" className="flex items-center gap-2">
         <Logo className="size-[calc(3.5rem-1px)]" />
-        <span className="font-serif text-xl leading-none tracking-tight whitespace-nowrap max-sm:sr-only lg:in-data-[sidebar=open]:sr-only">
+        <span className="font-serif text-xl leading-none tracking-tight whitespace-nowrap max-sm:sr-only xl:in-data-[sidebar=open]:sr-only">
           Assets &amp; Funds
         </span>
       </Link>

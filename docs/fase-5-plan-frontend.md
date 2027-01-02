@@ -34,7 +34,7 @@ El mock es una buena base visual, pero describe otro producto: **una gestora con
 | Privacidad e idioma | **No existen** (`es-ES` está escrito en `Delta.jsx` y `data.js`) | Se añaden |
 | Acciones de escritura | `TradeDialog.jsx`, «Operar», y pulsar una fila abre una orden | Se eliminan |
 | Sección «Mensajes», asesor y login | `AppShell.jsx`, `Login.jsx` | Se eliminan |
-| Móvil | Lateral fijo de 248 px, sin alternativa | Lateral plegable en un panel (`Sheet`) por debajo de 1024 px |
+| Móvil | Lateral fijo de 248 px, sin alternativa | Barra de pestañas inferior por debajo de 1024 px, raíl de iconos entre 1024 y 1279 px y lateral completo desde 1280 px |
 | Estados no felices | Ninguno | §7 |
 | Marca | «Gestora», nombre provisional | «Assets & Funds» |
 | Rentabilidad | «Rentabilidad año» y «Desde el inicio», netas de comisiones | La rentabilidad ponderada es de la **v2** (fase 2, §7.2). La v1 muestra **plusvalía latente** y **variación del patrimonio**, y avisa de que incluye aportaciones y retiradas |
