@@ -111,19 +111,30 @@ const renderScenarios = (
   );
 const tag = (html: string, id: string): string =>
   html.match(new RegExp(`<\\w+[^>]* id="${id}"[^>]*>`))?.[0] ?? "";
+const radioValues = (html: string): (string | undefined)[] =>
+  [...html.matchAll(/<input type="radio"[^>]*>/g)].map(
+    ([input]) => input.match(/value="([^"]*)"/)?.[1],
+  );
 const done = (change: Partial<SimulationResult> = {}) => ({
   done: { text, result: { ...result, ...change } },
 });
 
 describe("SimulationFormView", () => {
-  it("render_default_offersTenHorizonsAndNoGoal", () => {
+  it("render_default_offersTenHorizonsAndNoGoalChosen", () => {
     const html = render();
 
     expect(
       [...html.matchAll(/<option value="(\d+)"/g)].map((m) => m[1]),
     ).toEqual(["1", "2", "3", "5", "10", "15", "20", "25", "30", "40"]);
     expect(html).toContain('<option value="10" selected="">10 años</option>');
-    expect(html).toContain("Sin objetivo");
+    expect(radioValues(html)).toEqual([
+      "none",
+      "home",
+      "car",
+      "savings",
+      "other",
+    ]);
+    expect(html).not.toContain('checked=""');
     expect(html).not.toContain('id="simulation-amount"');
     expect(html).toContain("Supuestos: inflación 2 %, salario 2 %");
     expect(html).toContain("Simular</button>");
@@ -145,13 +156,37 @@ describe("SimulationFormView", () => {
     const html = render({ text: { ...text, kind } });
 
     for (const field of ["amount", "target_date", "price_basis", ...extra])
-      expect(html).toContain(`for="simulation-${field}"`);
+      expect(tag(html, `simulation-${field}`)).not.toBe("");
     for (const field of ["home_payment", "name"].filter(
       (f) => !extra.includes(f),
     ))
       expect(html).not.toContain(`simulation-${field}`);
     expect(tag(html, "simulation-target_date")).toContain('min="2027-01-01"');
     expect(tag(html, "simulation-target_date")).toContain('max="2036-12-31"');
+  });
+
+  it("render_homeGoal_asksWhatTheAmountIsBeforeItsPrices", () => {
+    const html = render({ text: { ...text, kind: "home" } });
+
+    expect(html.indexOf("El importe es")).toBeLessThan(
+      html.indexOf("En precios de"),
+    );
+    expect(radioValues(html).slice(5)).toEqual([
+      "deposit",
+      "full",
+      "today",
+      "nominal",
+    ]);
+    // only the goal itself is chosen
+    expect(html.match(/checked=""/g)).toHaveLength(1);
+  });
+
+  it("render_noGoalChosenAfterRun_keepsResultCurrent", () => {
+    const html = render({ ...done(), text: { ...text, kind: "none" } });
+
+    expect(html).toMatch(/<input [^>]*checked="" value="none"/);
+    expect(html).not.toContain('id="simulation-amount"');
+    expect(html).not.toContain("Has cambiado los datos");
   });
 
   it("render_invalidFields_linkEachError", () => {

@@ -4,7 +4,7 @@ import { Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { FormField } from "@/components/finance/editable-form";
+import { FormField, SegmentedField } from "@/components/finance/editable-form";
 import {
   Assumptions,
   GoalFields,
@@ -22,7 +22,9 @@ import type { Locale } from "@/lib/format";
 import {
   DEFAULT_RATES,
   GOAL_KINDS,
+  hasGoal,
   HORIZONS,
+  NO_GOAL,
   type SimulationField,
   type SimulationFormText,
 } from "@/lib/simulation";
@@ -38,7 +40,7 @@ const GOAL_FIELDS = [
   "name",
 ];
 
-/** The text the form starts with: ten years, the starting assumptions and no goal. */
+/** The text the form starts with: ten years, the starting assumptions and nothing chosen. */
 export function initialText(locale: Locale): Required<SimulationFormText> {
   return {
     horizon: DEFAULT_HORIZON,
@@ -47,7 +49,7 @@ export function initialText(locale: Locale): Required<SimulationFormText> {
     kind: "",
     amount: "",
     target_date: "",
-    price_basis: "today",
+    price_basis: "",
     home_payment: "",
     name: "",
   };
@@ -83,7 +85,9 @@ type ViewProps = SimulationView & {
 
 // the fields on screen, to tell which rejections have somewhere to show
 function shownFields(text: Required<SimulationFormText>): Set<string> {
-  const goal = text.kind ? ["amount", "target_date", "price_basis"] : [];
+  const goal = hasGoal(text.kind)
+    ? ["amount", "target_date", "price_basis"]
+    : [];
   if (text.kind === "home") goal.push("home_payment");
   if (text.kind === "other") goal.push("name");
   return new Set(["horizon", "kind", ...RATE_FIELDS, ...goal]);
@@ -131,9 +135,13 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
         : null;
   const retry = failure?.status === "timeout" || failure?.status === "failed";
   // a hidden field is not sent, so it cannot make the result outdated
+  // and choosing "no goal" sends the same as not having chosen
   const onScreen = (values: Required<SimulationFormText>): string =>
     JSON.stringify(
-      Object.entries(values).filter(([field]) => shown.has(field)),
+      Object.entries({
+        ...values,
+        kind: hasGoal(values.kind) ? values.kind : "",
+      }).filter(([field]) => shown.has(field)),
     );
   const outdated = done !== null && onScreen(done.text) !== onScreen(text);
   const error = (field: SimulationField): string | undefined =>
@@ -172,25 +180,19 @@ export function SimulationFormView(props: ViewProps): React.JSX.Element {
               />
             )}
           </FormField>
-          <FormField
+          <SegmentedField
             id="simulation-kind"
             name="kind"
             label={t("kind.label")}
+            options={[NO_GOAL, ...GOAL_KINDS].map((value) => ({
+              value,
+              label: t(`kind.options.${value}`),
+            }))}
+            value={text.kind}
+            onChange={(value) => onChange("kind", value)}
             error={error("kind")}
-          >
-            {(control) => (
-              <KeptSelect
-                {...control}
-                options={["", ...GOAL_KINDS].map((value) => ({
-                  value,
-                  label: t(`kind.options.${value || "none"}`),
-                }))}
-                value={text.kind}
-                onChange={(value) => onChange("kind", value)}
-              />
-            )}
-          </FormField>
-          {text.kind && <GoalFields {...props} invalid={invalid} />}
+          />
+          {hasGoal(text.kind) && <GoalFields {...props} invalid={invalid} />}
           <Assumptions
             text={text}
             invalid={invalid}

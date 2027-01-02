@@ -5,7 +5,7 @@ Tu patrimonio de bancos, neobancos y brókers en un solo sitio. Aplicación de *
 ## Qué hace
 
 - **Resumen y cartera**: patrimonio total, evolución, posiciones por proveedor y gráfico de precios con el detalle de cada activo.
-- **Simulación** (`/simulacion`): proyecta tu patrimonio a un plazo elegido, con un objetivo opcional y supuestos de inflación y subida salarial. El resultado muestra tres escenarios, un gráfico, la tabla año a año, la comparación del objetivo y los supuestos y límites con los que se calculó.
+- **Simulación** (`/simulacion`): proyecta tu patrimonio a un plazo elegido, con un objetivo opcional (vivienda, coche, ahorro u otro) que se elige con un toque, y supuestos de inflación y subida salarial. El resultado muestra tres escenarios, un gráfico, la tabla año a año, la comparación del objetivo y los supuestos y límites con los que se calculó.
 - **Operaciones y documentos**: movimientos, órdenes y documentos de terceros guardados tal cual.
 - **Varias fuentes**: API oficial (Trading 212), PSD2 (bancos), API privada (MyInvestor) e importación de ficheros. Los CSV de movimientos de MyInvestor complementan su conexión activa sin duplicar saldos.
 - **Modo privacidad**: oculta importes y precios con un clic.

@@ -852,7 +852,7 @@
     "kind": {
       "label": "Objetivo",
       "options": {
-        "none": "Sin objetivo",
+        "none": "Ninguno",
         "car": "Coche",
         "home": "Vivienda",
         "savings": "Ahorro",
@@ -864,10 +864,10 @@
     "amount": "Importe (EUR)",
     "targetDate": "Fecha del objetivo",
     "price_basis": {
-      "label": "El importe está en",
+      "label": "En precios de",
       "options": {
-        "today": "Precios de hoy",
-        "nominal": "Precios de la fecha del objetivo"
+        "today": "Hoy",
+        "nominal": "La fecha del objetivo"
       }
     },
     "home_payment": {
@@ -877,7 +877,6 @@
         "full": "El precio completo"
       }
     },
-    "choose": "Elige una opción",
     "showToEdit": "Muestra los valores para editarlo.",
     "assumptionsSummary": "Supuestos: inflación {inflation} %, salario {salary} %",
     "assumptionsNote": "Son supuestos de partida: cámbialos si esperas otra cosa.",

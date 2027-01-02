@@ -15,13 +15,20 @@ export const HORIZONS = [
   1, 2, 3, 5, 10, 15, 20, 25, 30, 40,
 ] as const satisfies readonly SimulationRequest["horizon"][];
 
-/** The goal types the API accepts. */
+/** The goal types the API accepts, in the order the form offers them. */
 export const GOAL_KINDS = [
-  "car",
   "home",
+  "car",
   "savings",
   "other",
 ] as const satisfies readonly Goal["kind"][];
+
+/** The choice of having no goal, told apart from not having chosen yet (an empty `kind`). */
+export const NO_GOAL = "none";
+
+/** Whether a `kind` of the form asks for a goal. */
+export const hasGoal = (kind: string): boolean =>
+  kind !== "" && kind !== NO_GOAL;
 
 /** Starting assumptions of the form, as the fractions the API takes. */
 export const DEFAULT_RATES = {
@@ -36,7 +43,7 @@ const RATE_BOUNDS = {
 } as const;
 const RATE_DECIMALS = 4; // of the fraction: 2 of the percentage
 
-/** Raw text of the projection form; rates are percentages and an empty `kind` is no goal. */
+/** Raw text of the projection form; rates are percentages. See {@link hasGoal} for `kind`. */
 export const zSimulationText = z.object({
   horizon: z.string(),
   inflation: z.string(),
@@ -141,7 +148,7 @@ export function parseSimulationForm(
     locale,
     RATE_BOUNDS.salary_growth,
   );
-  const goal = text.kind ? readGoal(text, locale, today) : null;
+  const goal = hasGoal(text.kind) ? readGoal(text, locale, today) : null;
   const invalid: SimulationField[] = [...(goal?.invalid ?? [])];
   if (inflation === null) invalid.push("inflation");
   if (salaryGrowth === null) invalid.push("salary_growth");

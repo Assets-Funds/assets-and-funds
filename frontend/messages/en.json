@@ -852,7 +852,7 @@
     "kind": {
       "label": "Goal",
       "options": {
-        "none": "No goal",
+        "none": "None",
         "car": "Car",
         "home": "Home",
         "savings": "Savings",
@@ -864,10 +864,10 @@
     "amount": "Amount (EUR)",
     "targetDate": "Goal date",
     "price_basis": {
-      "label": "The amount is in",
+      "label": "In prices of",
       "options": {
-        "today": "Today’s prices",
-        "nominal": "Prices on the goal date"
+        "today": "Today",
+        "nominal": "The goal date"
       }
     },
     "home_payment": {
@@ -877,7 +877,6 @@
         "full": "The full price"
       }
     },
-    "choose": "Choose an option",
     "showToEdit": "Show values to edit it.",
     "assumptionsSummary": "Assumptions: inflation {inflation}%, salary {salary}%",
     "assumptionsNote": "These are starting assumptions: change them if you expect otherwise.",

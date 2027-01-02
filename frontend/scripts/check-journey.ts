@@ -49,7 +49,11 @@ const TEXTS = {
     table: "Ver tabla anual",
     privacyOn: "Incógnito",
     privacyOff: "Ver valores",
+    goal: "Objetivo",
+    none: "Ninguno",
     car: "Coche",
+    prices: "En precios de",
+    today: "Hoy",
   },
   "en-GB": {
     salary: "Base salary",
@@ -61,7 +65,11 @@ const TEXTS = {
     table: "See the yearly table",
     privacyOn: "Incognito",
     privacyOff: "See values",
+    goal: "Goal",
+    none: "None",
     car: "Car",
+    prices: "In prices of",
+    today: "Today",
   },
 };
 
@@ -369,22 +377,25 @@ async function journey(
       .innerText();
     return { p50, sent: response.request().postDataJSON() };
   };
-  // the list opens on "no goal", and the car comes right after it
+  const radio = (group: string, name: string): Locator =>
+    page
+      .getByRole("radiogroup", { name: group, exact: true })
+      .getByRole("radio", { name, exact: true });
   const chooseCar = async (): Promise<void> => {
-    const car = page.getByRole("option", { name: t.car, exact: true });
-    await press(page.locator("#simulation-kind"));
-    if (!keyboard) return car.click();
-    // the list takes the focus after opening: an arrow pressed before that is lost
-    await page.locator('[role="option"]:focus').waitFor();
-    await page.keyboard.press("ArrowDown");
-    await car.and(page.locator(":focus")).waitFor();
-    await page.keyboard.press("Enter");
+    const car = radio(t.goal, t.car);
+    if (!keyboard) return car.check();
+    // nothing is checked yet, so Tab enters at "none"; the car is two arrows away
+    await tabTo(page, radio(t.goal, t.none));
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await car.isChecked(), "The arrows did not reach the car");
   };
   // the same day and month, so the order the browser asks for them does not matter
   const setGoal = async (): Promise<void> => {
     const year = String(new Date().getUTCFullYear() + 3);
     const date = page.locator("#simulation-target_date");
     await chooseCar();
+    await press(radio(t.prices, t.today), "Space");
     await type(page.locator("#simulation-amount"), GOAL);
     if (keyboard) await type(date, `0606${year}`);
     else await date.fill(`${year}-06-06`);
