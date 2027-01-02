@@ -19,6 +19,10 @@ from assets_and_funds.services.valuation import ValuedPosition
 from assets_and_funds.services.views import with_gain
 from tests.test_sync import BOX, NOW, setup
 
+# relative to today: the year-to-date baseline is the last snapshot of the previous year
+TODAY = datetime.now(UTC).date()
+YEAR_START = date(TODAY.year, 1, 1)
+
 
 async def add_user(email: str, expires: timedelta = timedelta(days=1)) -> str:
     """Insert a Better Auth user with a session and return the session token."""
@@ -48,20 +52,20 @@ async def test_api_serves_what_was_read() -> None:
         session.add_all(
             [
                 Snapshot(
-                    day=date(2025, 12, 31),
+                    day=YEAR_START - timedelta(days=1),
                     captured_at=NOW,
                     total_value_eur=Decimal(240),
                     payload={},
                 ),
                 Snapshot(
-                    day=date(2026, 12, 11),
+                    day=YEAR_START,
                     captured_at=NOW,
                     total_value_eur=Decimal(290),
                     payload={},
                 ),
             ]
         )
-        await FxRepository(session).upsert([(date.today(), "USD", Decimal("1.06"))])
+        await FxRepository(session).upsert([(TODAY, "USD", Decimal("1.06"))])
     app = create_app()
     app.state.registry = registry
     app.router.lifespan_context = _no_job  # the daily job would call the real ECB
@@ -108,9 +112,9 @@ def check(client: TestClient) -> None:
     assert client.get("/accounts?q=fake").json()["total"] == 1  # matches the provider too
     c = client.get("/connections").json()["items"][0]
     assert (c["provider_name"], c["status"]) == ("Fake", "ok")
-    h = client.get("/net-worth/history?from=2026-01-01").json()
+    h = client.get(f"/net-worth/history?from={YEAR_START}").json()
     # the snapshot, then today as the live valuation
-    assert [p["date"] for p in h["points"]][0] == "2026-12-11"
+    assert [p["date"] for p in h["points"]][0] == YEAR_START.isoformat()
     assert h["points"][-1]["value"] == client.get("/summary").json()["total_value"]
 
 
