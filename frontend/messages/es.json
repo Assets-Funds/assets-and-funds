@@ -834,13 +834,14 @@
   },
   "simulation": {
     "title": "Simulación",
-    "intro": "Proyecta tu patrimonio a partir de tus datos. Nada de lo que escribas aquí cambia tu Perfil.",
+    "profileNote": "Nada de lo que escribas aquí cambia tu Perfil.",
+    "empty": "Elige los datos y pulsa Simular.",
     "loading": "Cargando tus datos…",
     "start": {
       "title": "Punto de partida",
-      "wealth": "Patrimonio",
-      "savings": "Ahorro mensual estimado",
-      "note": "El patrimonio está antes de restar préstamos y el ahorro se estima con tu perfil actual.",
+      "wealth": "Patrimonio hoy",
+      "savings": "Ahorro al mes",
+      "note": "Patrimonio antes de restar préstamos; ahorro estimado con tu Perfil.",
       "asOf": "Datos a {date}",
       "review": "Revisar en Perfil",
       "reviewIncome": "Revisa tus ingresos",

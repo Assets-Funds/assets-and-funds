@@ -60,7 +60,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
 | `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos, gastos y préstamos) con su evidencia plegada; sesión y cierre de cuenta |
-| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial; muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
+| `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial, en una columna de 360 px junto al resultado desde 1024 px (encima de él por debajo); muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.
 

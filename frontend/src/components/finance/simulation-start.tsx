@@ -21,7 +21,7 @@ function Figure({
 }): React.JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd className="flex flex-col gap-1">{children}</dd>
     </div>
   );
@@ -34,10 +34,10 @@ export function SimulationStartSkeleton({
   label: string;
 }): React.JSX.Element {
   return (
-    <div role="status" className="flex flex-col gap-3 border p-4 sm:p-6">
+    <div role="status" className="flex flex-col gap-2 border-b pb-5">
       <span className="sr-only">{label}</span>
-      <Skeleton className="h-6 w-40" />
-      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-4 w-3/4" />
     </div>
   );
 }
@@ -59,7 +59,7 @@ export async function SimulationStart(): Promise<React.JSX.Element> {
   const hidden = await getPrivacy();
 
   const money = (amount: string, noData?: string) => (
-    <span className="font-serif text-2xl">
+    <span className="font-serif text-[22px] leading-tight">
       <Amount
         value={{ amount, currency: "EUR" }}
         locale={locale}
@@ -79,7 +79,7 @@ export async function SimulationStart(): Promise<React.JSX.Element> {
     if (savings !== null) return money(savings);
     return (
       <>
-        <span className="text-muted-foreground font-serif text-2xl">
+        <span className="text-muted-foreground font-serif text-[22px] leading-tight">
           {tp("noData")}
         </span>
         {net === null && (
@@ -99,12 +99,12 @@ export async function SimulationStart(): Promise<React.JSX.Element> {
   return (
     <section
       aria-labelledby="simulation-start"
-      className="flex flex-col gap-3 border p-4 sm:p-6"
+      className="flex flex-col gap-2 border-b pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-6 lg:flex-col lg:items-stretch"
     >
-      <h2 id="simulation-start" className="font-serif text-xl">
+      <h2 id="simulation-start" className="sr-only">
         {t("title")}
       </h2>
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-8 lg:gap-3">
         <Figure label={t("wealth")}>
           {summary.ok ? (
             money(
@@ -117,19 +117,14 @@ export async function SimulationStart(): Promise<React.JSX.Element> {
         </Figure>
         <Figure label={t("savings")}>{savingsFigure()}</Figure>
       </dl>
-      <p className="text-muted-foreground text-sm">{t("note")}</p>
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
-        {summary.ok && (
-          <p className="text-muted-foreground">
-            {t("asOf", {
-              date: formatDateTime(summary.data.as_of, locale),
-            })}
-          </p>
-        )}
+      <p className="text-muted-foreground text-xs leading-relaxed sm:max-w-[34ch] sm:text-right lg:max-w-none lg:text-left">
+        {t("note")}{" "}
+        {summary.ok &&
+          `${t("asOf", { date: formatDateTime(summary.data.as_of, locale) })}. `}
         <Link href="/perfil" className={linkClass}>
           {t("review")}
         </Link>
-      </div>
+      </p>
     </section>
   );
 }

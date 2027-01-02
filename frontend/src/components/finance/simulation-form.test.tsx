@@ -60,7 +60,7 @@ const text = initialText("es-ES");
 const goal = { ...text, kind: "car", amount: "987654", name: "Velero" };
 
 const render = (
-  view: Partial<SimulationView> = {},
+  view: Partial<SimulationView> & { children?: React.ReactNode } = {},
   { privacy = false, locale = "es-ES" as "es-ES" | "en-GB" } = {},
 ): string =>
   renderToStaticMarkup(
@@ -139,6 +139,27 @@ describe("SimulationFormView", () => {
     expect(html).toContain("Supuestos: inflación 2 %, salario 2 %");
     expect(html).toContain("Simular</button>");
   });
+
+  it("render_beforeARun_headsTheFormAndAsksForTheInputs", () => {
+    const html = render({ children: <h1>Título</h1> });
+
+    expect(html.indexOf("<h1>Título</h1>")).toBeLessThan(html.indexOf("<form"));
+    expect(html).toContain("Elige los datos y pulsa Simular.");
+    // the note sits under the button, outside the result column
+    expect(html.indexOf("Nada de lo que escribas aquí")).toBeGreaterThan(
+      html.indexOf("Simular</button>"),
+    );
+    expect(html.indexOf("Nada de lo que escribas aquí")).toBeLessThan(
+      html.indexOf("</form>"),
+    );
+  });
+
+  it.each([{ pending: true }, done()])(
+    "render_%#_runningOrRun_dropsTheEmptyState",
+    (view) => {
+      expect(render(view)).not.toContain("Elige los datos y pulsa Simular.");
+    },
+  );
 
   it("render_english_usesEnglishLabels", () => {
     const html = render({}, { locale: "en-GB" });

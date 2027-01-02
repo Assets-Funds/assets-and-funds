@@ -834,13 +834,14 @@
   },
   "simulation": {
     "title": "Simulation",
-    "intro": "Project your net worth from your data. Nothing you type here changes your Profile.",
+    "profileNote": "Nothing you type here changes your Profile.",
+    "empty": "Choose the inputs and press Simulate.",
     "loading": "Loading your data…",
     "start": {
       "title": "Starting point",
-      "wealth": "Net worth",
-      "savings": "Estimated monthly savings",
-      "note": "Net worth is before loans are subtracted, and savings are estimated from your current profile.",
+      "wealth": "Wealth today",
+      "savings": "Monthly savings",
+      "note": "Wealth before loans; savings estimated from your Profile.",
       "asOf": "Data as of {date}",
       "review": "Review in Profile",
       "reviewIncome": "Review your income",

@@ -74,7 +74,7 @@ export function KeptSelect({
     <Select
       {...props}
       defaultValue={initial}
-      className="disabled:cursor-not-allowed disabled:opacity-50"
+      className="bg-background disabled:cursor-not-allowed disabled:opacity-50"
     />
   );
 }
@@ -132,32 +132,35 @@ export function GoalFields({
     invalid.has(field) ? t(`errors.${field}`) : undefined;
   return (
     <>
-      {text.kind === "other" &&
-        (privacy ? (
-          <MaskedField
-            id="simulation-name"
-            label={t("name")}
-            error={error("name")}
-          >
-            <Masked filler={mask.filler} label={t("nameHidden")} />
-          </MaskedField>
-        ) : (
-          <FormField
-            id="simulation-name"
-            name="name"
-            label={t("name")}
-            error={error("name")}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                value={text.name}
-                maxLength={100}
-                onChange={(e) => onChange("name", e.currentTarget.value)}
-              />
-            )}
-          </FormField>
-        ))}
+      {text.kind === "other" && (
+        <div className="sm:col-span-2 lg:col-span-1">
+          {privacy ? (
+            <MaskedField
+              id="simulation-name"
+              label={t("name")}
+              error={error("name")}
+            >
+              <Masked filler={mask.filler} label={t("nameHidden")} />
+            </MaskedField>
+          ) : (
+            <FormField
+              id="simulation-name"
+              name="name"
+              label={t("name")}
+              error={error("name")}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  value={text.name}
+                  maxLength={100}
+                  onChange={(e) => onChange("name", e.currentTarget.value)}
+                />
+              )}
+            </FormField>
+          )}
+        </div>
+      )}
       {privacy ? (
         <MaskedField
           id="simulation-amount"

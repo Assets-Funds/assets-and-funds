@@ -21,17 +21,7 @@ export default async function SimulationPage(): Promise<React.JSX.Element> {
   const locale = (await getLocale()) as Locale;
   const { simulation, privacy } = await getMessages();
   return (
-    <main
-      id="main"
-      className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6"
-    >
-      <header className="flex flex-col gap-2">
-        <h1 className="page-title">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("intro")}</p>
-      </header>
-      <Suspense fallback={<SimulationStartSkeleton label={t("loading")} />}>
-        <SimulationStart />
-      </Suspense>
+    <main id="main" className="w-full">
       <NextIntlClientProvider messages={{ simulation, privacy }}>
         {/* the typed text is in the old language's format: start again on a switch */}
         <SimulationForm
@@ -39,7 +29,12 @@ export default async function SimulationPage(): Promise<React.JSX.Element> {
           locale={locale}
           today={new Date().toISOString().slice(0, 10)}
           privacy={await getPrivacy()}
-        />
+        >
+          <h1 className="page-title">{t("title")}</h1>
+          <Suspense fallback={<SimulationStartSkeleton label={t("loading")} />}>
+            <SimulationStart />
+          </Suspense>
+        </SimulationForm>
       </NextIntlClientProvider>
     </main>
   );

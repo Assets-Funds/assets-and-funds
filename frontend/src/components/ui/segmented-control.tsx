@@ -54,7 +54,7 @@ export function SegmentedControl<V extends string>({
       aria-describedby={describedBy}
       aria-invalid={invalid ? true : undefined}
       tabIndex={-1}
-      className="border-input focus-ring aria-invalid:border-destructive flex w-full border"
+      className="border-input bg-background focus-ring aria-invalid:border-destructive flex w-full border"
     >
       {options.map((o) => (
         <label

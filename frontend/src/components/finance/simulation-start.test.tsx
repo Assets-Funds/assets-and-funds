@@ -79,8 +79,8 @@ beforeEach(() => {
 
 describe("simulation start", () => {
   it.each([
-    ["es-ES", "Ahorro mensual estimado", "Datos a"],
-    ["en-GB", "Estimated monthly savings", "Data as of"],
+    ["es-ES", "Ahorro al mes", "Datos a"],
+    ["en-GB", "Monthly savings", "Data as of"],
   ] as const)("render_%s_showsBothFiguresAndTheDate", async (locale, ...t) => {
     page.locale = locale;
 
