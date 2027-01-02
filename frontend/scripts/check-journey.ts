@@ -362,6 +362,31 @@ async function journey(
     await assertNoOverflow(page);
     return salaryRow.innerText();
   };
+  // each link to review opens its row, brings it into view and focuses it
+  const assertReviewLinks = async (): Promise<void> => {
+    const links = page.locator('a[href^="#row-"]');
+    await links.first().waitFor();
+    for (const link of await links.all()) {
+      const href = await link.getAttribute("href");
+      await press(link);
+      const landed = await page
+        .locator(`${href} summary`)
+        .first()
+        .evaluate((summary) => {
+          const top = summary.getBoundingClientRect().top;
+          return {
+            focused: document.activeElement === summary,
+            open: summary.closest("details")?.open,
+            seen: top >= 0 && top < innerHeight,
+          };
+        });
+      assert.deepEqual(
+        landed,
+        { focused: true, open: true, seen: true },
+        `The link ${href} did not open its row`,
+      );
+    }
+  };
   const simulate = async (): Promise<{ p50: string; sent: unknown }> => {
     const answered = page.waitForResponse(
       (r) => r.url() === `${origin}/api/simulation`,
@@ -406,6 +431,7 @@ async function journey(
   };
 
   const original = await profile();
+  await assertReviewLinks();
   assert.equal(
     await page.locator("html.dark").count(),
     theme === "dark" ? 1 : 0,

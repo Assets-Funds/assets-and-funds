@@ -829,7 +829,18 @@
       "interest_rate": "Escribe un porcentaje de 0 a 100 con tres decimales como máximo, por ejemplo 4,32.",
       "end_date": "Escribe una fecha válida."
     },
-    "alreadyCounted": "Ya se cuenta en Otros gastos"
+    "alreadyCounted": "Ya se cuenta en Otros gastos",
+    "summary": {
+      "title": "Lo que usa tu simulación",
+      "netIncome": "Ingresos netos",
+      "spending": "Gastos",
+      "savings": "Ahorro estimado",
+      "perYear": "al año",
+      "perMonth": "al mes",
+      "simulate": "Simular con estos datos",
+      "review": "Por revisar"
+    },
+    "byDefault": "Por defecto"
   },
   "simulation": {
     "title": "Simulación",

@@ -829,7 +829,18 @@
       "interest_rate": "Enter a percentage from 0 to 100 with at most three decimals, such as 4.32.",
       "end_date": "Enter a valid date."
     },
-    "alreadyCounted": "Already counted in other spending"
+    "alreadyCounted": "Already counted in other spending",
+    "summary": {
+      "title": "What your simulation uses",
+      "netIncome": "Net income",
+      "spending": "Spending",
+      "savings": "Estimated savings",
+      "perYear": "a year",
+      "perMonth": "a month",
+      "simulate": "Simulate with this data",
+      "review": "To review"
+    },
+    "byDefault": "Default"
   },
   "simulation": {
     "title": "Simulation",

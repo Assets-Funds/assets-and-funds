@@ -64,6 +64,8 @@ Componentes específicos del sector, fuera del set estándar: **Icon** (envoltor
 - **Objetivos en modo privacidad:** el importe y el nombre se sustituyen por la máscara y «Muestra los valores para editarlo»; plazo y supuestos siguen editables, y en el resultado se ocultan los importes y la edad.
 
 ## PERFIL
+- **Disposición:** cabecera, resumen, datos y cuenta, en ese orden. Desde 1024 px, cabecera y datos a la izquierda y resumen y cuenta en una columna de 300 px; el conjunto no pasa de 1160 px.
+- **Lo que usa tu simulación:** ingresos netos y gastos al año, ahorro estimado al mes («Sin dato» si falta o no se pudo leer) y «Simular con estos datos». «Por revisar» cuenta las filas marcadas y enlaza cada una: el enlace la despliega, la muestra y le da el foco. Sin filas por revisar no aparece. Un tipo de deducciones vacío dice «Por defecto».
 - **Secciones:** Datos personales, Ingresos y Gastos, sin recuadro, con un filete bajo el título y, en Ingresos y Gastos, el total a su derecha («netos al año», «al año»).
 - **Filas:** cada estimación es una fila plegada, con el nombre, el origen («Sugerido» o la etiqueta «Manual»), la cifra y la frecuencia a la vista; dentro van los detalles, los movimientos y «Editar». Una fila sin datos dice «Sin dato» y ofrece «Añadir» sin desplegarse. Los nombres largos se parten, nunca se recortan.
 - **Revisar:** la etiqueta marca solo los candidatos y las cifras que cuentan y tienen avisos; nunca lo excluido ni lo que ya está en Otros gastos.

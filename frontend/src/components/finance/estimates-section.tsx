@@ -14,11 +14,12 @@ import {
   PersonalDataForm,
   type PersonalFormLabels,
 } from "@/components/finance/personal-data-form";
+import { ProfileSummary } from "@/components/finance/profile-summary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiClient } from "@/lib/api/client";
 import { attempt } from "@/lib/api/errors";
 import type { PersonalData } from "@/lib/api/generated";
-import { fractionToPercent } from "@/lib/estimates";
+import { fractionToPercent, rowsToReview } from "@/lib/estimates";
 import { formatDate, formatPercent, type Locale } from "@/lib/format";
 import { getPrivacy } from "@/lib/preferences";
 import { PROVINCES } from "@/lib/provinces";
@@ -111,13 +112,17 @@ function PersonalFacts({
         ],
         [
           t("deductionRate"),
-          <Private
-            key="rate"
-            value={
-              deduction_rate ? formatPercent(deduction_rate, locale) : null
-            }
-            ctx={ctx}
-          />,
+          deduction_rate ? (
+            <Private
+              key="rate"
+              value={formatPercent(deduction_rate, locale)}
+              ctx={ctx}
+            />
+          ) : (
+            <span key="rate" className="text-muted-foreground">
+              {t("byDefault")}
+            </span>
+          ),
         ],
       ]}
     />
@@ -175,25 +180,35 @@ function Total({
   );
 }
 
-/** Stands in for the estimates while they load. */
+// the areas of the page grid: the summary leads on a phone and stands on the right from `lg`
+const SUMMARY_AREA = "lg:col-start-2 lg:row-span-2 lg:row-start-1";
+const DATA_AREA =
+  "flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-2";
+
+/** Stands in for the summary and the estimates while they load. */
 export function EstimatesSkeleton({
   label,
 }: {
   label: string;
 }): React.JSX.Element {
   return (
-    <div role="status" className="flex flex-col gap-4">
-      <span className="sr-only">{label}</span>
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-64 w-full" />
-    </div>
+    <>
+      <div role="status" className={SUMMARY_AREA}>
+        <span className="sr-only">{label}</span>
+        <Skeleton className="h-64 w-full" />
+      </div>
+      <div className={DATA_AREA}>
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </>
   );
 }
 
 /**
- * The data the projection starts from: personal data, income and expenses, each with its
- * evidence behind a disclosure. A failed estimate only takes down its own sections.
+ * What the simulation uses and the data behind it: personal data, income and expenses, each with
+ * its evidence behind a disclosure. A failed estimate only takes down its own section.
  */
 export async function EstimatesSection(): Promise<React.JSX.Element> {
   const client = await getApiClient();
@@ -216,73 +231,96 @@ export async function EstimatesSection(): Promise<React.JSX.Element> {
     noData: tPrivacy("noData"),
   };
 
+  // without the profile there are no rows to link to
+  const review = profile.ok
+    ? rowsToReview(
+        income.ok ? income.data : null,
+        expenses.ok ? expenses.data : null,
+      ).map((row) => ({
+        key: row.key,
+        name:
+          "income" in row
+            ? t(`kind.${row.income}`)
+            : (row.label ?? t("unnamed")),
+      }))
+    : [];
+
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="font-serif text-2xl">{t("title")}</h2>
-      {!profile.ok ? (
-        <ApiErrorState error={profile.error} />
-      ) : (
-        <>
-          {hidden && (
-            <p
-              id="edit-locked"
-              className="bg-muted flex items-center gap-2 p-3 text-sm"
+    <>
+      <ProfileSummary
+        net={income.ok ? income.data.take_home.total : null}
+        spending={expenses.ok ? expenses.data.annual_total : null}
+        review={review}
+        className={SUMMARY_AREA}
+        ctx={ctx}
+      />
+      <div className={DATA_AREA}>
+        <h2 className="sr-only">{t("title")}</h2>
+        {!profile.ok ? (
+          <ApiErrorState error={profile.error} />
+        ) : (
+          <>
+            {hidden && (
+              <p
+                id="edit-locked"
+                className="bg-muted flex items-center gap-2 p-3 text-sm"
+              >
+                <EyeOff aria-hidden className="size-4 shrink-0" />
+                {t("editLocked")}
+              </p>
+            )}
+            <Block id="datos-personales" title={t("personalTitle")}>
+              <PersonalFacts personal={profile.data.personal} ctx={ctx} />
+            </Block>
+            <Block
+              id="ingresos"
+              title={t("incomeTitle")}
+              total={
+                income.ok && (
+                  <Total
+                    amount={income.data.take_home.total}
+                    unit={t("netPerYear")}
+                    ctx={ctx}
+                  />
+                )
+              }
             >
-              <EyeOff aria-hidden className="size-4 shrink-0" />
-              {t("editLocked")}
-            </p>
-          )}
-          <Block id="datos-personales" title={t("personalTitle")}>
-            <PersonalFacts personal={profile.data.personal} ctx={ctx} />
-          </Block>
-          <Block
-            id="ingresos"
-            title={t("incomeTitle")}
-            total={
-              income.ok && (
-                <Total
-                  amount={income.data.take_home.total}
-                  unit={t("netPerYear")}
+              {income.ok ? (
+                <IncomeEstimates
+                  profile={profile.data}
+                  income={income.data}
                   ctx={ctx}
                 />
-              )
-            }
-          >
-            {income.ok ? (
-              <IncomeEstimates
-                profile={profile.data}
-                income={income.data}
-                ctx={ctx}
-              />
-            ) : (
-              <ApiErrorState error={income.error} />
-            )}
-          </Block>
-          <Block
-            id="gastos"
-            title={t("expensesTitle")}
-            total={
-              expenses.ok && (
-                <Total
-                  amount={expenses.data.annual_total}
-                  unit={t("spendingPerYear")}
+              ) : (
+                <ApiErrorState error={income.error} />
+              )}
+            </Block>
+            <Block
+              id="gastos"
+              title={t("expensesTitle")}
+              total={
+                expenses.ok && (
+                  <Total
+                    amount={expenses.data.annual_total}
+                    unit={t("spendingPerYear")}
+                    ctx={ctx}
+                  />
+                )
+              }
+            >
+              {expenses.ok ? (
+                <ExpenseEstimates
+                  profile={profile.data}
+                  expenses={expenses.data}
                   ctx={ctx}
                 />
-              )
-            }
-          >
-            {expenses.ok ? (
-              <ExpenseEstimates
-                profile={profile.data}
-                expenses={expenses.data}
-                ctx={ctx}
-              />
-            ) : (
-              <ApiErrorState error={expenses.error} />
-            )}
-          </Block>
-        </>
-      )}
-    </div>
+              ) : (
+                <ApiErrorState error={expenses.error} />
+              )}
+            </Block>
+          </>
+        )}
+      </div>
+    </>
   );
 }

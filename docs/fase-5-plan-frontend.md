@@ -59,7 +59,7 @@ Las rutas van en castellano y **no cambian con el idioma**. Los filtros, pestañ
 | `/documentos` | **Documentos:** solo los X-Ray de Morningstar, por entidad y fecha, con descarga del PDF original. Enlaza a la Radiografía A&F |
 | `/documentos/[id]/fichero` | *Route handler* `GET` que sirve el PDF desde el backend |
 | `/buscar?q=` | Resultados agrupados: posiciones, órdenes, movimientos y documentos |
-| `/perfil` | **Perfil:** datos de la cuenta, y datos para la proyección (datos personales, ingresos y gastos, préstamos incluidos) con cada estimación y su evidencia plegadas; sesión y cierre de cuenta |
+| `/perfil` | **Perfil:** resumen de lo que usa la simulación (ingresos netos, gastos y ahorro estimado, con las filas por revisar), en una columna de 300 px a la derecha desde 1024 px y bajo la cabecera por debajo; datos de la cuenta, y datos para la proyección (datos personales, ingresos y gastos, préstamos incluidos) con cada estimación y su evidencia plegadas; sesión y cierre de cuenta |
 | `/simulacion` | **Simulación:** punto de partida (patrimonio antes de préstamos, ahorro mensual estimado y fecha de los datos) y formulario de plazo, objetivo y supuestos de inflación y subida salarial, en una columna de 360 px junto al resultado desde 1024 px (encima de él por debajo); muestra tres escenarios del patrimonio al final del plazo (P10, P50 y P90), un gráfico, la tabla año a año y, con objetivo, la comparación con y sin él. No cambia el Perfil |
 
 **Cabecera (en todas):** buscar (`⌘K` o `Ctrl K`), notificaciones, privacidad, tema e idioma.

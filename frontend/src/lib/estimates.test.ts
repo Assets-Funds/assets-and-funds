@@ -6,6 +6,7 @@ import {
   conceptPlace,
   groupExpenses,
   needsReview,
+  rowsToReview,
   parseDecimalInput,
   parsePersonalForm,
   parseValueForm,
@@ -355,6 +356,12 @@ describe("needsReview", () => {
     [["unknown-loan-terms"], "excluded", false],
   ] as const)("needsReview_%j_%s_is%s", (warnings, place, expected) => {
     expect(needsReview(warnings, place)).toBe(expected);
+  });
+});
+
+describe("rowsToReview", () => {
+  it("lists nothing when nothing was read", () => {
+    expect(rowsToReview(null, null)).toEqual([]);
   });
 });
 

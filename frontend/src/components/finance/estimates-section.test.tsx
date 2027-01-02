@@ -72,6 +72,9 @@ const row = (html: string, key: string): string => {
   const from = html.split(`<li id="row-${key}"`)[1] ?? "";
   return from.split(/<li id="row-|<\/section>/)[0] ?? "";
 };
+const summary = (html: string): string =>
+  html.split('aria-labelledby="summary-title"')[1]?.split("</section>")[0] ??
+  "";
 const SECTIONS = ["datos-personales", "ingresos", "gastos"] as const;
 
 const empty: State = {
@@ -209,6 +212,40 @@ describe("estimates section", () => {
     ]);
   });
 
+  it("sums up what the simulation uses before the data", async () => {
+    const html = await render();
+
+    for (const amount of ["25200.00", "13095.88", "1008.68"])
+      expect(summary(html)).toContain(euros(amount));
+    expect(summary(html)).toContain('href="/simulacion"');
+    expect(html.indexOf("summary-title")).toBeLessThan(
+      html.indexOf('id="datos-personales"'),
+    );
+  });
+
+  it("links each row to review, and only those", async () => {
+    const html = summary(await render());
+
+    expect([...html.matchAll(/href="#row-([^"]+)"/g)].map((m) => m[1])).toEqual(
+      ["base-salary", LOAN, profileFixtures.expenses.candidates[0]!.key],
+    );
+    expect(html).toContain("Por revisar");
+  });
+
+  it.each([
+    ["income", "13095.88"],
+    ["expenses", "25200.00"],
+  ] as const)(
+    "says no data in the summary when %s fails",
+    async (name, kept) => {
+      const html = summary(await render({}, [name]));
+
+      expect(html).toContain(euros(kept));
+      // the failed figure and the savings that need it
+      expect(html.match(/Sin dato/g)).toHaveLength(2);
+    },
+  );
+
   it("starts with every row closed and offers to add what is empty", async () => {
     const html = await render();
 
@@ -234,7 +271,10 @@ describe("estimates section", () => {
   it("says what is missing when there is no data", async () => {
     const html = await render(empty);
 
-    expect(occurrences(section(html, "datos-personales"), "Sin dato")).toBe(3);
+    expect(occurrences(section(html, "datos-personales"), "Sin dato")).toBe(2);
+    expect(section(html, "datos-personales")).toContain("Por defecto");
+    expect(summary(html).match(/Sin dato/g)).toHaveLength(3);
+    expect(summary(html)).not.toContain("Por revisar");
     // the total and the three kinds of income
     expect(occurrences(section(html, "ingresos"), "Sin dato")).toBe(4);
     expect(section(html, "gastos")).toContain(
@@ -288,7 +328,10 @@ describe("estimates section", () => {
     const html = await render({}, ["profile"]);
 
     expect(occurrences(html, 'role="alert"')).toBe(1);
-    expect(html).not.toContain("<section");
+    for (const id of SECTIONS) expect(section(html, id)).toBe("");
+    // the figures that were read stay, with no rows to link to
+    expect(summary(html)).toContain(euros("25200.00"));
+    expect(summary(html)).not.toContain('href="#row-');
   });
 
   it("offers to edit the personal data", async () => {

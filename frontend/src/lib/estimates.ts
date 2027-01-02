@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   ExpenseBreakdown,
   ExpenseConcept,
+  IncomeEstimate,
   PersonalData,
   ProfileValue,
   ProfileValueInput,
@@ -12,7 +13,12 @@ import type { Locale } from "@/lib/format";
 import { PROVINCES } from "@/lib/provinces";
 
 const MAX_DEDUCTION_RATE = "0.6"; // the backend's bound; the generated schema lacks it
-const INCOME_KINDS = new Set(["base-salary", "variable-pay", "other-income"]);
+/** The kinds of income, as the profile lists them. */
+export const INCOME_KINDS = [
+  "base-salary",
+  "variable-pay",
+  "other-income",
+] as const;
 const REPEATABLE_KINDS = new Set(["subscription", "loan", "bill"]);
 
 /** Raw text of the personal data form; `deduction_rate` is a percentage. */
@@ -205,7 +211,7 @@ export function parseValueForm(
 ): Parsed<ProfileValueInput, ValueField> {
   const text = zValueText.parse(raw);
   const invalid: ValueField[] = [];
-  const isIncome = INCOME_KINDS.has(text.kind);
+  const isIncome = (INCOME_KINDS as readonly string[]).includes(text.kind);
   if (isIncome && !text.basis) invalid.push("basis");
   const treatment = text.treatment || "count";
   // a type not chosen yet is reported on its own field
@@ -324,4 +330,32 @@ export function needsReview(
   place: ConceptPlace = "counted",
 ): boolean {
   return place === "candidate" || (place === "counted" && warnings.length > 0);
+}
+
+/** A row that waits for review: an income is named by its kind, a concept by its label. */
+export type ReviewRow = { key: string } & (
+  { income: (typeof INCOME_KINDS)[number] } | { label: string | null }
+);
+
+/**
+ * The rows that `needsReview` marks, in the order the profile lists them.
+ *
+ * @param income - `null` when it could not be read; the same for `expenses`.
+ */
+export function rowsToReview(
+  income: IncomeEstimate | null,
+  expenses: ExpenseBreakdown | null,
+): ReviewRow[] {
+  const incomes = INCOME_KINDS.filter((kind) =>
+    needsReview(
+      income?.sources.filter((s) => s.kind === kind).flatMap((s) => s.review) ??
+        [],
+    ),
+  ).map((kind) => ({ key: kind, income: kind }));
+  if (!expenses) return incomes;
+  const { subscriptions, bills, loans, other } = groupExpenses(expenses);
+  const concepts = [...subscriptions, ...bills, ...loans, ...other]
+    .filter((c) => needsReview(c.flags, conceptPlace(expenses, c)))
+    .map((c) => ({ key: c.key, label: c.label }));
+  return [...incomes, ...concepts];
 }

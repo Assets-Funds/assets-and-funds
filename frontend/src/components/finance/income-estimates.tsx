@@ -8,10 +8,8 @@ import {
   type EstimateContext,
 } from "@/components/finance/estimate-row";
 import type { FinancialProfile, IncomeEstimate } from "@/lib/api/generated";
-import { needsReview } from "@/lib/estimates";
+import { INCOME_KINDS, needsReview } from "@/lib/estimates";
 import { formatDate, formatPercent } from "@/lib/format";
-
-const INCOME_KINDS = ["base-salary", "variable-pay", "other-income"] as const;
 
 function IncomeRow({
   kind,
