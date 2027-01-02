@@ -935,7 +935,9 @@
       "today": "Today",
       "observed": "Today, from your data",
       "simulated": "Simulated",
-      "age": "Age"
+      "age": "Age",
+      "goal": "Goal · {date}",
+      "goalSummary": "The goal is in {date}."
     },
     "table": {
       "show": "See the yearly table",

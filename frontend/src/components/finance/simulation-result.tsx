@@ -207,7 +207,10 @@ export function SimulationOutcome({
           {!result.coverage.debt_complete && (
             <p className="text-sm">{t("debtIncomplete")}</p>
           )}
-          <ProjectionChart {...series} />
+          <ProjectionChart
+            {...series}
+            goalMonth={result.projection?.goal?.month}
+          />
           {result.projection?.goal && (
             <GoalOutcome
               goal={result.projection.goal}

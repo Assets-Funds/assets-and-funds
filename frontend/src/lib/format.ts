@@ -139,6 +139,20 @@ export function formatMonth(
 }
 
 /**
+ * Formats the month and year of a calendar date short, for chart labels: `dic 2029` / `Dec 2029`.
+ *
+ * @param date - ISO 8601 date, `YYYY-MM-DD`.
+ * @param locale - Active locale.
+ */
+export function formatShortMonth(date: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
  * Formats a calendar date short, for chart axes: `13 dic` / `13 Dec`.
  *
  * @param date - ISO 8601 date, `YYYY-MM-DD`.
